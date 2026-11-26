@@ -6316,6 +6316,7 @@ function buildRace() {
   $('raceSolo').onclick = () => { setPanel(false); RACE.prep('solo'); }; $('raceOpen').onclick = () => RACE.open(); $('riJoin').onclick = () => RACE.join(); $('riNo').onclick = () => $('raceInv').classList.remove('show');
 }
 RACE.prep2 = function () { const m = todayMission(); $('rsMission').textContent = `🎯 오늘의 미션: ${m.t}`; $('rStart').classList.add('show'); };
+const NAME_TAG_Y = { stand: 1.78, sit: 1.52 };
 class Player {
   constructor() {
     this.root = new THREE.Group(); this.rig = new THREE.Group(); this.root.add(this.rig); scene.add(this.root);
@@ -6330,7 +6331,7 @@ class Player {
     add(new THREE.SphereGeometry(0.265, 32, 12, Math.PI / 2 - 0.85, 1.7, 1.25, 0.45), visor, 0, 1.6, 0);
     add(new THREE.BoxGeometry(0.34, 0.4, 0.15), dark, 0, 0.95, -0.32);
     const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = '';
-    this.tag = new CSS2DObject(tag); this.tag.position.set(0, 2.15, 0); this.root.add(this.tag); this.tagEl = tag; tag.style.display = 'none';
+    this.tag = new CSS2DObject(tag); this.tag.position.set(0, NAME_TAG_Y.stand, 0); this.root.add(this.tag); this.tagEl = tag; tag.style.display = 'none';
     this.vel = new THREE.Vector3(); this.onGround = true; this.phase = 0; this.squash = 0;
     this.local = new THREE.Vector3();   // 현재 층 기준 좌표
     this.model = null; this.mixer = null; this.actions = {}; this.w = {}; this.cheerT = 0; this.airT = 0; this.loadId = 0;
@@ -6407,9 +6408,9 @@ class Player {
     else if (a === 'game') { c.arms[0].rotation.x = c.arms[1].rotation.x = -1.2; c.arms[0].rotation.z = 0.45; c.arms[1].rotation.z = -0.45; }
   }
   sitDown(st) { if (!this.chibi) return; this.seat = st; this.vel.set(0, 0, 0); this.sitK = 0; EAT.hotSaid = false; this.placeOnTable(); const h = this.hand;
-    this.setSeatActivity(''); if (this === app.player) seatUiEnter();
+    this.tag.position.y = NAME_TAG_Y.sit; this.setSeatActivity(''); if (this === app.player) seatUiEnter();
     ui.toast(h && (h.t === 'cup' || (h.t === 'tray' && h.paid)) ? '앉았어요 · 한 모금 ☕ / 한 입 🥐 버튼으로 먹어요' : '앉았어요 · 활동과 대화를 시작해 보세요'); }
-  standUp() { const st = this.seat; if (!st) return; this.seat = null; if (this === app.player && READ.on) READ.stop(); if (this.hand && this.hand.id === 'bibR') this.setHand({ t: 'prop', id: 'bib' }); this.liftFromTable(); if (this.bite) { this.bite.parent && this.bite.parent.remove(this.bite); this.bite = null; }
+  standUp() { const st = this.seat; if (!st) return; this.seat = null; this.tag.position.y = NAME_TAG_Y.stand; if (this === app.player && READ.on) READ.stop(); if (this.hand && this.hand.id === 'bibR') this.setHand({ t: 'prop', id: 'bib' }); this.liftFromTable(); if (this.bite) { this.bite.parent && this.bite.parent.remove(this.bite); this.bite = null; }
     const h = this.hand, left = h && h.t === 'tray' && h.paid ? h.items.filter(i => i.left > 0.25) : h && h.t === 'cup' && h.left > 0.25 ? [h] : [];
     if (left.length) ask(`남은 ${left.map(i => ITEM(i.id).name).join(', ')}을(를) 포장해서 가방에 넣을까요?`, { ok: '🥡 포장하기', no: '그냥 둘게요' }).then(y => { if (!y || this.hand !== h) return; left.forEach(i => { INV.add('f_' + i.id, 1, false); i.left = 0; }); ui.toast('🥡 포장해서 가방에 넣었어요 · 빈 그릇은 퇴식구에 정리해 주세요'); if (this.handObj) { this.handObj.parent && this.handObj.parent.remove(this.handObj); this.handObj = null; } });
     this.setSeatActivity(''); if (this === app.player) seatUiLeave();
@@ -6920,7 +6921,7 @@ let REM_SIMPLE_G = null;
 class Remote {
   constructor(id, d) {
     this.id = id; this.root = new THREE.Group(); scene.add(this.root); this.char = null; this.d = d; this.full = true;
-    const tag = document.createElement('div'); tag.className = 'tag'; this.tagEl = tag; this.tag = new CSS2DObject(tag); this.tag.position.set(0, 2.15, 0); this.root.add(this.tag);
+    const tag = document.createElement('div'); tag.className = 'tag'; this.tagEl = tag; this.tag = new CSS2DObject(tag); this.tag.position.set(0, NAME_TAG_Y.stand, 0); this.root.add(this.tag);
     this.bubble = makeBubble(this.root, 2.6);
     this.to = new THREE.Vector3(d.x, d.y, d.z); this.root.position.copy(this.to); this.root.rotation.y = d.ry || 0;
     this.set(d);
@@ -6942,6 +6943,7 @@ class Remote {
     this.tag.visible = rank < LOD_TAG() && dist < 18; this.bubble.o.visible = dist < 22;
     this.root.position.lerp(this.to, 1 - Math.exp(-8 * dt));
     let a = (this.d.ry || 0) - this.root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); this.root.rotation.y += a * (1 - Math.exp(-10 * dt));
+    this.tag.position.y = lerp(this.tag.position.y, (this.d.anim || '').startsWith('sit') ? NAME_TAG_Y.sit : NAME_TAG_Y.stand, 1 - Math.exp(-12 * dt));
     { const g = (this.d.anim || '').includes('^'); if (g && !this.gfx) { const el = document.createElement('div'); el.className = 'gfxTag'; el.textContent = '🎁✨'; this.gfx = new CSS2DObject(el); this.gfx.position.y = 2.55; this.root.add(this.gfx); } if (this.gfx) this.gfx.visible = g; }   // v114: 선물 받은 사람 머리 위 🎁✨
     if (full) { const [m0, hid] = (this.d.anim || 'idle').replace('^', '').split('~'), m = m0 === 'sitx' ? 'sit' : m0; animChibi(this.chibi, dt, m, m === 'run' ? 8 : m === 'walk' ? 4.4 : 0);
       if (m0 === 'sitx') { this.chibi.legs[0].rotation.x = this.chibi.legs[1].rotation.x = -1.5; this.chibi.bodyG.position.y -= 0.02; }
