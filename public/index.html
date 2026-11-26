@@ -2361,7 +2361,7 @@ const NP = {   // 소품 (캐릭터 모델 단위 · 1.35배)
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const bump = (u, a, b) => u < a || u > b ? 0 : Math.sin((u - a) / (b - a) * Math.PI);
 const ss = (a, b, u) => { const k = Math.min(1, Math.max(0, (u - a) / (b - a))); return k * k * (3 - 2 * k); };
-const _hv = new THREE.Vector3();
+const _hv = new THREE.Vector3(), _hv2 = new THREE.Vector3();
 function handLocal(m, arm, out) { arm.updateWorldMatrix(true, false); out.set(0, -0.23, 0.035); arm.localToWorld(out); return m.worldToLocal(out); }   // 손 위치 (캐릭터 루트 기준)
 // 손에 쥔 소품: 루트에 붙이고 매 프레임 손 위치 + 옆/앞 오프셋으로 옮김 → 팔 각도와 상관없이 수평 유지
 function holdAt(m, arm, obj, side, dx = 0.065, dy = -0.045, dz = 0.03) { handLocal(m, arm, _hv); obj.position.set(_hv.x + side * dx, _hv.y + dy, _hv.z + dz); }
@@ -6393,19 +6393,21 @@ class Player {
     this.seatAct = act || ''; this.seatActT = act === 'clap' ? 1.8 : 0;
     if (!act || !this.seat || !this.chibi || act === 'bible' || act === 'clap') { SOC.last = ''; return; }
     const c = this.chibi, g = new THREE.Group();
-    if (act === 'laptop' || act === 'work') { const o = NP.laptop(); o.rotation.set(-0.18, Math.PI, 0); g.add(o); g.position.set(0, 0.28, 0.27); }
-    else if (act === 'study') { const n = NP.notebook(); n.rotation.x = -0.34; g.add(n); const p = NP.pen(); p.position.set(0.08, 0.055, 0.01); p.rotation.z = 0.8; g.add(p); g.position.set(0, 0.27, 0.25); }
-    else if (act === 'game') { const o = NP.phone(); o.scale.setScalar(1.5); o.rotation.set(0.6, Math.PI, 0); g.add(o); g.position.set(0, 0.36, 0.3); }
-    if (g.children.length) { c.bodyG.add(g); this.seatProp = g; }
+    if (act === 'laptop' || act === 'work') { const o = NP.laptop(); o.rotation.set(-0.18, Math.PI, 0); o.position.set(0, 0.11, 0.27); g.add(o); }
+    else if (act === 'study') { const n = NP.book('#3f6fa8'); n.scale.setScalar(.88); n.rotation.x = -0.08; n.position.set(0, 0.1, 0.25); g.add(n); const p = NP.pen(); g.add(p); g.userData.pen = p; }
+    else if (act === 'game') { const o = NP.phone(); o.scale.setScalar(1.5); g.add(o); g.userData.phone = o; }
+    if (g.children.length) { this.model.add(g); this.seatProp = g; }
     SOC.last = '';
   }
   seatActivityTick(dt) {
     const c = this.chibi, a = this.seatAct; if (!c || !a || a === 'bible') return;
-    if (a === 'clap') { this.seatActT -= dt; const k = Math.sin(app.t * 18), A = c.arms; A[0].rotation.x = A[1].rotation.x = -1.1; A[0].rotation.z = -0.65 + k * 0.18; A[1].rotation.z = 0.65 - k * 0.18;
+    if (a === 'clap') { this.seatActT -= dt; const k = (Math.sin(app.t * 18) + 1) * .5, A = c.arms, z = .62 + k * .28; A[0].rotation.x = A[1].rotation.x = -1.05; A[0].rotation.z = z; A[1].rotation.z = -z;
       if (this.seatActT <= 0) { this.setSeatActivity(''); seatUiSync(); } return; }
     if (a === 'laptop' || a === 'work') { c.arms[0].rotation.x = c.arms[1].rotation.x = -1.0; c.arms[0].rotation.z = 0.32; c.arms[1].rotation.z = -0.32; }
-    else if (a === 'study') { c.arms[0].rotation.x = -0.85; c.arms[1].rotation.x = -1.15 + Math.sin(app.t * 7) * 0.12; c.arms[1].rotation.z = -0.22; }
-    else if (a === 'game') { c.arms[0].rotation.x = c.arms[1].rotation.x = -1.2; c.arms[0].rotation.z = 0.45; c.arms[1].rotation.z = -0.45; }
+    else if (a === 'study') { const A = c.arms, p = this.seatProp?.userData.pen; A[0].rotation.x = -.9; A[0].rotation.z = .38; A[1].rotation.x = -1.15 + Math.sin(app.t * 7) * .08; A[1].rotation.z = -.38;
+      if (p) { holdAt(this.model, A[1], p, -1, .015, -.015, .045); p.position.x += Math.sin(app.t * 7) * .012; p.position.z += Math.cos(app.t * 7) * .008; p.rotation.set(.65, 0, -.35); } }
+    else if (a === 'game') { const A = c.arms, phone = this.seatProp?.userData.phone; A[0].rotation.x = A[1].rotation.x = -1.18; A[0].rotation.z = .68; A[1].rotation.z = -.68;
+      if (phone) { handLocal(this.model, A[0], _hv); handLocal(this.model, A[1], _hv2); phone.position.copy(_hv).add(_hv2).multiplyScalar(.5); phone.position.y -= .015; phone.position.z += .055; phone.rotation.set(.9, Math.PI, 0); } }
   }
   sitDown(st) { if (!this.chibi) return; this.seat = st; this.vel.set(0, 0, 0); this.sitK = 0; EAT.hotSaid = false; this.placeOnTable(); const h = this.hand;
     this.tag.position.y = NAME_TAG_Y.sit; this.setSeatActivity(''); if (this === app.player) seatUiEnter();
