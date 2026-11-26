@@ -232,6 +232,7 @@
   .lcRow{display:flex;gap:8px;align-items:center}#me{padding:6px 12px!important}#meName{display:none}#me #meMode{color:#cfd8e0!important}
   #talChip{top:auto!important}.talFx{top:150px}
   .pBody{overflow:auto;flex:1}#pvWrap{display:flex;align-items:center;gap:12px;padding:12px 16px 4px}#pvCv{width:120px;height:140px;border-radius:16px;background:linear-gradient(#f3eee2,#e9e2d1);flex:none}
+  .pSettings{position:absolute;right:50px;top:12px;z-index:4;padding:7px 10px;border:1px solid #d5dad5;border-radius:10px;background:#fff;color:#2d3b33;font:700 11.5px "Noto Sans KR";cursor:pointer}
   .pvTx b{display:block;font-size:18px}.pvTx span{font-size:12.5px;color:#6d7872}
   #piForm{display:flex;flex-direction:column;gap:9px;padding:10px 16px}#piForm label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#55645c}.pi2{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
   #piForm input,#piForm select{padding:10px 11px;border-radius:10px;border:1px solid #d9ddd8;font:inherit;font-size:15px;background:#fff;color:#22302a}
@@ -429,7 +430,7 @@
   @keyframes actStar{0%,100%{opacity:0;transform:scale(.4) rotate(0)}35%{opacity:1;transform:scale(1.1) rotate(35deg)}65%{opacity:0;transform:scale(.5) rotate(70deg)}}
 
   /* 모바일 간결 HUD · 주문 호출기 */
-  #mMenuBtn,#mMenu,#orderChip,#seatUi{display:none}
+  #mMenuBtn,#mMenu,#mActivity,#orderChip,#seatUi{display:none}
   #seatUi{pointer-events:auto;touch-action:manipulation}
   body.touch #compass,body.touch #talChip,body.touch #me,body.touch #topR,body.touch #elevBtn{display:none!important}
   body.touch #where{left:max(10px,env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));max-width:calc(100vw - 76px);border-radius:18px;padding:9px 12px;gap:8px;min-width:0}
@@ -437,9 +438,16 @@
   #mStats{display:none;font-size:11px;color:#d9e4e8;margin-top:3px}
   body.touch #mStats{display:block}
   body.touch #mMenuBtn{display:grid;place-items:center;position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:48px;height:48px;border-radius:16px;font-size:22px;z-index:25}
-  body.touch #mMenu{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top));width:176px;padding:8px;z-index:26;grid-template-columns:1fr 1fr;gap:6px}
+  body.touch #mMenu{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top));width:196px;padding:8px;z-index:26;grid-template-columns:1fr 1fr;gap:6px}
   body.touch #mMenu.open{display:grid}
-  #mMenu button{min-height:46px;border-radius:12px;background:rgba(255,255,255,.08);font-size:12px;font-weight:700}
+  #mMenu button{min-height:54px;border-radius:13px;background:rgba(255,255,255,.08);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px}
+  #mMenu .mProfile{background:rgba(127,224,194,.15)}
+  #mAvatarWrap{position:relative;width:36px;height:36px;border-radius:50%;overflow:hidden;background:#e9e3d7;box-shadow:0 0 0 2px rgba(255,255,255,.55);flex:none}
+  #mAvatar{width:100%;height:100%;object-fit:cover;display:block}#mAvatarWrap i{position:absolute;right:1px;bottom:1px;width:8px;height:8px;border-radius:50%;background:#61df91;border:1.5px solid #42504a}
+  body.touch #mActivity{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top));width:min(250px,calc(100vw - 20px));padding:10px;z-index:27;gap:8px}
+  body.touch #mActivity.open{display:grid}
+  .mActHead{display:flex;align-items:center;justify-content:space-between;padding:2px 3px 4px}.mActHead b{font-size:14px}.mActHead button{width:31px;height:31px;border-radius:10px;background:rgba(255,255,255,.08)}
+  #mActivity>button{min-height:49px;border-radius:13px;background:rgba(255,255,255,.1);font-size:13px;font-weight:800}#mActivity small{color:#cfd9d5;font-size:10.5px;line-height:1.45;padding:1px 4px 3px}
   body.touch #orderChip{position:absolute;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);z-index:22;padding:7px 13px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap}
   body.touch #orderChip.show{display:block}
   body.touch #orderChip.ready{color:#16382f;background:rgba(158,241,212,.96);animation:actPulse 1.5s infinite}
@@ -566,16 +574,21 @@
     <div class="r"><span class="lbl">FPS</span><span id="fps" class="num">–</span></div>
     <div class="r"><button id="helpBtn" class="sBtn">조작법 보기</button><button id="admBtn" class="sBtn">운영자</button></div>
     <div class="r"><span class="lbl">앉으면 저절로 먹기</span><label class="sw"><input type="checkbox" id="autoEat"><i></i></label></div>
-    <div class="r"><button id="raceSolo" class="sBtn">🪜 계단 레이스 연습</button></div>
     <div id="admRace" class="r"><button id="raceOpen" class="sBtn">🏁 계단 레이스 열기 (모두)</button></div>
     <div id="admGift" class="r"><select id="gaSel"></select><button id="gaBtn" class="sBtn">모두에게 선물</button></div>
     <form id="admForm" class="r" autocomplete="off"><input id="admPw" type="password" placeholder="운영자 비밀번호"><button class="sBtn">확인</button></form>
   </div>
   <button id="mMenuBtn" class="panel" aria-label="모바일 메뉴">☰</button>
   <div id="mMenu" class="panel">
-    <button data-mm="people">👥 접속자</button><button data-mm="board">▤ 게시판</button>
-    <button data-mm="profile">◯ 내 정보</button><button data-mm="floor">↕ 층 이동</button>
-    <button data-mm="settings">⚙ 설정</button><button data-mm="close">✕ 닫기</button>
+    <button data-mm="profile" class="mProfile"><span id="mAvatarWrap"><img id="mAvatar" alt="내 캐릭터"><i></i></span><span>내 정보</span></button><button data-mm="people">👥 접속자</button>
+    <button data-mm="board">▤ 게시판</button><button data-mm="activity">✨ 활동</button>
+    <button data-mm="logout">↪ 로그아웃</button><button data-mm="close">✕ 닫기</button>
+  </div>
+  <div id="mActivity" class="panel">
+    <div class="mActHead"><b>✨ 활동</b><button id="mActivityX" aria-label="활동 닫기">✕</button></div>
+    <button id="raceSolo">🪜 계단 레이스 연습</button>
+    <button id="mWave">👋 인사하기</button>
+    <small>박수·공부·성경 읽기 같은 좌석 활동은 자리에 앉으면 열려요.</small>
   </div>
   <div id="orderChip" class="panel">🔔 주문 준비 중</div>
   <button id="elevBtn" class="panel" aria-label="층 이동">
@@ -645,7 +658,7 @@
     <form id="bcForm" autocomplete="off"><input id="bcIn" maxlength="200" placeholder="따뜻한 댓글을 남겨 주세요"><button>등록</button></form></div>
   <div id="bWrite" class="cSub"><div class="cSubH"><span id="bwHint"></span><button id="bwX">✕</button></div>
     <form id="bwForm" autocomplete="off"><input id="bwTitle" maxlength="40" placeholder="제목 (40자)"><textarea id="bwBody" maxlength="500" placeholder="내용 (500자)"></textarea><button class="cBig">올리기</button></form></div></div>
-<div id="prof" class="cream"><button id="pX" class="cX">✕</button>
+<div id="prof" class="cream"><button id="pX" class="cX">✕</button><button id="pSettings" class="pSettings">⚙ 환경설정</button>
   <div id="pTabs" class="cTabs"><button data-t="info">내 정보</button><button data-t="char">캐릭터</button><button data-t="deco">꾸미기</button><button data-t="bag">가방</button></div>
   <div class="pBody"><div id="pvWrap"><canvas id="pvCv"></canvas><div class="pvTx"><b id="pvName"></b><span id="pvSub"></span></div></div>
   <div id="pS_info"><form id="piForm" autocomplete="off"><label>이름<input id="piName" maxlength="12"></label><div class="pi2"><label>소속 (부서·교구)<input id="piDept" maxlength="20" placeholder="예: 청년부 3교구"></label><label>직분<select id="piRole"></select></label></div>
@@ -5753,7 +5766,7 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
     if (n && n !== net.name) { net.name = n; app.player.setName(n); net.last = null; try { const pr = JSON.parse(localStorage.getItem('moriahProfile') || '{}'); pr.nick = n; localStorage.setItem('moriahProfile', JSON.stringify(pr)); } catch (_) {}
       if (net.joined) net.D.set(net.on || net.D.ref(net.db, 'online/' + net.uid), n).catch(() => {}); try { netSend(true); } catch (_) {} }
     this.d.dept = $('piDept').value.trim().slice(0, 20); this.d.role = $('piRole').value; this.d.intro = $('piIntro').value.trim().slice(0, 40); this.d.bday = $('piBM').value && $('piBD').value ? `${$('piBM').value}-${$('piBD').value}` : ''; this.save(); SOC.last = ''; this.render(); ui.toast('내 정보를 저장했어요 ✓'); },
-  setChar(id) { if (id === net.char) return; net.char = id; app.player.setCharacter(id); net.last = null; try { netSend(true); } catch (_) {}
+  setChar(id) { if (id === net.char) return; net.char = id; app.player.setCharacter(id); syncMobileAvatar(id); net.last = null; try { netSend(true); } catch (_) {}
     try { const pr = JSON.parse(localStorage.getItem('moriahProfile') || '{}'); pr.char = id; localStorage.setItem('moriahProfile', JSON.stringify(pr)); } catch (_) {}
     const h = app.player.hand; if (h) app.player.setHand(h); this.save(); this.render(); this.pvBuild(); ui.toast(`${(CHARACTERS.find(c => c[0] === id) || [])[1]}(으)로 바꿨어요`); },
   // 캐릭터 3D 미리보기 (작은 별도 렌더러)
@@ -5773,6 +5786,7 @@ function showCard(id) { const v = SOC.roster[id] || {}; const ci = CHARACTERS.fi
   if (net.joined) net.D.get(net.D.ref(net.db, 'profile/' + id)).then(s => { const p = s.val() || {}; $('pcSub').textContent = [p.dept, p.role].filter(Boolean).join(' · '); $('pcIntro').textContent = p.intro ? `"${p.intro}"` : ''; if (p.bc) $('pcMeta').textContent += ` · 🏅 배지 ${p.bc}개`; }).catch(() => {}); }
 function buildProf() {
   $('profBtn').onclick = () => ME.toggle(); $('pX').onclick = () => ME.close();
+  $('pSettings').onclick = () => { ME.close(); setPanel(true); };
   $('pTabs').querySelectorAll('button').forEach(b => b.onclick = () => ME.go(b.dataset.t));
   $('piForm').onsubmit = e => ME.saveInfo(e);
   for (const id of ['prof', 'pcard']) { const el = $(id); el.addEventListener('keydown', e => e.stopPropagation()); el.addEventListener('keyup', e => e.stopPropagation()); }
@@ -6238,11 +6252,25 @@ function chooseSeatActivity(act) {
   const msg = { clap: '👏 박수!', study: '✏️ 공부를 시작했어요', laptop: '💻 노트북을 펼쳤어요', work: '🗂️ 집중해서 일하는 중', game: '🎮 잠깐 게임을 즐겨요' }[act];
   if (msg) ui.toast(msg);
 }
-function closeMobileMenu() { $('mMenu')?.classList.remove('open'); }
+function syncMobileAvatar(id = net.char || CHARACTERS[charIdx]?.[0]) {
+  makeCharThumbs(); const i = CHARACTERS.findIndex(c => c[0] === id), img = $('mAvatar');
+  if (img && i >= 0) img.src = CHAR_FACE_THUMBS[i] || CHAR_THUMBS[i] || '';
+}
+function closeMobileMenu() { $('mMenu')?.classList.remove('open'); if (!$('mActivity')?.classList.contains('open')) app.menuOpen = false; }
+function openMobileActivity() { $('mActivity')?.classList.add('open'); app.menuOpen = true; }
+function closeMobileActivity() { $('mActivity')?.classList.remove('open'); app.menuOpen = false; }
+async function logoutTown() {
+  const yes = await ask('모리아타운에서 로그아웃할까요?\n닉네임·캐릭터·달란트·아이템은 그대로 보관돼요.', { ok: '로그아웃', no: '계속 머물기' });
+  if (!yes) return;
+  try { const jobs = []; if (net.joined && net.D) { if (net.me) jobs.push(net.D.remove(net.me)); if (net.on) jobs.push(net.D.remove(net.on)); } await Promise.allSettled(jobs); } catch (_) {}
+  location.reload();
+}
 function buildMobileUI() {
-  $('mMenuBtn').onclick = () => $('mMenu').classList.toggle('open');
+  $('mMenuBtn').onclick = () => { closeMobileActivity(); const menu = $('mMenu'), on = !menu.classList.contains('open'); menu.classList.toggle('open', on); if (on) syncMobileAvatar(); app.menuOpen = on; };
   $('mMenu').querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { const a = b.dataset.mm; closeMobileMenu();
-    if (a === 'people') SOC.show(); else if (a === 'board') BOARD.show(); else if (a === 'profile') ME.show('info'); else if (a === 'floor') openElevator(); else if (a === 'settings') setPanel(true); });
+    if (a === 'people') SOC.show(); else if (a === 'board') BOARD.show(); else if (a === 'profile') ME.show('info'); else if (a === 'activity') openMobileActivity(); else if (a === 'logout') logoutTown(); });
+  $('mActivityX').onclick = closeMobileActivity;
+  $('mWave').onclick = () => { closeMobileActivity(); app.player?.cheer(); ui.toast('👋 반갑게 인사했어요'); };
   $('seatToggle').onclick = () => { const on = !$('seatUi').classList.contains('open'); $('seatUi').classList.toggle('open', on); $('seatToggle').textContent = on ? '활동⌃' : '활동⌄'; };
   $('seatActs').querySelectorAll('[data-seat-act]').forEach(b => b.onclick = () => chooseSeatActivity(b.dataset.seatAct));
   $('seatStand').onclick = () => app.player?.standUp();
@@ -6313,7 +6341,7 @@ function buildRace() {
   addEventListener('keydown', e => { if ($('raceRes').classList.contains('show') && !$('rkD').classList.contains('show') && (e.code === 'Escape' || e.code === 'KeyE')) { e.preventDefault(); RACE.exit(false); } }, true);
   $('rStart').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { RACE.diff = b.dataset.d; $('rStart').querySelectorAll('[data-d]').forEach(q => q.classList.toggle('on', q === b)); RACE.elevPlan(); });
   $('rsGo').onclick = () => RACE.go(Date.now() + 3200); $('rsBack').onclick = () => RACE.exit(false);
-  $('raceSolo').onclick = () => { setPanel(false); RACE.prep('solo'); }; $('raceOpen').onclick = () => RACE.open(); $('riJoin').onclick = () => RACE.join(); $('riNo').onclick = () => $('raceInv').classList.remove('show');
+  $('raceSolo').onclick = () => { setPanel(false); closeMobileActivity(); RACE.prep('solo'); }; $('raceOpen').onclick = () => RACE.open(); $('riJoin').onclick = () => RACE.join(); $('riNo').onclick = () => $('raceInv').classList.remove('show');
 }
 RACE.prep2 = function () { const m = todayMission(); $('rsMission').textContent = `🎯 오늘의 미션: ${m.t}`; $('rStart').classList.add('show'); };
 const NAME_TAG_Y = { stand: 1.78, sit: 1.52 };
@@ -7033,6 +7061,7 @@ function enter() {
   app.player.setName(name); $('meName').textContent = name;
   $('nick').blur(); $('lobby').classList.add('hide'); $('hud').classList.add('on'); $('tMenu').classList.add('hide'); $('title').classList.add('hide'); $('tSound').classList.add('hide'); $('tTourBack').classList.add('hide'); document.body.classList.remove('tour');
   try { localStorage.setItem('moriahProfile', JSON.stringify({ nick: name, char: CHARACTERS[charIdx][0] })); } catch (_) {}
+  syncMobileAvatar(CHARACTERS[charIdx][0]);
   app.state = 'play'; app.input.enabled = true;
   app.camCtl.yaw = 0; app.camCtl.pitch = 0.3; app.camCtl.dist = 9; app.camCtl.want = 7;
   TT.swoop = { t: 0, from: camera.position.clone(), look: new THREE.Vector3(0, 20 + SITE_Y, 0) }; app.input.enabled = false;   // v74: 드론 위치에서 광장으로 내려오는 입장 연출
@@ -7049,16 +7078,17 @@ $('enter').addEventListener('click', enter);
 let charIdx = 0;
 function pickChar(d) { app.preview = true; charIdx = (charIdx + d + CHARACTERS.length) % CHARACTERS.length; selectChar(charIdx); }
 /* 캐릭터 선택 코너: 13명 카드 (3D 썸네일) → 선택 → 닉네임 입력 */
-const CHAR_THUMBS = [];
+const CHAR_THUMBS = [], CHAR_FACE_THUMBS = [];
 function makeCharThumbs() {
-  if (CHAR_THUMBS.length) return;
+  if (CHAR_THUMBS.length && CHAR_FACE_THUMBS.length) return;
   const r2 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r2.setSize(240, 240); r2.setPixelRatio(1); r2.outputColorSpace = THREE.SRGBColorSpace; r2.toneMapping = THREE.ACESFilmicToneMapping; r2.toneMappingExposure = 1.15;
   const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6ee', '#e9c9b4', 2.2)); const dl = new THREE.DirectionalLight('#ffffff', 2.2); dl.position.set(1.5, 3, 3); sc.add(dl);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0.35, 1.05, 3.0); cam.lookAt(0, 0.78, 0);
-  for (const [id] of CHARACTERS) { const m = makeChibi(CHIBI_BY_ID[id]); m.rotation.y = -0.35; animChibi(m.userData.chibi, 0.016, 'idle'); sc.add(m); r2.render(sc, cam); CHAR_THUMBS.push(r2.domElement.toDataURL('image/png')); sc.remove(m); }
+  const faceCam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); faceCam.position.set(0.18, 1.02, 1.65); faceCam.lookAt(0, 1.02, 0);
+  for (const [id] of CHARACTERS) { const m = makeChibi(CHIBI_BY_ID[id]); m.rotation.y = -0.35; animChibi(m.userData.chibi, 0.016, 'idle'); sc.add(m); r2.render(sc, cam); CHAR_THUMBS.push(r2.domElement.toDataURL('image/png')); r2.render(sc, faceCam); CHAR_FACE_THUMBS.push(r2.domElement.toDataURL('image/png')); sc.remove(m); }
   r2.dispose();
 }
-function selectChar(i) { charIdx = i; $('charName').textContent = CHARACTERS[i][1]; $('charMini').src = CHAR_THUMBS[i] || ''; app.player?.setCharacter(CHARACTERS[i][0]);
+function selectChar(i) { charIdx = i; $('charName').textContent = CHARACTERS[i][1]; $('charMini').src = CHAR_THUMBS[i] || ''; app.player?.setCharacter(CHARACTERS[i][0]); syncMobileAvatar(CHARACTERS[i][0]);
   document.querySelectorAll('#charGrid .card').forEach((c, k) => c.classList.toggle('on', k === i)); }
 function openCharPick() {
   makeCharThumbs(); const gr = $('charGrid');
