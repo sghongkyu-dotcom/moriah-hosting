@@ -396,15 +396,17 @@
   #chatBar input{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:var(--text);padding:0 10px;font:inherit;font-size:13px;outline:none}
   #chatBar input:focus{border-color:var(--accent)}
   #chatBar button{height:34px;padding:0 12px;border-radius:10px;border:0;background:var(--accent);color:#0b1a15;font-weight:700;font-size:13px;cursor:pointer}
+  #chatMode{display:none}
   #chatLog{position:absolute;left:16px;bottom:66px;width:340px;display:flex;flex-direction:column;gap:3px;pointer-events:none}
   #chatLog div{font-size:12.5px;color:#eef2f5;background:rgba(10,14,20,.55);padding:4px 9px;border-radius:8px;width:fit-content;max-width:100%;word-break:break-all;transition:opacity 1s}
   #chatLog div b{color:#9ff0d6;margin-right:6px}
   #chatLog div.sys{color:#c9d2da;font-style:italic}
   #chatLog div.old{opacity:0}
+  #chatLog div.mine{align-self:flex-end;background:rgba(190,239,218,.94);color:#17372d}
+  #chatLog div.mine b{display:none}
   .bubble.off{visibility:hidden}
   #me.off i{background:#9aa3ab;box-shadow:none}
-  body.touch #chatBar{left:50%;transform:translateX(-50%);bottom:auto;top:126px;width:min(340px,70vw)}
-  body.touch #chatLog{left:50%;transform:translateX(-50%);bottom:auto;top:176px;width:min(340px,70vw)}
+  #chatFold{display:none}
   .tag{font-size:12px;font-weight:700;color:#fff;padding:3px 9px;border-radius:99px;background:rgba(10,14,20,.6);border:1px solid rgba(255,255,255,.18);white-space:nowrap;transform:translateY(-4px)}
 
   /* 모바일 */
@@ -414,11 +416,61 @@
   #joy{position:fixed;width:120px;height:120px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);display:none;z-index:21;pointer-events:none;transform:translate(-50%,-50%)}
   #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,255,255,.35)}
   .tbtn{position:fixed;z-index:21;width:64px;height:64px;border-radius:50%;font-size:12px;font-weight:700;pointer-events:auto;display:flex;align-items:center;justify-content:center}
-  #bJump{right:24px;bottom:110px}
+  #bJump{right:max(22px,env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom))}
   #bRun{right:100px;bottom:40px}
   #bRun.on{background:rgba(127,224,200,.35)}
-  #bUse{right:24px;bottom:28px;display:none}
-  #bUse.show{display:flex;background:rgba(127,224,200,.35)}
+  #bUse{right:max(18px,env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));display:none;width:76px;height:76px;font-size:14px}
+  #bUse.show{display:flex;background:rgba(127,224,200,.92);color:#123b31;border-color:rgba(255,255,255,.6);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+  #bUse.spark{animation:actPulse 1.8s ease-in-out infinite}
+  #bUse.spark::before,#bUse.spark::after{content:'✦';position:absolute;color:#fff7a8;font-size:16px;text-shadow:0 0 8px #fff;animation:actStar 1.8s ease-in-out infinite;pointer-events:none}
+  #bUse.spark::before{left:-5px;top:4px}#bUse.spark::after{right:-3px;bottom:8px;animation-delay:.55s}
+  @keyframes actPulse{0%,100%{box-shadow:0 8px 24px rgba(0,0,0,.3),0 0 0 0 rgba(127,224,200,.3)}50%{box-shadow:0 8px 24px rgba(0,0,0,.3),0 0 0 8px rgba(127,224,200,0)}}
+  @keyframes actStar{0%,100%{opacity:0;transform:scale(.4) rotate(0)}35%{opacity:1;transform:scale(1.1) rotate(35deg)}65%{opacity:0;transform:scale(.5) rotate(70deg)}}
+
+  /* 모바일 간결 HUD · 주문 호출기 */
+  #mMenuBtn,#mMenu,#orderChip,#seatUi{display:none}
+  body.touch #compass,body.touch #talChip,body.touch #me,body.touch #topR,body.touch #elevBtn{display:none!important}
+  body.touch #where{left:max(10px,env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));max-width:calc(100vw - 76px);border-radius:18px;padding:9px 12px;gap:8px;min-width:0}
+  body.touch #where .lv{font-size:21px;min-width:36px}body.touch #where .nm{font-size:13px}body.touch #where .sb{font-size:10.5px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mStats{display:none;font-size:11px;color:#d9e4e8;margin-top:3px}
+  body.touch #mStats{display:block}
+  body.touch #mMenuBtn{display:grid;place-items:center;position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:48px;height:48px;border-radius:16px;font-size:22px;z-index:25}
+  body.touch #mMenu{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top));width:176px;padding:8px;z-index:26;grid-template-columns:1fr 1fr;gap:6px}
+  body.touch #mMenu.open{display:grid}
+  #mMenu button{min-height:46px;border-radius:12px;background:rgba(255,255,255,.08);font-size:12px;font-weight:700}
+  body.touch #orderChip{position:absolute;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);z-index:22;padding:7px 13px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap}
+  body.touch #orderChip.show{display:block}
+  body.touch #orderChip.ready{color:#16382f;background:rgba(158,241,212,.96);animation:actPulse 1.5s infinite}
+
+  /* 모바일 고정 조이스틱 */
+  body.touch #joy{display:block;left:max(22px,env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));transform:none;width:122px;height:122px;background:rgba(20,26,30,.25);border:2px solid rgba(255,255,255,.34);box-shadow:inset 0 0 28px rgba(255,255,255,.04)}
+  body.touch #joy.active{background:rgba(127,224,200,.13);border-color:rgba(190,245,230,.72)}
+  body.touch #joy i{background:rgba(235,244,241,.68);box-shadow:0 5px 14px rgba(0,0,0,.22)}
+  body.touch #bRun{display:none!important}
+
+  /* 좌석 대화 · 활동 모드 */
+  body.touch #chatBar,body.touch #chatLog,body.touch #chatFold{display:none}
+  body.touch.seated #joy,body.touch.seated #bJump{display:none!important}
+  body.touch.seated #chatBar{display:flex;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));top:auto;transform:none;width:calc(100vw - 24px);padding:6px;border-radius:22px;background:rgba(238,235,226,.94);border-color:rgba(30,52,44,.14);z-index:31}
+  body.touch.seated #chatBar input{height:42px;background:transparent;border:0;color:#263d35;padding:0 8px;font-size:14px}
+  body.touch.seated #chatBar button{width:42px;height:42px;padding:0;border-radius:50%;font-size:19px;background:#d9e2dc;color:#375c50}
+  body.touch.seated #chatMode{display:block}
+  body.touch.seated #chatLog{display:flex;left:10px;bottom:calc(74px + env(safe-area-inset-bottom));top:auto;transform:none;width:min(360px,calc(100vw - 82px));max-height:34vh;overflow-y:auto;padding:6px;gap:5px;pointer-events:auto;z-index:30}
+  body.touch.seated #chatLog div{font-size:13px;line-height:1.35;color:#30433d;background:rgba(249,248,244,.95);padding:7px 10px;border-radius:12px;max-width:88%;box-shadow:0 2px 8px rgba(0,0,0,.12);opacity:1!important}
+  body.touch.seated #chatLog div b{display:block;color:#386154;margin:0 0 2px;font-size:10px}
+  body.touch.seated #chatLog div.sys{background:rgba(30,45,40,.72);color:#fff}
+  body.touch.seated #chatFold{display:grid;place-items:center;position:absolute;left:10px;bottom:calc(74px + min(34vh,260px) + env(safe-area-inset-bottom));width:30px;height:24px;border-radius:8px;background:rgba(20,34,29,.72);z-index:32}
+  body.touch.seated.chat-fold #chatLog{display:none}
+  body.touch.seated.chat-fold #chatFold{bottom:calc(74px + env(safe-area-inset-bottom));transform:rotate(180deg)}
+  body.touch.seated #seatUi{display:block;position:absolute;right:max(10px,env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));z-index:32}
+  body.touch.seated.can-eat #seatUi{bottom:calc(166px + env(safe-area-inset-bottom))}
+  #seatToggle{min-width:92px;padding:10px 14px;border-radius:999px;background:rgba(239,237,229,.94);color:#29493f;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  #seatActs{display:none;flex-direction:column;align-items:stretch;gap:7px;margin-bottom:8px}
+  #seatUi.open #seatActs{display:flex}
+  #seatActs button{min-width:116px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(247,246,240,.95);color:#29493f;font-size:12px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.16)}
+  #seatActs button.on{background:#bfe9d8;color:#173c31}#seatActs button.locked{opacity:.55}#seatStand{margin-top:3px!important;background:#dfe9e3!important}
+  body.touch.seated #bUse{right:max(18px,env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom))}
+  body.touch #eatBar{display:none!important}
   @media (max-width:720px){
     #settings{width:auto;padding:8px 10px;gap:6px}
     #settings .r span.lbl{display:none}
@@ -429,6 +481,7 @@
     #leftCol{left:10px;top:10px;gap:6px}
     #elevBtn{top:auto;bottom:190px;transform:none;padding:10px}
   }
+  @media (prefers-reduced-motion:reduce){#bUse.spark,#orderChip.ready,#bUse.spark::before,#bUse.spark::after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -492,12 +545,13 @@
 </div>
 
 <div id="hud">
-  <div id="where" class="panel"><div class="lv num" id="wLv">1F</div><div><div class="nm" id="wNm">모리아홀 앞 광장</div><div class="sb" id="wSb">정문으로 들어가 보세요</div><div class="wx" id="wxTag"></div></div></div>
+  <div id="where" class="panel"><div class="lv num" id="wLv">1F</div><div><div class="nm" id="wNm">모리아홀 앞 광장</div><div class="sb" id="wSb">정문으로 들어가 보세요</div><div class="wx" id="wxTag"></div><div id="mStats">👥 <b id="mOnN">1</b>명 접속</div></div></div>
   <div id="compass" class="panel"><div id="cDial"><span class="n" data-b="0">북</span><span data-b="90">동</span><span data-b="180">남</span><span data-b="270">서</span></div><div id="cHead">바라보는 방향 <b id="cDir">북</b></div></div>
   <button id="talChip" class="panel"><span class="coin"></span><b id="talBal">0</b><span class="tName">달란트</span></button>
   <div id="me" class="panel"><i></i><span id="meName">여행자</span><span id="meMode" style="color:var(--muted)">· 연결 중…</span></div>
   <div id="chatLog"></div>
-  <form id="chatBar" class="panel" autocomplete="off"><input id="chatIn" maxlength="120" placeholder="Enter 키로 채팅하기"><button type="submit">보내기</button></form>
+  <button id="chatFold" aria-label="대화창 접기">⌄</button>
+  <form id="chatBar" class="panel" autocomplete="off"><button type="button" id="chatMode" aria-label="좌석 대화">▤</button><input id="chatIn" maxlength="120" placeholder="대화하기"><button type="submit" aria-label="보내기">➤</button></form>
   <div id="topR"><button id="onChip" class="panel"><i></i><span id="onFl">1F</span><span class="sep"></span>👥 <b id="onN">1</b></button>
     <button id="boardBtn" class="panel rb" title="게시판"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4" width="17" height="12" rx="1.5"/><path d="M7.5 8.5h9M7.5 11.5h6M9 20l3-4 3 4"/></svg><span id="bDot"></span></button>
     <button id="profBtn" class="panel rb" title="내 정보"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.8-3.6 3.7-5.6 7.2-5.6s6.4 2 7.2 5.6"/></svg></button>
@@ -515,6 +569,13 @@
     <div id="admGift" class="r"><select id="gaSel"></select><button id="gaBtn" class="sBtn">모두에게 선물</button></div>
     <form id="admForm" class="r" autocomplete="off"><input id="admPw" type="password" placeholder="운영자 비밀번호"><button class="sBtn">확인</button></form>
   </div>
+  <button id="mMenuBtn" class="panel" aria-label="모바일 메뉴">☰</button>
+  <div id="mMenu" class="panel">
+    <button data-mm="people">👥 접속자</button><button data-mm="board">▤ 게시판</button>
+    <button data-mm="profile">◯ 내 정보</button><button data-mm="floor">↕ 층 이동</button>
+    <button data-mm="settings">⚙ 설정</button><button data-mm="close">✕ 닫기</button>
+  </div>
+  <div id="orderChip" class="panel">🔔 주문 준비 중</div>
   <button id="elevBtn" class="panel" aria-label="층 이동">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M12 2.5v19"/><path d="M7 9l1.5-2L10 9M14 15l1.5 2 1.5-2"/></svg>
     층 이동
@@ -529,6 +590,18 @@
     <button class="tbtn panel" id="bJump">점프</button>
     <button class="tbtn panel" id="bRun">달리기</button>
     <button class="tbtn panel" id="bUse">탑승</button>
+  </div>
+  <div id="seatUi">
+    <div id="seatActs">
+      <button data-seat-act="clap">👏 박수</button>
+      <button data-seat-act="bible">📖 성경책 읽기</button>
+      <button data-seat-act="study">✏️ 공부</button>
+      <button data-seat-act="laptop">💻 노트북</button>
+      <button data-seat-act="work">🗂️ 일</button>
+      <button data-seat-act="game">🎮 게임</button>
+      <button id="seatStand">🚶 일어나기</button>
+    </div>
+    <button id="seatToggle">활동⌄</button>
   </div>
 </div>
 
@@ -626,7 +699,7 @@ const ELEV_A = 7.95, ELEV_B = 12.75;   // 엘리베이터 두 대 (문 중심 x)
 const DOOR_HALF = 1.6;          // 1층 남쪽 출입문 폭의 절반
 const DOOR_X = 7.5;             // 남쪽 출입문 중심 x (동쪽 부분)
 const levelY = lv => lv > 0 ? (lv - 1) * FH : lv * FH;
-const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
 if (IS_TOUCH) document.body.classList.add('touch');
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -5152,9 +5225,9 @@ function ask(msg, o = {}) { return new Promise(res => { const el = $('askD'); $(
 /* =========================================================
    v87: 접속자 명단 · 손 흔들기 · 찾아가기 · 게시판 (자유 · 기도제목 · 건의 · 공지)
    ========================================================= */
-const ST_TXT = { '': '둘러보는 중', rd: '📖 말씀 읽는 중', si: '🪑 앉아서 쉬는 중', dr: '☕ 먹고 마시는 중', bl: '🔔 주문 기다리는 중', br: '🥐 빵 고르는 중', st: '🪜 계단 이동 중', el: '🛗 엘리베이터 이동 중', ra: '🏁 계단 레이스 중' };
+const ST_TXT = { '': '둘러보는 중', rd: '📖 말씀 읽는 중', si: '🪑 앉아서 쉬는 중', ss: '✏️ 공부하는 중', sn: '💻 노트북 하는 중', sw: '🗂️ 일하는 중', sg: '🎮 게임하는 중', dr: '☕ 먹고 마시는 중', bl: '🔔 주문 기다리는 중', br: '🥐 빵 고르는 중', st: '🪜 계단 이동 중', el: '🛗 엘리베이터 이동 중', ra: '🏁 계단 레이스 중' };
 const myFloor = () => { const lv = app.bld.current; return lv === 1 && app.player.pos.y > FH - 1 ? 2 : lv; };
-function myStatus() { const pl = app.player, h = pl.hand; if (RACE.on) return 'ra'; if (app.state === 'moving') return 'el'; if (app.inShaft) return 'st'; if (pl.seat) return pl.hand && pl.hand.id === 'bibR' ? 'rd' : 'si';
+function myStatus() { const pl = app.player, h = pl.hand; if (RACE.on) return 'ra'; if (app.state === 'moving') return 'el'; if (app.inShaft) return 'st'; if (pl.seat) return pl.hand && pl.hand.id === 'bibR' ? 'rd' : ({ study: 'ss', laptop: 'sn', work: 'sw', game: 'sg' }[pl.seatAct] || 'si');
   if (h) { if (h.t === 'bell') return 'bl'; if (h.t === 'tray' && !h.paid) return 'br'; return 'dr'; } return ''; }
 const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
   start() {   // netJoin 뒤에 한 번
@@ -5170,7 +5243,7 @@ const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
     const rb = BADGES.find(b => b.id === INV.d.rep && INV.d.bd[b.id]), v = { n: net.name, c: net.char, f: myFloor(), s: myStatus(), e: INV.d.eq.join(','), b: rb ? rb.em : '', r: ME.d.role || '' }, k = JSON.stringify(v); if (k === this.last) return; this.last = k;
     net.D.set(this.ref, v).catch(() => {}); },
   list() { const L = Object.entries(this.roster).map(([id, v]) => ({ id, ...v })); if (!L.find(x => x.id === net.uid)) L.push({ id: net.uid || 'me', n: net.name || '나', c: net.char, f: myFloor(), s: myStatus() }); return L; },
-  chip() { const n = Math.max(this.list().length, net.onlineN || 0); $('onN').textContent = n; $('onFl').textContent = lvLabel(myFloor()); },
+  chip() { const n = Math.max(this.list().length, net.onlineN || 0); $('onN').textContent = n; if ($('mOnN')) $('mOnN').textContent = n; $('onFl').textContent = lvLabel(myFloor()); },
   toggle() { this.open ? this.close() : this.show(); },
   show() { makeCharThumbs(); this.open = true; this.render(); $('roster').classList.add('show'); BOARD.close(); setPanel(false); },
   close() { this.open = false; $('roster').classList.remove('show'); },
@@ -5618,8 +5691,9 @@ const BAG = { open: false, tab: 'food', sel: null, giftTo: null,
         .catch(() => { INV.add(id, 1, false); ui.toast('선물을 보내지 못했어요'); }); }); } } };
 /* ── 앉아서 먹기 ── */
 const EAT = { t: 0, kind: null, autoT: 6,
-  can(kind) { const h = app.player.hand; if (!app.player.seat || !h) return false; if (h.t === 'cup') return kind === 'sip' && h.left > 0.01; if (h.t === 'tray' && h.paid) return h.items.some(i => i.left > 0.01 && (kind === 'bite') === isBread(i.id)); return false; },
+  can(kind) { const h = app.player.hand; if (!h) return false; if (h.t === 'cup') return kind === 'sip' && h.left > 0.01; if (!app.player.seat) return false; if (h.t === 'tray' && h.paid) return h.items.some(i => i.left > 0.01 && (kind === 'bite') === isBread(i.id)); return false; },
   go(kind) { const pl = app.player, h = pl.hand; if (this.t > 0 || !this.can(kind)) return;
+    if (pl.seatAct) { pl.setSeatActivity(''); seatUiSync(); }
     this.kind = kind; this.t = 1.5; let it = null;
     if (h.t === 'cup') { h.left = Math.max(0, h.left - 1 / 8); setLeft(pl.handObj, h.left); }
     else { const i = h.items.findIndex(x => x.left > 0.01 && (kind === 'bite') === isBread(x.id)); it = h.items[i]; it.left = Math.max(0, it.left - (isBread(it.id) ? 1 / 5 : 1 / 8)); const o = pl.handObj.userData.objs[i]; setLeft(o, it.left);
@@ -5636,7 +5710,7 @@ const EAT = { t: 0, kind: null, autoT: 6,
   tick(dt) { const pl = app.player; this.t = Math.max(0, this.t - dt);
     if (this.t <= 0 && pl.bite) { pl.bite.parent && pl.bite.parent.remove(pl.bite); pl.bite = null; if (pl.biteSrc) { pl.biteSrc.forEach(c => c.visible = c.userData._v); pl.biteSrc = null; } }
     const sip = this.can('sip'), bite = this.can('bite'); $('eatSip').classList.toggle('show', sip); $('eatBite').classList.toggle('show', bite); $('eatBar').classList.toggle('show', sip || bite);
-    if (INV.d.aut && (sip || bite)) { this.autoT -= dt; if (this.autoT <= 0) { this.autoT = 6; this.go(bite && (!sip || Math.random() < 0.5) ? 'bite' : 'sip'); } } } };
+    if (INV.d.aut && pl.seat && (sip || bite)) { this.autoT -= dt; if (this.autoT <= 0) { this.autoT = 6; this.go(bite && (!sip || Math.random() < 0.5) ? 'bite' : 'sip'); } } } };
 /* =========================================================
    v91: 👤 내 정보 — 프로필(소속 · 직분 · 소개) · 캐릭터 · 꾸미기 · 가방 · 다른 사람 프로필 카드
    ========================================================= */
@@ -6121,7 +6195,7 @@ const READ = { on: false, i: 0, t: 0,
   can() { const pl = app.player; return !!(pl && pl.seat && !RACE.on && ((pl.hand && pl.hand.t === 'prop' && (pl.hand.id === 'bib' || pl.hand.id === 'bibR')) || (!pl.hand && INV.n('bib')))); },
   mini(v) { this.min = v; $('wordD').classList.toggle('show', !v); app.menuOpen = !v; $('bRead').innerHTML = v ? '📖 말씀 다시 보기 <kbd>B</kbd>' : '📖 성경 펼치기 <kbd>B</kbd>'; },
   start() { if (this.on && this.min) { this.mini(false); return; } if (!this.can()) return; this.min = false; const pl = app.player; this.on = true; this.t = 0; this.i = this.today(); pl.setHand({ t: 'prop', id: 'bibR' }); this.draw(); $('wordD').classList.add('show'); app.menuOpen = true; RA.tone && RA.ac() && RA.noise(RA.ac().currentTime, 0.25, 0.03, 2500); },
-  stop() { if (!this.on) return; this.on = false; if (this.min) this.mini(false); $('wordD').classList.remove('show'); app.menuOpen = false; const pl = app.player; if (pl.hand && pl.hand.id === 'bibR') pl.setHand({ t: 'prop', id: 'bib' }); },
+  stop() { if (!this.on) return; this.on = false; if (this.min) this.mini(false); $('wordD').classList.remove('show'); app.menuOpen = false; const pl = app.player; if (pl.hand && pl.hand.id === 'bibR') pl.setHand({ t: 'prop', id: 'bib' }); if (pl.seatAct === 'bible') pl.setSeatActivity(''); seatUiSync(); },
   go(d) { this.i = (this.i + d + WORD.length) % WORD.length; this.draw(); const ac = RA.ac(); if (ac) RA.noise(ac.currentTime, 0.18, 0.03, 3000); const h = app.player.handObj; if (h && h.userData.flip) { h.userData.flipT = 0.6; } },
   draw() { const [ref, ko, en, enRef] = WORD[this.i], esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n/g, '<br>');
     $('wdNo').innerHTML = `<b>${WORD_NO[this.i]} 번째</b> 예배`; $('wdKo').innerHTML = esc(ko); $('wdRef').textContent = `(${ref})`; $('wdEn').innerHTML = esc(en) + `<br>(${enRef})`;
@@ -6132,6 +6206,48 @@ const READ = { on: false, i: 0, t: 0,
     this.t += dt; const r = WAL.d.rd ||= {}; if (this.t >= 60 && r.day !== dayKey()) { r.streak = r.day === dayKey(-1) ? (r.streak || 0) + 1 : 1; r.day = dayKey(); r.n = (r.n || 0) + 1; WAL.save(); WAL.add(20, '오늘의 말씀 묵상'); if (r.streak >= 7) INV.badge('word'); }
     this.pT = (this.pT || 0) - dt; if (this.pT <= 0) { this.pT = 0.5; this.prog(); } },
   amen() { const ac = RA.ac(); if (ac) RA.ding(); const b = $('wdAmen'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); ui.toast('🙏 아멘'); } };
+
+/* 모바일 좌석 활동 · 대화 UI */
+function seatUiSync() {
+  const pl = app.player, bib = $('seatActs')?.querySelector('[data-seat-act="bible"]');
+  if (!pl || !bib) return;
+  const ownsBible = INV.n('bib') > 0 || (pl.hand && pl.hand.t === 'prop' && (pl.hand.id === 'bib' || pl.hand.id === 'bibR'));
+  bib.classList.toggle('locked', !ownsBible); bib.textContent = ownsBible ? '📖 성경책 읽기' : '🔒 성경책 읽기';
+  document.querySelectorAll('#seatActs [data-seat-act]').forEach(b => b.classList.toggle('on', b.dataset.seatAct === pl.seatAct || (b.dataset.seatAct === 'bible' && READ.on)));
+}
+function seatUiEnter() {
+  if (!IS_TOUCH) return;
+  document.body.classList.add('seated'); document.body.classList.remove('chat-fold');
+  $('seatUi').classList.add('open'); $('seatToggle').textContent = '활동⌃'; seatUiSync();
+  setTimeout(() => { const box = $('chatLog'); box.scrollTop = box.scrollHeight; }, 40);
+}
+function seatUiLeave() {
+  document.body.classList.remove('seated', 'chat-fold'); $('seatUi')?.classList.remove('open');
+  if (app.player && app.player.setSeatActivity) app.player.setSeatActivity('');
+}
+function chooseSeatActivity(act) {
+  const pl = app.player; if (!pl || !pl.seat) return;
+  if (act === 'bible') {
+    const owns = INV.n('bib') > 0 || (pl.hand && pl.hand.t === 'prop' && (pl.hand.id === 'bib' || pl.hand.id === 'bibR'));
+    if (!owns) { ui.toast('🔒 성경책 아이템이 필요해요 · 1층 굿즈 진열대에서 살 수 있어요'); return; }
+    if (!READ.can()) { ui.toast('손에 든 것을 먼저 정리하면 성경책을 펼칠 수 있어요'); return; }
+    pl.setSeatActivity('bible'); READ.start(); seatUiSync(); return;
+  }
+  if (READ.on) READ.stop(); pl.setSeatActivity(act); seatUiSync();
+  const msg = { clap: '👏 박수!', study: '✏️ 공부를 시작했어요', laptop: '💻 노트북을 펼쳤어요', work: '🗂️ 집중해서 일하는 중', game: '🎮 잠깐 게임을 즐겨요' }[act];
+  if (msg) ui.toast(msg);
+}
+function closeMobileMenu() { $('mMenu')?.classList.remove('open'); }
+function buildMobileUI() {
+  $('mMenuBtn').onclick = () => $('mMenu').classList.toggle('open');
+  $('mMenu').querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { const a = b.dataset.mm; closeMobileMenu();
+    if (a === 'people') SOC.show(); else if (a === 'board') BOARD.show(); else if (a === 'profile') ME.show('info'); else if (a === 'floor') openElevator(); else if (a === 'settings') setPanel(true); });
+  $('seatToggle').onclick = () => { const on = !$('seatUi').classList.contains('open'); $('seatUi').classList.toggle('open', on); $('seatToggle').textContent = on ? '활동⌃' : '활동⌄'; };
+  $('seatActs').querySelectorAll('[data-seat-act]').forEach(b => b.onclick = () => chooseSeatActivity(b.dataset.seatAct));
+  $('seatStand').onclick = () => app.player?.standUp();
+  $('chatFold').onclick = () => document.body.classList.toggle('chat-fold');
+  $('chatMode').onclick = () => $('chatIn').focus();
+}
 const OBST_T = { box: 'j', basket: 'j', puddle: 'j', duct: 'd', banner: 'd', drop: 'x' };
 // v106: 🏆 계단 레이스 개인 기록 순위 (전체 · 이번 주 · 오늘) — rk/all/{uid}, rk/w/{월요일}/{uid}, rk/d/{날짜}/{uid}
 const weekKey = (o = 0) => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + o * 7); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -6270,11 +6386,32 @@ class Player {
     if (this.handObj) { this.handObj.parent && this.handObj.parent.remove(this.handObj); this.handObj = null; }
     this.hand = h || null; if (this.hand && this.chibi) this.handObj = buildHandObj(this.hand);
   }
+  setSeatActivity(act) {
+    if (this.seatProp) { this.seatProp.parent && this.seatProp.parent.remove(this.seatProp); this.seatProp = null; }
+    this.seatAct = act || ''; this.seatActT = act === 'clap' ? 1.8 : 0;
+    if (!act || !this.seat || !this.chibi || act === 'bible' || act === 'clap') { SOC.last = ''; return; }
+    const c = this.chibi, g = new THREE.Group();
+    if (act === 'laptop' || act === 'work') { const o = NP.laptop(); o.rotation.set(-0.18, Math.PI, 0); g.add(o); g.position.set(0, 0.28, 0.27); }
+    else if (act === 'study') { const n = NP.notebook(); n.rotation.x = -0.34; g.add(n); const p = NP.pen(); p.position.set(0.08, 0.055, 0.01); p.rotation.z = 0.8; g.add(p); g.position.set(0, 0.27, 0.25); }
+    else if (act === 'game') { const o = NP.phone(); o.scale.setScalar(1.5); o.rotation.set(0.6, Math.PI, 0); g.add(o); g.position.set(0, 0.36, 0.3); }
+    if (g.children.length) { c.bodyG.add(g); this.seatProp = g; }
+    SOC.last = '';
+  }
+  seatActivityTick(dt) {
+    const c = this.chibi, a = this.seatAct; if (!c || !a || a === 'bible') return;
+    if (a === 'clap') { this.seatActT -= dt; const k = Math.sin(app.t * 18), A = c.arms; A[0].rotation.x = A[1].rotation.x = -1.1; A[0].rotation.z = -0.65 + k * 0.18; A[1].rotation.z = 0.65 - k * 0.18;
+      if (this.seatActT <= 0) { this.setSeatActivity(''); seatUiSync(); } return; }
+    if (a === 'laptop' || a === 'work') { c.arms[0].rotation.x = c.arms[1].rotation.x = -1.0; c.arms[0].rotation.z = 0.32; c.arms[1].rotation.z = -0.32; }
+    else if (a === 'study') { c.arms[0].rotation.x = -0.85; c.arms[1].rotation.x = -1.15 + Math.sin(app.t * 7) * 0.12; c.arms[1].rotation.z = -0.22; }
+    else if (a === 'game') { c.arms[0].rotation.x = c.arms[1].rotation.x = -1.2; c.arms[0].rotation.z = 0.45; c.arms[1].rotation.z = -0.45; }
+  }
   sitDown(st) { if (!this.chibi) return; this.seat = st; this.vel.set(0, 0, 0); this.sitK = 0; EAT.hotSaid = false; this.placeOnTable(); const h = this.hand;
-    ui.toast(h && (h.t === 'cup' || (h.t === 'tray' && h.paid)) ? '앉았어요 · 한 모금 ☕ / 한 입 🥐 버튼으로 먹어요 (Q · R 키)' : '앉았어요 · 움직이거나 E를 누르면 일어나요'); }
+    this.setSeatActivity(''); if (this === app.player) seatUiEnter();
+    ui.toast(h && (h.t === 'cup' || (h.t === 'tray' && h.paid)) ? '앉았어요 · 한 모금 ☕ / 한 입 🥐 버튼으로 먹어요' : '앉았어요 · 활동과 대화를 시작해 보세요'); }
   standUp() { const st = this.seat; if (!st) return; this.seat = null; if (this === app.player && READ.on) READ.stop(); if (this.hand && this.hand.id === 'bibR') this.setHand({ t: 'prop', id: 'bib' }); this.liftFromTable(); if (this.bite) { this.bite.parent && this.bite.parent.remove(this.bite); this.bite = null; }
     const h = this.hand, left = h && h.t === 'tray' && h.paid ? h.items.filter(i => i.left > 0.25) : h && h.t === 'cup' && h.left > 0.25 ? [h] : [];
     if (left.length) ask(`남은 ${left.map(i => ITEM(i.id).name).join(', ')}을(를) 포장해서 가방에 넣을까요?`, { ok: '🥡 포장하기', no: '그냥 둘게요' }).then(y => { if (!y || this.hand !== h) return; left.forEach(i => { INV.add('f_' + i.id, 1, false); i.left = 0; }); ui.toast('🥡 포장해서 가방에 넣었어요 · 빈 그릇은 퇴식구에 정리해 주세요'); if (this.handObj) { this.handObj.parent && this.handObj.parent.remove(this.handObj); this.handObj = null; } });
+    this.setSeatActivity(''); if (this === app.player) seatUiLeave();
     const back = st.pose === 'cross' ? 0 : 0.5; this.pos.set(st.x - Math.sin(st.ry) * back, st.fy + 0.02, st.z - Math.cos(st.ry) * back); this.vel.set(0, 0, 0); }
   heldTick(dt, seated) {   // v90: 서 있을 땐 들고만 다니고, 앉아서 한 모금 · 한 입
     const h = this.hand; if (!h) return; if (!this.handObj && this.chibi) this.handObj = buildHandObj(h); if (!this.handObj || !this.chibi) return;
@@ -6306,7 +6443,7 @@ class Player {
         let d = st.ry - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.root.rotation.y += d * (1 - Math.exp(-12 * dt));
         animChibi(this.chibi, dt, 'sit'); if (st.pose === 'cross') { this.chibi.legs[0].rotation.x = this.chibi.legs[1].rotation.x = -1.5; this.chibi.bodyG.position.y -= 0.02; }
         this.mode = st.pose === 'cross' ? 'sitx' : 'sit'; input.consumeEmote(); this.rig.position.y = 0; this.rig.rotation.set(0, 0, 0); this.rig.scale.set(1, 1, 1);
-        this.heldTick(dt, true); this.local.set(p.x, p.y - levelY(world.bld.current), p.z); return; }
+        this.heldTick(dt, true); this.seatActivityTick(dt); this.local.set(p.x, p.y - levelY(world.bld.current), p.z); return; }
     }
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     const sp = run ? 8 : 4.4;
@@ -6621,9 +6758,11 @@ class Input {
     const joyEl = $('joy'), knob = joyEl.querySelector('i');
     dom.addEventListener('pointerdown', e => {
       if (!this.enabled) return;
-      if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && this.joy.id === null) {
-        this.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
-        joyEl.style.display = 'block'; joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; knob.style.transform = '';
+      const r = joyEl.getBoundingClientRect(), inJoy = e.clientX >= r.left - 20 && e.clientX <= r.right + 20 && e.clientY >= r.top - 20 && e.clientY <= r.bottom + 20;
+      if (e.pointerType === 'touch' && inJoy && this.joy.id === null) {
+        const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
+        this.joy = { id: e.pointerId, ox, oy, x: 0, y: 0 };
+        joyEl.classList.add('active'); knob.style.transform = '';
       } else if (this.look.id === null) {
         this.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
         try { dom.setPointerCapture(e.pointerId); } catch (_) {}
@@ -6641,7 +6780,7 @@ class Input {
       }
     });
     const up = e => {
-      if (e.pointerId === this.joy.id) { this.joy = { id: null, x: 0, y: 0 }; joyEl.style.display = 'none'; }
+      if (e.pointerId === this.joy.id) { this.joy = { id: null, x: 0, y: 0 }; joyEl.classList.remove('active'); knob.style.transform = ''; }
       if (e.pointerId === this.look.id) this.look.id = null;
     };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -6663,7 +6802,7 @@ class Input {
     this.mv.set(x, y); if (this.mv.length() > 1) this.mv.normalize();
     return this.mv;
   }
-  isRun() { return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.runToggle; }
+  isRun() { return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.runToggle || Math.hypot(this.joy.x || 0, this.joy.y || 0) > 0.86; }
   consumeJump() { const j = this.jumpQ; this.jumpQ = false; return j; }
   consumeUse() { const u = this.useQ; this.useQ = false; return u; }
   consumeEmote() { const u = this.emoteQ; this.emoteQ = false; return u; }
@@ -6688,7 +6827,7 @@ const ui = {
 const app = { state: 'loading', quality: IS_TOUCH ? 'medium' : 'high', usePost: true, t: 0 };
 
 async function boot() {
-  buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace();
+  buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI();
   try {
     ui.progress(0.05, '글꼴 불러오는 중');
     try { await Promise.race([Promise.all([document.fonts.load('700 64px "Noto Sans KR"'), document.fonts.load('900 64px "Noto Sans KR"'), document.fonts.load('700 64px "Space Grotesk"')]), wait(2500)]); } catch (_) {}
@@ -6762,11 +6901,11 @@ async function netInit() {
   } catch (e) { console.warn('온라인 연결 실패 — 혼자 둘러보기로 계속해요', e); net.ok = 'fail'; netStatus(); return false; }
 }
 net.ready = netInit();
-function chatLine(name, text, sys) {
+function chatLine(name, text, sys, mine = false) {
   const box = $('chatLog'), d = document.createElement('div');
   if (sys) { d.className = 'sys'; d.textContent = text; }
-  else { const b = document.createElement('b'); b.textContent = name; d.append(b, document.createTextNode(text)); }
-  box.appendChild(d); while (box.children.length > 7) box.firstChild.remove();
+  else { if (mine) d.classList.add('mine'); const b = document.createElement('b'); b.textContent = name; d.append(b, document.createTextNode(text)); }
+  box.appendChild(d); while (box.children.length > (IS_TOUCH ? 30 : 7)) box.firstChild.remove(); box.scrollTop = box.scrollHeight;
   setTimeout(() => d.classList.add('old'), 14000);
 }
 function makeBubble(parent, y) {
@@ -6828,7 +6967,7 @@ async function netJoin(name, char) {
   netWatchFloor(app.bld.current); SOC.start(); RACE.watch();   // v87 · v93
   D.onChildAdded(D.query(D.ref(db, 'chat'), D.orderByChild('t'), D.limitToLast(15)), s => {
     const m = s.val(); if (!m || net.seen.has(s.key)) return; net.seen.add(s.key);
-    chatLine(m.name, m.text);
+    chatLine(m.name, m.text, false, m.uid === net.uid);
     if (m.t > net.joinT - 8000) { if (m.uid === net.uid) app.player.bubble?.say(m.text); else net.others.get(m.uid)?.bubble.say(m.text); }
   });
   chatLine('', '온라인에 연결됐어요. Enter 키로 채팅할 수 있어요.', true);
@@ -6869,15 +7008,16 @@ function netTick(dt) {
 }
 function sendChat(text) {
   text = text.replace(/\s+/g, ' ').trim().slice(0, 120); if (!text) return;
+  if (IS_TOUCH && !app.player?.seat) { ui.toast('좌석에 앉으면 대화를 시작할 수 있어요'); return; }
   const now = performance.now(); if (now - net.chatT < 1200) { ui.toast('잠시 후에 다시 보내 주세요'); return; } net.chatT = now;
   WAL.act('ch', 10, 30, '대화 참여');   // v86
-  if (!net.joined) { app.player.bubble?.say(text); chatLine(net.name || '나', text); return; }   // 오프라인: 내 말풍선만
+  if (!net.joined) { app.player.bubble?.say(text); chatLine(net.name || '나', text, false, true); return; }   // 오프라인: 내 말풍선만
   net.D.push(net.D.ref(net.db, 'chat'), { uid: net.uid, name: net.name, text, floor: app.bld.current, t: net.D.serverTimestamp() }).catch(e => { console.warn(e); ui.toast('메시지를 보내지 못했어요'); });
 }
 $('chatBar').addEventListener('submit', e => { e.preventDefault(); const i = $('chatIn'); sendChat(i.value); i.value = ''; i.blur(); canvas.focus(); });
 $('chatIn').addEventListener('focus', () => app.input.keys.clear());
 $('chatIn').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.blur(); canvas.focus(); } e.stopPropagation(); });
-addEventListener('keydown', e => { if (e.key === 'Enter' && app.state === 'play' && e.target.tagName !== 'INPUT') { e.preventDefault(); $('chatIn').focus(); } });
+addEventListener('keydown', e => { if (e.key === 'Enter' && app.state === 'play' && e.target.tagName !== 'INPUT' && (!IS_TOUCH || app.player?.seat)) { e.preventDefault(); $('chatIn').focus(); } });
 addEventListener('pagehide', () => { if (net.joined && net.me) net.D.remove(net.me); });
 
 function enter() {
@@ -7101,7 +7241,7 @@ function loop() {
     if (lv === 1 && !inside) ui.where('1F', '모리아홀 앞 광장', '정문으로 들어가 보세요');
     else ui.where(F.key, F.name, F.sub);
     const sd = app.state === 'play' && app.bld.ctx && app.bld.ctx.shaftDoors ? app.bld.ctx.shaftDoors.find(D => Math.abs(p.x - SH.dx) < 0.85 && Math.abs(p.z - SH.z2) < 1.1 && Math.abs(p.y - (levelY(lv) + D.y)) < 1.3) : null;
-    // v85: 우선순위 — 일어나기 > 계단 문 > 음료 받기 > 주문 > 앉기 > 엘리베이터
+    // 모바일 상황별 주 행동 — 음료 마시기/받기/주문/앉기 등 필요한 순간에만 표시
     const play = app.state === 'play', pl = app.player, seated = !!pl.seat;
     const free = play && !seated && !sd && !app.menuOpen, h = pl.hand, o = CAFE.order;
     const pick = free && o && o.ready && h && h.t === 'bell' && app.bld.current === (o.lv || 1) && CAFE.near(p, 'PICK', 1.1);
@@ -7112,12 +7252,18 @@ function loop() {
     const shp = free && !pick && !ret && !ord && !brd && !tre && CAFE.near(p, SHOP.POS, 0.9);
     const rce = free && !shp && !tre && ((app.bld.current === -2 && Math.hypot(p.x - 9.0, p.z - 1.4) < 1.1 && p.y - levelY(-2) < 0.8) || (app.bld.current === 1 && Math.hypot(p.x - RACE_SPOT.x, p.z - RACE_SPOT.z) < 1.5 && Math.abs(p.y) < 0.6));
     const seat = free && !pick && !ret && !ord && !brd && !tre && !shp && !rce && pl.onGround && pl.chibi ? nearSeat(p) : null;
-    const near = !sd && !seated && !pick && !ret && !ord && !brd && !tre && !shp && !rce && !seat && play && app.world.nearElevator(p);
-    const [pt, bt] = seated ? ['일어나기', '일어나기'] : sd ? (sd.want ? ['문 닫기', '닫기'] : ['문 열기', '열기']) : pick ? [`${o.no} 받기`, '받기'] : ret ? [h.t === 'tray' ? '트레이 반납하기' : '컵 반납하기', '반납'] : ord ? ['포스에서 주문하기', '주문'] : brd ? [h ? '빵 고르기' : '트레이 들고 빵 고르기', '빵'] : tre ? [tre.kind === 'cross' ? '✝️ 나무 십자가 줍기' : '🎁 오늘의 선물상자 열기', '줍기'] : shp ? ['굿즈 진열대 보기', '굿즈'] : rce ? (RACE.recruiting() ? ['🏁 단체 레이스 참가하기', '참가'] : app.bld.current === 1 ? ['🏁 계단 레이스 출발대', '레이스'] : ['🪜 계단 레이스 연습하기', '레이스']) : seat ? ['앉기', '앉기'] : ['엘리베이터 타기', '탑승'];
+    const drink = free && !pick && !ret && !ord && !brd && !tre && !shp && !rce && !seat && EAT.can('sip');
+    const near = !sd && !seated && !pick && !ret && !ord && !brd && !tre && !shp && !rce && !seat && !drink && play && app.world.nearElevator(p);
+    const sip = seated && EAT.can('sip'), bite = seated && EAT.can('bite'), eatAct = sip ? 'sip' : bite ? 'bite' : '';
+    const [pt, bt] = seated ? ['일어나기', sip ? '☕ 한 모금' : bite ? '🥐 한 입' : ''] : sd ? (sd.want ? ['문 닫기', '닫기'] : ['문 열기', '열기']) : pick ? [`${o.no} 받기`, '🔔 받기'] : ret ? [h.t === 'tray' ? '트레이 반납하기' : '컵 반납하기', '♻ 반납'] : ord ? ['포스에서 주문하기', '☕ 주문'] : brd ? [h ? '빵 고르기' : '트레이 들고 빵 고르기', '🥐 빵'] : tre ? [tre.kind === 'cross' ? '✝️ 나무 십자가 줍기' : '🎁 오늘의 선물상자 열기', '줍기'] : shp ? ['굿즈 진열대 보기', '굿즈'] : rce ? (RACE.recruiting() ? ['🏁 단체 레이스 참가하기', '참가'] : app.bld.current === 1 ? ['🏁 계단 레이스 출발대', '레이스'] : ['🪜 계단 레이스 연습하기', '레이스']) : seat ? ['앉기', '🛋 앉기'] : drink ? ['음료 마시기', '☕ 한 모금'] : ['엘리베이터 타기', '🛗 탑승'];
     $('promptTxt').textContent = pt; $('bUse').textContent = bt;
-    const any = near || !!sd || seated || pick || ret || ord || brd || !!tre || shp || rce || !!seat;
+    const any = near || !!sd || seated || pick || ret || ord || brd || !!tre || shp || rce || !!seat || drink, mobileAny = seated ? !!eatAct : (near || !!sd || pick || ret || ord || brd || !!tre || shp || rce || !!seat || drink);
     $('prompt').classList.toggle('show', any && !IS_TOUCH);
-    $('bUse').classList.toggle('show', any);
+    $('bUse').classList.toggle('show', mobileAny); $('bUse').classList.toggle('spark', !!(pick || ord || seat));
+    $('bUse').dataset.act = seated ? eatAct : pick ? 'pickup' : ord ? 'order' : seat ? 'seat' : drink ? 'sip' : ret ? 'return' : near ? 'elevator' : '';
+    document.body.classList.toggle('can-eat', !!eatAct);
+    const oc = $('orderChip'), bellOn = !!(o && h && h.t === 'bell'); oc.classList.toggle('show', bellOn); oc.classList.toggle('ready', !!(bellOn && o.ready));
+    if (bellOn) oc.textContent = o.ready ? `🔔 ${o.no} 준비 완료 · 픽업대로 오세요` : `🔔 ${o.no} 준비 중`;
     READ.tick(dt); { const pl = app.player; if ((pl.gfxT || 0) > 0) { pl.gfxT -= dt; if (!pl.gfx) { const el = document.createElement('div'); el.className = 'gfxTag'; el.textContent = '🎁✨'; pl.gfx = new CSS2DObject(el); pl.gfx.position.y = 2.55; pl.root.add(pl.gfx); } pl.gfx.visible = true; } else if (pl.gfx) pl.gfx.visible = false; } { const rb = $('bRead'), cr = READ.can() && (!READ.on || READ.min); rb.classList.toggle('show', cr); }
     CAFE.tick(dt); WAL.tick(dt); SOC.tick(dt); findArrowTick(dt); EAT.tick(dt); RACE.invTick();
     // v90: 비·눈 오는 날 밖에 나가면 우산 펴기 · 계단왕 · 첫눈 배지
@@ -7125,7 +7271,7 @@ function loop() {
       if (wet && out && !pl.hand && INV.n('umb') && !pl.seat) pl.setHand({ t: 'prop', id: 'umb', auto: true }); else if (pl.hand && pl.hand.auto && (!wet || !out)) pl.setHand(null);
       if (wet && WX.kind === 'snow' && WX.on) INV.badge('snow'); }
     if (app.inShaft) { const f = floorAtY(p.y); INV.stairMin = Math.min(INV.stairMin, f); if (f >= 13 && INV.stairMin <= -2) INV.badge('stair'); } else INV.stairMin = 99;
-    if (app.input.consumeUse()) { if (seated) pl.standUp(); else if (sd) { sd.want = sd.want ? 0 : 1; sd.fromIn = !!(sd.want && app.inShaft); /* v81: 안에서 연 문만 문 쪽 시점 */ } else if (pick) CAFE.pickup(); else if (ret) CAFE.ret(); else if (ord) CAFE.openPos(); else if (brd) CAFE.openBread(); else if (tre) pickTreasure(tre); else if (shp) SHOP.show(); else if (rce) { if (app.bld.current === 1) RACE.spot(); else RACE.prep('solo'); } else if (seat) pl.sitDown(seat); else if (near) openElevator(); }
+    if (app.input.consumeUse()) { if (seated) { if (IS_TOUCH && eatAct) EAT.go(eatAct); else pl.standUp(); } else if (sd) { sd.want = sd.want ? 0 : 1; sd.fromIn = !!(sd.want && app.inShaft); /* v81: 안에서 연 문만 문 쪽 시점 */ } else if (pick) CAFE.pickup(); else if (ret) CAFE.ret(); else if (ord) CAFE.openPos(); else if (brd) CAFE.openBread(); else if (tre) pickTreasure(tre); else if (shp) SHOP.show(); else if (rce) { if (app.bld.current === 1) RACE.spot(); else RACE.prep('solo'); } else if (seat) pl.sitDown(seat); else if (drink) EAT.go('sip'); else if (near) openElevator(); }
     app.atmo.follow(p);
   } else {
     // 대기 화면: 건물 주위를 천천히 도는 카메라
