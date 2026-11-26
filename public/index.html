@@ -392,12 +392,12 @@
   /* v58 온라인 · 채팅 */
   .bubble{max-width:220px;font-size:13px;line-height:1.35;color:#1d232b;background:#fff;padding:6px 11px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:pre-wrap;word-break:break-all;text-align:center;transform:translateY(-6px);position:relative}
   .bubble:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
-  #chatBar{position:absolute;left:16px;bottom:16px;width:340px;padding:6px;display:flex;gap:6px}
+  #chatBar{position:absolute;left:16px;bottom:16px;width:340px;padding:6px;display:none;gap:6px}
   #chatBar input{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:var(--text);padding:0 10px;font:inherit;font-size:13px;outline:none}
   #chatBar input:focus{border-color:var(--accent)}
   #chatBar button{height:34px;padding:0 12px;border-radius:10px;border:0;background:var(--accent);color:#0b1a15;font-weight:700;font-size:13px;cursor:pointer}
   #chatMode{display:none}
-  #chatLog{position:absolute;left:16px;bottom:66px;width:340px;display:flex;flex-direction:column;gap:3px;pointer-events:none}
+  #chatLog{position:absolute;left:16px;bottom:66px;width:340px;display:none;flex-direction:column;gap:3px;pointer-events:none}
   #chatLog div{font-size:12.5px;color:#eef2f5;background:rgba(10,14,20,.55);padding:4px 9px;border-radius:8px;width:fit-content;max-width:100%;word-break:break-all;transition:opacity 1s}
   #chatLog div b{color:#9ff0d6;margin-right:6px}
   #chatLog div.sys{color:#c9d2da;font-style:italic}
@@ -407,6 +407,7 @@
   .bubble.off{visibility:hidden}
   #me.off i{background:#9aa3ab;box-shadow:none}
   #chatFold{display:none}
+  body.seated:not(.touch) #chatBar,body.seated:not(.touch) #chatLog{display:flex}
   .tag{font-size:12px;font-weight:700;color:#fff;padding:3px 9px;border-radius:99px;background:rgba(10,14,20,.6);border:1px solid rgba(255,255,255,.18);white-space:nowrap;transform:translateY(-4px)}
 
   /* 모바일 */
@@ -699,7 +700,7 @@ const ELEV_A = 7.95, ELEV_B = 12.75;   // 엘리베이터 두 대 (문 중심 x)
 const DOOR_HALF = 1.6;          // 1층 남쪽 출입문 폭의 절반
 const DOOR_X = 7.5;             // 남쪽 출입문 중심 x (동쪽 부분)
 const levelY = lv => lv > 0 ? (lv - 1) * FH : lv * FH;
-const IS_TOUCH = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || matchMedia('(max-width: 1100px)').matches || new URLSearchParams(location.search).has('touch');
 if (IS_TOUCH) document.body.classList.add('touch');
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -6216,7 +6217,6 @@ function seatUiSync() {
   document.querySelectorAll('#seatActs [data-seat-act]').forEach(b => b.classList.toggle('on', b.dataset.seatAct === pl.seatAct || (b.dataset.seatAct === 'bible' && READ.on)));
 }
 function seatUiEnter() {
-  if (!IS_TOUCH) return;
   document.body.classList.add('seated'); document.body.classList.remove('chat-fold');
   $('seatUi').classList.add('open'); $('seatToggle').textContent = '활동⌃'; seatUiSync();
   setTimeout(() => { const box = $('chatLog'); box.scrollTop = box.scrollHeight; }, 40);
@@ -7008,7 +7008,7 @@ function netTick(dt) {
 }
 function sendChat(text) {
   text = text.replace(/\s+/g, ' ').trim().slice(0, 120); if (!text) return;
-  if (IS_TOUCH && !app.player?.seat) { ui.toast('좌석에 앉으면 대화를 시작할 수 있어요'); return; }
+  if (!app.player?.seat) { ui.toast('좌석에 앉으면 대화를 시작할 수 있어요'); return; }
   const now = performance.now(); if (now - net.chatT < 1200) { ui.toast('잠시 후에 다시 보내 주세요'); return; } net.chatT = now;
   WAL.act('ch', 10, 30, '대화 참여');   // v86
   if (!net.joined) { app.player.bubble?.say(text); chatLine(net.name || '나', text, false, true); return; }   // 오프라인: 내 말풍선만
@@ -7017,7 +7017,7 @@ function sendChat(text) {
 $('chatBar').addEventListener('submit', e => { e.preventDefault(); const i = $('chatIn'); sendChat(i.value); i.value = ''; i.blur(); canvas.focus(); });
 $('chatIn').addEventListener('focus', () => app.input.keys.clear());
 $('chatIn').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.blur(); canvas.focus(); } e.stopPropagation(); });
-addEventListener('keydown', e => { if (e.key === 'Enter' && app.state === 'play' && e.target.tagName !== 'INPUT' && (!IS_TOUCH || app.player?.seat)) { e.preventDefault(); $('chatIn').focus(); } });
+addEventListener('keydown', e => { if (e.key === 'Enter' && app.state === 'play' && e.target.tagName !== 'INPUT' && app.player?.seat) { e.preventDefault(); $('chatIn').focus(); } });
 addEventListener('pagehide', () => { if (net.joined && net.me) net.D.remove(net.me); });
 
 function enter() {
