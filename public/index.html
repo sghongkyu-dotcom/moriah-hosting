@@ -356,6 +356,12 @@
   #title .meta{position:absolute;left:18px;right:18px;bottom:14px;display:flex;justify-content:space-between;font-size:11.5px;color:rgba(255,246,228,.75);letter-spacing:.05em;pointer-events:none}
   #tOnline{position:absolute;top:16px;right:18px;display:flex;align-items:center;gap:7px;font-size:12.5px;color:#fff3dc;background:rgba(10,10,20,.35);border:1px solid rgba(255,235,200,.2);padding:6px 11px;border-radius:999px;backdrop-filter:blur(6px)}
   #tOnline i{width:7px;height:7px;border-radius:50%;background:#5dff9a;box-shadow:0 0 8px #5dff9a}
+  #tQrBtn{position:absolute;top:58px;right:18px;display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid rgba(255,235,200,.3);border-radius:999px;background:rgba(10,10,20,.42);color:#fff3dc;font-size:12.5px;font-weight:700;backdrop-filter:blur(7px);z-index:2}#tQrBtn:hover{background:rgba(255,255,255,.14)}
+  #tQrD{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:18px;background:rgba(5,8,10,.72);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .2s}
+  #tQrD.show{opacity:1;pointer-events:auto}.tQrCard{position:relative;width:min(540px,94vw);max-height:94vh;overflow:auto;padding:24px 24px 20px;border-radius:26px;background:#fbf8f1;color:#263d35;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  .tQrCard h2{font-size:22px;margin:0 40px 4px}.tQrCard p{font-size:13px;color:#67776f;margin-bottom:16px}.tQrCard img{display:block;width:min(430px,78vw);height:auto;aspect-ratio:1;margin:0 auto 14px;padding:10px;border-radius:20px;background:#fff;border:1px solid #e1e5df}.tQrCard a{display:inline-block;color:#2f5a46;font:700 13px "Space Grotesk";user-select:text;-webkit-user-select:text}.tQrCard small{display:block;margin-top:7px;color:#87938d;font-size:11px}
+  #tQrX{position:absolute;right:14px;top:14px;width:38px;height:38px;border-radius:12px;background:#edf0eb;color:#2f5a46;font-size:18px}
+  @media(max-width:600px){#tQrBtn{top:56px;right:12px}.tQrCard{padding:22px 14px 18px}.tQrCard img{width:min(430px,82vw);padding:7px}}
   .tSound{position:fixed;z-index:47;top:16px;left:18px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,235,200,.3);background:rgba(10,10,20,.4);color:#fff3dc;font-size:17px;cursor:pointer;backdrop-filter:blur(6px)}
   #tMenu{position:fixed;z-index:36;left:50%;bottom:7vh;transform:translateX(-50%);width:min(380px,90vw);padding:20px;border-radius:22px;background:rgba(18,16,26,.55);border:1px solid rgba(255,230,190,.22);
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,0,0,.4);transition:opacity .5s, transform .5s;display:flex;flex-direction:column;gap:10px}
@@ -521,10 +527,16 @@
 
 <div id="title" class="hide">
   <div id="tOnline"><i></i><span id="tOnN">모리아 타운에 오신 걸 환영해요</span></div>
+  <button id="tQrBtn" aria-label="접속 QR코드 크게 보기">▦ QR코드</button>
   <div class="logo"><div class="en">MORIAH TOWN</div><div class="ko">모리아 타운</div><div class="line"></div><div class="sub">B2부터 13F까지, 우리의 모든 공간</div></div>
   <div class="press" id="tPress">화면을 눌러 시작하기</div>
-  <div class="meta"><span>MORIAH HALL · 1978 남부순환로</span><span>v114</span></div>
+  <div class="meta"><span>MORIAH HALL · 1978 남부순환로</span><span>v115</span></div>
 </div>
+<div id="tQrD" aria-hidden="true"><div class="tQrCard"><button id="tQrX" aria-label="QR코드 닫기">✕</button>
+  <h2>모리아타운 바로 접속</h2><p>휴대폰 카메라로 QR코드를 스캔해 주세요.</p>
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=720x720&amp;margin=24&amp;data=https%3A%2F%2Fsipuna-moriah.web.app" alt="모리아타운 접속 QR코드" width="720" height="720">
+  <a href="https://sipuna-moriah.web.app" target="_blank" rel="noopener">sipuna-moriah.web.app</a><small>바깥 영역을 누르면 닫힙니다.</small>
+</div></div>
 <button class="tSound hide" id="tSound" title="배경음">🔈</button>
 <div id="tMenu" class="hide">
   <div class="hi" id="tHi" style="display:none"><img id="tHiImg" alt=""><div><b id="tHiName"></b>다시 오셨네요! 반가워요</div></div>
@@ -6812,8 +6824,12 @@ function showMenu() {
   $('title').classList.add('hide'); $('tMenu').classList.remove('hide'); $('tTourBack').classList.add('hide');
   if (PROF && PROF.nick) { const i = CHARACTERS.findIndex(c => c[0] === PROF.char); if (i >= 0) { makeCharThumbs(); selectChar(i); $('tHiImg').src = CHAR_THUMBS[i] || ''; } $('tHiName').textContent = PROF.nick + '님'; $('tHi').style.display = ''; $('nick').value = PROF.nick; }
 }
+$('tQrBtn').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); $('tQrD').classList.add('show'); $('tQrD').setAttribute('aria-hidden', 'false'); });
+function closeTitleQr() { $('tQrD').classList.remove('show'); $('tQrD').setAttribute('aria-hidden', 'true'); }
+$('tQrX').addEventListener('click', closeTitleQr);
+$('tQrD').addEventListener('click', e => { if (e.target === $('tQrD')) closeTitleQr(); });
 $('title').addEventListener('click', () => { if (!BGM.on) { let pref = '1'; try { pref = localStorage.getItem('moriahSound') ?? '1'; } catch (_) {} if (pref === '1') bgmStart(); } showMenu(); });
-addEventListener('keydown', e => { if (!$('title').classList.contains('hide') && app.state === 'lobby' && e.target.tagName !== 'INPUT') $('title').click(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('tQrD').classList.contains('show')) { closeTitleQr(); return; } if (!$('title').classList.contains('hide') && !$('tQrD').classList.contains('show') && app.state === 'lobby' && e.target.tagName !== 'INPUT') $('title').click(); });
 $('tEnter').addEventListener('click', () => { if (PROF && PROF.nick) { $('tMenu').classList.add('hide'); enter(); } else { $('tMenu').classList.add('hide'); openCharPick(); } });
 $('tChar').addEventListener('click', () => { $('tMenu').classList.add('hide'); openCharPick(); });
 $('tTour').addEventListener('click', () => { TT.tour = true; document.body.classList.add('tour'); $('tMenu').classList.add('hide'); $('tTourBack').classList.remove('hide'); });
