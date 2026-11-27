@@ -243,6 +243,7 @@
   .pcC{position:relative;width:min(320px,88vw);background:#fbf8f1;color:#2d3b33;border-radius:20px;padding:22px 18px 16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4)}#pcAv{width:84px;height:84px;margin:0 auto 8px;border-radius:50%;overflow:hidden;background:#efeae0}#pcAv img{width:100%;height:100%;object-fit:cover}
   .pcC b{display:block;font-size:18px}#pcSub{display:block;font-size:12.5px;color:#55645c;margin-top:2px}#pcIntro{margin:10px 0 4px;font-size:13.5px;color:#2d3b33}#pcMeta{display:block;font-style:normal;font-size:11.5px;color:#88928c}
   .pcB{display:flex;gap:6px;margin-top:14px}.pcB button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid #d5dad5;background:#fff;font:inherit;font-size:12.5px;cursor:pointer;color:#2d3b33}
+  .pcActions{flex-direction:column}.pcActions button{min-height:43px;font-weight:700}.pcActions #pcW{background:#2f5a46;border-color:#2f5a46;color:#fff}.pcActions #pcFriend.sent{background:#eef0eb;color:#748078}.pcActions #pcFriend.friend{background:#e3f1e9;border-color:#8eb7a2;color:#2f5a46}.pcActions button:disabled{cursor:default;opacity:.72}
   .rTx{cursor:pointer}
   #admRace{display:none!important}#admRace.on{display:flex!important}
   body.racing #hud>*:not(#raceHud){display:none!important}body.racing #touch,body.racing #eatBar,body.racing .cream{display:none!important}
@@ -667,7 +668,7 @@
   <div id="pS_deco"><div id="pdList"></div></div>
   <div id="pS_bag"><div id="bagHint" class="bagHint"></div><div id="bagTabs" class="cTabs sm"></div><div id="bagGrid" class="bagGrid"></div><div id="bagDet"></div></div></div></div>
 <div id="pcard"><div class="pcC"><button id="pcX" class="cX">✕</button><div id="pcAv"></div><b id="pcNm"></b><span id="pcSub"></span><p id="pcIntro"></p><i id="pcMeta"></i>
-  <div class="pcB"><button id="pcW">👋 손 흔들기</button><button id="pcG">🎁 선물하기</button><button id="pcF">📍 찾아가기</button></div></div></div>
+  <div class="pcB pcActions"><button id="pcFriend">🤝 친구 신청</button><button id="pcG">🎁 선물 보내기</button><button id="pcW">👋 인사 건네기</button></div></div></div>
 <div id="shop" class="panel cafeM"><div class="mHead"><b>🛍️ MORIAH 굿즈</b><span id="shopBal"></span><button id="shopX" class="mX">✕</button></div><div id="shopList" class="mGrid g3"></div><div class="muted" style="margin-top:10px">산 물건은 🎒 가방에서 착용하거나 손에 들 수 있어요</div></div>
 <div id="eatBar"><button id="eatSip">☕ 한 모금 <kbd>Q</kbd></button><button id="eatBite">🥐 한 입 <kbd>R</kbd></button></div>
 <div id="roster" class="cream"><button id="rX" class="cX">✕</button><div class="rHead"><span class="dotG"></span><b id="rTitle"></b><span class="ch">채널 1</span></div>
@@ -5251,6 +5252,7 @@ const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
     D.onValue(D.ref(db, 'roster'), s => { this.roster = s.val() || {}; this.chip(); if (this.open) this.render(); }, e => console.warn('명단을 못 받았어요 (규칙 확인)', e));
     D.onChildAdded(D.ref(db, 'pokes/' + net.uid), s => { const v = s.val(); D.remove(s.ref).catch(() => {}); if (!v || Date.now() + net.skew - (v.t || 0) > 60000) return; ui.toast(`👋 ${v.n}님이 손을 흔들었어요!`); app.player.cheer && (app.player.cheerT = 0); }, () => {});
     D.get(D.ref(db, 'admins/' + net.uid)).then(s => this.setAdmin(s.exists())).catch(() => {});
+    FRIEND.start();
     BOARD.watchNotice();
   },
   setAdmin(on) { this.admin = on; $('admGift').classList.toggle('on', on); $('admRace').classList.toggle('on', on); $('admBtn').textContent = on ? '운영자 ✓ (로그아웃)' : '운영자'; $('admBtn').classList.toggle('on', on); if (BOARD.open) BOARD.go(BOARD.tab); },
@@ -5288,6 +5290,43 @@ const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
     const dir = Math.abs(a) < 0.5 ? '앞쪽' : Math.abs(a) > 2.6 ? '뒤쪽' : a > 0 ? (Math.abs(a) < 1.6 ? '왼쪽 앞' : '왼쪽 뒤') : (Math.abs(a) < 1.6 ? '오른쪽 앞' : '오른쪽 뒤');
     ui.toast(`📍 ${v.n}님은 ${dir} ${dist.toFixed(0)}m 거리에 있어요`); r.tagEl.classList.remove('find'); void r.tagEl.offsetWidth; r.tagEl.classList.add('find'); setTimeout(() => r.tagEl.classList.remove('find'), 5000);
     findArrow(r); } };
+const FRIEND = { map: {}, incoming: {}, q: [], busy: false, started: false,
+  start() { if (this.started || !net.joined) return; this.started = true; const D = net.D, db = net.db;
+    D.onValue(D.ref(db, 'friends/' + net.uid), s => { this.map = s.val() || {}; const id = $('pcard')?.dataset.id; if (id) this.syncButton(id); }, () => {});
+    const req = D.ref(db, 'friendReq/' + net.uid);
+    D.onChildAdded(req, s => { if (!s.val() || this.incoming[s.key]) return; this.incoming[s.key] = s.val(); this.q.push(s.key); this.pump(); }, () => {});
+    D.onChildRemoved(req, s => { delete this.incoming[s.key]; const id = $('pcard')?.dataset.id; if (id === s.key) this.syncButton(id); });
+  },
+  async syncButton(id) { const b = $('pcFriend'); if (!b || !id) return; b.disabled = true; b.className = ''; b.textContent = '친구 상태 확인 중…';
+    if (this.map[id]) { b.textContent = '✓ 친구'; b.className = 'friend'; return; }
+    if (this.incoming[id]) { b.disabled = false; b.textContent = '🤝 친구 신청 수락'; return; }
+    try { const s = await net.D.get(net.D.ref(net.db, `friendReq/${id}/${net.uid}`)); if ($('pcard').dataset.id !== id) return;
+      b.disabled = false; if (s.exists()) { b.textContent = '친구 신청 보냄 · 취소'; b.className = 'sent'; } else b.textContent = '🤝 친구 신청';
+    } catch (_) { if ($('pcard').dataset.id === id) { b.disabled = false; b.textContent = '🤝 친구 신청'; } }
+  },
+  async act(id) { if (!id || id === net.uid || !net.joined) return; const b = $('pcFriend');
+    if (this.map[id]) { ui.toast('이미 친구예요 ✓'); return; }
+    if (this.incoming[id]) { if (await ask(`${this.incoming[id].n || '상대방'}님의 친구 신청을 수락할까요?`, { ok: '수락', no: '나중에' })) await this.accept(id); return; }
+    let sent = false; try { sent = (await net.D.get(net.D.ref(net.db, `friendReq/${id}/${net.uid}`))).exists(); } catch (_) {}
+    if (sent) { if (!(await ask('보낸 친구 신청을 취소할까요?', { ok: '신청 취소', no: '유지' }))) return;
+      try { await net.D.remove(net.D.ref(net.db, `friendReq/${id}/${net.uid}`)); ui.toast('친구 신청을 취소했어요'); } catch (_) { ui.toast('친구 신청을 취소하지 못했어요'); } this.syncButton(id); return; }
+    const v = SOC.roster[id]; if (!v) { ui.toast('지금 접속 중인 사람에게만 신청할 수 있어요'); return; }
+    b.disabled = true; try { await net.D.set(net.D.ref(net.db, `friendReq/${id}/${net.uid}`), { n: net.name, c: net.char, t: net.D.serverTimestamp() }); ui.toast(`${v.n}님에게 친구 신청을 보냈어요`); }
+    catch (_) { ui.toast('친구 신청을 보내지 못했어요'); } this.syncButton(id);
+  },
+  async accept(id) { const r = this.incoming[id]; if (!r || !net.joined) return; const v = SOC.roster[id] || r, D = net.D, u = {};
+    u[`friends/${net.uid}/${id}`] = { n: v.n || '친구', c: v.c || '', t: D.serverTimestamp() };
+    u[`friends/${id}/${net.uid}`] = { n: net.name || '친구', c: net.char || '', t: D.serverTimestamp() };
+    u[`friendReq/${net.uid}/${id}`] = null;
+    u[`friendReq/${id}/${net.uid}`] = null;
+    try { await D.update(D.ref(net.db), u); delete this.incoming[id]; ui.toast(`${v.n || '상대방'}님과 친구가 되었어요 🎉`); this.syncButton(id); }
+    catch (_) { ui.toast('친구 신청을 수락하지 못했어요'); }
+  },
+  async reject(id) { if (!this.incoming[id]) return; try { await net.D.remove(net.D.ref(net.db, `friendReq/${net.uid}/${id}`)); delete this.incoming[id]; ui.toast('친구 신청을 거절했어요'); } catch (_) { ui.toast('요청을 처리하지 못했어요'); } },
+  async pump() { if (this.busy) return; this.busy = true; while (this.q.length) { const id = this.q.shift(), r = this.incoming[id]; if (!r || this.map[id]) continue;
+      const yes = await ask(`${r.n || '누군가'}님이 친구 신청을 보냈어요.`, { ok: '친구 수락', no: '거절' }); if (yes) await this.accept(id); else await this.reject(id); }
+    this.busy = false; }
+};
 let _fa = null;
 function findArrow(r) {   // 내 머리 위 화살표가 5초 동안 친구 쪽을 가리켜요
   if (!_fa) { _fa = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 16).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7fe0c2', depthTest: false, transparent: true, opacity: 0.95 })); _fa.renderOrder = 999; scene.add(_fa); }
@@ -5780,10 +5819,20 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
   pvBuild() { const pv = this.pv; if (!pv) return; if (pv.m) pv.sc.remove(pv.m); const o = CHIBI_BY_ID[net.char || CHARACTERS[0][0]]; if (!o) { pv.m = null; return; } pv.m = makeChibi(o); pv.m.scale.setScalar(1); applyEquip(pv.m.userData.chibi, INV.d.eq); pv.sc.add(pv.m); },
   pvStop() { if (this.pv) cancelAnimationFrame(this.pv.raf); } };
 // 다른 사람 프로필 카드
-function showCard(id) { const v = SOC.roster[id] || {}; const ci = CHARACTERS.findIndex(c => c[0] === v.c), th = CHAR_THUMBS[ci];
+function showCard(id) { makeCharThumbs(); const v = SOC.roster[id] || {}; const ci = CHARACTERS.findIndex(c => c[0] === v.c), th = CHAR_THUMBS[ci];
   $('pcAv').innerHTML = th ? `<img src="${th}">` : ''; $('pcNm').textContent = `${v.b ? v.b + ' ' : ''}${v.n || ''}`; $('pcSub').textContent = ''; $('pcIntro').textContent = ''; $('pcMeta').textContent = `${lvLabel(v.f)} · ${ST_TXT[v.s] || ST_TXT['']}`;
-  $('pcard').classList.add('show'); $('pcard').dataset.id = id;
+  $('pcard').classList.add('show'); $('pcard').dataset.id = id; FRIEND.syncButton(id);
   if (net.joined) net.D.get(net.D.ref(net.db, 'profile/' + id)).then(s => { const p = s.val() || {}; $('pcSub').textContent = [p.dept, p.role].filter(Boolean).join(' · '); $('pcIntro').textContent = p.intro ? `"${p.intro}"` : ''; if (p.bc) $('pcMeta').textContent += ` · 🏅 배지 ${p.bc}개`; }).catch(() => {}); }
+function bindRemoteCardTap() { const rc = new THREE.Raycaster(), pt = new THREE.Vector2(); let down = null;
+  canvas.addEventListener('pointerdown', e => { if (e.button != null && e.button !== 0) return; down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; });
+  canvas.addEventListener('pointerup', e => { const d = down; down = null; if (!d || d.id !== e.pointerId || app.state !== 'play' || RACE.on || app.menuOpen) return;
+    if (performance.now() - d.t > 550 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+    const rect = canvas.getBoundingClientRect(); pt.set((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1); rc.setFromCamera(pt, camera);
+    const roots = [...net.others.values()].map(r => r.root).filter(r => r.visible); const hit = rc.intersectObjects(roots, true)[0]; if (!hit) return;
+    let o = hit.object, id = ''; while (o) { if (o.userData?.remoteId) { id = o.userData.remoteId; break; } o = o.parent; }
+    if (id && SOC.roster[id]) { e.preventDefault(); app.input?.keys.clear(); showCard(id); }
+  });
+}
 function buildProf() {
   $('profBtn').onclick = () => ME.toggle(); $('pX').onclick = () => ME.close();
   $('pSettings').onclick = () => { ME.close(); setPanel(true); };
@@ -5791,10 +5840,11 @@ function buildProf() {
   $('piForm').onsubmit = e => ME.saveInfo(e);
   for (const id of ['prof', 'pcard']) { const el = $(id); el.addEventListener('keydown', e => e.stopPropagation()); el.addEventListener('keyup', e => e.stopPropagation()); }
   $('pcX').onclick = () => $('pcard').classList.remove('show');
+  $('pcFriend').onclick = () => FRIEND.act($('pcard').dataset.id);
   $('pcW').onclick = () => { SOC.wave($('pcard').dataset.id); }; $('pcG').onclick = () => { const id = $('pcard').dataset.id, v = SOC.roster[id]; $('pcard').classList.remove('show'); if (v) GIFT.open({ id, n: v.n }); };
   $('gfX').onclick = () => GIFT.close(); $('gfSend').onclick = () => GIFT.send(); document.querySelectorAll('#gfTabs button').forEach(b => b.onclick = () => { GIFT.k = b.dataset.k; GIFT.sel = null; GIFT.render(); }); document.querySelectorAll('#gfWrap button').forEach(b => b.onclick = () => { GIFT.w = b.dataset.w; GIFT.render(); });
   $('gbBox').onclick = () => GIFT.unwrap(); $('gbThx').onclick = () => GIFT.thanks(); $('gbOk').onclick = () => GIFT.done(); $('posGift').onclick = () => GIFT.open(null, 'cafe');
-  $('pcF').onclick = () => { $('pcard').classList.remove('show'); SOC.find($('pcard').dataset.id); };
+  bindRemoteCardTap();
   // 왼쪽 위 정리: 층 카드 · 온라인 · 달란트를 한 줄기로
   const col = document.createElement('div'); col.id = 'leftCol'; $('hud').appendChild(col); col.appendChild($('where')); const row = document.createElement('div'); row.className = 'lcRow'; col.appendChild(row); row.appendChild($('me')); row.appendChild($('talChip'));
   ME.load();
@@ -6950,7 +7000,7 @@ const LOD_FULL = () => (IS_TOUCH ? 10 : 22), LOD_TAG = () => (IS_TOUCH ? 8 : 16)
 let REM_SIMPLE_G = null;
 class Remote {
   constructor(id, d) {
-    this.id = id; this.root = new THREE.Group(); scene.add(this.root); this.char = null; this.d = d; this.full = true;
+    this.id = id; this.root = new THREE.Group(); this.root.userData.remoteId = id; scene.add(this.root); this.char = null; this.d = d; this.full = true;
     const tag = document.createElement('div'); tag.className = 'tag'; this.tagEl = tag; this.tag = new CSS2DObject(tag); this.tag.position.set(0, NAME_TAG_Y.stand, 0); this.root.add(this.tag);
     this.bubble = makeBubble(this.root, 2.6);
     this.to = new THREE.Vector3(d.x, d.y, d.z); this.root.position.copy(this.to); this.root.rotation.y = d.ry || 0;

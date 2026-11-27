@@ -107,6 +107,26 @@
         }
       }
     },
+    "friendReq": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$from": {
+          ".read": "auth != null && (auth.uid === $uid || auth.uid === $from)",
+          ".write": "auth != null && ((auth.uid === $from && $uid !== auth.uid && (!data.exists() || !newData.exists())) || (auth.uid === $uid && !newData.exists()))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['n','c','t']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('c').isString() && newData.child('c').val().length <= 20 && newData.child('t').val() === now)"
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$friend": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && (auth.uid === $uid || (auth.uid === $friend && root.child('friendReq').child($friend).child($uid).exists()))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['n','c','t']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('c').isString() && newData.child('c').val().length <= 20 && newData.child('t').val() === now)"
+        }
+      }
+    },
     "board": {
       "$tab": {
         ".read": "auth != null",
