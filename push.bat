@@ -9,6 +9,7 @@ if errorlevel 1 (
   pause
   exit /b
 )
+git remote set-url origin https://sghongkyu-dotcom@github.com/sghongkyu-dotcom/moriah-hosting.git
 git add -A
 git commit -m "v194: street evangelism, Hoday, gift purchase, LED worship video"
 git branch -M main
