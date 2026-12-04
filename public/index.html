@@ -262,7 +262,7 @@
   #bwForm{display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;flex:1}#bwForm input,#bwForm textarea{padding:11px 12px;border-radius:10px;border:1px solid #d9ddd8;font:inherit;font-size:14px;background:#fff;color:#22302a}#bwForm textarea{flex:1;min-height:180px;resize:none}
   .cBig{padding:13px;border-radius:12px;border:0;background:#2f5a46;color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
   .rHead{display:flex;align-items:center;gap:8px;padding:16px 46px 8px 18px}.rHead b{font-size:16px;flex:1}.rHead .ch{font-size:11.5px;color:#55645c;border:1px solid #d5dad5;border-radius:999px;padding:2px 9px}.dotG{width:8px;height:8px;border-radius:50%;background:#3cc074}
-  #rMap{margin:0 16px 8px;padding:8px 10px;background:#fff;border:1px solid #e6e6df;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(8,auto);grid-auto-flow:column;column-gap:14px}
+  #rosterMap{margin:0 16px 8px;padding:8px 10px;background:#fff;border:1px solid #e6e6df;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(8,auto);grid-auto-flow:column;column-gap:14px}
   .bRow{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#88928c;height:15px}.bRow span{width:24px;text-align:right;font-family:"Space Grotesk"}.bRow div{flex:1;height:7px;border-radius:4px;background:#f0f1ec;display:flex;gap:2px;padding:0 2px;align-items:center}
   .bRow i{width:5px;height:5px;border-radius:50%;background:#2f8a5a}.bRow.me span{color:#2f5a46;font-weight:700}.bRow.me div{background:#dff0e6}
   #rList{flex:1;overflow:auto;padding:0 16px 16px}.rFl{font-size:12px;color:#55645c;padding:10px 2px 4px;font-weight:700}.rFl b{color:#2f8a5a;margin-left:4px}
@@ -502,7 +502,7 @@
   .rMid{flex:1;background:rgba(18,22,28,.78);border-radius:14px;padding:8px 12px;color:#fff;font-size:12.5px}.rStaW{height:12px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-bottom:5px}#rSta{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4fd18b,#a5ef6a);transition:width .1s}#rSta.low{background:linear-gradient(90deg,#ff5a5a,#ffa14f)}
   .rRk{background:rgba(18,22,28,.78);border-radius:14px;padding:6px 12px;color:#fff;font-size:11.5px;min-width:120px}.rRk b{font-size:14px;color:#ffd665}.rRk i{font-style:normal;opacity:.7;margin-left:4px}
   #rQuit{width:38px;height:38px;border-radius:50%;border:0;background:rgba(18,22,28,.78);color:#fff;font-size:16px;cursor:pointer}
-  #rMap{position:fixed;right:14px;top:90px;bottom:200px;width:22px;border-radius:11px;background:rgba(18,22,28,.55);z-index:30}#rMap i{position:absolute;left:30%;width:6px;height:6px;border-radius:50%;background:#bfe6ff;opacity:.8}#rMap i.me{left:15%!important;width:12px;height:12px;background:#ffd665;box-shadow:0 0 8px #ffd665;z-index:2}
+  #raceMap{position:fixed;right:14px;top:90px;bottom:200px;width:22px;border-radius:11px;background:rgba(18,22,28,.55);z-index:30}#raceMap i{position:absolute;left:30%;width:6px;height:6px;border-radius:50%;background:#bfe6ff;opacity:.8}#raceMap i.me{left:15%!important;width:12px;height:12px;background:#ffd665;box-shadow:0 0 8px #ffd665;z-index:2}
   #rFx{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);z-index:31;font:800 30px "Space Grotesk","Noto Sans KR";color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.6);opacity:0;pointer-events:none}#rFx.on{animation:rfx .9s ease}#rFx.perf{color:#ffe27a}#rFx.miss{color:#ff9a8a}
   @keyframes rfx{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-80%)}}
   #raceCd{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:32;font:800 120px "Space Grotesk";color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.6);opacity:0;pointer-events:none}#raceCd.on{opacity:1}#raceCd.go{color:#7fe0c2}
@@ -523,7 +523,7 @@
   .rMidL{display:flex;justify-content:space-between;gap:8px}.rMidL b{color:#ffd665}.rMidL b.fv{color:#ff9a4f;animation:mashP .3s infinite alternate}#rSta.inf{background:linear-gradient(90deg,#ffd665,#ff9a4f)}
   #rTop3W{position:fixed;right:12px;top:76px;z-index:30;background:rgba(18,22,28,.8);border-radius:14px;padding:8px 10px;color:#fff;min-width:170px}#rTop3 div{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:3px 2px;border-radius:6px;transition:all .3s}
   #rTop3 div.me{background:rgba(255,214,101,.2);font-weight:700}#rTop3 div.el{opacity:.85}#rTop3 em{font-style:normal;width:22px;text-align:center}#rTop3 span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}#rTop3 i{font-style:normal;color:#7fe0c2;font-family:"Space Grotesk"}#rCount{font-size:10.5px;opacity:.6}
-  #rMap{top:200px!important}#rMap i.el{left:55%!important;width:9px;height:9px;border-radius:2px;background:#c9ccd0}
+  #raceMap{top:200px!important}#raceMap i.el{left:55%!important;width:9px;height:9px;border-radius:2px;background:#c9ccd0}
   #rNotes{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;width:min(92vw,420px);height:210px;z-index:29;pointer-events:none}
   #rSwipe{position:fixed;left:0;right:0;top:120px;bottom:330px;z-index:28;touch-action:none}
   .rMini{position:fixed;left:50%;transform:translateX(-50%);bottom:140px;display:flex;gap:8px;z-index:31}.rMini button{padding:8px 12px;border-radius:999px;border:0;background:rgba(18,22,28,.75);color:#fff;font:700 12.5px "Noto Sans KR";touch-action:none;cursor:pointer}.rMini button.hit{background:#2f5a46}#rHurt{position:fixed;inset:0;pointer-events:none;z-index:29;box-shadow:inset 0 0 90px 20px rgba(255,40,30,.75);opacity:0}#rHurt.on{animation:hurtV .55s ease-out}@keyframes hurtV{0%{opacity:1}100%{opacity:0}}.hBar{display:block;width:56px;height:6px;margin:3px auto 0;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden}.hBar b{display:block;height:100%;background:#4fd18b;transition:width .15s}.hBar.mid b{background:#ffd34d}.hBar.low b{background:#ff6b5a}.hBar.inf b{background:linear-gradient(90deg,#ffd665,#ff9a4f)}#rItem{opacity:.55}#rItem.full{opacity:1;background:#2f5a46}#rItem.need{background:#ff8a5c;animation:hintP .45s ease infinite alternate}#rItem kbd{margin-left:5px;font:600 10px sans-serif;opacity:.7}
@@ -908,7 +908,7 @@
 <div id="stFl"><b></b><i></i><em></em></div>
 <div id="raceHud"><div class="rTopBar"><div class="rLvBox"><b id="rLv">B2</b><span id="rTime">0:00.0</span></div><div class="rMid"><div class="rStaW"><i id="rSta"></i></div><div class="rMidL"><span id="rSpd"></span><span id="rBuff"></span></div></div><button id="rQuit">✕</button></div>
   <div id="rTop3W"><div id="rTop3"></div><span id="rCount"></span></div>
-  <div id="rMap"></div><div id="rFx"></div><div id="raceCd"></div><div id="rSwipe"></div>
+  <div id="raceMap"></div><div id="rFx"></div><div id="raceCd"></div><div id="rSwipe"></div>
   <div id="rHint"></div><div id="rHurt"></div>
   <div class="rMini"><button id="rDuck">⤵ 숙이기</button><button id="rItem">🎒 비어있음</button><button id="rJump">⤴ 점프</button></div>
   <div class="rPads"><button id="rL"><span>👟</span>왼발<kbd>← A</kbd></button><button id="rR"><span>👟</span>오른발<kbd>→ D</kbd></button></div>
@@ -1027,7 +1027,7 @@
 <div id="shop" class="panel cafeM"><div class="mHead"><b>🛍️ MORIAH 굿즈</b><span id="shopBal"></span><button id="shopX" class="mX">✕</button></div><div id="shopList" class="mGrid g3"></div><div class="muted" style="margin-top:10px">산 물건은 🎒 가방에서 착용하거나 손에 들 수 있어요</div></div>
 <div id="eatBar"><button id="eatSip">☕ 한 모금 <kbd>Q</kbd></button><button id="eatBite">🥐 한 입 <kbd>R</kbd></button></div>
 <div id="roster" class="cream"><button id="rX" class="cX">✕</button><div class="rHead"><span class="dotG"></span><b id="rTitle"></b><span class="ch">채널 1</span></div>
-  <div id="rMap"></div><div id="rList"></div></div>
+  <div id="rosterMap"></div><div id="rList"></div></div>
 <div id="pos" class="panel cafeM"><div class="mHead"><b>🧾 CAFE MORIAH · POS</b><button id="posGift" class="posGift">🎁 친구에게 사주기</button><span id="posBal"></span><button id="posX" class="mX">✕</button></div>
   <div id="posTabs" class="tabs"><button class="on">커피</button><button>논커피 · 티</button></div><div id="posList" class="mGrid"></div>
   <div class="cartH">주문 내역</div><div id="posCart"></div><div id="posCp"></div><div class="totRow"><span>합계</span><b id="posTot"></b></div><button id="posPay" class="bigBtn"></button></div>
@@ -8871,7 +8871,7 @@ const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
     const fl = Object.keys(by).map(Number).sort((a, b) => by[b].length - by[a].length || b - a);
     // 건물 단면 미니맵
     const bars = []; for (let lv = 13; lv >= -2; lv--) { if (lv === 0) continue; const n = (by[lv] || []).length; bars.push(`<div class="bRow${lv === myFloor() ? ' me' : ''}"><span>${lvLabel(lv)}</span><div>${'<i></i>'.repeat(Math.min(n, 12))}</div></div>`); }
-    $('rMap').innerHTML = bars.join('');
+    $('rosterMap').innerHTML = bars.join('');
     $('rTitle').textContent = `지금 모리아 타운에 ${L.length}명`;
     $('rList').innerHTML = fl.map(lv => `<div class="rFl">${lvLabel(lv)} · ${(floorInfo(lv) || {}).name || ''} <b>${by[lv].length}</b></div>` + by[lv].map(x => {
       const ci = CHARACTERS.findIndex(c => c[0] === x.c), th = CHAR_THUMBS[ci], me = x.id === (net.uid || 'me');
@@ -10327,7 +10327,7 @@ const RACE = { on: false, mode: null, st: 'idle', s: 0, pend: 0, v: 0, sta: 100,
     const R = this.rank(), meId = net.uid || 'me', me = R.findIndex(x => x.id === meId) + 1, medal = ['🥇', '🥈', '🥉'];
     $('rTop3').innerHTML = R.slice(0, 3).map((x, i) => `<div class="${x.id === meId ? 'me' : ''}${x.elev ? ' el' : ''}"><em>${medal[i]}</em><span>${esc(x.n || '')}</span><i>${x.ft ? fmtSec(x.ft) : lvLabel(this.lvAt(x.s))}</i></div>`).join('') + (me > 3 ? `<div class="me"><em>${me}</em><span>나</span><i>${lvLabel(lv)}</i></div>` : '');
     $('rCount').textContent = this.mode === 'net' ? `참가 ${R.length}명` : '';
-    const pts = Object.entries(this.others).filter(([id]) => id !== net.uid).map(([, o]) => o.s / this.L); $('rMap').innerHTML = `<i class="me" style="bottom:${(this.s / this.L * 100).toFixed(1)}%"></i><i class="el" style="bottom:${(this.car.car.position.y / (14 * FH) * 100).toFixed(1)}%"></i>` + pts.slice(0, 70).map((f, i) => `<i style="bottom:${(f * 100).toFixed(1)}%;left:${30 + (i * 37) % 40}%"></i>`).join(''); },
+    const pts = Object.entries(this.others).filter(([id]) => id !== net.uid).map(([, o]) => o.s / this.L); $('raceMap').innerHTML = `<i class="me" style="bottom:${(this.s / this.L * 100).toFixed(1)}%"></i><i class="el" style="bottom:${(this.car.car.position.y / (14 * FH) * 100).toFixed(1)}%"></i>` + pts.slice(0, 70).map((f, i) => `<i style="bottom:${(f * 100).toFixed(1)}%;left:${30 + (i * 37) % 40}%"></i>`).join(''); },
   // 여럿이 (운영자가 열기 · Firebase)
   watch() { setTimeout(() => RK.prize(), 4000); if (!net.joined) return; net.D.onValue(net.D.ref(net.db, 'race/cur'), s => { const v = s.val(); this.cur = v; if (!v) { $('raceInv').classList.remove('show'); return; }
       const left = v.go - (Date.now() + net.skew); if (v.st === 'lobby' && left > 0 && !this.on) { $('raceInv').classList.add('show'); this.invT = v.go; $('riBy').textContent = v.bn ? `${v.bn} 님이 모집해요 · ` : ''; } else $('raceInv').classList.remove('show');
