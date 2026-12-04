@@ -7502,70 +7502,23 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
     if (e === 'gift') return this.pick('gift', b.dataset.k); if (e === 'pray2') return this.pick('pray'); this.pick(e); },
   bind() { if (this.bound) return; this.bound = true; $('evP').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b && !b.disabled) this.act(b.dataset.e, b); });
     addEventListener('keydown', e => { if (!this.on || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'KeyE' && this.near && !this.cur) { e.preventDefault(); e.stopPropagation(); this.meet(this.near); } }, true); } };
-/* v183: 🎮 게임 모음 — 계단 레이스 · 바이블 올림피아드 · 잃어버린 양 · 바리스타 알바 · 성탄 포토존 */
-const GAMES = { open_: false, uT: 0, tab: 'game',
-  init() { $('gameBtn').onclick = () => this.open_ ? this.close() : this.open(); $('gmX').onclick = () => this.close();
-    addEventListener('keydown', e => { if (e.code === 'Escape' && this.open_) this.close(); });
-    $('gmTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { this.tab = b.dataset.t; this.render(); $('gmList').scrollTop = 0; } };
-    $('gmList').onclick = e => { const b = e.target.closest('[data-g]'); if (b && !b.disabled) this.act(b.dataset.g); }; },
-  open(tab) { if (tab) this.tab = tab; if (app.state !== 'play' && app.state !== 'moving') return ui.toast('지금 하는 것을 마치고 열어 주세요'); closeMobileActivity?.(); $('mMenu')?.classList.remove('open'); setPanel(false);
-    this.open_ = true; app.menuOpen = true; this.render(); $('gamesP').classList.add('show'); },
-  close() { this.open_ = false; $('gamesP').classList.remove('show'); app.menuOpen = false; },
-  tick(dt) { this.uT -= dt; if (this.uT > 0) return; this.uT = 1; const live = this.liveCount(); $('gDot').classList.toggle('on', live > 0); if (this.open_) this.render(); },
-  liveCount() { let n = 0; try { const v = RACE.cur; if (v && v.st === 'lobby' && v.go > Date.now() + (net.skew || 0)) n++; } catch (_) {} try { const ph = OLY.phase().ph; if (ph === 'lobby' || ph === 'soon' || ph === 'q' || ph === 'grade' || ph === 'final') n++; } catch (_) {} return n; },
-  today() { const a = (WAL.d && WAL.d.act) || {}; return a.day === dayKey() ? (a.job || 0) + (a.lost || 0) + (a.rcoin || 0) + (a.pt || 0) + (a.vl || 0) + (a.gd || 0) : 0; },
-  sum() { const bd = INV.d.bd || {}, a = (WAL.d && WAL.d.act) || {}, td = a.day === dayKey(), job = this.tab === 'job';
-    if (this.tab === 'ev') { const G = [['hoday', '🎅', '호데이 찬양대'], ['hp100', '🥟', '호빵 100개'], ['invite', '💌', '초대장 전달자'], ['polite', '🤝', '정중한 이웃'], ['newfam', '🕊', '새가족의 친구']]; return `<span class="gT">오늘 전도로 🪙 ${td ? a.ev || 0 : 0} / 160</span><span class="gB">${G.map(([id, em, n]) => bd[id] ? `<span title="${n}">${em}</span>` : `<i title="${n} (아직)">${em}</i>`).join('')}</span><span>${G.filter(g => bd[g[0]]).length}/${G.length}</span>`; }
-    const G = job ? [['barista', '☕', '바리스타'], ['tower', '🏗', '주차타워 기사'], ['valet', '🔑', '발렛 기사'], ['angel', '🦺', '주차 천사']] : [['racer', '🏁', '계단 레이스 완주'], ['bell', '🔔', '골든벨'], ['goodshep', '🐑', '선한 목자'], ['hidelamb', '🫥', '숨바꼭질 달인']];
-    const own = G.filter(g => bd[g[0]]).length, v = td ? (job ? (a.job || 0) + (a.pt || 0) + (a.vl || 0) + (a.gd || 0) : (a.lost || 0) + (a.rcoin || 0)) : 0, cap = BAR_CAP + PT_CAP + PK_CAP.vl + PK_CAP.gd;
-    return `<span class="gT">${job ? `오늘 알바 급여 🪙 ${v} / ${cap}` : `오늘 게임으로 🪙 ${v} 달란트`}</span><span class="gB" title="${job ? '알바' : '게임'} 배지">${G.map(([id, em, n]) => bd[id] ? `<span title="${n}">${em}</span>` : `<i title="${n} (아직)">${em}</i>`).join('')}</span><span>${own}/${G.length}</span>${job && INV.d.serve ? `<span>🙌 섬김 도장 ${INV.d.serve}</span>` : ''}`; },
-  bar(v, max) { return `<div class="gmBar"><i style="width:${Math.min(100, v / max * 100)}%"></i></div>`; },
-  card(o) { return `<div class="gmC${o.live ? ' live' : ''}"><div class="gE" style="--gc:${o.gc}">${o.em}</div><div class="gN">${o.n}${o.live ? `<em>${o.live}</em>` : ''}</div><div class="gW">📍 ${o.w}</div><div class="gS">${o.s}</div><div class="gA">${o.a.map(([k, t, pri, dis]) => `<button data-g="${k}"${pri ? ' class="pri"' : ''}${dis ? ' disabled' : ''}>${t}</button>`).join('')}</div></div>`; },
-  render() { $('gmSum').innerHTML = this.sum(); const C = [], JB = []; for (const b of document.querySelectorAll('#gmTabs button')) b.classList.toggle('on', b.dataset.t === this.tab); $('gmTabs').querySelector('[data-t=game] em').style.display = this.liveCount() ? '' : 'none';
-    // 계단 레이스
-    { let live = '', s = '', A = []; const v = RACE.cur, now = Date.now() + (net.skew || 0); const pb = RACE.pb && RACE.pb.t ? fmtSec(RACE.pb.t) : null;
-      if (v && v.st === 'lobby' && v.go > now) { live = `모집 중 ${Math.ceil((v.go - now) / 1000)}초`; A.push(['raceJoin', '🏁 참가하기', 1]); }
-      s = `B2부터 13층까지 계단을 달려 올라요 · 리듬 맞춰 점프·숙이기${pb ? `<br>내 최고 기록 <b>${pb}</b>` : '<br>아직 기록이 없어요 · 첫 완주에 도전!'}`;
-      A.push(['race', live ? '혼자 연습' : '🪜 바로 하기', !live], ['rank', '🏆 순위']);
-      C.push(this.card({ em: '🪜', gc: '#e4efe6', n: '계단 레이스', w: '1층 카페 북쪽 현관 출발대', s, live, a: A })); }
-    // 바이블 올림피아드
-    { let ph = 'none', L = null; try { ph = OLY.phase().ph; L = OLY.live; } catch (_) {} let live = '', s = '', A = [];
-      const at = L && L.lobbyAt ? new Date(L.lobbyAt) : null, tm = at ? `${at.getMonth() + 1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}` : '';
-      if (ph === 'soon') { live = '곧 시작'; s = `<b>${L.title || '바이블 올림피아드'}</b> · ${tm} 입장 시작`; A.push(['olyJoin', '🔔 참가하기', 1]); }
-      else if (ph === 'lobby') { live = '입장 중'; s = `<b>${L.title || '바이블 올림피아드'}</b> 참가자를 모으고 있어요!`; A.push(['olyJoin', '🔔 참가하기', 1]); }
-      else if (ph === 'q' || ph === 'grade' || ph === 'final') { live = '진행 중'; s = `<b>${L.title || '바이블 올림피아드'}</b> 진행 중 · 관전으로 함께해요`; A.push(['oly', '👀 관전하러 가기', 1]); }
-      else { s = 'OX · 객관식 · 주관식으로 성경 퀴즈 서바이벌 · 끝까지 남으면 골든벨!<br><span style="color:#8a958d">지금은 열린 대회가 없어요 · 운영자가 열면 여기서 알려드려요</span>'; A.push(['oly', '3층으로 가 보기']); }
-      if (INV.d.bd.bell) s += '<br>🔔 골든벨 배지 보유'; C.push(this.card({ em: '🔔', gc: '#fbeed0', n: '바이블 올림피아드', w: '3층 모리아홀', s, live, a: A })); }
-    // 잃어버린 양
-    { const R = INV.d.lost || {}, B = R.best || {}, used = LOST.used(), D = { easy: '쉬움', normal: '보통', hard: '어려움', expert: '아주 어려움' };
-      const best = Object.keys(D).filter(k => B[k]).map(k => `${D[k]} ${B[k].f}마리`).join(' · '), hw = Object.values(R.hide || {}).reduce((a, b) => a + b, 0);
-      const s = `앞마당에 몸을 칠해 숨은 어린 양을 1인칭으로 찾아요 · 내가 양이 되어 숨을 수도 있어요${best ? `<br>최고 ${best}` : ''}${hw ? ` · 숨기 성공 ${hw}번` : ''}<br>오늘 받은 달란트 <b>${used}</b>/${LOST_CAP}${this.bar(used, LOST_CAP)}`;
-      C.push(this.card({ em: '🐑', gc: '#eaf0f7', n: '잃어버린 양을 찾아라', w: '교회 앞마당 표지판', s, a: [['lost', '🐑 바로 하기', 1]] })); }
-    // 바리스타 알바
-    { const used = BAR.used(), [rk] = BAR.rank(), J = INV.d.job || {};
-      const s = `1인칭으로 원두를 갈고 에스프레소·라떼·핸드드립을 내려요 · <b>${rk}</b>${J.n ? ` · ${J.n}잔 완성 · 최고 ${J.best || 0}점` : ''}<br>오늘 받은 달란트 <b>${used}</b>/${BAR_CAP}${this.bar(used, BAR_CAP)}`;
-      JB.push(this.card({ em: '☕', gc: '#f3e6da', n: '바리스타 알바', w: '1층 · 12층 카페 데스크', s, a: [['bar', '☕ 바로 하기', 1, used >= BAR_CAP]] })); }
-    { const sun = PK.sunday(), live = sun ? '주일 봉사' : '', tail = sun ? '<br>🙌 지금은 <b>주일 주차 봉사</b> 시간 · 섬김 도장이 찍혀요' : '', P = INV.d.pt || {}, V = INV.d.vl || {}, G = INV.d.gd || {};
-      JB.push(this.card({ em: '🏗', gc: '#e6ebf2', n: '주차타워 조작', w: '지하 1층 주차타워 조작반', live, s: `턴테이블·문·리프트를 직접 조작해 입고·출고 · CCTV 안전 확인 · 비상정지 · <b>${PT.rank()[0]}</b>${P.n ? ` · ${P.n}대 처리` : ''}${tail}<br>오늘 받은 달란트 <b>${PT.used()}</b>/${PT_CAP}${this.bar(PT.used(), PT_CAP)}`, a: [['pt', '🏗 바로 하기', 1]] }));
-      JB.push(this.card({ em: '🔑', gc: '#efe8dc', n: '발렛 주차', w: '모리아홀 정문 앞 → 본당 앞 · 성탄 트리 뒤 필로티', live, s: `모리아홀 앞에서 차주에게 키를 받아 직접 운전해 주차 · 출차 요청이 오면 정문 앞까지 인도 · 흠집 없이 반듯하게!${V.n ? ` · ${V.n}대` : ''}${tail}<br>오늘 받은 달란트 <b>${PK.used('vl')}</b>/${PK_CAP.vl}${this.bar(PK.used('vl'), PK_CAP.vl)}`, a: [['vl', '🔑 바로 하기', 1]] }));
-      JB.push(this.card({ em: '🦺', gc: '#eef6d6', n: '주차 안내', w: '모리아홀 앞 길 · 본당 앞 골목 · 트리 뒤 필로티', live, s: `예배 전 입차 몰림 · 타워 / 본당 앞 / 필로티 / 공영 배정 (규격 · ♿ · 만차) · 어르신 먼저 하차 · 새가족 인사 · 오라이~ 스톱!${G.n ? ` · ${G.n}대` : ''}${tail}<br>오늘 받은 달란트 <b>${PK.used('gd')}</b>/${PK_CAP.gd}${this.bar(PK.used('gd'), PK_CAP.gd)}`, a: [['gd', '🦺 예배 전', 1], ['go', '🚗 예배 후 출차', 1]] })); }
-    if (XMAS_ON) C.push(this.card({ em: '🎄', gc: '#e3efe3', n: '성탄 포토존', w: '바깥 성탄 트리 앞', s: `트리 앞에서 친구들과 성탄 사진을 찍어요${INV.d.bd.xmas ? ' · 🎄 배지 보유' : ''}`, a: [['xmas', '📸 가는 길', 1]] }));
-    const EVC = []; { const d = INV.d.ev || {}, ss = EV.season(), np = Object.values(d.ppl || {}).filter(r => r.n).length, nf = Object.values(d.ppl || {}).filter(r => r.st >= 4).length, tail = `<br>만난 이웃 <b>${d.meet || 0}</b>분 · 기억하는 이웃 ${np}분${nf ? ` · 🕊 새가족 ${nf}분` : ''}`;
-      if (ss) EVC.push(this.card({ em: '🎅', gc: '#fbe3e3', n: '호데이 · 찬양하며 호빵 나누기', live: '성탄 시즌', w: '모리아홀 정문 동쪽 인도 부스', s: `산타모자와 빨간 망토를 입고 찬양팀과 함께 · 찜기 김을 지키며 팥·야채·피자 호빵을 상대에 맞게 건네고 성탄 예배 초대장을 전해요${d.hp ? `<br>지금까지 나눈 호빵 <b>${d.hp}</b>개` : ''}${tail}`, a: [['evhd', '🎅 호데이 나가기', 1]] }));
-      EVC.push(this.card({ em: '🚶', gc: '#e6eef6', n: '노방전도', w: '모리아홀 앞 인도 (1년 내내)', s: `핫팩·따뜻한 차·교회 안내 카드를 들고 거리로 · 지나가는 이웃의 신호(바쁨 · 지침 · 호기심 · 거절)를 읽고 존중하며 다가가요 · 다시 만나면 나를 기억하고, 관계가 쌓이면 새가족이 되어 3층 예배에 와요${tail}`, a: [['evst', '🚶 거리로 나가기', !ss]] }));
-      EVC.push(`<div class="gmTip">💡 밀어붙이면 마음 온도가 내려가요 · 바쁜 분은 짧게, 거절하는 분은 축복하며 보내 드리는 것도 점수예요 · 📒 전도 일지에서 만난 이웃을 위해 기도할 수 있어요</div>`); }
-    $('gmList').innerHTML = (this.tab === 'job' ? JB : this.tab === 'ev' ? EVC : C).join(''); },
-  async warpOut(x, z, ry) { if (app.state !== 'play') return false; await goFloor(1, true); if (app.state !== 'play') return false;
-    const p = app.player.pos, gy = app.world?.groundAt(x, z, SITE_Y + 1); p.set(x, (gy ?? SITE_Y) + 0.02, z); app.player.vel.set(0, 0, 0); app.player.root.rotation.y = ry; app.camCtl.yaw = ry - Math.PI; app.camCtl.pitch = 0.25; app.camCtl.dist = 5; app.camCtl.want = 5; return true; },
-  async act(k) { this.close(); await nextFrame(); if (EV.on && k !== 'evhd' && k !== 'evst' && k !== 'rank') EV.exit();
-    if (k === 'race') RACE.prep('solo'); else if (k === 'raceJoin') RACE.join(); else if (k === 'rank') RK.open();
-    else if (k === 'olyJoin' || k === 'oly') { if (app.bld.current !== 3) await goFloor(3); if (k === 'olyJoin') OLY.join(); else ui.toast('🔔 모리아홀로 들어가 보세요'); }
-    else if (k === 'bar') BAR.enter();
-    else if (k === 'evhd' || k === 'evst') EV.enter(k === 'evhd' ? 'hd' : 'st');
-    else if (k === 'vl' || k === 'gd') PK.enter(k); else if (k === 'go') GO.enter();
-    else if (k === 'pt') { if (app.bld.current !== -1) await goFloor(-1); if (app.state !== 'play') return; const p = app.player.pos; p.set(0.35, levelY(-1) + 0.02, -10.25); app.player.vel.set(0, 0, 0); app.player.root.rotation.y = Math.PI / 2; PT.enter(); }
-    else if (k === 'lost') { if (!LOST.near(app.player.pos)) { await this.warpOut(9.0, 16.4, -2.2); await wait(150); } LOST.openLobby(); }
-    else if (k === 'xmas') { const T = XMAS.wpos() || { x: -48.6, z: 17.15 }; await this.warpOut(T.x, T.z + 3.2, Math.PI); ui.toast('🎄 트리 앞에서 사진을 찍어 보세요'); } }
+// The game, job and evangelism directory is downloaded only when opened.
+const GAMES = {
+  loaded: null, pending: null,
+  init() { $('gameBtn').onclick = () => this.open(); },
+  async load() {
+    if (this.loaded) return this.loaded;
+    if (!this.pending) this.pending = import('./games.js').then(({ createGames }) => {
+      const games = createGames({ $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS });
+      games.init(); this.loaded = games; return games;
+    }).catch(e => { this.pending = null; console.error(e); ui.toast('목록을 불러오지 못했어요. 다시 눌러 주세요.'); throw e; });
+    return this.pending;
+  },
+  async open(tab) { try { (await this.load()).open(tab); } catch (_) {} },
+  close() { this.loaded?.close(); },
+  tick(dt) { this.loaded?.tick(dt); },
+  bar(v, max) { return this.loaded?.bar(v, max) || ''; },
+  async warpOut(...args) { return (await this.load()).warpOut(...args); }
 };
 const MEET = { box: null, tv: {}, cur: { n: null, s: null }, room: null, uT: 0, tvT: 0, hbT: 0, tags: [], att: 0, rang: {}, nT: 0, nEd: 0, open: false,
   start() { if (this.started || !net.joined) return; this.started = true;
@@ -10178,6 +10131,16 @@ async function boot() {
     performance.mark('moriah-title-ready'); performance.measure('moriah-boot', 'moriah-boot-start', 'moriah-title-ready');
     window.__MORIAH_PERF = { bootMs: Math.round(performance.getEntriesByName('moriah-boot').at(-1)?.duration || 0) };
     console.info(`[Moriah] title ready in ${window.__MORIAH_PERF.bootMs}ms`);
+    if (new URLSearchParams(location.search).has('perf')) {
+      const badge = document.createElement('output'); badge.id = 'perfBadge';
+      badge.setAttribute('aria-label', '모리아타운 성능 진단');
+      Object.assign(badge.style, { position: 'fixed', left: '8px', bottom: '8px', zIndex: '9999', padding: '7px 10px', borderRadius: '8px', background: '#14241ddd', color: 'white', font: '12px/1.5 monospace', pointerEvents: 'none' });
+      document.body.appendChild(badge);
+      window.__MORIAH_PERF.badge = badge;
+      const showPerf = () => { badge.textContent = `시작 ${window.__MORIAH_PERF.bootMs}ms · ${window.__MORIAH_PERF.fps || '…'} FPS · 다음 프레임 ${window.__MORIAH_PERF.tapMs || '…'}ms`; };
+      addEventListener('pointerdown', () => { const start = performance.now(); requestAnimationFrame(() => { window.__MORIAH_PERF.tapMs = Math.round(performance.now() - start); showPerf(); }); }, { passive: true });
+      window.__MORIAH_PERF.show = showPerf; showPerf();
+    }
     setTimeout(() => { if (app.state === 'lobby' && app.bld.current === 1 && !app.bld.cache.has(-1)) app.bld.prefetch(-1, true); }, 900);   // 첫 화면을 먼저 연 뒤 유휴 시간에 지하 1층 도형만 준비
   } catch (e) {
     console.error(e);
@@ -10768,6 +10731,7 @@ function loop() {
   fpsN++; fpsAcc = (performance.now() - fpsT0) / 1000;
   if (fpsAcc > 0.5) {
     const fps = fpsN / fpsAcc; fpsT0 = performance.now(); $('fps').textContent = Math.round(fps);
+    if (window.__MORIAH_PERF?.badge) { window.__MORIAH_PERF.fps = Math.round(fps); window.__MORIAH_PERF.show(); }
     if (app.state === 'play' && !app.autoDone) {
       slowT = fps < 32 ? slowT + fpsAcc : 0;
       if (slowT > 3 && app.quality !== 'low') {
