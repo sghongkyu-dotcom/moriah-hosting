@@ -11190,6 +11190,7 @@ const ui = {
 const app = { state: 'loading', quality: IS_TOUCH ? 'medium' : 'high', usePost: true, t: 0 };
 
 async function boot() {
+  performance.mark('moriah-boot-start');
   buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI();
   try {
     ui.progress(0.05, '글꼴 불러오는 중');
@@ -11201,8 +11202,7 @@ async function boot() {
     app.ext = new Exterior(); app.ext.build();
     ui.progress(0.55, '1층 카페 모리아 꾸미는 중'); await nextFrame();
     app.bld = new Building(app.ext); app.bld.load(1);
-    ui.progress(0.64, '지하 주차장 준비'); await nextFrame();   // v111: 경사로로 내려갈 때 멈추지 않게 처음 로딩 때 미리 만들어 두기
-    { const n = app.bld.build(-1); n.g.visible = false; n.t = performance.now(); app.bld.cache.set(-1, n); app.bld.preB1 = n; }
+    ui.progress(0.64, '캐릭터와 조작 준비'); await nextFrame();
     app.world = new World(app.ext, app.bld);
     app.player = new Player(); app.player.pos.set(3.5, SITE_Y, SPAWN_Z + 1); app.player.root.rotation.y = Math.PI; app.player.setCharacter(CHARACTERS[0][0]);
     app.camCtl = new CameraController(camera);
@@ -11213,13 +11213,16 @@ async function boot() {
     app.atmo.set(30); WX.init();
     ui.progress(0.86, '셰이더 컴파일 중'); await nextFrame();
     renderer.compile(scene, camera);
-    if (app.bld.preB1) app.bld.warm(app.bld.preB1, -1);   // 지하 주차장 그래픽도 미리 준비
     ui.progress(1, '완료'); await wait(250);
     $('loader').style.opacity = 0; setTimeout(() => $('loader').remove(), 650);
     showTitle();
     $('quality').value = app.quality;
     setTimeout(() => $('nick').focus(), 300);
     renderer.setAnimationLoop(loop);
+    performance.mark('moriah-title-ready'); performance.measure('moriah-boot', 'moriah-boot-start', 'moriah-title-ready');
+    window.__MORIAH_PERF = { bootMs: Math.round(performance.getEntriesByName('moriah-boot').at(-1)?.duration || 0) };
+    console.info(`[Moriah] title ready in ${window.__MORIAH_PERF.bootMs}ms`);
+    setTimeout(() => { if (app.state === 'lobby' && app.bld.current === 1 && !app.bld.cache.has(-1)) app.bld.prefetch(-1, true); }, 900);   // 첫 화면을 먼저 연 뒤 유휴 시간에 지하 1층 도형만 준비
   } catch (e) {
     console.error(e);
     $('loader').classList.add('err'); ui.progress(0, '오류: ' + e.message);
