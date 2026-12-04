@@ -5699,8 +5699,10 @@ class Building {   // v72: 한 번 만든 층은 숨겨서 보관 (최근 층 �
     if (lv == null) for (const [k, v] of this.cache) if (v === e) lv = k;
     this.unpark(e.g);
     const cur = this.group; if (cur) cur.visible = false; e.g.visible = true; if (lv != null) this.ext.setActiveLevel(lv);
+    const compileStart = performance.now();
     try { renderer.compile(scene, camera); } catch (_) {}
-    { const fc = []; e.g.traverse(o => { if (o.frustumCulled) { fc.push(o); o.frustumCulled = false; } });   // 도형 · 텍스처도 GPU에 미리 올리기 (화면 밖 작은 버퍼에 한 번 그리기)
+    if (lv === -1) console.info(`[Moriah] B1 shader compile ${Math.round(performance.now() - compileStart)}ms`);
+    if (lv !== -1) { const fc = []; e.g.traverse(o => { if (o.frustumCulled) { fc.push(o); o.frustumCulled = false; } });   // 도형 · 텍스처도 GPU에 미리 올리기 (화면 밖 작은 버퍼에 한 번 그리기)
       try { this.warmRT ??= new THREE.WebGLRenderTarget(32, 32); const prev = renderer.getRenderTarget(); renderer.setRenderTarget(this.warmRT); renderer.render(scene, camera); renderer.setRenderTarget(prev); } catch (_) {}
       fc.forEach(o => o.frustumCulled = true); }
     e.g.visible = false; if (cur) cur.visible = true; if (this.current != null) this.ext.setActiveLevel(this.current); e.warm = true; if (lv !== this.current) this.park(e.g, lv);
@@ -10099,9 +10101,11 @@ const ui = {
 const app = { state: 'loading', quality: IS_TOUCH ? 'medium' : 'high', usePost: true, t: 0 };
 
 async function boot() {
+  window.__moriahBootStarted = true;
+  $('loader').classList.remove('err');
   performance.mark('moriah-boot-start');
-  buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI();
   try {
+    buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI();
     ui.progress(0.05, '글꼴 불러오는 중');
     try { await Promise.race([Promise.all([document.fonts.load('700 64px "Noto Sans KR"'), document.fonts.load('900 64px "Noto Sans KR"'), document.fonts.load('700 64px "Space Grotesk"')]), wait(2500)]); } catch (_) {}
     initMaterials();
@@ -10125,6 +10129,7 @@ async function boot() {
     ui.progress(1, '완료'); await wait(250);
     $('loader').style.opacity = 0; setTimeout(() => $('loader').remove(), 650);
     showTitle();
+    window.__moriahReady = true;
     $('quality').value = app.quality;
     setTimeout(() => $('nick').focus(), 300);
     renderer.setAnimationLoop(loop);
@@ -10156,7 +10161,7 @@ async function boot() {
     setTimeout(prepareBasement, 900);
   } catch (e) {
     console.error(e);
-    $('loader').classList.add('err'); ui.progress(0, '오류: ' + e.message);
+    window.__moriahLoadError('시작 오류: ' + e.message);
   }
 }
 
