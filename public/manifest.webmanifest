@@ -10,10 +10,10 @@
   "background_color": "#05070a",
   "theme_color": "#003a1b",
   "icons": [
-    { "src": "/icons/moriah-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/moriah-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/moriah-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/moriah-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icons/moriah-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/moriah-crayon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/moriah-crayon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/moriah-crayon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/moriah-crayon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/moriah-crayon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
