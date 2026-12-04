@@ -10141,7 +10141,19 @@ async function boot() {
       addEventListener('pointerdown', () => { const start = performance.now(); requestAnimationFrame(() => { window.__MORIAH_PERF.tapMs = Math.round(performance.now() - start); showPerf(); }); }, { passive: true });
       window.__MORIAH_PERF.show = showPerf; showPerf();
     }
-    setTimeout(() => { if (app.state === 'lobby' && app.bld.current === 1 && !app.bld.cache.has(-1)) app.bld.prefetch(-1, true); }, 900);   // 첫 화면을 먼저 연 뒤 유휴 시간에 지하 1층 도형만 준비
+    // Both the front ramp and north tunnel enter B1. Finish its GPU preparation
+    // while the title is open, before either entrance can be reached.
+    const prepareBasement = () => {
+      if (app.state !== 'lobby' || app.bld.current !== 1) return;
+      const e = app.bld.cache.get(-1);
+      if (!e) { app.bld.prefetch(-1, true); setTimeout(prepareBasement, 700); return; }
+      if (!e.warm) {
+        const start = performance.now(); app.bld.warm(e, -1);
+        window.__MORIAH_PERF.basementWarmMs = Math.round(performance.now() - start);
+        console.info(`[Moriah] B1 ready before entry in ${window.__MORIAH_PERF.basementWarmMs}ms`);
+      }
+    };
+    setTimeout(prepareBasement, 900);
   } catch (e) {
     console.error(e);
     $('loader').classList.add('err'); ui.progress(0, '오류: ' + e.message);
@@ -10320,7 +10332,6 @@ function enter() {
   app.camCtl.yaw = 0; app.camCtl.pitch = 0.3; app.camCtl.dist = 9; app.camCtl.want = 7;
   TT.swoop = { t: 0, from: camera.position.clone(), look: new THREE.Vector3(0, 20 + SITE_Y, 0) }; app.input.enabled = false;   // v74: 드론 위치에서 광장으로 내려오는 입장 연출
   WX.apply(true); bgmStop(2.5);
-  setTimeout(() => { const e = app.bld.cache.get(-1); if (e && app.bld.current !== -1) { e.warm = false; app.bld.warm(e, -1); } }, 2500);   // v111: 입장 연출(드론 하강) 동안 지하 주차장 그래픽을 실제 게임 상태로 다시 준비
   canvas.focus();
   ui.toast('정문(앞쪽 유리문)으로 들어가 보세요');
   netJoin(name, CHARACTERS[charIdx][0]);
@@ -10600,10 +10611,10 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
     camera.lookAt(p.x, p.y + 0.45, p.z); camera.updateMatrixWorld();
   } };
 function rampTick() {
-  { const p = app.player.pos; const inT = app.bld.current === 1 && TUN.in(p.x, p.z) && p.y < -2; if (inT && !app.bld.cache.get(-1)) app.bld.prefetch(-1);
+  { const p = app.player.pos; const inT = app.bld.current === 1 && TUN.in(p.x, p.z) && p.y < -2; if (inT && !app.bld.cache.get(-1)) app.bld.prefetch(-1, true);
     if (app.bld.current === 1) { const e = app.bld.cache.get(-1); if (e && e.g.visible !== inT) e.g.visible = inT; } }   // v65: 주차장 경사로로 지상 ↔ 지하 1층   // v147: 터널 안에서는 지하 1층이 미리 보임
   const lv = app.bld.current, p = app.player.pos; if (lv !== 1 && lv !== -1) return;
-  if (app.t - (app.bld.loadT || 0) > 2.5) app.bld.prefetch(lv === 1 ? -1 : 1);   // v107: 광장·1층에 있는 동안 지하 1층을 미리 만들고 그래픽 준비까지   // v72: 경사로 근처에서 다음 층 미리 만들기 if (p.x <= RMP.x1 || p.x >= RMP.x2) return;
+  if (app.t - (app.bld.loadT || 0) > 2.5) app.bld.prefetch(lv === 1 ? -1 : 1, true);   // 이동 중에는 GPU 사전 렌더링을 실행하지 않음
   const go = (to, msg) => { if (lvReady(to)) { app.bld.load(to); ui.toast(msg); } else moveCard(to, () => app.bld.load(to)).then(() => ui.toast(msg)); };
   if (lv === 1 && p.z < HZ + 0.6 && p.z > RMP.zE && p.x > RMP.x1 - 0.6 && p.x < RMP.x2 + 0.6 && p.y < SITE_Y - 0.1) go(-1, '지하 1층 주차장');
   else if (lv === -1 && p.z > HZ + 1.2 && p.y > -1.6) go(1, '모리아홀 앞 광장');
