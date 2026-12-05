@@ -10649,7 +10649,7 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
   } };
 function rampTick() {
   { const p = app.player.pos; const inT = app.bld.current === 1 && TUN.in(p.x, p.z) && p.y < -2; if (inT && !app.bld.cache.get(-1)) app.bld.prefetch(-1, true);
-    if (app.bld.current === 1) { const e = app.bld.cache.get(-1); if (e && e.g.visible !== inT) e.g.visible = inT; } }   // v65: 주차장 경사로로 지상 ↔ 지하 1층   // v147: 터널 안에서는 지하 1층이 미리 보임
+    if (app.bld.current === 1) { const e = app.bld.cache.get(-1), vz = app.player.vel.z, peek = inT && p.z > TUN.sz2 - 5 && (vz > 0.05 || (e?.g.visible && vz > -0.05)); if (e && e.g.visible !== peek) e.g.visible = peek; } }   // B1 쪽으로 접근할 때 연결부 근처에서만 함께 그리며, 북쪽 출구로 나올 때는 중복 렌더링하지 않음
   const lv = app.bld.current, p = app.player.pos; if (lv !== 1 && lv !== -1) return;
   if (app.t - (app.bld.loadT || 0) > 2.5) app.bld.prefetch(lv === 1 ? -1 : 1, true);   // 이동 중에는 GPU 사전 렌더링을 실행하지 않음
   const go = (to, msg) => { if (lvReady(to)) { app.bld.load(to); ui.toast(msg); } else moveCard(to, () => app.bld.load(to)).then(() => ui.toast(msg)); };
@@ -10773,7 +10773,8 @@ function loop() {
   netTick(dt);
   for (const l of app.ext.streetLights) l.intensity = 30 * app.atmo.night;
   if (app.state === 'job') { const J = app.jobMod || BAR; if (J.render) J.render(); else renderer.render(J.scene, J.cam); }
-  else { if (app.usePost && !WSH.ledOn) app.post.composer.render(dt); else renderer.render(scene, camera);   // v193: LED에 영상이 비칠 땐 후처리 없이 (투명 구멍 유지)
+  else { const p = app.player?.pos, northParking = app.state === 'play' && p && ((app.bld.current === -1 && p.z < -12 && p.x < -7.5) || (app.bld.current === 1 && TUN.in(p.x, p.z)));
+    if (app.usePost && !WSH.ledOn && !northParking) app.post.composer.render(dt); else renderer.render(scene, camera);   // 북쪽 출구에서는 후처리를 생략해 장면 전환 중 GPU 부담을 낮춤
   labelRenderer.render(scene, camera); }
   // FPS + 자동 품질 조절
   fpsN++; fpsAcc = (performance.now() - fpsT0) / 1000;
