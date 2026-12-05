@@ -5810,7 +5810,8 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
     try { const j = JSON.parse(localStorage.getItem('moriahWallet') || 'null'); if (j) Object.assign(this.d, j); } catch (_) {}
     this.ready = true; this.show();
     net.ready.then(ok => { if (!ok || !net.uid) return; net.D.get(net.D.ref(net.db, 'wallet/' + net.uid)).then(s => {
-      const v = s.val(); if (v && (v.days || 0) >= (this.d.days || 0)) { Object.assign(this.d, v); this.d.fl ??= {}; this.d.act ??= {}; this.show(); this.saveLocal(); } else this.save();
+      const v = s.val(), cloudLoanRev = v?.umbRev || 0, localLoanRev = this.d.umbRev || 0;
+      if (v && (cloudLoanRev > localLoanRev || (cloudLoanRev === localLoanRev && (v.days || 0) >= (this.d.days || 0)))) { Object.assign(this.d, v); this.d.fl ??= {}; this.d.act ??= {}; this.show(); this.saveLocal(); } else this.save();
       this.maybeStamp(); }).catch(e => console.warn('지갑 불러오기 실패', e)); });
   },
   saveLocal() { try { localStorage.setItem('moriahWallet', JSON.stringify(this.d)); } catch (_) {} },
@@ -6540,16 +6541,18 @@ const DESK = { k: '', inZ: false,
     out.push({ k: 'ord', t: unpaid ? '💳 계산하기' : o ? '☕ 주문 확인' : '☕ 주문하기', hot: unpaid ? 1 : 0 });
     if (!h || unpaid) out.push({ k: 'brd', t: unpaid ? '🥐 빵 더 담기' : '🥐 빵 고르기' });
     if (!h) out.push({ k: 'job', t: BAR.used() >= BAR_CAP ? '👩‍🍳 알바 (연습)' : '👩‍🍳 알바하기' });
+    if (lv === 1 && UMB.loan()) out.push({ k: 'umbReturn', t: `☂️ 모리아 양심 우산 반납 · ${UMB.deposit()} 환급`, rain: 1 });
+    else if (lv === 1 && UMB.rainy()) out.push({ k: 'umbBorrow', t: `☂️ 모리아 양심 우산 · ${UMB.FEE} 보증금`, rain: 1 });
     return out; },
-  go(k) { if (k === 'pick') CAFE.pickup(); else if (k === 'ord') CAFE.openPos(); else if (k === 'brd') CAFE.openBread(); else if (k === 'job') BAR.enter(); this.k = ''; },
+  go(k) { if (k === 'pick') CAFE.pickup(); else if (k === 'ord') CAFE.openPos(); else if (k === 'brd') CAFE.openBread(); else if (k === 'job') BAR.enter(); else if (k === 'umbBorrow') UMB.borrow(); else if (k === 'umbReturn') UMB.giveBack(); this.k = ''; },
   sync(on) { const el = $('deskBar'); if (!el) return; el.classList.toggle('show', on); if (!on) { this.inZ = false; return; }
     const os = this.opts(), key = os.map(o => o.k + o.t).join('|'); if (key !== this.k) { this.k = key;
-      el.innerHTML = os.map((o, i) => `<button data-k="${o.k}" class="${o.hot ? 'hot' : ''}">${o.t}${IS_TOUCH ? '' : `<i>${i + 1}</i>`}</button>`).join(''); el.querySelectorAll('button').forEach(b => b.onclick = () => this.go(b.dataset.k)); }
+      el.innerHTML = os.map((o, i) => `<button data-k="${o.k}" class="${o.hot ? 'hot' : o.rain ? 'rain' : ''}">${o.t}${IS_TOUCH ? '' : `<i>${i + 1}</i>`}</button>`).join(''); el.querySelectorAll('button').forEach(b => b.onclick = () => this.go(b.dataset.k)); }
     if (!this.inZ) { this.inZ = true; this.hi(); BAR.signUpd(); } },
   hi() { const key = dayKey() + ':' + app.bld.current; let seen = ''; try { seen = localStorage.getItem('moriahDeskHi') || ''; } catch (_) {} if (seen.split(',').includes(key)) return;   // 하루 첫 방문에만 인사
     try { localStorage.setItem('moriahDeskHi', seen.split(',').filter(x => x.startsWith(dayKey())).concat(key).join(',')); } catch (_) {}
     const b = app.bld.ctx?.cafePos?.bubble; if (b) b.say('어서 오세요! 주문하시겠어요? 아니면… 같이 일해 볼래요? 😊'); },
-  init() { addEventListener('keydown', e => { if (!this.inZ || app.menuOpen || app.state !== 'play' || app.player?.seat || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return; const m = /^Digit([1-4])$/.exec(e.code); if (!m) return;
+  init() { addEventListener('keydown', e => { if (!this.inZ || app.menuOpen || app.state !== 'play' || app.player?.seat || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return; const m = /^Digit([1-5])$/.exec(e.code); if (!m) return;
     const o = this.opts()[+m[1] - 1]; if (o) { e.preventDefault(); this.go(o.k); } }); } };
 /* v175: 아이야홀 회의 — 큰 방(n · 동쪽 벽 TV) · 작은 방(s · 원목 벽 TV) 따로 열 수 있음 */
 /* ── v185: 🏗 주차타워 조작 알바 — 지하 1층 조작반 · 1인칭 · 턴테이블 · 입구 문 · 정위치 신호 · 안전 확인 · 팔레트 배정 · 출고 호출 · 비상정지 ── */
@@ -8510,6 +8513,29 @@ const INV = { d: { it: {}, eq: [], bd: {}, cr: {}, st: { gr: [], rt: 0, pr: 0 },
   badge(id) { if (this.d.bd[id]) return; const b = BADGES.find(x => x.id === id); if (!b) return; this.d.bd[id] = Date.now(); if (!this.d.rep) this.d.rep = id; this.save(); badgeFx(b); FEED.post('badge', `${b.em} <b>${b.name}</b> 배지를 받았어요`); WAL.add(50, `${b.name} 배지`);
     for (const [cid, L] of Object.entries(CH_LOCK)) if (L.b === id) setTimeout(() => ui.toast(`🔓 ${CHL.name(cid)} 캐릭터가 열렸어요! 내 정보 → 캐릭터에서 바꿀 수 있어요`), 3800); },
   stat(k, n = 1) { this.d.st[k] = (this.d.st[k] || 0) + n; this.save(); return this.d.st[k]; } };
+// 모리아 양심 우산: 보증금은 대여 상태와 함께 저장하고, 카페 반납 때만 환급한다.
+const UMB = { FEE: 100,
+  rainy() { return WX.ok === true && (WX.kind === 'rain' || WX.kind === 'storm'); },
+  loan() { return WAL.d.umbLoan || null; },
+  deposit() { return this.loan()?.deposit === this.FEE ? this.FEE : 0; },
+  atDesk() { return app.state === 'play' && app.bld.current === 1 && !app.player?.seat && CAFE.desk(app.player.root.position); },
+  borrow() {
+    if (!this.atDesk() || !this.rainy() || this.loan()) return;
+    if (!WAL.ready) { ui.toast('지갑을 불러오는 중이에요. 잠시 후 다시 눌러 주세요'); return; }
+    if (WAL.d.bal < this.FEE) { ui.toast(`☂️ 양심 우산 보증금 ${this.FEE} 달란트가 필요해요`); return; }
+    WAL.d.bal -= this.FEE; WAL.d.umbLoan = { deposit: this.FEE, at: Date.now() };
+    WAL.d.umbRev = Math.max(Date.now(), (WAL.d.umbRev || 0) + 1); WAL.save(); WAL.show();
+    talFx(`−${fmtT(this.FEE)}`, '양심 우산 보증금', true);
+    ui.toast(`☂️ 모리아 양심 우산을 빌렸어요 · 카페에 반납하면 ${this.FEE} 달란트 전액 환급`);
+  },
+  giveBack() {
+    if (!this.atDesk() || !this.loan()) return;
+    const refund = this.deposit(); delete WAL.d.umbLoan;
+    WAL.d.umbRev = Math.max(Date.now(), (WAL.d.umbRev || 0) + 1); WAL.d.bal += refund; WAL.save(); WAL.show();
+    if (app.player.hand?.rental) app.player.setHand(null);
+    if (refund) talFx(`+${fmtT(refund)}`, '양심 우산 반납');
+    ui.toast(`☂️ 양심 우산 반납 완료 · 보증금 ${refund} 달란트 환급`);
+  } };
 function badgeFx(b) { const el = document.createElement('div'); el.className = 'badgeFx'; el.innerHTML = `<div class="bfE">${b.em}</div><b>새 배지 획득!</b><span>${b.name}</span><i>${b.d}</i>`; document.body.appendChild(el); setTimeout(() => el.remove(), 3600); try { bellBeep(); } catch (_) {} }
 /* ── 꾸미기 소품 모양 (머리 · 몸) ── */
 function makeEquip(id, c) {
@@ -9370,11 +9396,12 @@ function seatUiSync() {
 }
 function seatUiEnter() {
   document.body.classList.add('seated'); document.body.classList.remove('chat-fold');
-  $('seatUi').classList.add('open'); $('seatToggle').textContent = '활동⌃'; seatUiSync();
+  $('chatLog').replaceChildren(); $('seatUi').classList.add('open'); $('seatToggle').textContent = '활동⌃'; seatUiSync();
   setTimeout(() => { const box = $('chatLog'); box.scrollTop = box.scrollHeight; }, 40);
 }
 function seatUiLeave() {
   document.body.classList.remove('seated', 'chat-fold'); $('seatUi')?.classList.remove('open');
+  $('chatLog').replaceChildren(); $('chatIn').value = '';
   if (app.player && app.player.setSeatActivity) app.player.setSeatActivity('');
 }
 function chooseSeatActivity(act) {
@@ -10268,9 +10295,10 @@ async function netJoin(name, char) {
   D.onChildAdded(on, s => { net.onlineN++; if (s.key !== net.uid && Date.now() - net.joinT > 3000) chatLine('', `${s.val()}님이 들어왔어요`, true); netStatus(); }, () => {});
   D.onChildRemoved(on, s => { net.onlineN = Math.max(0, net.onlineN - 1); if (s.key !== net.uid) chatLine('', `${s.val()}님이 나갔어요`, true); netStatus(); }, () => {});
   netWatchFloor(app.bld.current); SOC.start(); RACE.watch();   // v87 · v93
-  D.onChildAdded(D.query(D.ref(db, 'chat'), D.orderByChild('t'), D.limitToLast(15)), s => {
+  D.onChildAdded(D.query(D.ref(db, 'chat'), D.orderByChild('t'), D.startAt(net.joinT), D.limitToLast(30)), s => {
     const m = s.val(); if (!m || net.seen.has(s.key)) return; net.seen.add(s.key);
-    chatLine(m.name, m.text, false, m.uid === net.uid);
+    if (m.floor !== app.bld.current) return;
+    if (app.player?.seat) chatLine(m.name, m.text, false, m.uid === net.uid);
     if (m.t > net.joinT - 8000) { if (m.uid === net.uid) app.player.bubble?.say(m.text); else net.others.get(m.uid)?.bubble.say(m.text); }
   });
   chatLine('', '온라인에 연결됐어요. Enter 키로 채팅할 수 있어요.', true);
@@ -10718,7 +10746,7 @@ function loop() {
     XMAS.tick(dt); OLY.tick(dt); WSH.tick(dt); MEET.tick(dt); CAFE.tick(dt); WAL.tick(dt); SOC.tick(dt); findArrowTick(dt); EAT.tick(dt); RACE.invTick();
     // v90: 비·눈 오는 날 밖에 나가면 우산 펴기 · 계단왕 · 첫눈 배지
     { const wet = WX.on && WX.ok && ['rain', 'storm', 'snow'].includes(WX.kind), out = WX.inK < 0.5 && !app.inShaft;
-      if (wet && out && !pl.hand && INV.n('umb') && !pl.seat) pl.setHand({ t: 'prop', id: 'umb', auto: true }); else if (pl.hand && pl.hand.auto && (!wet || !out)) pl.setHand(null);
+      if (wet && out && !pl.hand && (INV.n('umb') || UMB.loan()) && !pl.seat) pl.setHand({ t: 'prop', id: 'umb', auto: true, rental: !INV.n('umb') && !!UMB.loan() }); else if (pl.hand && pl.hand.auto && (!wet || !out)) pl.setHand(null);
       if (wet && WX.kind === 'snow' && WX.on) INV.badge('snow'); }
     if (app.inShaft) { const f = floorAtY(p.y); INV.stairMin = Math.min(INV.stairMin, f); if (f >= 13 && INV.stairMin <= -2) INV.badge('stair'); } else INV.stairMin = 99;
     if (app.input.consumeUse()) { if (xms) XMAS.open(); else if (job) BAR.enter(); else if (lsg) LOST.openLobby(); else if (ptw) PK.lobby(); else if (seated) { if (IS_TOUCH && eatAct) EAT.go(eatAct); else pl.standUp(); } else if (sd) { sd.want = sd.want ? 0 : 1; sd.fromIn = !!(sd.want && app.inShaft); /* v81: 안에서 연 문만 문 쪽 시점 */ } else if (pick) CAFE.pickup(); else if (dsk) DESK.go(DESK.opts()[0].k); else if (ret) CAFE.ret(); else if (ord) CAFE.openPos(); else if (brd) CAFE.openBread(); else if (tre) pickTreasure(tre); else if (shp) SHOP.show(); else if (rce) { if (app.bld.current === 1) RACE.spot(); else RACE.prep('solo'); } else if (ptn) AYA.toggle(); else if (seat) pl.sitDown(seat); else if (drink) EAT.go('sip'); else if (near) ELV.board(); }
