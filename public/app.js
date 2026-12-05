@@ -5811,7 +5811,7 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
     this.ready = true; this.show();
     net.ready.then(ok => { if (!ok || !net.uid) return; net.D.get(net.D.ref(net.db, 'wallet/' + net.uid)).then(s => {
       const v = s.val(), cloudLoanRev = v?.umbRev || 0, localLoanRev = this.d.umbRev || 0;
-      if (v && (cloudLoanRev > localLoanRev || (cloudLoanRev === localLoanRev && (v.days || 0) >= (this.d.days || 0)))) { Object.assign(this.d, v); this.d.fl ??= {}; this.d.act ??= {}; this.show(); this.saveLocal(); } else this.save();
+      if (v && (cloudLoanRev > localLoanRev || (cloudLoanRev === localLoanRev && (v.days || 0) >= (this.d.days || 0)))) { if (!v.umbLoan) delete this.d.umbLoan; Object.assign(this.d, v); this.d.fl ??= {}; this.d.act ??= {}; this.show(); this.saveLocal(); } else this.save();
       this.maybeStamp(); }).catch(e => console.warn('지갑 불러오기 실패', e)); });
   },
   saveLocal() { try { localStorage.setItem('moriahWallet', JSON.stringify(this.d)); } catch (_) {} },
