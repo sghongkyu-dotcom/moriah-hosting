@@ -5887,15 +5887,16 @@ function buildHandObj(h) { if (!h) return null; if (h.t === 'prop') return makeP
 function poseRentalUmbrella(c, m, obj, open, seated) {
   if (obj.parent !== m) m.add(obj);
   obj.userData.open.visible = open; obj.userData.folded.visible = !open;
+  obj.userData.canopy.position.x = -0.08;
   obj.rotation.set(0, 0, 0);
-  if (seated) { obj.position.set(0.31, 0.08, -0.08); return; }
-  const arm = c.arms[1]; arm.rotation.x = open ? -2.25 : -0.55; arm.rotation.z = open ? -0.18 : 0.25;
-  holdAt(m, arm, obj, -1, 0.025, -0.015, 0.025);
+  if (seated) { obj.position.set(0.38, 0.02, -0.06); return; }
+  const arm = c.arms[1]; arm.rotation.x = open ? -2.55 : -0.35; arm.rotation.z = open ? 1.32 : 1.22;
+  handLocal(m, arm, _hv); obj.position.copy(_hv); obj.position.z += 0.015;
 }
 function poseHand(c, m, h, obj, t, seated, buzz, eat = null) {   // 매 프레임 손 · 소품 위치
   if (!h || !obj) return; const A0 = c.arms[0], A1 = c.arms[1];
   if (h.t === 'prop') { if (obj.parent !== m) m.add(obj);
-    if (h.id === 'umb') { obj.userData.open.visible = true; obj.userData.folded.visible = false; A0.rotation.x = -2.5; A0.rotation.z = 0.15; holdAt(m, A0, obj, 1, 0.05, -0.02, 0.02); obj.rotation.set(0, 0, 0); obj.position.y += 0.02; return; }
+    if (h.id === 'umb') { obj.userData.open.visible = true; obj.userData.folded.visible = false; obj.userData.canopy.position.x = 0.08; A0.rotation.x = -2.55; A0.rotation.z = -1.32; handLocal(m, A0, _hv); obj.position.copy(_hv); obj.position.z += 0.015; obj.rotation.set(0, 0, 0); return; }
     if (h.id === 'bibR') { if (obj.parent !== c.bodyG) c.bodyG.add(obj); obj.position.set(0, seated ? 0.36 : 0.5, seated ? 0.25 : 0.24); obj.rotation.set(seated ? -0.55 : -0.9, 0, 0);
       const fl = obj.userData.flip, ft = obj.userData.flipT ?? (t % 13 > 11.8 ? 0.6 : -1); if (fl) { if (obj.userData.flipT > 0) obj.userData.flipT -= 1 / 60; const k = ft > 0 ? 1 - ft / 0.6 : -1; fl.visible = k >= 0; if (k >= 0) fl.rotation.z = k * Math.PI; if (obj.userData.flipT <= 0) obj.userData.flipT = undefined; }
       A0.rotation.x = A1.rotation.x = -0.85; A0.rotation.z = 0.45; A1.rotation.z = -0.45; c.head.rotation.x = 0.28 + Math.sin(t * 0.7) * 0.03; return; }
@@ -8639,24 +8640,45 @@ function makeProp(id) {
   if (id === 'bib') { g.add(pBox(0.16, 0.2, 0.04, M('#3b2a20', 0.6), 0, 0.1, 0)); g.add(pBox(0.15, 0.19, 0.035, M('#f4efe2', 0.8), 0.006, 0.1, 0)); const cr = pBox(0.012, 0.07, 0.002, M('#d8b25a', 0.3), 0, 0.12, 0.021); g.add(cr); g.add(pBox(0.04, 0.012, 0.002, M('#d8b25a', 0.3), 0, 0.135, 0.021)); return g; }
   if (id === 'bal') { const b = new THREE.Mesh(cGeo('balB', () => new THREE.SphereGeometry(0.14, 18, 14)), M('#ff6b8b', 0.25)); b.scale.y = 1.15; b.position.y = 0.95; g.add(b); g.add(pCyl(0.003, 0.003, 0.8, M('#ffffff', 0.5), 0, 0.42, 0)); g.userData.bal = b; return g; }
   if (id === 'umb') {
-    const metal = M('#b7c8d1', 0.25), grip = M('#315e55', 0.45), open = new THREE.Group(), folded = new THREE.Group();
-    g.add(open, folded); g.userData.open = open; g.userData.folded = folded; folded.visible = false;
+    const metal = M('#b7c8d1', 0.25), grip = M('#315e55', 0.45), open = new THREE.Group(), folded = new THREE.Group(), canopy = new THREE.Group();
+    g.add(open, folded); open.add(canopy); g.userData.open = open; g.userData.folded = folded; g.userData.canopy = canopy; folded.visible = false;
     const dome = new THREE.Mesh(cGeo('umbDome', () => new THREE.SphereGeometry(0.66, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)),
-      new THREE.MeshStandardMaterial({ color: '#d7f5ff', transparent: true, opacity: 0.68, roughness: 0.12, metalness: 0.02, side: THREE.DoubleSide, depthWrite: false }));
-    dome.position.set(0, 0.69, 0); dome.scale.y = 0.34; open.add(dome);
+      new THREE.MeshStandardMaterial({ color: '#bce8f2', transparent: true, opacity: 0.82, roughness: 0.35, metalness: 0.02, side: THREE.DoubleSide, depthWrite: false }));
+    dome.position.set(0, 0.69, 0); dome.scale.y = 0.46; canopy.add(dome);
     const rim = new THREE.Mesh(cGeo('umbRim', () => new THREE.TorusGeometry(0.66, 0.009, 5, 28)), metal);
-    rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.69, 0); open.add(rim);
+    rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.69, 0); canopy.add(rim);
     const spokes = new Float32Array(8 * 6);
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, j = i * 6; spokes.set([0, 0.91, 0, Math.cos(a) * 0.66, 0.69, Math.sin(a) * 0.66], j); }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, j = i * 6; spokes.set([0, 0.995, 0, Math.cos(a) * 0.66, 0.69, Math.sin(a) * 0.66], j); }
     const ribs = new THREE.BufferGeometry(); ribs.setAttribute('position', new THREE.BufferAttribute(spokes, 3));
-    open.add(new THREE.LineSegments(ribs, new THREE.LineBasicMaterial({ color: '#8faeb6', transparent: true, opacity: 0.75 })));
+    canopy.add(new THREE.LineSegments(ribs, new THREE.LineBasicMaterial({ color: '#8faeb6', transparent: true, opacity: 0.75 })));
     open.add(pCyl(0.009, 0.009, 0.84, metal, 0, 0.42, 0));
     open.add(pCyl(0.031, 0.031, 0.13, grip, 0, 0.07, 0));
-    open.add(pCyl(0.018, 0.003, 0.09, metal, 0, 0.97, 0));
-    folded.add(pCyl(0.009, 0.009, 0.69, metal, 0, 0.35, 0));
-    folded.add(pCyl(0.034, 0.034, 0.13, grip, 0, 0.07, 0));
-    folded.add(pCyl(0.065, 0.012, 0.42, M('#b9dbe4', 0.45), 0, 0.47, 0));
-    folded.add(pCyl(0.068, 0.068, 0.018, grip, 0, 0.34, 0));
+    canopy.add(pCyl(0.018, 0.003, 0.09, metal, 0, 1.04, 0));
+    folded.add(pCyl(0.007, 0.007, 0.78, metal, 0, 0.39, 0));
+    folded.add(pCyl(0.024, 0.024, 0.14, grip, 0, 0.025, 0));
+    const foldRings = [[0.14, 0.045], [0.23, 0.076], [0.45, 0.087], [0.66, 0.06], [0.8, 0.008]];
+    const foldGeo = cGeo('umbFoldFabric', () => {
+      const vertices = [], segments = 32;
+      for (let ring = 0; ring < foldRings.length - 1; ring++) for (let i = 0; i < segments; i++) {
+        const a = i * Math.PI * 2 / segments, b = (i + 1) * Math.PI * 2 / segments;
+        const point = (r, y, angle) => { const pleat = 1 + 0.14 * Math.cos(angle * 8); return [Math.cos(angle) * r * pleat, y, Math.sin(angle) * r * pleat]; };
+        const p0 = point(foldRings[ring][1], foldRings[ring][0], a), p1 = point(foldRings[ring][1], foldRings[ring][0], b);
+        const p2 = point(foldRings[ring + 1][1], foldRings[ring + 1][0], a), p3 = point(foldRings[ring + 1][1], foldRings[ring + 1][0], b);
+        vertices.push(...p0, ...p1, ...p2, ...p1, ...p3, ...p2);
+      }
+      const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); geometry.computeVertexNormals(); return geometry;
+    });
+    folded.add(new THREE.Mesh(foldGeo, new THREE.MeshStandardMaterial({ color: '#a7d1dc', roughness: 0.72, side: THREE.DoubleSide })));
+    const pleats = new Float32Array(8 * (foldRings.length - 1) * 6);
+    for (let i = 0; i < 8; i++) for (let ring = 0; ring < foldRings.length - 1; ring++) {
+      const a = i * Math.PI / 4, j = (i * (foldRings.length - 1) + ring) * 6;
+      const p = foldRings[ring], q = foldRings[ring + 1];
+      pleats.set([Math.cos(a) * p[1] * 1.14, p[0], Math.sin(a) * p[1] * 1.14, Math.cos(a) * q[1] * 1.14, q[0], Math.sin(a) * q[1] * 1.14], j);
+    }
+    const pleatGeo = new THREE.BufferGeometry(); pleatGeo.setAttribute('position', new THREE.BufferAttribute(pleats, 3));
+    folded.add(new THREE.LineSegments(pleatGeo, new THREE.LineBasicMaterial({ color: '#6a9fa9' })));
+    const band = new THREE.Mesh(cGeo('umbBand', () => new THREE.TorusGeometry(0.082, 0.007, 5, 16)), grip); band.rotation.x = Math.PI / 2; band.position.y = 0.23; folded.add(band);
+    const hook = new THREE.Mesh(cGeo('umbHook', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.02, 0), new THREE.Vector3(0, -0.09, 0), new THREE.Vector3(0.035, -0.16, 0), new THREE.Vector3(0.105, -0.14, 0), new THREE.Vector3(0.13, -0.09, 0)]), 14, 0.016, 6, false)), grip); folded.add(hook);
     return g; }
   if (id === 'gcross' || id === 'wcross') { const c = id === 'gcross' ? new THREE.MeshStandardMaterial({ color: '#e8c25a', metalness: 0.8, roughness: 0.25, emissive: '#6a4a00', emissiveIntensity: 0.4 }) : M('#8a5a32', 0.8);
     g.add(pBox(0.035, 0.24, 0.035, c, 0, 0.12, 0)); g.add(pBox(0.15, 0.035, 0.035, c, 0, 0.17, 0)); return g; }
