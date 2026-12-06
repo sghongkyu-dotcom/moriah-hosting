@@ -4201,28 +4201,424 @@ B[3] = (ctx0) => { // v131: 모리아홀 — 실제 크기(폭 약 13.8m · 길�
       const sb = new THREE.Group(); sb.position.set(ax + s * 0.95, top, az); g.add(sb); bx(sb, 0.62, 0.04, 0.6, MAT.black, 0, 0, 0);
       for (let i = 0; i < 2; i++) { bx(sb, 0.6, 0.55, 0.58, spk, 0, -0.32 - i * 0.57, 0); for (const dx of [-0.1, 0.1]) plane(sb, 0.07, 0.14, MAT.black, dx, -0.32 - i * 0.57, 0.292, 0); }
       bx(g, 0.02, CH - top, 0.02, MAT.metal, ax + s * 0.95, (CH + top) / 2, az, { cast: false }); } }
-  // v131: 무대 위 · 앞 악기와 소품 (사진 위치)
-  { const shell = mat('drumWhite', { color: '#d9dbd8', roughness: 0.35, metalness: 0.35 }), head = mat('drumHead', { color: '#f1efe8', roughness: 0.6 }), cym = mat('cymbalDark', { color: '#2a2a2c', roughness: 0.4, metalness: 0.6 });
-    // 흰 드럼 세트 (무대 동쪽 · EFNOTE)
-    { const d = new THREE.Group(); d.position.set(2.6, SH0, ZN + 1.6); g.add(d);
-      const k = cyl(d, 0.3, 0.3, 0.38, shell, 0, 0.3, 0.25, 20); k.rotation.x = Math.PI / 2; const kh = cyl(d, 0.29, 0.29, 0.01, head, 0, 0.3, 0.445, 20); kh.rotation.x = Math.PI / 2;
-      for (const [x, y, z, r, hh] of [[-0.3, 0.72, 0.05, 0.16, 0.16], [0.3, 0.72, 0.05, 0.16, 0.16], [0.6, 0.55, 0.0, 0.2, 0.3], [-0.55, 0.62, 0.25, 0.17, 0.14]]) { cyl(d, r, r, hh, shell, x, y, z, 16); cyl(d, r - 0.01, r - 0.01, 0.01, head, x, y + hh / 2, z, 16); }
-      for (const [x, z, h, r] of [[-0.85, 0.0, 1.3, 0.28], [0.85, -0.1, 1.35, 0.3], [-0.6, 0.5, 1.0, 0.18], [0.35, -0.35, 1.1, 0.2]]) { cyl(d, 0.012, 0.012, h, MAT.metal, x, h / 2, z, 6); cyl(d, r, r, 0.01, cym, x, h, z, 18); }
-      cyl(d, 0.17, 0.17, 0.05, MAT.black, 0, 0.5, -0.45, 14); ctx.colBox(2.6, ZN + 1.6, 2.1, 1.4); }
-    // 속이 빈 큰 고목 조각 (무대 동쪽 구석 · 검은 받침)
-    { bx(g, 1.4, 0.2, 0.9, MAT.black, 5.4, SH0 + 0.1, ZN + 1.3); const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 1.6, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#8a4a30', roughness: 0.75, side: THREE.DoubleSide }));
-      lg.rotation.set(0.25, 0.4, Math.PI / 2 - 0.35); lg.scale.set(1, 1, 0.85); lg.position.set(5.4, SH0 + 0.85, ZN + 1.3); lg.castShadow = true; g.add(lg);
-      const inn = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), mat('logHole', { color: '#1c100a', roughness: 1 })); inn.position.set(5.4, SH0 + 0.85, ZN + 1.3); inn.rotation.y = -Math.PI / 2 + 0.4; g.add(inn); ctx.colBox(5.4, ZN + 1.3, 1.6, 1.1); }
-    // 서쪽: 나무 그루터기 강대상 · 거친 나무 십자가(보라 천) · 양 인형 4 · 선물 상자 · 대림절 탁자
-    { const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 1.15, 12), mat('stumpWood', { color: '#a5603c', roughness: 0.7 })); stump.position.set(-5.0, SH0 + 0.58, ZN + 2.2); stump.castShadow = true; g.add(stump);
-      for (const a of [0, 2.1, 4.2]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 5), mat('stumpWood')); f.position.set(-5.0 + Math.cos(a) * 0.25, SH0 + 1.25, ZN + 2.2 + Math.sin(a) * 0.25); g.add(f); } ctx.colBox(-5.0, ZN + 2.2, 0.8, 0.8);
-      const cw = mat('crossWood', { color: '#4a3a30', roughness: 0.95 }), cl = mat('purpleCloth', { color: '#5a2a4a', roughness: 0.9 });
-      bx(g, 0.24, 2.6, 0.2, cw, -5.6, SH0 + 1.3, ZN + 0.5); bx(g, 1.6, 0.22, 0.2, cw, -5.6, SH0 + 2.0, ZN + 0.5); for (const dx of [-0.45, 0.45]) bx(g, 0.18, 1.3, 0.03, cl, -5.6 + dx, SH0 + 1.4, ZN + 0.62);
-      const wool = mat('sheepWool', { color: '#d8d6d0', roughness: 0.95 }); for (const [x, z, s] of [[-4.3, ZN + 1.5, 1], [-3.85, ZN + 1.6, 0.6], [-3.5, ZN + 1.45, 0.8], [-3.05, ZN + 1.5, 1]]) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.2 * s, 10, 8), wool); sp.scale.set(1.3, 1, 1); sp.position.set(x, SH0 + 0.22 * s, z); g.add(sp); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.09 * s, 8, 6), wool); hd.position.set(x + 0.22 * s, SH0 + 0.3 * s, z); g.add(hd); }
-      bx(g, 0.35, 0.3, 0.25, mat('giftGold', { color: '#c8b070', roughness: 0.5 }), -2.7, SH0 + 0.15, ZN + 1.9); bx(g, 0.3, 0.2, 0.22, mat('giftGold'), -2.6, SH0 + 0.4, ZN + 1.9);
-      const t = new THREE.Group(); t.position.set(-2.0, SH0, ZN + 1.3); g.add(t); cyl(t, 0.5, 0.55, 0.85, mat('satinWhite', { color: '#eceae6', roughness: 0.35 }), 0, 0.43, 0, 16); cyl(t, 0.52, 0.6, 0.35, mat('greenCloth', { color: '#3e5a48', roughness: 0.8 }), 0.05, 0.7, 0.05, 16);
-      const wr = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 6, 16), mat('wreath', { color: '#2e4a2a', roughness: 0.9 })); wr.rotation.x = Math.PI / 2; wr.position.y = 0.92; t.add(wr);
-      for (const a of [0.3, 1.9, 3.5, 5.1]) { const p = cyl(t, 0.025, 0.025, 0.2, mat('candleRed', { color: '#a02030', roughness: 0.5 }), Math.cos(a) * 0.28, 1.02, Math.sin(a) * 0.28, 8); } cyl(t, 0.035, 0.035, 0.3, MAT.white, 0, 1.07, 0, 8); ctx.colBox(-2.0, ZN + 1.3, 1.2, 1.2); }
+  // 모리아홀 3층 무대 오른쪽: EFNOTE 드럼과 고목 전시
+  {
+    const shell = mat('drumWhite', { color: '#e1e4df', roughness: 0.3, metalness: 0.2 });
+    const chrome = mat('drumChrome', { color: '#bac4cb', roughness: 0.26, metalness: 0.66 });
+    const rubber = mat('drumRubber', { color: '#25262b', roughness: 0.69 });
+    const head = mat('drumHead', { color: '#ebece3', roughness: 0.64 });
+    const d = new THREE.Group();
+    d.position.set(2.55, SH0, ZN + 1.68);
+    d.rotation.y = -0.08;
+    g.add(d);
+
+    const bar = (parent, from, to, radius, material) => {
+      const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+      const axis = b.clone().sub(a), center = a.addScaledVector(axis, 0.5);
+      const mesh = cyl(parent, radius, radius, axis.length(), material, ...center.toArray(), 7);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
+    };
+    const tripod = (parent, x, z, height, spread) => {
+      cyl(parent, 0.012, 0.014, height, chrome, x, height / 2, z, 8);
+      for (const angle of [0.55, 2.65, 4.75]) {
+        const footX = x + Math.cos(angle) * spread, footZ = z + Math.sin(angle) * spread;
+        bar(parent, [x, 0.17, z], [footX, 0.024, footZ], 0.013, chrome);
+        cyl(parent, 0.022, 0.025, 0.038, rubber, footX, 0.019, footZ, 8);
+      }
+    };
+    const drum = (x, y, z, radius, depth, tilt, lugs, isKick = false) => {
+      const body = new THREE.Group();
+      body.position.set(x, y, z);
+      body.rotation.x = tilt;
+      d.add(body);
+      cyl(body, radius, radius, depth, shell, 0, 0, 0, 32);
+      for (const end of [-1, 1]) {
+        cyl(body, radius * 1.025, radius * 1.025, 0.018, chrome, 0, end * depth / 2, 0, 32);
+        cyl(body, radius * 0.977, radius * 0.977, 0.013, isKick ? head : rubber, 0, end * (depth / 2 + 0.012), 0, 32);
+      }
+      for (let i = 0; i < lugs; i++) {
+        const angle = i * 2 * Math.PI / lugs;
+        const lug = bx(body, 0.028, depth * 0.62, 0.018, chrome, Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+        lug.rotation.y = angle;
+      }
+    };
+    drum(0, 0.31, 0.24, 0.30, 0.40, Math.PI / 2, 8, true);
+    const badge = canvasTex(256, 64, (c, w, h) => {
+      c.font = 'bold 29px sans-serif';
+      c.textAlign = 'center';
+      c.fillStyle = '#24262a';
+      c.fillText('E F N O T E', w / 2, h * 0.64);
+    });
+    plane(d, 0.39, 0.10, new THREE.MeshBasicMaterial({ map: badge, transparent: true, depthWrite: false }), 0, 0.40, 0.464, 0);
+    for (const s of [-1, 1]) bar(d, [s * 0.22, 0.21, 0.34], [s * 0.34, 0.02, 0.51], 0.014, chrome);
+    drum(-0.22, 0.84, 0.07, 0.155, 0.20, -0.14, 5);
+    drum(0.15, 0.83, 0.02, 0.177, 0.21, -0.19, 5);
+    drum(-0.43, 0.50, -0.13, 0.208, 0.34, 0, 6);
+    drum(0.51, 0.65, 0.04, 0.174, 0.12, -0.06, 6);
+    for (const x of [-0.22, 0.15]) bar(d, [x * 0.5, 0.55, 0.10], [x, 0.75, 0.06], 0.019, chrome);
+    tripod(d, 0.51, 0.04, 0.59, 0.20);
+    for (const [dx, dz] of [[-0.16, 0.10], [0.15, 0.10], [0, -0.19]]) {
+      bar(d, [-0.43 + dx, 0.52, -0.13 + dz], [-0.43 + dx * 1.2, 0.02, -0.13 + dz * 1.2], 0.011, chrome);
+    }
+    for (const [x, z, h, r, offset, tilt, double] of [
+      [-0.78, 0.16, 1.22, 0.27, 0.12, 0.28, false],
+      [-0.56, -0.40, 1.34, 0.23, 0.04, 0.13, false],
+      [0.04, -0.39, 1.16, 0.12, 0, 0.04, false],
+      [0.47, -0.29, 1.37, 0.28, -0.04, 0.07, false],
+      [0.75, 0.27, 1.04, 0.21, 0, 0.02, true],
+    ]) {
+      tripod(d, x, z, h - 0.12, 0.23);
+      bar(d, [x, h - 0.19, z], [x + offset, h + 0.045, z], 0.010, chrome);
+      const disk = new THREE.Group();
+      disk.position.set(x + offset, h, z);
+      disk.rotation.z = -tilt;
+      d.add(disk);
+      cyl(disk, r * 0.94, r, 0.021, rubber, 0, 0, 0, 32);
+      cyl(disk, r * 0.31, r * 0.42, 0.024, rubber, 0, 0.020, 0, 20);
+      cyl(disk, 0.017, 0.022, 0.033, chrome, 0, 0.046, 0, 8);
+      if (double) cyl(disk, r * 0.99, r, 0.012, rubber, 0, -0.033, 0, 32);
+    }
+    tripod(d, -0.03, -0.53, 0.47, 0.19);
+    cyl(d, 0.17, 0.17, 0.065, rubber, -0.03, 0.49, -0.53, 20);
+    bx(d, 0.22, 0.13, 0.14, rubber, 0.91, 0.69, -0.15).rotation.x = -0.2;
+    tripod(d, 0.91, -0.15, 0.64, 0.15);
+    ctx.colBox(2.55, ZN + 1.64, 2.12, 1.48);
+
+    const sculpture = new THREE.Group();
+    sculpture.position.set(5.24, SH0, ZN + 1.92);
+    sculpture.rotation.y = -0.09;
+    g.add(sculpture);
+    bx(sculpture, 1.55, 0.13, 0.73, MAT.black, 0, 0.065, -0.12);
+
+    // 앞단의 두꺼운 나이테부터 어두운 공동 바닥까지 이어지는 입체 단면.
+    const rings = [
+      [0.08, 0.08, -0.61, 0x41291c], [0.65, 0.64, -0.64, 0x71432a],
+      [0.91, 0.92, -0.41, 0x835031], [1, 1, 0.15, 0xa56a3d],
+      [0.99, 0.99, 0.37, 0xaa7043], [0.93, 0.93, 0.49, 0xb47b4a],
+      [0.86, 0.86, 0.51, 0x895030], [0.78, 0.76, 0.47, 0x73442c],
+      [0.70, 0.65, 0.37, 0x572f20], [0.68, 0.62, 0.20, 0x41251c],
+      [0.64, 0.59, -0.03, 0x38241a], [0.55, 0.52, -0.29, 0x2b1c15],
+      [0.36, 0.34, -0.48, 0x211710], [0.10, 0.10, -0.53, 0x1c130f],
+    ];
+    const segments = 128, positions = [], colors = [], indices = [];
+    for (const [row, [width, height, depth, tint]] of rings.entries()) {
+      for (let i = 0; i <= segments; i++) {
+        const a = 2 * Math.PI * (i % segments) / segments;
+        const ripple = 1 + 0.064 * Math.sin(5 * a + 0.8) + 0.035 * Math.cos(11 * a - 0.4) + 0.016 * Math.sin(23 * a);
+        const upperKnot = Math.max(0, Math.cos(a - 1.36)) ** 28 * 0.22;
+        const x = 1.35 * Math.cos(a) * ripple * width + (1 - width) * 0.10;
+        const y = 0.91 + (0.74 * Math.sin(a) * ripple + upperKnot) * height - (1 - height) * 0.09;
+        const z = depth + (0.070 * Math.sin(4 * a) + 0.030 * Math.cos(13 * a + row * 0.44)) * width;
+        positions.push(x, y, z);
+        const grain = 0.89 + 0.14 * Math.sin(a * 29 + row * 2.2 + Math.sin(7 * a)) + 0.09 * Math.cos(a * 47 - row * 0.63);
+        const color = new THREE.Color(tint).multiplyScalar(grain);
+        colors.push(color.r, color.g, color.b);
+        if (row && i) {
+          const v = row * (segments + 1) + i, previous = v - segments - 1;
+          indices.push(previous - 1, previous, v - 1, previous, v, v - 1);
+        }
+      }
+    }
+    for (let i = 1; i < segments - 1; i++) {
+      indices.push(0, i + 1, i);
+      const last = (rings.length - 1) * (segments + 1);
+      indices.push(last, last + i, last + i + 1);
+    }
+    const woodGeometry = new THREE.BufferGeometry();
+    woodGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    woodGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    woodGeometry.setIndex(indices);
+    woodGeometry.computeVertexNormals();
+    const wood = new THREE.Mesh(woodGeometry, new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.91, side: THREE.DoubleSide,
+    }));
+    wood.castShadow = wood.receiveShadow = true;
+    sculpture.add(wood);
+
+    // 낮은 황동 화기, 아이보리 백합·장미와 잎, 오른쪽 설명판.
+    const brass = mat('stageBrass', { color: '#8c7148', metalness: 0.35, roughness: 0.56 });
+    bx(sculpture, 1.45, 0.13, 0.41, brass, 0.23, 0.065, 0.69);
+    bx(sculpture, 1.39, 0.027, 0.38, mat('stageFlowerBase', { color: '#344233' }), 0.23, 0.126, 0.69);
+    const R = rng(6637), petals = [], leaves = [], centers = [];
+    for (let i = 0; i < 29; i++) {
+      const x = -0.45 + R() * 1.43, z = 0.55 + R() * 0.29;
+      const y = 0.22 + R() * 0.32, r = 0.046 + R() * 0.044;
+      const lily = i % 5 === 0;
+      for (let p = 0; p < 6; p++) {
+        const a = 2 * Math.PI * p / 6 + i;
+        petals.push({ x: x + Math.cos(a) * r * 0.52, y: y + Math.sin(a) * r * 0.52,
+          z: z + 0.035, rz: a, sx: r * (lily ? 1.14 : 0.72), sy: r * 0.39, sz: r * 0.26,
+          color: lily ? '#fff4d8' : ['#fff1cf', '#f0d892', '#f9e9b8'][p % 3] });
+      }
+      centers.push({ x, y, z: z + 0.060, sx: r * 0.36, sy: r * 0.36, sz: r * 0.28 });
+      leaves.push({ x: x - 0.047, y: y - 0.055, z, rz: i, sx: 0.092, sy: 0.035, sz: 0.018, color: '#496049' });
+    }
+    for (let i = 0; i < 8; i++) {
+      const x = -0.42 + i * 0.18, z = 0.49 + R() * 0.10, h = 0.35 + R() * 0.32;
+      const lean = (R() - 0.5) * 0.25;
+      bar(sculpture, [x, 0.14, z], [x + lean, h + 0.14, z - 0.08], 0.006, mat('stageStem', { color: '#586e4b' }));
+      for (let k = 1; k <= 7; k++) {
+        const t = k / 8, sign = k % 2 ? 1 : -1;
+        leaves.push({ x: x + t * lean + sign * 0.026, y: 0.14 + t * h, z: z - t * 0.08,
+          rz: sign * 0.48, sx: 0.041, sy: 0.016, sz: 0.010, color: '#778878' });
+      }
+    }
+    const smallSphere = new THREE.SphereGeometry(1, 9, 6);
+    inst(sculpture, smallSphere, mat('stagePetals', { color: '#ffffff', roughness: 0.8 }), petals, { cast: false });
+    inst(sculpture, smallSphere, mat('stageLeaves', { color: '#ffffff', roughness: 0.84 }), leaves, { cast: false });
+    inst(sculpture, smallSphere, mat('stageFlowerCenter', { color: '#e2c67b' }), centers, { cast: false });
+    const plaque = new THREE.Group();
+    plaque.position.set(1.28, 0, 0.77);
+    sculpture.add(plaque);
+    bx(plaque, 0.24, 0.35, 0.20, MAT.black, 0, 0.175, 0);
+    const plate = bx(plaque, 0.27, 0.025, 0.22, brass, 0, 0.36, 0);
+    plate.rotation.x = 0.41;
+    ctx.colBox(5.24, ZN + 2.10, 2.85, 1.74);
+  }
+  {
+    // 드럼 맞은편: 고목 강대상, 성탄 트리, 십자가와 대림절 장식.
+    const R = rng(6640);
+    const place = (x, z) => {
+      const group = new THREE.Group();
+      group.position.set(x, SH0, ZN + z);
+      g.add(group);
+      return group;
+    };
+    const sphere = new THREE.SphereGeometry(1, 12, 8);
+    const tinted = mat('stageTintedDetail', { color: '#ffffff', roughness: 0.83 });
+    const lectern = place(-5.26, 2.08);
+    const rings = [
+      [0.32, 0.25, 0.01], [0.31, 0.25, 0.16], [0.34, 0.28, 0.49],
+      [0.41, 0.33, 0.81], [0.55, 0.40, 1.12], [0.66, 0.46, 1.33],
+      [0.54, 0.37, 1.35], [0.43, 0.29, 1.22], [0.27, 0.19, 1.10], [0, 0, 1.08],
+    ];
+    const positions = [], colors = [], triangles = [], count = 96;
+    for (const [row, [w, d, y]] of rings.entries()) {
+      for (let i = 0; i < count; i++) {
+        const a = 2 * Math.PI * i / count;
+        const ridge = 1 + 0.085 * Math.sin(5 * a + row * 0.4) + 0.037 * Math.sin(15 * a - row * 0.52);
+        const lip = Math.min(w / 0.55, 1) * Math.max(0, 1 - Math.abs(y - 1.33) * 3);
+        positions.push(Math.cos(a) * w * ridge + 0.09 * y,
+          y + lip * (0.14 * Math.sin(2 * a) + 0.09 * Math.cos(3 * a)),
+          Math.sin(a) * d * ridge);
+        const color = new THREE.Color(row >= 7 ? '#704025' : '#aa6231');
+        color.lerp(new THREE.Color('#e2aa55'), row >= 7 ? 0.13 : 0.43 + 0.35 * Math.sin(25 * a + row * 0.8 + 2 * Math.sin(3 * a)));
+        colors.push(color.r, color.g, color.b);
+        if (row) {
+          const a0 = (row - 1) * count + i, a1 = (row - 1) * count + (i + 1) % count;
+          triangles.push(a0, a0 + count, a1);
+          if (row < rings.length - 1) triangles.push(a1, a0 + count, a1 + count);
+        }
+      }
+    }
+    const surface = (parent, points, indices, material, rgb) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+      if (rgb) geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+    surface(lectern, positions, triangles, new THREE.MeshStandardMaterial({
+      roughness: 0.67, vertexColors: true, side: THREE.DoubleSide,
+    }), colors);
+    ctx.colBox(-5.17, ZN + 2.08, 1.44, 1.06);
+
+    const tree = place(-5.86, 0.87);
+    const treeTrunk = mat('stageTreeTrunk', { color: '#45372d' });
+    cyl(tree, 0.065, 0.09, 1.96, treeTrunk, 0, 0.99, 0, 10);
+    const branch = new THREE.ConeGeometry(1, 1, 7);
+    branch.translate(0, 0.5, 0).rotateX(Math.PI / 2);
+    const needles = [], snow = [], ornaments = [], bulbs = [];
+    for (let layer = 0; layer < 15; layer++) {
+      const y = 0.31 + layer * 0.112, reach = 0.64 * (1 - layer / 16);
+      const branches = 11 - Math.floor(layer / 3);
+      for (let i = 0; i < branches; i++) {
+        const angle = i * Math.PI * 2 / branches + layer * 0.72;
+        const length = reach * (0.83 + R() * 0.23);
+        const tip = { x: Math.sin(angle) * 0.052, y, z: Math.cos(angle) * 0.052, ry: angle, rx: 0.23 };
+        needles.push({ ...tip, sx: length * 0.31, sy: length * 0.15, sz: length, color: i % 2 ? '#4a665c' : '#627b6e' });
+        snow.push({ ...tip, y: y + 0.032, sx: length * 0.26, sy: length * 0.10, sz: length * 0.96, color: i % 2 ? '#c6d0cb' : '#e2e7e4' });
+        if (i % 4 === layer % 4) {
+          const size = 0.027 + R() * 0.024;
+          ornaments.push({ x: Math.sin(angle) * length * 0.87, y: y - 0.036, z: Math.cos(angle) * length * 0.87,
+            s: size, color: i % 2 ? '#dfb95a' : '#db999f' });
+          bulbs.push({ x: Math.sin(angle + 0.23) * length, y: y + 0.021, z: Math.cos(angle + 0.23) * length, s: 0.012 });
+        }
+      }
+    }
+    inst(tree, branch, tinted, needles, { cast: false });
+    inst(tree, branch, tinted, snow, { cast: false });
+    inst(tree, sphere, mat('stageTreeBauble', { color: '#ffffff', metalness: 0.42, roughness: 0.26 }), ornaments, { cast: false });
+    inst(tree, sphere, new THREE.MeshBasicMaterial({ color: '#ffe3a1' }), bulbs, { cast: false });
+    const greeting = canvasTex(256, 128, (c, w) => {
+      c.font = 'bold 44px Georgia, serif';
+      c.textAlign = 'center';
+      c.strokeStyle = '#553b15';
+      c.fillStyle = '#ffe395';
+      for (const [word, y] of [['MERRY', 47], ['CHRISTMAS', 97]]) {
+        c.strokeText(word, w / 2, y);
+        c.fillText(word, w / 2, y);
+      }
+    });
+    plane(tree, 0.43, 0.215, new THREE.MeshBasicMaterial({ map: greeting, transparent: true, depthWrite: false }), 0, 1.77, 0.20);
+    ctx.colBox(-5.86, ZN + 0.87, 1.14, 1.14);
+
+    const cross = place(-4.22, 0.53);
+    const bark = canvasTex(128, 256, (c, w, h) => {
+      c.fillStyle = '#493d36';
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 120; i++) {
+        const x = R() * w;
+        c.strokeStyle = i % 3 ? 'rgba(28,20,17,.54)' : 'rgba(154,125,92,.47)';
+        c.lineWidth = 1 + R() * 3;
+        c.beginPath();
+        c.moveTo(x, 0);
+        for (let y = 12; y <= h + 12; y += 12) c.lineTo(x + Math.sin(y * 0.039 + i) * (2 + i % 6), y);
+        c.stroke();
+      }
+    });
+    const crossWood = new THREE.MeshStandardMaterial({ map: bark, bumpMap: bark, bumpScale: 0.035, roughness: 0.96 });
+    bx(cross, 0.24, 2.65, 0.20, crossWood, 0, 1.325, 0).rotation.z = -0.028;
+    bx(cross, 0.24, 1.52, 0.19, crossWood, 0, 1.99, -0.015).rotation.z = Math.PI / 2 - 0.038;
+    const cloth = new THREE.MeshStandardMaterial({ color: '#793d62', roughness: 0.94, side: THREE.DoubleSide });
+    for (const [x, length] of [[-0.35, 1.85], [0.33, 1.59]]) {
+      const points = [], indices = [];
+      for (let j = 0; j <= 12; j++) {
+        const t = j / 12;
+        for (let i = 0; i <= 12; i++) {
+          const u = i / 12;
+          points.push(x + (u - 0.5) * (0.215 - 0.04 * t) + (x > 0 ? -0.05 : 0.025) * t,
+            2.10 - t * length + 0.028 * Math.cos(u * Math.PI * 2) * t,
+            0.105 + 0.09 * Math.sin(t * Math.PI * 0.95) + 0.021 * Math.sin(u * Math.PI * 5 + t));
+          const v = j * 13 + i;
+          if (j && i) indices.push(v - 14, v - 13, v, v - 14, v, v - 1);
+        }
+      }
+      surface(cross, points, indices, cloth);
+    }
+    ctx.colBox(-4.22, ZN + 0.53, 0.42, 0.37);
+
+    const display = place(-3.33, 1.29);
+    const sheep = [], wool = [];
+    for (const [x, z, scale] of [[-1.37, -0.23, 1], [-0.96, -0.10, 0.50], [-0.65, -0.15, 0.67]]) {
+      wool.push({ x, y: 0.26 * scale, z, sx: 0.19 * scale, sy: 0.17 * scale, sz: 0.17 * scale, color: '#e2d9c8' });
+      sheep.push({ x: x - 0.065 * scale, y: 0.31 * scale, z: z + 0.15 * scale, sx: 0.088 * scale, sy: 0.079 * scale, sz: 0.062 * scale, color: '#cfb78f' });
+      for (const side of [-1, 1]) {
+        sheep.push({ x: x + (-0.065 + side * 0.082) * scale, y: 0.302 * scale, z: z + 0.146 * scale,
+          sx: 0.040 * scale, sy: 0.022 * scale, sz: 0.028 * scale, color: '#d7c29e' });
+        sheep.push({ x: x + (-0.065 + side * 0.032) * scale, y: 0.325 * scale, z: z + 0.205 * scale, s: 0.008 * scale, color: '#382e26' });
+        for (const dz of [-0.10, 0.10]) wool.push({ x: x + side * 0.092 * scale, y: 0.097 * scale, z: z + dz * scale, sx: 0.04 * scale, sy: 0.095 * scale, sz: 0.044 * scale, color: '#ded5c8' });
+      }
+    }
+    inst(display, sphere, tinted, wool);
+    inst(display, sphere, tinted, sheep);
+
+    const tableFabric = canvasTex(128, 128, (c, w, h) => {
+      c.fillStyle = '#294939';
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1100; i++) {
+        c.fillStyle = i % 2 ? '#567455' : '#3b6249';
+        c.fillRect(R() * w, R() * h, 1.5, 2.5);
+      }
+    }, { repeat: true });
+    const tableGreen = new THREE.MeshStandardMaterial({ map: tableFabric, roughness: 0.91 });
+    bx(display, 1.35, 0.72, 0.82, mat('stageTableWhite', { color: '#e5dfd1', roughness: 0.9 }), 0, 0.36, 0);
+    bx(display, 1.42, 0.06, 0.87, tableGreen, 0, 0.74, 0);
+    for (const side of [-1, 1]) bx(display, 0.031, 0.64, 0.85, tableGreen, side * 0.69, 0.42, 0);
+    const drape = new THREE.MeshStandardMaterial({ map: tableFabric, roughness: 0.92, side: THREE.DoubleSide });
+    const drapePoints = [], drapeFaces = [], drapeUV = [];
+    for (let j = 0; j <= 8; j++) {
+      for (let i = 0; i <= 24; i++) {
+        const u = i / 24, t = j / 8, fold = Math.sin(u * Math.PI * 12);
+        drapePoints.push((u - 0.5) * 1.38, 0.746 - t * (0.61 + 0.045 * fold), 0.434 + 0.016 * (1 + fold) * t);
+        drapeUV.push(u, 1 - t);
+        const v = j * 25 + i;
+        if (j && i) drapeFaces.push(v - 26, v - 25, v, v - 26, v, v - 1);
+      }
+    }
+    surface(display, drapePoints, drapeFaces, drape).geometry.setAttribute('uv', new THREE.Float32BufferAttribute(drapeUV, 2));
+    ctx.colBox(-3.33, ZN + 1.29, 1.44, 0.90);
+
+    const wreath = [], berries = [], cones = [];
+    for (let i = 0; i < 52; i++) {
+      const a = i * 2 * Math.PI / 52;
+      const x = 0.40 * Math.cos(a), z = 0.28 * Math.sin(a);
+      wreath.push({ x, y: 0.81 + R() * 0.09, z: z + 0.05, ry: -a, sx: 0.15, sy: 0.045, sz: 0.076, color: i % 2 ? '#365a3d' : '#57704a' });
+      if (i % 5 === 0) berries.push({ x, y: 0.907, z: z + 0.084, s: 0.023 + R() * 0.016 });
+      if (i % 13 === 0) cones.push({ x, y: 0.92, z: z + 0.018, sx: 0.033, sy: 0.057, sz: 0.038, rz: a * 0.4 });
+    }
+    for (let i = 0; i < 12; i++) {
+      wreath.push({ x: -0.43 + 0.043 * Math.sin(i), y: 0.73 - i * 0.036, z: 0.48, rz: i * 0.92, sx: 0.105, sy: 0.026, sz: 0.034, color: '#406547' });
+      if (i % 3 === 0) berries.push({ x: -0.43, y: 0.74 - i * 0.036, z: 0.53, s: 0.024 });
+    }
+    inst(display, sphere, tinted, wreath, { cast: false });
+    inst(display, sphere, mat('stageHolidayBerries', { color: '#b32837', roughness: 0.35 }), berries, { cast: false });
+    inst(display, sphere, mat('stageHolidayCones', { color: '#76533a', roughness: 0.92 }), cones, { cast: false });
+    for (const [x, z, h, color] of [[-0.20, -0.05, 0.28, '#a385c5'], [-0.05, -0.17, 0.26, '#78569a'],
+      [0.15, -0.10, 0.245, '#df809d'], [0.03, 0.044, 0.29, '#f5ead4']]) {
+      cyl(display, 0.055, 0.055, h, new THREE.MeshStandardMaterial({ color, roughness: 0.83 }), x, 0.77 + h / 2, z, 18);
+      cyl(display, 0.006, 0.006, 0.022, MAT.black, x, 0.776 + h, z, 6);
+    }
+    bx(display, 0.125, 0.03, 0.12, MAT.black, 0.54, 0.785, -0.13);
+    bx(display, 0.11, 0.027, 0.106, MAT.black, 0.54, 0.985, -0.13);
+    for (const x of [0.50, 0.58]) for (const z of [-0.17, -0.09]) bx(display, 0.012, 0.18, 0.012, MAT.black, x, 0.883, z);
+    cyl(display, 0.014, 0.031, 0.035, MAT.black, 0.54, 1.00, -0.13, 10);
+    for (const [x, color, h] of [[0.10, '#727f94', 0.102], [0.19, '#b3a383', 0.077], [0.255, '#626b52', 0.105]]) {
+      cyl(display, 0.014, 0.029, h, new THREE.MeshStandardMaterial({ color }), x, 0.77 + h / 2, 0.37, 10);
+      const face = new THREE.Mesh(sphere, mat('stageNativityFace', { color: '#dbc19d' }));
+      face.scale.setScalar(0.021);
+      face.position.set(x, 0.775 + h, 0.37);
+      display.add(face);
+    }
+
+    const rugPoints = [], rugFaces = [];
+    for (let j = 0; j <= 10; j++) {
+      for (let i = 0; i <= 18; i++) {
+        const x = i / 18, z = j / 10;
+        const roll = 0.13 * Math.exp(-((x - 0.52) ** 2) / 0.017) * z ** 8;
+        rugPoints.push(-1.55 + 1.92 * x, 0.013 + roll, 0.49 + 0.99 * z - 0.08 * Math.sin(x * 4));
+        const v = j * 19 + i;
+        if (j && i) rugFaces.push(v - 20, v - 1, v, v - 20, v, v - 19);
+      }
+    }
+    surface(display, rugPoints, rugFaces, new THREE.MeshStandardMaterial({ color: '#879746', roughness: 1, side: THREE.DoubleSide }));
+    const wrap = [
+      mat('stageWrapGold', { color: '#d8b653', metalness: 0.35, roughness: 0.52 }),
+      mat('stageWrapGreen', { map: tableFabric, color: '#b7e5c9', roughness: 0.44 }),
+      mat('stageWrapPearl', { color: '#dab9cc', metalness: 0.24, roughness: 0.44 }),
+    ];
+    for (const [x, y, z, w, h, d, k, ry] of [
+      [-0.72, 0.14, 0.67, 0.39, 0.24, 0.33, 0, 0.15], [-0.91, 0.14, 0.93, 0.37, 0.24, 0.29, 1, -0.29],
+      [-0.48, 0.15, 0.99, 0.36, 0.25, 0.32, 1, 0.33], [-0.62, 0.39, 0.75, 0.28, 0.24, 0.24, 2, 0.22],
+      [-0.26, 0.16, 1.24, 0.33, 0.22, 0.30, 2, -0.32], [-1.11, 0.12, 1.26, 0.31, 0.17, 0.27, 0, 0.33],
+      [0.28, 0.12, 1.40, 0.40, 0.25, 0.33, 0, -0.09], [-0.78, 0.34, 0.98, 0.28, 0.21, 0.25, 0, -0.22],
+      [-1.09, 0.12, 0.63, 0.24, 0.20, 0.26, 2, 0.21],
+    ]) {
+      const parcel = bx(display, w, h, d, wrap[k], x, y, z, { ry });
+      parcel.rotation.z = ry * 0.33;
+    }
+    ctx.colBox(-3.78, ZN + 2.29, 1.85, 0.91);
+
+    const stems = [], blooms = [];
+    for (const [x0, y0, z0] of [[-0.58, 1.00, -0.15], [0.62, 0.73, -0.24], [0.02, 0.15, 0.41]]) {
+      for (let i = 0; i < 10; i++) {
+        const x = x0 + (R() - 0.5) * 0.28, z = z0 + (R() - 0.5) * 0.19;
+        const y = y0 + R() * 0.34, angle = R() * Math.PI;
+        stems.push({ x, y: y - 0.081, z, rz: angle, sx: 0.03, sy: 0.095, sz: 0.016, color: '#5d795b' });
+        for (let j = 0; j < 5; j++) {
+          const a = angle + j * Math.PI * 0.4;
+          blooms.push({ x: x + Math.cos(a) * 0.026, y: y + Math.sin(a) * 0.026, z: z + 0.011, rz: a,
+            sx: 0.045, sy: 0.021, sz: 0.015, color: i % 4 ? '#fff2d7' : '#e9ccb2' });
+        }
+      }
+    }
+    inst(lectern, sphere, tinted, stems, { cast: false });
+    inst(lectern, sphere, tinted, blooms, { cast: false });
+
     // 보면대 · 마이크 스탠드 (무대 아래 서쪽 바닥 · 무대 위 드럼 옆)
     const ms = []; for (const [x, y, z] of [[-6.0, 0, SZ + 0.9], [-5.2, 0, SZ + 0.7], [-4.6, 0, SZ + 0.9], [4.0, SH0, ZN + 1.4], [-1.9, SH0, ZN + 2.4]]) ms.push({ x, y, z });
     inst(g, mergeGeometries([CG(0.012, 0.012, 1.1, 0, 0.55, 0, 6), G(0.46, 0.32, 0.02, 0, 1.15, 0.05).rotateX(-0.3), G(0.3, 0.01, 0.3, 0, 0.005, 0)]), MAT.black, ms, { cast: false });
