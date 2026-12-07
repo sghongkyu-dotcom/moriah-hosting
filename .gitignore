@@ -9,3 +9,7 @@ Thumbs.db
 Claude outputs/
 public/index-1.html
 database.rules-1.json
+
+# Claude publish helper
+publish_log.txt
+commit_msg.txt

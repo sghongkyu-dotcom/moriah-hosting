@@ -4111,11 +4111,11 @@ B[3] = (ctx0) => { // v131: 모리아홀 — 실제 크기(폭 약 13.8m · 길�
     inst(g, new THREE.BoxGeometry(11, 0.02, 0.2), MAT.lamp, led, { cast: false });
     for (let i = 0; i < 40; i++) dif.push({ x: XW + 0.8 + R() * (XE - XW - 1.6), y: CH - 0.008, z: ZN + 4 + R() * (ZS - ZN - 4.5) });
     inst(g, new THREE.CylinderGeometry(0.09, 0.09, 0.012, 14), mat('diffuser', { color: '#f1f0ec', roughness: 0.5 }), dif, { cast: false }); }
-  // 객석 앞 조명 파이프 바 (프레넬 · 프로파일)
-  { const zb = ZN + 5.4, fx = []; bx(g, XE - XW - 2, 0.06, 0.06, MAT.black, 0, CH - 0.35, zb, { cast: false }); bx(g, XE - XW - 2, 0.06, 0.06, MAT.black, 0, CH - 0.15, zb - 0.3, { cast: false });
-    for (let i = 0; i < 11; i++) fx.push({ x: XW + 2 + i * (XE - XW - 4) / 10, y: CH - 0.62, z: zb + 0.05, rx: 0.5 });
-    inst(g, mergeGeometries([G(0.3, 0.3, 0.34), CG(0.13, 0.13, 0.02, 0, 0, 0.18, 16).rotateX(Math.PI / 2), G(0.32, 0.18, 0.02, 0, 0.24, 0.2), G(0.32, 0.18, 0.02, 0, -0.24, 0.2), G(0.02, 0.4, 0.06, 0, 0.3, 0)]), MAT.black, fx, { cast: false });
-    inst(g, CG(0.12, 0.12, 0.01, 0, 0, 0, 16).rotateX(Math.PI / 2).translate(0, 0, 0.19), MAT.lamp, fx, { cast: false }); }
+  // 객석 앞 조명은 천장 양옆에 붙여 중앙 LED 화면을 비운다.
+  { const zb = ZN + 5.4, fx = [];
+    for (const x of [-5.7, -4.8, 4.8, 5.7]) fx.push({ x, y: CH - 0.22, z: zb, rx: 0.35 });
+    inst(g, mergeGeometries([G(0.21, 0.16, 0.22), CG(0.095, 0.095, 0.018, 0, -0.01, 0.13, 12).rotateX(Math.PI / 2)]), MAT.black, fx, { cast: false });
+    inst(g, CG(0.085, 0.085, 0.01, 0, -0.01, 0.145, 12).rotateX(Math.PI / 2), MAT.lamp, fx, { cast: false }); }
   // ── 북쪽 무대 ──
   const SZ = ZN + 3.0, SH0 = 0.4;
   bx(g, XE - XW, SH0, SZ - ZN, mat('stageDeck', { color: '#1d1e22', roughness: 0.6 }), 0, SH0 / 2, (ZN + SZ) / 2); ctx.plat(XW, ZN, XE, SZ, SH0);
@@ -4139,9 +4139,10 @@ B[3] = (ctx0) => { // v131: 모리아홀 — 실제 크기(폭 약 13.8m · 길�
       c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) c.fillRect(w * 0.82 + R() * w * 0.16, R() * h, 2 + R() * 6, 1.5);
       for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${60 + R() * 40},${110 + R() * 60},${50 + R() * 30},.75)`; c.beginPath(); c.arc(R() * w * 0.14, R() * h, 6 + R() * 14, 0, 7); c.fill(); }
       for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${R() < .5 ? '30,24,20' : '250,245,235'},.25)`; c.fillRect(R() * w * 0.8, R() * h, 3 + R() * 5, 2 + R() * 4); } }, { repeat: true });
-    vt.repeat.set(0.7, 1); const sx = 6.5, sy = 4.0, scm = new THREE.MeshBasicMaterial({ map: vt });
+    vt.repeat.set(0.7, 1); const sx = 6.5, sy = 3.25, scm = new THREE.MeshBasicMaterial({ map: vt });
     bx(g, sx + 0.24, sy + 0.24, 0.1, MAT.black, 0, SH0 + 0.1 + sy / 2, ZN + 0.25); WSH.ledMesh = plane(g, sx, sy, scm, 0, SH0 + 0.1 + sy / 2, ZN + 0.31, 0); OLY.ledReg(scm, vt);
-    { const hm = WSH.holeMesh = plane(g, sx, sx * 9 / 16, new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending }), 0, SH0 + 0.1 + sy / 2, ZN + 0.318, 0); hm.visible = false; hm.castShadow = hm.receiveShadow = false; hm.userData.noAO = true;   // v193: 영상이 비치는 16:9 구멍
+    { const videoH = sy - 0.1, videoW = videoH * 16 / 9;
+      const hm = WSH.holeMesh = plane(g, videoW, videoH, new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending }), 0, SH0 + 0.1 + sy / 2, ZN + 0.318, 0); hm.visible = false; hm.castShadow = hm.receiveShadow = false; hm.userData.noAO = true;   // v193: 영상이 비치는 16:9 구멍
       const gl = WSH.glow = new THREE.PointLight('#d6dcff', 0, 10, 1.6); gl.position.set(0, SH0 + 0.1 + sy / 2, ZN + 1.8); g.add(gl); }   // v171: 올림피아드 중엔 문제 화면
     { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512; const ht = new THREE.CanvasTexture(cv); ht.colorSpace = THREE.SRGBColorSpace;   // v171: 명예의 전당 (서쪽 벽 · 객석 앞쪽)
       bx(g, 0.06, 1.75, 1.75, mat('hallFrame', { color: '#6b4a22', roughness: 0.5, metalness: 0.3 }), XW + 0.15, 1.85, -3.4); plane(g, 1.6, 1.6, nightGlow(new THREE.MeshStandardMaterial({ map: ht, emissive: '#ffffff', emissiveMap: ht, emissiveIntensity: 0.35, roughness: 0.6 }), 0.35, 0.6), XW + 0.185, 1.85, -3.4, Math.PI / 2); OLY.hallReg(ht, cv); }
@@ -4180,16 +4181,17 @@ B[3] = (ctx0) => { // v131: 모리아홀 — 실제 크기(폭 약 13.8m · 길�
     for (const [z, y] of [[ZN + 0.9, CH - 0.12], [ZN + 3.1, CH - 0.2]]) cyl(g, 0.12, 0.12, XE - XW, mat('duct', { color: '#2a2b2e', roughness: 0.8 }), 0, y, z, 10).rotation.z = Math.PI / 2;
     for (const x of [-4, 0, 4]) { const p = cyl(g, 0.05, 0.05, 4.6, MAT.black, x, CH - 0.25, (ZN + OZ) / 2, 8); p.rotation.x = Math.PI / 2; }
     const dl = []; for (let x = XW + 1.5; x < XE - 1; x += 2.6) dl.push({ x, y: CH - 0.02, z: ZN + 2.4 }); inst(g, CG(0.07, 0.07, 0.02), MAT.lamp, dl, { cast: false });
-    const batten = (z, y) => { bx(g, XE - XW - 1.2, 0.12, 0.14, MAT.black, 0, y + 0.14, z, { cast: false }); cyl(g, 0.025, 0.025, XE - XW - 1.2, MAT.black, 0, y, z, 6).rotation.z = Math.PI / 2;
-      for (let x = XW + 2; x < XE - 1; x += 4) bx(g, 0.02, CH - y - 0.2, 0.02, MAT.metal, x, (CH + y) / 2 + 0.1, z, { cast: false }); };
-    // 뒤 배튼 (화면 바로 위): LED 워시 9 + 가운데 무빙 1
-    const by = CH - 0.75, bz = ZN + 1.35; batten(bz, by);
-    const wash = []; for (let i = 0; i < 10; i++) { const x = -4.5 + i * 1.0; if (i !== 5) wash.push({ x, y: by - 0.25, z: bz + 0.05, rx: -0.5 }); }
+    const batten = (z, y) => { for (const s of [-1, 1]) { const len = 2.9, x = s * 5.05;
+        bx(g, len, 0.07, 0.1, MAT.black, x, y + 0.06, z, { cast: false }); cyl(g, 0.02, 0.02, len, MAT.black, x, y, z, 6).rotation.z = Math.PI / 2;
+        bx(g, 0.02, CH - y - 0.08, 0.02, MAT.metal, x, (CH + y) / 2 + 0.04, z, { cast: false }); } };
+    // LED 화면 앞을 비우고 측면 배튼에 워시 조명을 단다.
+    const by = CH - 0.23, bz = ZN + 1.35; batten(bz, by);
+    const wash = []; for (const x of [-5.8, -5.2, -4.6, 4.6, 5.2, 5.8]) wash.push({ x, y: by - 0.16, z: bz + 0.05, rx: -0.5 });
     inst(g, mergeGeometries([G(0.42, 0.06, 0.12, 0, 0.17, 0), G(0.04, 0.3, 0.1, 0.2, 0.05, 0), G(0.04, 0.3, 0.1, -0.2, 0.05, 0), CG(0.17, 0.2, 0.22, 0, -0.05, 0, 14).rotateX(Math.PI / 2)]), MAT.black, wash, { cast: false });
     inst(g, CG(0.15, 0.15, 0.01, 0, 0, 0, 14).rotateX(Math.PI / 2).translate(0, -0.05, 0.115), nightGlow(mat('washLens', { color: '#cfd6e0', emissive: '#e8eeff', emissiveIntensity: 1 }), 0.5, 1.4), wash, { cast: false });
-    // 앞 배튼 (흰 천장 끝단 바로 안쪽): 무빙 스팟 4 · 사이 원형 디퓨저
-    const fy = CH - 0.5, fz = OZ - 0.35; batten(fz, fy);
-    const spot = []; for (const x of [-4.8, -1.6, 1.6, 4.8]) spot.push({ x, y: fy - 0.48, z: fz, ry: 0.2 }); spot.push({ x: 0, y: by - 0.5, z: bz, ry: 0 });
+    // 앞 배튼의 무빙 스팟도 화면 양옆에 배치한다.
+    const fy = CH - 0.18, fz = OZ - 0.35; batten(fz, fy);
+    const spot = []; for (const x of [-5.5, -4.1, 4.1, 5.5]) spot.push({ x, y: fy - 0.28, z: fz, ry: 0.2 });
     inst(g, mergeGeometries([G(0.34, 0.14, 0.26, 0, 0.36, 0), G(0.05, 0.36, 0.22, 0.17, 0.12, 0), G(0.05, 0.36, 0.22, -0.17, 0.12, 0), CG(0.13, 0.11, 0.48, 0, 0, 0, 12)]), MAT.black, spot, { cast: false });
     inst(g, CG(0.09, 0.09, 0.01, 0, -0.245, 0, 12), nightGlow(mat('mhLens', { color: '#7a8cff', emissive: '#9ab0ff', emissiveIntensity: 1 }), 0.6, 1.2), spot, { cast: false });
     // 라인어레이 스피커 (양옆 · 체인으로 매달림): 6단 곡선 + 옆 서브 2단
