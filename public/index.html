@@ -148,6 +148,15 @@
   #topR{position:absolute;right:16px;top:16px;display:flex;gap:8px;align-items:center;z-index:12}
   #topR .rb{position:relative;width:44px;height:44px;display:grid;place-items:center;color:#e8eef2;cursor:pointer;border:1px solid var(--line)}#topR .rb svg{width:22px;height:22px}
   #bDot{position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:#ff5a5a;display:none}#bDot.on{display:block}
+  #vitBar{position:absolute;right:16px;top:68px;z-index:12;height:34px;padding:0 11px;display:flex;align-items:center;gap:8px;font:inherit;font-size:12px;color:#e8eef2;cursor:pointer;border:1px solid var(--line);border-radius:999px}
+  #vitBar .vb{display:flex;align-items:center;gap:4px}#vitBar .vb i{font-style:normal;font-size:12px}#vitBar .vb b{display:block;width:42px;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+  #vitBar u{display:block;height:100%;width:80%;background:#f5c542;border-radius:3px;transition:width .5s}#vitBar u#vitMd{background:#ff8fb0}#vitBar u.low{background:#ff6b5a;animation:vitBlink 1s infinite}
+  @keyframes vitBlink{50%{opacity:.35}}#vitFx{white-space:nowrap;font-size:11px;opacity:.9}#vitFx:empty{display:none}
+  .vitPop{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;padding:2px 8px;border-radius:999px;background:rgba(20,26,30,.85);color:#ffe9a8;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;animation:vitPop 1.4s ease-out forwards}
+  @keyframes vitPop{0%{opacity:0;transform:translate(-50%,-4px)}15%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,8px)}}
+  body.lobby #vitBar,body.title #vitBar{display:none}
+  body.touch #vitBar{right:auto;left:50%;top:10px;transform:translateX(-50%)}
+  @media (max-width:600px){#vitBar{height:30px;padding:0 8px;gap:5px}#vitBar .vb b{width:26px;height:5px}#vitFx{display:none}}
   #onChip{height:34px;padding:0 13px;display:flex;align-items:center;gap:7px;font:inherit;font-size:13px;color:#e8eef2;cursor:pointer;border:1px solid var(--line);border-radius:999px}
   #onChip i{width:7px;height:7px;border-radius:50%;background:#5be38f;box-shadow:0 0 8px #5be38f}#onChip .sep{width:1px;height:12px;background:rgba(255,255,255,.25)}#onChip b{font-family:"Space Grotesk"}
   #settings{top:68px!important;display:none!important;z-index:12}#settings.open{display:flex!important}
@@ -819,7 +828,7 @@
   <button id="tInstallBtn" aria-label="모리아타운 앱 설치"><img src="/icons/moriah-crayon-48.png" alt="">앱 설치</button>
   <div class="logo"><div class="en">MORIAH TOWN</div><div class="ko">모리아 타운</div><div class="line"></div><div class="sub">B2부터 13F까지, 우리의 모든 공간</div></div>
   <div class="press" id="tPress">화면을 눌러 시작하기</div>
-  <div class="meta"><span>MORIAH HALL · 1978 남부순환로</span><span>v194</span></div>
+  <div class="meta"><span>MORIAH HALL · 1978 남부순환로</span><span>v195</span></div>
 </div>
 <div id="tQrD" aria-hidden="true"><div class="tQrCard"><button id="tQrX" aria-label="QR코드 닫기">✕</button>
   <h2>모리아타운 바로 접속</h2><p>휴대폰 카메라로 QR코드를 스캔해 주세요.</p>
@@ -871,6 +880,7 @@
   <div id="chatLog"></div>
   <button id="chatFold" aria-label="대화창 접기">⌄</button>
   <form id="chatBar" class="panel" autocomplete="off"><button type="button" id="chatMode" aria-label="좌석 대화">▤</button><input id="chatIn" maxlength="120" placeholder="대화하기"><button type="submit" aria-label="보내기">➤</button></form>
+  <button id="vitBar" class="panel" title="에너지 · 기분"><span class="vb"><i>⚡</i><b><u id="vitEn"></u></b></span><span class="vb"><i>😊</i><b><u id="vitMd"></u></b></span><span id="vitFx"></span></button>
   <div id="topR"><button id="onChip" class="panel"><i></i><span id="onFl">1F</span><span class="sep"></span>👥 <b id="onN">1</b></button>
     <button id="feedBtn" class="panel rb" title="소식 · 순위"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 18.5V9a7 7 0 0 1 14 0v9.5"/><path d="M3.5 18.5h17"/><path d="M10 21h4"/></svg><span id="fDot"></span></button>
     <button id="gameBtn" class="panel rb" title="게임 · 알바"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8.5h10a4 4 0 0 1 3.9 4.8l-.8 3.6a2.2 2.2 0 0 1-3.8 1L14.6 16H9.4l-1.7 1.9a2.2 2.2 0 0 1-3.8-1l-.8-3.6A4 4 0 0 1 7 8.5z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.6" r=".6" fill="currentColor"/><circle cx="17.3" cy="13.4" r=".6" fill="currentColor"/></svg><span id="gDot"></span></button>
