@@ -535,7 +535,7 @@ const EXT_PLATS = [];
    킥보드 10 · 자전거 12.5 (내리막 동쪽은 더 빠르게) · 스쿠터 15 · 자동차 최고 17 · 셔틀 최고 13 (m/s)
    자동차 · 셔틀은 동쪽 끝(x 100~112)의 진입로로 남부순환로까지 나갈 수 있어요 */
 const RIDE = {
-  K: { kick: { n: '킥보드', em: '🛴', sp: 10, fee: 2, y: 0.12, pose: 'stand' }, bike: { n: '자전거', em: '🚲', sp: 12.5, fee: 3, y: 0.42, pose: 'pedal' }, scoot: { n: '전동 스쿠터', em: '🛵', sp: 15, fee: 5, y: 0.36, pose: 'sit' },
+  K: { kick: { n: '킥보드', em: '🛴', sp: 10, fee: 2, y: 0.075 }, bike: { n: '자전거', em: '🚲', sp: 12.5, fee: 3, y: 0.2 }, scoot: { n: '전동 스쿠터', em: '🛵', sp: 15, fee: 5, y: 0.17 },
     car: { n: '카셰어 자동차', em: '🚗', top: 17, fee: 8 }, van: { n: '교회 셔틀', em: '🚐', top: 13, fee: 0 } },
   RACKS: [{ x: -16.4, z: 13.0, n: '모리아홀 앞' }, { x: 93.4, z: 12.3, n: '동쪽 거리' }],
   MERGE: { x1: 100, x2: 112 },
@@ -544,16 +544,58 @@ const RIDE = {
   footSp(pl) { const K = this.K[this.k]; let s = K.sp; if (this.k === 'bike') s *= pl.vel.x > 1 ? 1.15 : pl.vel.x < -1 ? 0.82 : 1; return s; },
   gy(x, z, y) { if (z > SR1 + 0.15 && z < BW1 + 0.5) { const b = SITE_Y + dyX(x), zA = SR1 + 1.75; return z >= BW0 ? b + BELT_Y : z < zA ? b + 0.17 : b + 0.17 + (BELT_Y - 0.17) * (z - zA) / (BW0 - zA); } return app.world.groundAt(x, z, y ?? SITE_Y + 2); },
   /* 모형 */
-  mkKick(col = '#2fae6a') { const g = new THREE.Group(), m = mat('rdK' + col, { color: col, roughness: 0.4, metalness: 0.3 }), blk = MAT.black;
-    bx(g, 0.17, 0.05, 0.78, m, 0, 0.11, 0); for (const z of [0.36, -0.36]) { const w = cyl(g, 0.085, 0.085, 0.05, blk, 0, 0.085, z, 12); w.rotation.z = Math.PI / 2; }
-    rod(g, [0, 0.12, 0.34], [0, 1.02, 0.4], 0.022, m); bx(g, 0.5, 0.03, 0.03, blk, 0, 1.02, 0.4); return g; },
-  mkBike(col = '#d23a3a') { const g = new THREE.Group(), m = mat('rdB' + col, { color: col, roughness: 0.4, metalness: 0.4 }), blk = MAT.black;
-    for (const z of [0.52, -0.52]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 6, 20), blk); w.position.set(0, 0.35, z); w.rotation.y = Math.PI / 2; g.add(w); }
-    rod(g, [0, 0.35, -0.52], [0, 0.82, -0.12], 0.022, m); rod(g, [0, 0.35, -0.52], [0, 0.4, 0.05], 0.022, m); rod(g, [0, 0.4, 0.05], [0, 0.82, -0.12], 0.022, m); rod(g, [0, 0.82, -0.12], [0, 0.88, 0.38], 0.022, m); rod(g, [0, 0.4, 0.05], [0, 0.88, 0.38], 0.022, m); rod(g, [0, 0.88, 0.38], [0, 0.35, 0.52], 0.02, m); rod(g, [0, 0.88, 0.38], [0, 1.05, 0.42], 0.02, m);
-    bx(g, 0.16, 0.05, 0.26, blk, 0, 0.88, -0.16); bx(g, 0.55, 0.03, 0.03, blk, 0, 1.05, 0.42); return g; },
-  mkScoot(col = '#f2f0ea') { const g = new THREE.Group(), m = mat('rdS' + col, { color: col, roughness: 0.35, metalness: 0.2 }), blk = MAT.black;
-    bx(g, 0.38, 0.32, 1.05, m, 0, 0.42, -0.05); bx(g, 0.34, 0.12, 0.6, blk, 0, 0.66, -0.2); bx(g, 0.44, 0.62, 0.12, m, 0, 0.72, 0.42); bx(g, 0.6, 0.04, 0.04, blk, 0, 1.08, 0.42);
-    for (const z of [0.48, -0.5]) { const w = cyl(g, 0.2, 0.2, 0.12, blk, 0, 0.2, z, 14); w.rotation.z = Math.PI / 2; } cyl(g, 0.06, 0.06, 0.03, nightGlow(mat('rdHead', { color: '#fff', emissive: '#fff6d8', emissiveIntensity: 1 }), 0.5, 2.5), 0, 0.92, 0.49, 10).rotation.x = Math.PI / 2; return g; },
+  /* v224: 꼬마 캐릭터 크기에 맞춘 탈것 — userData: 바퀴 · 핸들(조향) · 손잡이 · 크랭크/페달 · 발판 위치 (모형 원점 = 땅) */
+  mkKick(col = '#2fae6a') { const g = new THREE.Group(), m = mat('rdK' + col, { color: col, roughness: 0.4, metalness: 0.3 }), blk = MAT.black, grey = mat('rdGrey', { color: '#c9ccd0', roughness: 0.3, metalness: 0.7 });
+    bx(g, 0.13, 0.025, 0.5, m, 0, 0.06, 0.02); bx(g, 0.11, 0.004, 0.42, mat('rdGrip', { color: '#2b2d30', roughness: 0.95 }), 0, 0.0745, 0.02);
+    const wheels = []; for (const z of [-0.21, 0.27]) { const w = cyl(g, 0.045, 0.045, 0.035, blk, 0, 0.045, z, 14); w.rotation.z = Math.PI / 2; const hub = cyl(w, 0.02, 0.02, 0.04, grey, 0, 0, 0, 8); wheels.push(w); }
+    bx(g, 0.05, 0.02, 0.08, m, 0, 0.07, -0.23); const bar = new THREE.Group(); bar.position.set(0, 0.06, 0.27); g.add(bar);
+    rod(bar, [0, 0, 0], [0, 0.5, -0.02], 0.013, grey); bx(bar, 0.3, 0.018, 0.018, grey, 0, 0.5, -0.02); for (const s of [-1, 1]) bx(bar, 0.07, 0.026, 0.026, blk, s * 0.13, 0.5, -0.02);
+    g.userData = { oz: 0, wheels, wr: 0.045, bar, grips: [[-0.13, 0.56, 0.25], [0.13, 0.56, 0.25]], deck: 0.075 }; return g; },
+  mkBike(col = '#d23a3a') { const g = new THREE.Group(), m = mat('rdB' + col, { color: col, roughness: 0.4, metalness: 0.4 }), blk = MAT.black, grey = mat('rdGrey', { color: '#c9ccd0', roughness: 0.3, metalness: 0.7 });
+    const R = 0.16, ZR = -0.27, ZF = 0.26, BB = [0, 0.19, 0.02], ST = [0, 0.3, -0.1], HT = [0, 0.36, 0.14], wheels = [];
+    for (const z of [ZR, ZF]) { const w = new THREE.Group(); w.position.set(0, R, z); g.add(w); const tire = new THREE.Mesh(new THREE.TorusGeometry(R - 0.015, 0.016, 8, 28), blk); tire.rotation.y = Math.PI / 2; w.add(tire);
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; rod(w, [0, 0, 0], [0, Math.sin(a) * (R - 0.02), Math.cos(a) * (R - 0.02)], 0.004, grey); } cyl(w, 0.018, 0.018, 0.05, grey, 0, 0, 0, 8).rotation.z = Math.PI / 2; wheels.push(w); }
+    const tub = (a, b, r = 0.012) => rod(g, a, b, r, m); tub([0, R, ZR], BB); tub([0, R, ZR], ST); tub(BB, ST); tub(ST, HT); tub(BB, HT, 0.014);
+    const bar = new THREE.Group(); bar.position.set(...HT); g.add(bar); rod(bar, [0, -0.2, 0.12], [0, 0.0, 0], 0.011, m); rod(bar, [0, 0, 0], [0, 0.11, -0.01], 0.011, grey); bx(bar, 0.3, 0.016, 0.016, grey, 0, 0.11, -0.01); for (const s of [-1, 1]) bx(bar, 0.07, 0.024, 0.024, blk, s * 0.13, 0.11, -0.01);
+    // 앞바퀴는 핸들을 따라 돌아가게 (포크 끝)
+    g.remove(wheels[1]); wheels[1].position.set(0, R - HT[1], ZF - HT[2]); bar.add(wheels[1]);
+    rod(g, ST, [0, 0.32, -0.1], 0.01, grey); bx(g, 0.07, 0.025, 0.13, blk, 0, 0.335, -0.11); bx(g, 0.07, 0.02, 0.1, m, 0, 0.2, -0.3);   // 안장 · 짐받이 흉내
+    const crank = new THREE.Group(); crank.position.set(...BB); g.add(crank); cyl(crank, 0.035, 0.035, 0.012, grey, 0.025, 0, 0, 14).rotation.z = Math.PI / 2;
+    const pedals = []; for (const s of [1, -1]) { const arm = new THREE.Group(); crank.add(arm); arm.rotation.x = s > 0 ? 0 : Math.PI; bx(arm, 0.012, 0.012, 0.06, grey, s * 0.035, 0, 0.03); const pd = bx(arm, 0.05, 0.012, 0.03, blk, s * 0.06, 0, 0.06); pedals.push(pd); }
+    g.userData = { oz: 0.1, wheels, wr: R, bar, crank, crankR: 0.05, bb: BB, grips: [[-0.13, HT[1] + 0.11, HT[2] - 0.01], [0.13, HT[1] + 0.11, HT[2] - 0.01]], seat: 0.35 }; return g; },
+  mkScoot(col = '#f2f0ea') { const g = new THREE.Group(), m = mat('rdS' + col, { color: col, roughness: 0.35, metalness: 0.2 }), blk = MAT.black, grey = mat('rdGrey', { color: '#c9ccd0', roughness: 0.3, metalness: 0.7 }), wheels = [];
+    bx(g, 0.2, 0.14, 0.36, m, 0, 0.19, -0.17); bx(g, 0.18, 0.05, 0.32, blk, 0, 0.29, -0.17); bx(g, 0.18, 0.03, 0.22, mat('rdFloor', { color: '#3a3d42', roughness: 0.9 }), 0, 0.175, 0.05); bx(g, 0.2, 0.09, 0.26, m, 0, 0.12, 0.05);
+    bx(g, 0.22, 0.3, 0.05, m, 0, 0.3, 0.22); bx(g, 0.14, 0.06, 0.2, m, 0, 0.13, -0.38);
+    for (const z of [-0.3, 0.3]) { const w = cyl(g, 0.09, 0.09, 0.06, blk, 0, 0.09, z, 16); w.rotation.z = Math.PI / 2; cyl(w, 0.05, 0.05, 0.065, grey, 0, 0, 0, 10); wheels.push(w); }
+    const bar = new THREE.Group(); bar.position.set(0, 0.3, 0.14); g.add(bar); rod(bar, [0, -0.2, 0.04], [0, 0.17, -0.02], 0.014, m); bx(bar, 0.32, 0.02, 0.02, grey, 0, 0.17, -0.02); for (const s of [-1, 1]) bx(bar, 0.07, 0.028, 0.028, blk, s * 0.14, 0.17, -0.02);
+    bx(bar, 0.12, 0.07, 0.04, m, 0, 0.12, 0.01); cyl(bar, 0.025, 0.025, 0.02, nightGlow(mat('rdHead', { color: '#fff', emissive: '#fff6d8', emissiveIntensity: 1 }), 0.5, 2.5), 0, 0.12, 0.035, 10).rotation.x = Math.PI / 2;
+    g.userData = { oz: 0.15, wheels, wr: 0.09, bar, grips: [[-0.14, 0.47, 0.12], [0.14, 0.47, 0.12]], seat: 0.315, floor: [0.19, 0.0] }; return g; },
+  /* 타는 자세 (단순 IK): 다리 · 팔을 목표 지점으로 향하게 돌리고 길이를 살짝 늘이거나 줄여 발은 페달/발판/땅에, 손은 손잡이에 */
+  aim(limb, tgtW, reach, bodyG) { const t = bodyG.worldToLocal(tgtW.clone()).sub(limb.position), L = t.length(); if (L < 1e-4) return; limb.quaternion.setFromUnitVectors(this._dn ||= new THREE.Vector3(0, -1, 0), t.multiplyScalar(1 / L)); limb.scale.set(1, clamp(L / reach, 0.6, 1.6), 1); },
+  resetPose(pl) { const c = pl.chibi; pl.rig.position.y = 0; pl.rig.rotation.z = 0; pl.rig.rotation.x = 0; if (!c) return; for (const L of [...c.legs, ...c.arms]) { L.rotation.set(0, 0, 0); L.scale.set(1, 1, 1); } c.bodyG.rotation.set(0, 0, 0); c.bodyG.position.set(0, 0, 0); c.head.rotation.set(0, 0, 0); },
+  pose(dt) { const pl = app.player, c = pl.chibi, V = this.mesh, U = V.userData, K = this.K[this.k], sp = Math.hypot(pl.vel.x, pl.vel.z), push = app.input.getMove().length() > 0.15 && sp > 0.3, e = (r) => 1 - Math.exp(-r * dt);
+    const yaw = pl.root.rotation.y; let dyw = yaw - (this.lyaw ?? yaw); dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); this.lyaw = yaw; const yr = dyw / Math.max(dt, 1e-3);
+    this.lean = (this.lean || 0) + (clamp(-yr * sp * 0.03, -0.35, 0.35) - (this.lean || 0)) * e(5); this.steer = (this.steer || 0) + (clamp(yr * 0.22, -0.55, 0.55) - (this.steer || 0)) * e(8);
+    const stopped = sp < 0.3 && !push, footDown = stopped && this.k !== 'kick'; this.tilt = (this.tilt || 0) + ((footDown ? -0.14 : 0) - (this.tilt || 0)) * e(4);
+    pl.rig.position.y = K.y * (V.parent === pl.model ? pl.model.scale.y : 1); pl.rig.rotation.z = this.lean + this.tilt; V.position.set(0, -K.y, U.oz || 0); U.bar.rotation.y = this.steer; for (const w of U.wheels) w.rotation.x += sp * dt / U.wr;
+    if (!c) return; animChibi(c, dt, 'idle'); const B = c.bodyG, [lL, lR] = c.legs, [aL, aR] = c.arms, ground = 0.0;
+    let bodyY = 0, bodyX = 0.1, bodyZ = 0, headX = 0, fL, fR;
+    if (this.k === 'bike') { const cr = U.crank; if (push) this.ca = (this.ca || 0) + dt * Math.min(2.4 + sp * 0.45, 8.5); else this.ca = (this.ca || 0) + (Math.round((this.ca || 0) / Math.PI) * Math.PI - (this.ca || 0)) * e(3);   // 달릴 땐 굴리고 · 쉴 땐 페달 수평
+      cr.rotation.x = -this.ca; const a = this.ca, r = U.crankR, bb = U.bb, uphill = pl.vel.x < -1 && push;
+      fR = [0.06, bb[1] + Math.sin(a) * r + 0.012, bb[2] + Math.cos(a) * r]; fL = [-0.06, bb[1] - Math.sin(a) * r + 0.012, bb[2] - Math.cos(a) * r];
+      if (footDown) fR = [0.19, ground + 0.02, 0.02];
+      bodyX = uphill ? 0.5 : 0.38; bodyY = uphill ? 0.05 + Math.abs(Math.sin(a)) * 0.02 : 0; bodyZ = uphill ? Math.sin(a) * 0.14 : push ? Math.sin(a) * 0.03 : 0; headX = -bodyX * 0.6; }
+    else if (this.k === 'kick') { const P = 0.75; if (push) { this.kt = (this.kt || 0) + dt; } else this.kt = 0; const cyc = this.kt % 3.2, kicking = push && cyc < P * 2, p = (cyc % P) / P;
+      fL = [-0.035, U.deck, 0.07];
+      if (kicking) { if (p < 0.55) { const q = p / 0.55; fR = [0.085, ground + 0.015, 0.06 - q * 0.38]; bodyY = -0.035 * Math.sin(Math.PI * q); } else { const q = (p - 0.55) / 0.45; fR = [0.085, ground + 0.015 + Math.sin(Math.PI * q) * 0.11, -0.32 + q * 0.38]; } }
+      else fR = stopped ? [0.12, ground + 0.015, 0.0] : [0.035, U.deck, -0.1];
+      bodyX = kicking ? 0.22 : 0.12; headX = -bodyX * 0.5; }
+    else { fL = [-0.07, U.floor[0], U.floor[1]]; fR = [0.07, U.floor[0], U.floor[1]]; if (footDown) fR = [0.2, ground + 0.02, 0.04]; bodyX = 0.12 + Math.min(sp / K.sp, 1) * 0.1; headX = -0.08; }
+    B.position.y = bodyY + 0.2 * (1 - Math.cos(bodyX)); B.position.z = -Math.sin(bodyX) * 0.2; B.rotation.x = bodyX;   // 엉덩이를 축으로 숙이기
+    B.rotation.z = bodyZ; c.head.rotation.x = headX; c.head.rotation.z = -this.lean * 0.4;
+    pl.root.updateMatrixWorld(true); const v3 = (a) => V.localToWorld(new THREE.Vector3(a[0], a[1], a[2]));
+    // 다리 축 = 엉덩이 · 발 끝까지 ≈ 0.18 · 팔 축 = 어깨 · 손 ≈ 0.21 (legs[0] = 왼쪽 -x)
+    this.aim(lL, v3(fL), 0.2, B); this.aim(lR, v3(fR), 0.2, B); this.aim(aL, v3(U.grips[0]), 0.205, B); this.aim(aR, v3(U.grips[1]), 0.205, B); },
   mkCar(k, col) { const g = VEH.make(k, col, { fwdZ: true, own: true, sepWheels: true }); g.rotation.order = 'YXZ'; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; },
   /* 대여소 · 카셰어 · 셔틀 세우기 */
   build() { if (this.g) return; this.g = new THREE.Group(); scene.add(this.g); const steel = mat('rdRack', { color: '#9aa1a8', roughness: 0.35, metalness: 0.7 });
@@ -586,14 +628,15 @@ const RIDE = {
     this.place(C, dt); },
   /* 타기 · 내리기 */
   rentFoot(k) { const K = this.K[k]; if (!WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · ${K.em} ${K.n} ${K.fee} 달란트`); this.closePanel(); this.k = k; const pl = app.player;
-    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); pl.root.add(this.mesh); if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (−${K.fee}) · 걷기보다 훨씬 빨라요! ${k === 'bike' ? '· 스페이스/점프 = 🔔' : ''}`); this.ui(); },
-  enterCar(key) { const P = this.cars[key]; if (!P) return; const K = this.K[key];
+    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); (pl.chibi && pl.model ? pl.model : pl.rig).add(this.mesh); this.lyaw = undefined;   /* v224: 캐릭터 모형 안에 넣어 크기(1.35배)를 함께 */ this.ca = 0; this.kt = 0; if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (−${K.fee}) · 걷기보다 훨씬 빨라요! ${k === 'bike' ? '· 스페이스/점프 = 🔔' : ''}`); this.ui(); },
+  wkend() { const d = new Date(Date.now() + (net.skew || 0) + 9 * 3600e3).getUTCDay(); return d === 0 || d === 6 || /[?&]shuttle=1/.test(location.search); },   // v225: 셔틀 알바는 토 · 일 (한국 시간)
+  enterCar(key) { const P = this.cars[key]; if (!P) return; const K = this.K[key]; if (key === 'van' && !this.wkend()) return ui.toast('🚐 주일학교 셔틀 알바는 토요일 · 주일에만 열려요 · 주말에 만나요!');
     if (key === 'car' && !P.free) { if (!WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · 🚗 카셰어 ${K.fee} 달란트`); P.free = 1; ui.toast(`🚗 카셰어 출발! (−${K.fee}) · W/↑ 가속 · S/↓ 브레이크·후진 · A/D 핸들 · 동쪽 끝 진입로로 남부순환로까지 갈 수 있어요`); }
     this.k = key; this.C = P; this.col(P, false); const pl = app.player; pl.root.visible = false; pl.rig.visible = false; if (key === 'van') this.jobStart(); this.ui(); },
   off() { const pl = app.player; if (!this.k) return;
     if (this.C) { const C = this.C; if (Math.abs(C.v) > 0.8) return ui.toast('멈춘 다음에 내려요'); C.v = 0; this.col(C, true); const sx = C.x + Math.cos(C.yaw) * 1.6, sz = C.z - Math.sin(C.yaw) * 1.6; pl.pos.set(sx, app.world.groundAt(sx, sz, C.y + 1) , sz); pl.vel.set(0, 0, 0); pl.root.visible = true; pl.rig.visible = true;
       if (this.k === 'van') { this.jobEnd(false); this.park('van'); } this.C = null; }
-    if (this.mesh) { this.mesh.parent?.remove(this.mesh); this.mesh = null; pl.rig.position.y = 0; ui.toast(`${this.K[this.k].em} 반납했어요 · 고마워요!`); }
+    if (this.mesh) { this.mesh.parent?.remove(this.mesh); this.mesh = null; this.resetPose(pl); ui.toast(`${this.K[this.k].em} 반납했어요 · 고마워요!`); }
     this.k = null; this.ui(); },
   bell() { if (!this.k) return; ui.toast(this.k === 'bike' ? '🔔 따릉따릉~' : this.C ? '📯 빵빵!' : '🛎 띵띵~'); for (const w of NB.W || []) { const p = w.m.position; if (Math.hypot(p.x - app.player.pos.x, p.z - app.player.pos.z) < 7) { w.coolT = 6; w.bub.say('(옆으로 비켜 줘요)'); } } },
   /* 🚐 주일학교 셔틀 알바 — 동네 곳곳 정류장에서 아이들을 태워 모리아홀 앞까지 */
@@ -614,7 +657,7 @@ const RIDE = {
     for (const s of J.stops) for (const k of s.kids || []) if (!s.done) this.g.remove(k.m);
     if (ok && J.on) { const C = this.C; for (let i = 0; i < J.on; i++) { const m = makeChibi(custLook(3 + (Math.random() * 14 | 0))); m.scale.setScalar(0.6); const x = C.x + Math.cos(C.yaw) * 1.4 + (i - J.on / 2) * 0.5, z = C.z - Math.sin(C.yaw) * 1.4 - 0.6; m.position.set(x, this.gy(x, z), z); this.g.add(m); J.walk.push({ k: { m, c: m.userData.chibi }, tx: DOOR_X, tz: HZ + 0.6, t: 7, del: 1 }); }
       this.kidsWalk = J.walk; let day = {}; try { day = JSON.parse(localStorage.getItem('moriahSH') || '{}'); } catch (_) {} const today = dayKey(new Date()); if (day.d !== today) day = { d: today, n: 0 }; day.n++; try { localStorage.setItem('moriahSH', JSON.stringify(day)); } catch (_) {}
-      const pay = day.n <= 3 ? 5 + J.on * 3 : 0; if (pay) WAL.add(pay, '주일학교 셔틀'); try { VIT.onAct && VIT.onAct('tg'); } catch (_) {}
+      const pay = day.n <= 3 ? 30 + J.on * 10 : 0;   // v225: 알바비 두둑이 (기본 30 + 아이 한 명당 10) if (pay) WAL.add(pay, '주일학교 셔틀'); try { VIT.onAct && VIT.onAct('tg'); } catch (_) {}
       ui.toast(`🚐 아이들 ${J.on}명을 모리아홀에 데려다줬어요! "기사님 고맙습니다~" ${pay ? `+${pay} 달란트` : '(오늘 알바비는 다 받았어요)'} · 한 번 더 하려면 내렸다 다시 타요`); }
     else if (!ok) ui.toast('🚐 셔틀 운행을 마쳤어요');
     this.job = null; },
@@ -622,7 +665,7 @@ const RIDE = {
   ui() { const b = $('rideBtn'), h = $('rideHud'); if (!b) return; const t = this.near;
     if (this.k) { b.classList.remove('show'); h.classList.add('show'); document.body.classList.add('riding'); return; }
     h.classList.remove('show'); document.body.classList.remove('riding');
-    if (!t) { b.classList.remove('show'); return; } b.innerHTML = t.rack ? '🛴🚲🛵 탈것 빌리기 <kbd>E</kbd>' : t.key === 'car' ? `🚗 카셰어 타기 ${this.cars.car.free ? '(이미 빌림)' : `(${this.K.car.fee} 달란트)`} <kbd>E</kbd>` : '🚐 주일학교 셔틀 알바 <kbd>E</kbd>'; b.classList.add('show'); },
+    if (!t) { b.classList.remove('show'); return; } b.innerHTML = t.rack ? '🛴🚲🛵 탈것 빌리기 <kbd>E</kbd>' : t.key === 'car' ? `🚗 카셰어 타기 ${this.cars.car.free ? '(이미 빌림)' : `(${this.K.car.fee} 달란트)`} <kbd>E</kbd>` : this.wkend() ? '🚐 주일학교 셔틀 알바 (토·일) <kbd>E</kbd>' : '🚐 셔틀 알바는 토·일에만 열려요'; b.classList.add('show'); },
   tap() { const t = this.near; if (this.k) return this.off(); if (!t) return; if (t.rack) return this.openPanel(); this.enterCar(t.key); },
   openPanel() { const P = $('ridePanel'); P.innerHTML = `<b>🛴🚲🛵 탈것 대여 · ${this.near.n}</b><small>걷기보다 빠르게 · 반납은 내릴 때 자동으로</small>` + ['kick', 'bike', 'scoot'].map(k => { const K = this.K[k]; return `<button data-k="${k}">${K.em} ${K.n}<span>${K.fee} 달란트 · 걷기의 ${(K.sp / 4.4).toFixed(1)}배</span></button>`; }).join('') + '<button data-x="1" class="x">닫기</button>';
     P.classList.add('show'); P.onclick = e => { const B = e.target.closest('button'); if (!B) return; if (B.dataset.x) return this.closePanel(); this.rentFoot(B.dataset.k); }; },
@@ -638,8 +681,7 @@ const RIDE = {
       if (this.k === 'van') this.jobTick(dt); const T = this.jobTarget(); let tx = '';
       if (T) { const dx = T.x - C.x, dz = T.z - C.z, dd = Math.hypot(dx, dz), dir = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(((Math.atan2(dx, -dz) * 180 / Math.PI) + 360) % 360 / 45) % 8]; tx = ` · 🎯 ${T.n} ${Math.round(dd)}m ${dir}쪽 · 🚸 ${this.job.on}명`; }
       $('rdTxt').textContent = `${this.K[this.k].em} ${Math.round(Math.abs(C.v) * 3.6)} km/h${C.z > SR1 + 2 ? ' · 남부순환로' : ''}${tx}`; }
-    else if (this.k) { const K = this.K[this.k], c = pl.chibi, sp = Math.hypot(pl.vel.x, pl.vel.z); pl.rig.position.y = K.y;
-      if (c) { animChibi(c, dt, K.pose === 'stand' ? 'idle' : 'sit'); if (K.pose === 'pedal') { this.ph = (this.ph || 0) + dt * sp * 1.6; c.legs?.forEach((L, i) => L.rotation.x = -1.1 + Math.sin(this.ph + i * Math.PI) * 0.55); } if (K.pose === 'stand' && sp > 0.5) c.bodyG && (c.bodyG.rotation.x = 0.12); c.arms?.forEach(A => { A.rotation.x = -1.15; }); }
+    else if (this.k) { const K = this.K[this.k], sp = Math.hypot(pl.vel.x, pl.vel.z); this.pose(dt);   // v224: 정밀한 타는 자세
       $('rdTxt').textContent = `${K.em} ${K.n} · ${Math.round(sp * 3.6)} km/h`; }
     // 가까운 대여소 · 차
     let near = null; if (!this.k && !pl.seat) { for (const R of this.RACKS) if (Math.hypot(pl.pos.x - R.x, pl.pos.z - R.z) < 2.6) near = { rack: 1, ...R }; for (const key of ['car', 'van']) { const P = this.cars[key]; if (P && Math.hypot(pl.pos.x - P.x, pl.pos.z - P.z) < 3.2) near = { key }; } }
@@ -2117,6 +2159,7 @@ class Exterior {
      건물 앞 주차 마당(머리부터 대기) · 큰길가 플라타너스 · 건너편 하얀 옹벽 */
   buildEastBlock() {
     const g = this.group, FZ = HZ, BZ = -6, E = { cast: false }, R = rng(207);
+    { const yl = [-8, 1.5, 11].map(x => { const l = new THREE.PointLight('#fff0d8', 6, 16, 1.4); l.position.set(x, 4.2, 13.6); g.add(l); return l; }); nightFns.push(n => { for (const l of yl) l.intensity = 6 + n * 30; }); }   // v226: 모리아홀 앞마당 밝게 (낮엔 은은히 · 밤엔 환하게)
     const tiles = (base, line, tw, th, seed) => { const t = canvasTex(128, 128, (c, w, h) => { const r = rng(seed); c.fillStyle = line; c.fillRect(0, 0, w, h); const nx = 128 / tw, ny = 128 / th; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = 0.9 + r() * 0.2, [R0, G0, B0] = base; c.fillStyle = `rgb(${R0 * k | 0},${G0 * k | 0},${B0 * k | 0})`; c.fillRect(i * tw + 1, j * th + 1, tw - 2, th - 2); } }, { repeat: true }); return t; };
     const tm = (tex, unit, o = {}) => { const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, ...o }); m.userData.uvUnit = unit; return m; };
     const darkTile = tm(tiles([62, 64, 70], '#2a2b30', 16, 16, 3), 0.9), brownTile = tm(tiles([150, 120, 100], '#6d5546', 32, 12, 5), 1.2), granite = tm(tiles([176, 174, 170], '#8f8d89', 64, 32, 7), 2.4, { roughness: 0.6 });
@@ -4600,8 +4643,12 @@ B[3] = (ctx0) => { // v131: 모리아홀 — 실제 크기(폭 약 13.8m · 길�
       c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) c.fillRect(w * 0.82 + R() * w * 0.16, R() * h, 2 + R() * 6, 1.5);
       for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${60 + R() * 40},${110 + R() * 60},${50 + R() * 30},.75)`; c.beginPath(); c.arc(R() * w * 0.14, R() * h, 6 + R() * 14, 0, 7); c.fill(); }
       for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${R() < .5 ? '30,24,20' : '250,245,235'},.25)`; c.fillRect(R() * w * 0.8, R() * h, 3 + R() * 5, 2 + R() * 4); } }, { repeat: true });
-    vt.repeat.set(0.7, 1); const sx = 6.5, sy = 3.25, scm = new THREE.MeshBasicMaterial({ map: vt });
-    bx(g, sx + 0.24, sy + 0.24, 0.1, MAT.black, 0, SH0 + 0.1 + sy / 2, ZN + 0.25); WSH.ledMesh = plane(g, sx, sy, scm, 0, SH0 + 0.1 + sy / 2, ZN + 0.31, 0); OLY.ledReg(scm, vt);
+    vt.repeat.set(0.7, 1); const sx = 6.5, sy = 3.25;
+    /* v225: 무대 LED 상시 화면 = 대림절 포스터 (기도회 시간에는 WSH가 기도회 화면 · 영상으로 바꿔요) */
+    const adv = canvasTex(1024, 512, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a2a6a'); gr.addColorStop(1, '#7a3e6e'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#f6ecd6'; c.font = '800 96px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('대림절', w / 2, h / 2 + 30); });
+    { const im = new Image(); im.onload = () => { const c = adv.image.getContext('2d'); c.drawImage(im, 0, 0, adv.image.width, adv.image.height); adv.needsUpdate = true; }; im.src = 'assets/advent-led.jpg'; }
+    const scm = new THREE.MeshBasicMaterial({ map: adv });
+    bx(g, sx + 0.24, sy + 0.24, 0.1, MAT.black, 0, SH0 + 0.1 + sy / 2, ZN + 0.25); WSH.ledMesh = plane(g, sx, sy, scm, 0, SH0 + 0.1 + sy / 2, ZN + 0.31, 0); OLY.ledReg(scm, adv);
     { const videoH = sy - 0.1, videoW = videoH * 16 / 9;
       const hm = WSH.holeMesh = plane(g, videoW, videoH, new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending }), 0, SH0 + 0.1 + sy / 2, ZN + 0.318, 0); hm.visible = false; hm.castShadow = hm.receiveShadow = false; hm.userData.noAO = true;   // v193: 영상이 비치는 16:9 구멍
       const gl = WSH.glow = new THREE.PointLight('#d6dcff', 0, 10, 1.6); gl.position.set(0, SH0 + 0.1 + sy / 2, ZN + 1.8); g.add(gl); }   // v171: 올림피아드 중엔 문제 화면
@@ -8264,6 +8311,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
   evLine(id) { if (!net.joined) return ''; const t = this.temp(id); return `<div class="evNb">💗 모두의 마음 온도 <b>${t}°</b> · ${NB_ST[this.band(t)]} <button data-e="nbc" data-id="${id}">📖 이웃 카드</button></div>`; },
   boothUp() { if (this.boothG || !EV.season() || !this.g) return; const sv = { g: EV.g, team: EV.team, sign: EV.sign, steam: EV.steam, lid: EV.lid }; this.boothG = new THREE.Group(); this.g.add(this.boothG); EV.g = this.boothG;
     try { EV.booth(); this.bt = { team: EV.team || [], sign: EV.sign }; } catch (e) { console.warn(e); this.bt = { team: [] }; } Object.assign(EV, sv); this.bt.sign && this.bt.sign.say('🎅 호데이 · 함께 호빵 나눠요!'); },
+  boothDown() { const G = this.boothG; if (!G) return; G.traverse(o => { if (o.isCSS2DObject) o.element.remove(); }); G.parent?.remove(G); this.boothG = null; this.bt = null; if (this.near && this.near.booth) this.setNear(null); },   // v226: 저녁 6시 철수
   /* 하루 한 번씩 (이웃마다 · 행동마다) */
   L() { try { const v = JSON.parse(localStorage.getItem('moriahNB') || '{}'); if (v.day === dayKey()) return v; } catch (_) {} return { day: dayKey(), a: {} }; },
   used(id, k) { return !!(this.L().a[id] || {})[k]; },
@@ -8415,7 +8463,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
       if (r < 0.25 && T !== 'dlv') { go(DOOR_X - dir * 1.5); L.push({ x: DOOR_X, z: 12.9, lane: 1, task: { t: [1.2, 1.8], ry: Math.PI, say: ['(카페 모리아로 들어가요 ☕)', '여기 커피 맛있다던데…'], enter: 1 } }); go(DOOR_X + dir * 2.5); }
       else if (r < 0.45) { const x = -6 + Math.random() * 18; go(x - dir); L.push({ x, z: 12.7 + Math.random() * 0.6, lane: 1, task: { t: [4, 8], ry: Math.PI, look: 1, say: ['(모리아홀을 올려다봐요)', '와, 건물 멋지다…', '(교회 사진을 찍어요 📸)'] } }); }
       else if (r < 0.65 && T !== 'dlv') { go(-30); L.push({ x: -30.3, z: 6 }, { x: -30.8, z: -4 - Math.random() * 6, task: { t: [6, 10], ry: -Math.PI / 2, look: 1, say: ['(교회 마당을 둘러봐요)', '(본당 앞에서 잠깐 눈을 감아요 🙏)', '교회가 이렇게 생겼구나…'] } }, { x: -30.3, z: 6 }, { x: -30, z: LZ(-30), lane: 1 }); }
-      else if (r < 0.8 && EV.season()) { go(EV.BX - dir * 2); L.push({ x: EV.BX + (Math.random() - 0.5) * 2, z: EV.BZ + 1.4, lane: 1, task: { t: [5, 9], ry: Math.PI, say: ['🎶 (찬양을 들어요)', '호빵 냄새 좋다…'] } }); } }
+      else if (r < 0.8 && EV.season() && EV.hdOpen()) { go(EV.BX - dir * 2); L.push({ x: EV.BX + (Math.random() - 0.5) * 2, z: EV.BZ + 1.4, lane: 1, task: { t: [5, 9], ry: Math.PI, say: ['🎶 (찬양을 들어요)', '호빵 냄새 좋다…'] } }); } }
     if (end) L.push(end); else { go(this.SIDEX); L.push({ x: this.SIDEX, z: 6 }, { x: this.SIDEX, z: -40, side: 1 }); }   // 옆길로 빠져 인헌동 쪽으로
     if (from != null) { const k = L.findIndex(q => (q.x - from) * dir > 0.5); if (k > 0) L.splice(0, k); } w.path = L; },
   spawn(mid) { const now = performance.now(), free = EV_PPL.filter(p => !this.gone(p.id) && !this.here(p.id) && !this.W.some(w => w.p === p) && now - ((this.seen ||= {})[p.id] || -1e9) > 15000); if (!free.length) return;
@@ -8432,7 +8480,8 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
     const ok = app.state === 'play' && app.bld.current === 1 && !EV.on && !(typeof RACE !== 'undefined' && RACE.on) && pl && !app.world.inside(pl.pos.x, pl.pos.z) && pl.pos.x > -62 && pl.pos.x < 112 && pl.pos.z > -30 && pl.pos.z < 40;   // v217: 동쪽 거리까지
     if (!ok) { if (this.talk) this.talkEnd(); if (this.g) this.clear(); return; }
     if (!this.g) { this.bind(); this.g = new THREE.Group(); scene.add(this.g); this.spT = 5; for (let i = 0; i < 3; i++) this.spawn(true); }
-    if (EV.season()) { this.boothUp(); if (this.bt) { const t = performance.now() / 1000; for (const T of this.bt.team) { animChibi(T.c, dt, T.role === 'kid' ? 'wave' : 'idle'); const sw = Math.sin(t * 2.2 + T.ph); T.c.bodyG.rotation.z = sw * 0.06; T.c.head.rotation.z = sw * 0.08; } } }
+    if (EV.season() && EV.hdOpen()) { this.boothUp(); if (this.bt) { const t = performance.now() / 1000; for (const T of this.bt.team) { animChibi(T.c, dt, T.role === 'kid' ? 'wave' : 'idle'); const sw = Math.sin(t * 2.2 + T.ph); T.c.bodyG.rotation.z = sw * 0.06; T.c.head.rotation.z = sw * 0.08; } } }
+    else if (this.boothG) this.boothDown();
     // 찾아온 이웃 — 정문 앞에서 기다려요
     const hid = EV_PPL.find(p => this.here(p.id)); if (hid && (!this.door || this.door.p !== hid)) { if (this.door) EV.drop(this.door); const x = DOOR_X + 1.4, z = HZ + 1.5; this.door = this.mk(hid, x, z); this.door.door = 1; this.door.m.rotation.y = 0; this.door.el.innerHTML = `🚪 ${esc(hid.n)} · 교회에 왔어요!`; this.door.bub.say(hid.L[4].replace(/[()]/g, '')); }
     else if (!hid && this.door) { EV.drop(this.door); this.door = null; }
@@ -8519,9 +8568,10 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
   BX: 15.2, BZ: 13.25,   // 호데이 부스 (정문 동쪽 인도 · 건물 앞)
   LANES: [14.75, 15.65], X0: -9.5, X1: 30,
   season() { return XMAS_ON || /[?&]hoday=1/.test(location.search); },
+  hdOpen() { if (/[?&]hoday=1/.test(location.search)) return true; const h = new Date(Date.now() + (net.skew || 0) + 9 * 3600e3).getUTCHours(); return h >= 10 && h < 18; },   // v226: 호데이는 오전 10시 ~ 저녁 6시 (그 뒤엔 철수)
   gy(x, z) { return app.world.groundAt(x, z, SITE_Y + 1) ?? SITE_Y; },
   D() { const d = INV.d.ev ??= { hp: 0, inv: 0, pol: 0, meet: 0, pts: 0, ppl: {} }; d.ppl ??= {}; return d; },
-  async enter(mode) { if (this.on) return; if (mode === 'st' && this.season()) { ui.toast('🎄 성탄 시즌엔 노방전도 대신 호데이로 거리에 나가요'); mode = 'hd'; } if (app.state !== 'play') return ui.toast('지금 하는 것을 마치고 시작해 주세요'); if (mode === 'hd' && !this.season()) return ui.toast('🎅 호데이는 성탄 시즌(12월)에 열려요');
+  async enter(mode) { if (this.on) return; if ((mode === 'hd' || (mode === 'st' && this.season())) && !this.hdOpen()) return ui.toast('🎅 호데이 팀은 저녁 6시에 철수했어요 · 내일 오전 10시에 다시 나와요'); if (mode === 'st' && this.season()) { ui.toast('🎄 성탄 시즌엔 노방전도 대신 호데이로 거리에 나가요'); mode = 'hd'; } if (app.state !== 'play') return ui.toast('지금 하는 것을 마치고 시작해 주세요'); if (mode === 'hd' && !this.season()) return ui.toast('🎅 호데이는 성탄 시즌(12월)에 열려요');
     if (app.player.seat) app.player.standUp();
     const sx = mode === 'hd' ? this.BX - 0.2 : 8, sz = mode === 'hd' ? 14.55 : 14.6;
     await GAMES.warpOut(sx, sz, Math.PI); if (app.state !== 'play') return;
