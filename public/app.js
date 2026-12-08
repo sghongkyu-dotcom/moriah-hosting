@@ -720,7 +720,7 @@ const RIDE = {
     for (const s of J.stops) for (const k of s.kids || []) if (!s.done) this.g.remove(k.m);
     if (ok && J.on) { const C = this.C; for (let i = 0; i < J.on; i++) { const m = makeChibi(custLook(3 + (Math.random() * 14 | 0))); m.scale.setScalar(0.6); const x = C.x + Math.cos(C.yaw) * 1.4 + (i - J.on / 2) * 0.5, z = C.z - Math.sin(C.yaw) * 1.4 - 0.6; m.position.set(x, this.gy(x, z), z); this.g.add(m); J.walk.push({ k: { m, c: m.userData.chibi }, tx: DOOR_X, tz: HZ + 0.6, t: 7, del: 1 }); }
       this.kidsWalk = J.walk; let day = {}; try { day = JSON.parse(localStorage.getItem('moriahSH') || '{}'); } catch (_) {} const today = dayKey(new Date()); if (day.d !== today) day = { d: today, n: 0 }; day.n++; try { localStorage.setItem('moriahSH', JSON.stringify(day)); } catch (_) {}
-      const pay = day.n <= 3 ? 30 + J.on * 10 : 0;   // v225: 알바비 두둑이 (기본 30 + 아이 한 명당 10) if (pay) WAL.add(pay, '주일학교 셔틀'); try { VIT.onAct && VIT.onAct('tg'); } catch (_) {}
+      const pay = day.n <= 3 ? 30 + J.on * 10 : 0; if (pay) WAL.add(pay, '주일학교 셔틀'); try { VIT.onAct && VIT.onAct('tg'); } catch (_) {}   // v225: 알바비 두둑이 (기본 30 + 아이 한 명당 10) · v235: 지급 코드가 주석 안에 있던 것 고침
       ui.toast(`🚐 아이들 ${J.on}명을 모리아홀에 데려다줬어요! "기사님 고맙습니다~" ${pay ? `+${pay} 달란트` : '(오늘 알바비는 다 받았어요)'} · 한 번 더 하려면 내렸다 다시 타요`); }
     else if (!ok) ui.toast('🚐 셔틀 운행을 마쳤어요');
     this.job = null; },
@@ -748,10 +748,58 @@ const RIDE = {
     else if (this.k) { const K = this.K[this.k], sp = Math.hypot(pl.vel.x, pl.vel.z); this.pose(dt);   // v224: 정밀한 타는 자세
       $('rdTxt').textContent = `${K.em} ${K.n} · ${Math.round(sp * 3.6)} km/h`; }
     // 가까운 대여소 · 차
-    let near = null; if (!this.k && !pl.seat) { for (const R of this.RACKS) if (Math.hypot(pl.pos.x - R.x, pl.pos.z - R.z) < (R.r || 2.6)) near = { rack: 1, ...R }; for (const key of ['car', 'van']) { const P = this.cars[key]; if (P && Math.hypot(pl.pos.x - P.x, pl.pos.z - P.z) < 3.2) near = { key }; } }
+    let near = null; if (!this.k && !pl.seat && app.bld?.current === 1) {   // v235: 다른 층에선 대여 안내 안 뜸
+      for (const R of this.RACKS) if (Math.hypot(pl.pos.x - R.x, pl.pos.z - R.z) < (R.r || 2.6)) near = { rack: 1, ...R }; for (const key of ['car', 'van']) { const P = this.cars[key]; if (P && Math.hypot(pl.pos.x - P.x, pl.pos.z - P.z) < 3.2) near = { key }; } }
     const sig = near ? (near.key || near.n) + (near.key === 'car' ? this.cars.car.free : '') : ''; this.near = near; if (sig !== this.nsig) { this.nsig = sig; this.ui(); }
     if (!near) this.closePanel(); }
 };
+/* ── v235: ⚡ 성능 — 조명 예산(가까운 조명만 켜기) · 정적 메시 합치기(드로우콜 줄이기) ── */
+const LB = { t: 0, on: !/[?&]nolb=1/.test(location.search), _v: new THREE.Vector3(), _f: new THREE.Vector3(),
+  cap() { const q = app.quality; return q === 'high' ? [16, 6] : q === 'medium' ? [12, 5] : [8, 4]; },
+  tick(dt) { if (!this.on) return; this.t -= dt; if (this.t > 0) return; this.t = 0.3;
+    const pts = [], sps = [], P = app.player?.pos, C = camera.position, F = this._f;
+    camera.getWorldDirection(F); const ox = P ? (P.x + C.x) / 2 : C.x, oy = P ? (P.y + C.y) / 2 : C.y, oz = P ? (P.z + C.z) / 2 : C.z;
+    scene.traverseVisible(o => { if (!(o.isPointLight || o.isSpotLight)) return; if (o.userData.lbMask === undefined) o.userData.lbMask = o.layers.mask;
+      const w = o.getWorldPosition(this._v), dx = w.x - ox, dy = w.y - oy, dz = w.z - oz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), R = o.distance || 40;
+      let s = d / R; if (o.intensity <= 0) s += 100; else if (d > R + 4) s += 10; else if (dx * F.x + dz * F.z < -R * 0.6) s += 0.6;   // 뒤쪽 · 꺼진 조명은 뒤로
+      if (o.userData.lbKeep) s -= 50; (o.isSpotLight ? sps : pts).push([s, o]); });
+    const [np, ns] = this.cap(), put = (L, n) => { L.sort((a, b) => a[0] - b[0]); L.forEach(([, o], i) => { const m = i < n ? o.userData.lbMask : 0; if (o.layers.mask !== m) o.layers.mask = m; }); };
+    put(pts, np); put(sps, ns); } };
+class Baker { constructor() { this.root = null; this.items = []; this.buckets = new Map(); this.st = 0; this.snap = null; this.n = 0; }
+  start(root) { if (this.root || /[?&]nobake=1/.test(location.search)) return; this.root = root; this.st = 1; this.at = performance.now() / 1000 + 2.5; this.snap = this.scan(); }
+  ok(o) { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || Array.isArray(o.material) || !o.material || !o.geometry) return false;
+    const m = o.material, g = o.geometry; if (m.transparent || m.isShaderMaterial || g.morphAttributes?.position || !g.attributes.position || !g.attributes.normal) return false;
+    if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || Object.keys(o.userData).length || o.children.length) return false;
+    if (g.attributes.position.count > 30000) return false; for (const k in g.attributes) if (g.attributes[k].isInterleavedBufferAttribute) return false;
+    if (o.matrixWorld.determinant() < 0) return false;
+    for (let p = o.parent; p && p !== this.root; p = p.parent) { if (!p.visible || p.userData.chibi || p.userData.veh || p.userData.remoteId || p.isLight) return false; if (!p.parent) return false; } return true; }
+  scan() { const M = new Map(); this.root.updateMatrixWorld(true); this.root.traverse(o => { if (o.userData?.baked || !this.ok(o)) return; M.set(o, o.matrixWorld.clone()); }); return M; }
+  sig(g) { return Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize + g.attributes[k].array.constructor.name[0] + (g.attributes[k].normalized ? 'n' : '')).join(',') + (g.index ? 'I' : ''); }
+  same(a, b) { const x = a.elements, y = b.elements; for (let i = 0; i < 16; i++) if (Math.abs(x[i] - y[i]) > 1e-5) return false; return true; }
+  go() { const S0 = this.snap, S1 = this.scan(), inv = new THREE.Matrix4().copy(this.root.matrixWorld).invert(), bb = new THREE.Box3(), c = new THREE.Vector3();
+    for (const [o, m] of S1) { if (!S0.has(o) || !this.same(S0.get(o), m)) continue;
+      o.geometry.boundingBox || o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); bb.getCenter(c);
+      const key = o.material.uuid + '|' + this.sig(o.geometry) + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + '|' + o.renderOrder + '|' + Math.floor(c.x / 32) + ',' + Math.floor(c.z / 32);
+      let B = this.buckets.get(key); if (!B) this.buckets.set(key, B = { key, list: [], mesh: null, mat: o.material, cast: o.castShadow, recv: o.receiveShadow, ro: o.renderOrder });
+      B.list.push(o); this.items.push({ o, m: m.clone(), B, mat: o.material, geo: o.geometry, mask: o.layers.mask }); }
+    let saved = 0; for (const B of this.buckets.values()) { if (B.list.length < 2) { this.buckets.delete(B.key); continue; } this.build(B, inv); saved += B.list.length - 1; }
+    this.items = this.items.filter(it => this.buckets.has(it.B.key)); for (const it of this.items) { it.o.layers.mask = 0; it.o.userData.baked = 1; }
+    this.n = saved; this.snap = null; this.st = 2; }
+  build(B, inv) { if (B.mesh) { B.mesh.parent?.remove(B.mesh); B.mesh.geometry.dispose(); B.mesh = null; } if (B.list.length === 0) return;
+    inv ||= new THREE.Matrix4().copy(this.root.matrixWorld).invert(); const T = new THREE.Matrix4(), gs = [];
+    for (const o of B.list) { const g = o.geometry.clone(); for (const k in g.morphAttributes) delete g.morphAttributes[k]; g.clearGroups(); T.multiplyMatrices(inv, o.matrixWorld); g.applyMatrix4(T); gs.push(g); }
+    let mg = null; try { mg = mergeGeometries(gs, false); } catch (_) {} gs.forEach(g => g.dispose());
+    if (!mg) { for (const o of B.list) { o.layers.mask = 1; delete o.userData.baked; } B.list.length = 0; return; }
+    const m = B.mesh = new THREE.Mesh(mg, B.mat); m.castShadow = B.cast; m.receiveShadow = B.recv; m.renderOrder = B.ro; m.userData.baked = 1; m.matrixAutoUpdate = false; this.root.add(m); m.updateMatrix(); }
+  // 합친 뒤에 움직이거나 숨겨지거나 재질이 바뀐 원본은 다시 따로 그림
+  check() { const dirty = new Set(); this.items = this.items.filter(it => { const o = it.o; let bad = o.material !== it.mat || o.geometry !== it.geo || !o.visible || !this.same(o.matrixWorld, it.m) || Object.keys(o.userData).length > 1;
+      if (!bad) { let p = o.parent; for (; p && p !== this.root; p = p.parent) if (!p.visible) { bad = true; break; } if (!p) bad = true; }
+      if (!bad) return true; o.layers.mask = it.mask; delete o.userData.baked; const L = it.B.list, i = L.indexOf(o); if (i >= 0) L.splice(i, 1); dirty.add(it.B); return false; });
+    for (const B of dirty) this.build(B); }
+  tick() { if (!this.st) return; const now = performance.now() / 1000; if (now < this.at) return;
+    if (this.st === 1) { this.go(); this.at = now + 0.25; return; } this.at = now + 0.25; this.check(); } }
+const BAKE = { ext: new Baker(), fl: new Map(), get n() { let n = this.ext.n; for (const b of this.fl.values()) n += b.n; return n; },
+  tick() { const A = app; if (A.ext) { this.ext.start(A.ext.group); this.ext.tick(); } const g = A.bld && A.bld.group; if (g) { let b = this.fl.get(g); if (!b) { b = new Baker(); this.fl.set(g, b); b.start(g); } b.tick(); } } };
 /* ── v234: 💡 3층 모리아홀 조명 콘솔 — 방송실 부스에서 홀 안 누구나 · 모두에게 같은 조명 (서버 hallLight) ──
    프리셋(예배 · 기도 · 찬양 · 말씀 · 공연 · 다락방 · 성탄) · 세부 조절(객석 · 무대 워시 색/밝기 · 핀 조명 · LED · 연기 · 박자 · 무빙) · 페이드 · 일정 자동 전환 · 큐 목록 · 응원봉 */
 const HL_P = {
@@ -1002,7 +1050,7 @@ class Exterior {
     // 길가 주차된 차 (양쪽 · 모리아홀 출입구·경사로 앞은 비움) + 공유 자전거 · 라바콘
     { const cols = ['#e6e9ec', '#c9ced3', '#2a2e34', '#f2f2f2', '#8f9aa6', '#3a4f6a'], R = rng(83);
       const car = (x, z, ry) => { const c = VEH.any(R, 'street'); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c); const hl = VEH.K[c.userData.veh.kind === 'taxi' ? 'sedan' : c.userData.veh.kind].L / 2; this.colliders.push({ x1: x - hl, z1: z - 1, x2: x + hl, z2: z + 1 }); };
-      for (const x of [-46.5, -18.5, 31]) car(x, ROAD0 + 1.1, Math.PI);   // v210: 절반으로 줄임   // v188: 필로티 진입로 앞은 비움
+      for (const x of [-18.5, 31]) car(x, ROAD0 + 1.1, Math.PI);   // v235: 포토트리 옆(-46.5) 차 제거   // v210: 절반으로 줄임   // v188: 필로티 진입로 앞은 비움
       for (const x of [-44, -26.5, -4.5, 14.5, 33.5]) car(x, SR1 - 1.1, 0);
       const bike = (x, z) => { const b = new THREE.Group(), gm = mat('gBike', { color: '#7ac943', roughness: 0.5 }); for (const dx of [-0.5, 0.5]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 6, 14), MAT.black); w.position.set(dx, 0.32, 0); b.add(w); }
         const f = bx(b, 1.0, 0.1, 0.08, gm, 0, 0.55, 0); f.rotation.z = 0.15; bx(b, 0.08, 0.6, 0.08, gm, 0.42, 0.75, 0); bx(b, 0.08, 0.08, 0.5, MAT.black, 0.42, 1.05, 0); bx(b, 0.35, 0.3, 0.3, mat('gBox', { color: '#5aa52e', roughness: 0.5 }), -0.4, 0.75, 0);
@@ -12400,6 +12448,7 @@ function loop() {
     } else droneTick(dt);   // v74: 시네마틱 드론샷
   }
   netTick(dt);
+  if (app.state === 'play' || app.state === 'moving') { LB.tick(dt); BAKE.tick(); }   // v235
   for (const l of app.ext.streetLights) l.intensity = 60 * app.atmo.night;   // v229: 거리 더 밝게
   if (app.state === 'job') { const J = app.jobMod || BAR; if (J.render) J.render(); else renderer.render(J.scene, J.cam); }
   else { const p = app.player?.pos, northParking = app.state === 'play' && p && ((app.bld.current === -1 && p.z < -12 && p.x < -7.5) || (app.bld.current === 1 && TUN.in(p.x, p.z)));
