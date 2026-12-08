@@ -127,6 +127,11 @@
         }
       }
     },
+    "hallLight": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".validate": "newData.hasChildren(['by', 't'])"
+    },
     "board": {
       "$tab": {
         ".read": "auth != null",

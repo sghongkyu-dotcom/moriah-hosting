@@ -277,12 +277,26 @@
   .nbSt2{margin:10px 0 8px;font-size:12.5px;line-height:1.55}.nbSt2>b{display:block;margin-bottom:4px}.nbSt2 div{display:flex;gap:7px;padding:5px 0;border-bottom:1px dashed #e6e0d6}.nbSt2 i{flex:none;width:18px;height:18px;border-radius:50%;background:#ef5a7e;color:#fff;font-style:normal;font-size:10.5px;display:flex;align-items:center;justify-content:center;margin-top:1px}.nbSt2 .lk{color:#a4aca7}.nbSt2 .lk i{background:none;font-size:11px}
   .nbTag{font-weight:700}.nbH{display:inline-block;margin-left:4px;padding:0 6px;border-radius:99px;font-size:11px;background:#fff;color:#7a8a82}.nbH.b1{color:#c0567a}.nbH.b2{color:#d23c6c}.nbH.b3{color:#e0244a}.nbH.b4{color:#fff;background:#e0244a}
 
-  /* v230: 탈것 */
+  /* v234: 탈것 */
   #rideBtn{display:none;position:fixed;left:50%;bottom:172px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#1f7a4c;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#rideBtn.show{display:block}#rideBtn kbd,#rdOff kbd{font-size:11px;background:rgba(255,255,255,.25);border-radius:5px;padding:1px 5px;margin-left:4px}
   #ridePanel{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;background:#fff;color:#22302a;border-radius:18px;padding:16px;width:min(320px,88vw);box-shadow:0 12px 40px rgba(0,0,0,.35)}#ridePanel.show{display:block}
   #ridePanel b{display:block;font-size:17px}#ridePanel small{display:block;color:#6a766f;margin:2px 0 10px}#ridePanel button{display:block;width:100%;margin-top:8px;border:0;border-radius:12px;padding:11px 12px;font:inherit;font-weight:800;font-size:16px;text-align:left;background:#eef6f1;color:#1d3b2a;cursor:pointer}#ridePanel button span{float:right;font-weight:600;font-size:13px;color:#4a6a58;margin-top:2px}#ridePanel button.x{text-align:center;background:#f1f1f1;color:#666}
   #rideHud{display:none;position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:27;background:rgba(20,28,24,.82);color:#fff;border-radius:99px;padding:6px 8px 6px 16px;font-weight:700;font-size:14px;white-space:nowrap;max-width:94vw;overflow:hidden;align-items:center;gap:8px}#rideHud.show{display:flex}#rideHud span{overflow:hidden;text-overflow:ellipsis}
   #rideHud button{border:0;border-radius:99px;padding:7px 12px;font:inherit;font-weight:800;background:#fff;color:#1d3b2a;cursor:pointer;flex:none}
+  /* v234: 포토 게시판 */ .bGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:2px}.bPh{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer}.bPh.new{outline:3px solid #f2c230}.bPhI{aspect-ratio:4/3;background:#e9ece8 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:26px;color:#9aa}.bPh b{display:block;padding:7px 9px 0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bPh span{display:block;padding:2px 9px 9px;font-size:12px;color:#7a847d}
+  /* v234: 조명 콘솔 */
+  #hlBtn{display:none;position:fixed;left:50%;bottom:172px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#1d2a24;color:#ffd56a;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#hlBtn.show{display:block}#hlBtn kbd{font-size:11px;background:rgba(255,255,255,.2);border-radius:5px;padding:1px 5px;margin-left:4px}
+  #hlChip{display:none;position:fixed;right:12px;top:112px;z-index:20;background:rgba(20,28,24,.72);color:#ffe9b0;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:700;pointer-events:none}#hlChip.show{display:block}
+  #hlStick{display:none;position:fixed;right:12px;top:146px;z-index:21;border:0;border-radius:99px;padding:7px 12px;font:inherit;font-size:13px;font-weight:800;background:#ff66cc;color:#fff;cursor:pointer}#hlStick.show{display:block}
+  #hlPanel{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;width:min(380px,94vw);max-height:86vh;overflow:auto;background:#1b2420;color:#e9f1ec;border-radius:18px;padding:14px;box-shadow:0 14px 44px rgba(0,0,0,.5)}#hlPanel.show{display:block}
+  #hlPanel .hlH{display:flex;justify-content:space-between;align-items:center}#hlPanel .hlH b{font-size:17px;color:#ffd56a}#hlPanel .hlH button{border:0;background:#33413a;color:#fff;border-radius:99px;width:30px;height:30px;cursor:pointer}
+  #hlPanel small{display:block;color:#a9bdb2;margin:4px 0 10px}#hlPanel h4{margin:14px 0 6px;font-size:13px;color:#cfe8d8}
+  #hlPanel .hlG{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#hlPanel .hlG button{border:0;border-radius:12px;background:#2a3731;color:#fff;font-size:22px;padding:8px 2px;cursor:pointer}#hlPanel .hlG button i{display:block;font-style:normal;font-size:12px;font-weight:700;margin-top:2px}#hlPanel button.on{background:#ffd56a!important;color:#1b2420!important}
+  #hlPanel .hlAuto{width:100%;margin-top:8px;border:0;border-radius:10px;padding:8px;background:#2a3731;color:#e9f1ec;font:inherit;font-size:12px;cursor:pointer}
+  #hlPanel label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;margin:5px 0}#hlPanel input[type=range]{flex:1;max-width:210px}
+  #hlPanel .hlC{display:flex;gap:6px;margin:8px 0}#hlPanel .hlC button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.3);cursor:pointer}#hlPanel .hlC button.on{border-color:#fff;outline:2px solid #ffd56a}
+  #hlPanel .hlRow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;margin:6px 0}#hlPanel .hlRow button,#hlPanel .hlQ button{border:0;border-radius:99px;padding:6px 10px;background:#2a3731;color:#e9f1ec;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  #hlPanel .hlQ{display:flex;flex-wrap:wrap;gap:5px}#hlPanel .hlQ span{font-size:12px;color:#8fa59a}
   #nbNear{display:none;position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#fff;color:#2d3b33;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#nbNear.show{display:block}#nbNear kbd{font-size:11px;background:#eee;border-radius:5px;padding:1px 5px;margin-left:4px}body.touch #nbNear kbd{display:none}
   #nbCard{display:none;position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.35);align-items:center;justify-content:center}#nbCard.show{display:flex}
   .nbIn{position:relative;width:min(420px,calc(100vw - 20px));max-height:calc(100vh - 40px);overflow:auto;background:#fbf8f1;border-radius:18px;padding:16px 16px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);font-size:13px;color:#2d3b33}
@@ -881,7 +895,7 @@
   <button id="tInstallBtn" aria-label="모리아타운 앱 설치"><img src="/icons/moriah-crayon-48.png" alt="">앱 설치</button>
   <div class="logo"><div class="en">MORIAH TOWN</div><div class="ko">모리아 타운</div><div class="line"></div><div class="sub">B2부터 13F까지, 우리의 모든 공간</div></div>
   <div class="press" id="tPress">화면을 눌러 시작하기</div>
-  <div class="meta"><span>MORIAH HALL · 1978 남부순환로 · 주변 건물: 국토교통부 GIS건물통합정보</span><span>v230</span></div>
+  <div class="meta"><span>MORIAH HALL · 1978 남부순환로 · 주변 건물: 국토교통부 GIS건물통합정보</span><span>v234</span></div>
 </div>
 <div id="tQrD" aria-hidden="true"><div class="tQrCard"><button id="tQrX" aria-label="QR코드 닫기">✕</button>
   <h2>모리아타운 바로 접속</h2><p>휴대폰 카메라로 QR코드를 스캔해 주세요.</p>
@@ -1037,7 +1051,7 @@
   <div class="wdBtns"><button id="wdPrev">◀</button><button id="wdAmen">🙏 아멘</button><button id="wdNext">▶</button><button id="wdMus" title="기도 음악">🎵</button><button id="wdMin" title="읽는 모습 보기">⌄</button><button id="wdClose">책 덮기</button></div></div></div></div>
 <div id="xmP"><div class="xmFr"></div><div class="xmCap">🎄 빛으로 오신 예수<span id="xmSub"></span></div>
   <div class="xmBar"><button class="pri" id="xmShot">📸 찍기</button><button id="xmX">나가기</button></div>
-  <div id="xmPrev"><img id="xmImg" alt="성탄 포토"><div class="xmBar"><button class="pri" id="xmSave">💾 저장하기</button><button id="xmAgain">다시 찍기</button><button id="xmX2">나가기</button></div></div></div>
+  <div id="xmPrev"><img id="xmImg" alt="성탄 포토"><div class="xmBar"><button class="pri" id="xmSave">💾 저장하기</button><button class="pri" id="xmPost">📌 포토 게시판에 올리기</button><button id="xmAgain">다시 찍기</button><button id="xmX2">나가기</button></div></div></div>
 <div id="olyChip"></div><div id="wshChip"></div><div id="wshBar"></div>
 <div id="wshV"><iframe id="wshF" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="기도회 실시간"></iframe><div class="wsC"><button id="wshBig">⛶</button><a id="wshYT" target="_blank" rel="noopener">유튜브에서 열기 ↗</a><button id="wshX">✕</button></div></div>
 <div id="olyP"><div id="olyH1"></div><div id="olyBar"><i id="olyBarI"></i></div><p id="olyQ"></p><div id="olyA"></div><div id="olyMsg"></div></div>
@@ -1090,7 +1104,7 @@
 <div id="talP" class="cream"><button id="tlX" class="cX">✕</button><div class="fdH"><b>🏆 달란트 순위</b><button id="tlFeed">📰 소식</button></div><div id="tlKing"></div>
   <div id="tlTabs"><button data-t="w">📅 이번 주</button><button data-t="d">☀️ 오늘</button><button data-t="e">👑 누적</button><button data-t="j">💼 알바왕</button><button data-t="p">🙏 기도왕</button><button data-t="s">🙌 섬김왕</button></div>
   <div id="tlList"></div><div id="tlMe"></div><button id="tlRace">🪜 계단 레이스 기록 보기</button></div>
-<div id="evP"></div><button id="nbNear"></button><button id="rideBtn"></button><div id="ridePanel"></div><div id="rideHud"><span id="rdTxt"></span><button id="rdBell">🔔</button><button id="rdOff">🅿️ 내리기 <kbd>E</kbd></button></div><div id="nbTalk"><b id="ntWho"></b><div id="ntTxt"></div><i id="ntGo">▼</i><div id="ntCh"></div></div><div id="nbCard"></div>
+<div id="evP"></div><button id="nbNear"></button><button id="rideBtn"></button><button id="hlBtn">🎛 조명 콘솔 <kbd>L</kbd></button><div id="hlPanel"></div><div id="hlChip"></div><button id="hlStick">🪄 응원봉 켜기</button><div id="ridePanel"></div><div id="rideHud"><span id="rdTxt"></span><button id="rdBell">🔔</button><button id="rdOff">🅿️ 내리기 <kbd>E</kbd></button></div><div id="nbTalk"><b id="ntWho"></b><div id="ntTxt"></div><i id="ntGo">▼</i><div id="ntCh"></div></div><div id="nbCard"></div>
 <div id="gamesP" class="cream"><button id="gmX" class="cX">✕</button><div class="gmH"><div id="gmTabs"><button data-t="game">🎮 게임<em></em></button><button data-t="job">💼 알바</button><button data-t="ev">🕊 전도</button></div><span id="gmSum"></span></div><div id="gmList"></div></div>
 <div id="meetP" class="cream"><button id="mtX" class="cX">✕</button><div id="mtBody" class="mtB"></div></div>
 <div id="olyHost" class="cream"><button id="ohX" class="cX">✕</button><div class="ohB">
