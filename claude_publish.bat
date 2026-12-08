@@ -9,7 +9,7 @@ git add -A >> publish_log.txt 2>&1
 git commit -m "%MSG%" >> publish_log.txt 2>&1
 git push origin main >> publish_log.txt 2>&1
 if errorlevel 1 (echo GITHUB FAIL >> publish_log.txt) else (echo GITHUB OK >> publish_log.txt)
-call firebase deploy --only hosting --project sipuna-moriah >> publish_log.txt 2>&1
+call firebase deploy --only hosting,database --project sipuna-moriah >> publish_log.txt 2>&1
 if errorlevel 1 (echo HOSTING FAIL >> publish_log.txt) else (echo HOSTING OK >> publish_log.txt)
 if exist commit_msg.txt del commit_msg.txt
 echo DONE >> publish_log.txt

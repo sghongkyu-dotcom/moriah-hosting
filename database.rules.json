@@ -398,6 +398,51 @@
         ".write": "auth != null",
         ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 40"
       }
+    },
+    "spaceReq": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'"
+    },
+    "nb": {
+      ".read": "auth != null",
+      "$id": {
+        "temp": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber() && newData.val() <= 100 && (data.exists() ? (newData.val() >= data.val() && newData.val() <= data.val() + 10) : newData.val() <= 40)"
+        },
+        "h": {
+          "$d": {
+            ".write": "auth != null",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          }
+        },
+        "arr": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "newData.isNumber()"
+        },
+        "done": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "newData.child('by').val() === auth.uid && newData.child('bn').isString() && newData.child('bn').val().length <= 12"
+        },
+        "u": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.child('n').isString() && newData.child('n').val().length <= 12"
+          }
+        }
+      }
+    },
+    "nbLog": {
+      ".read": "auth != null",
+      "$id": {
+        ".indexOn": [
+          "t"
+        ],
+        "$p": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "newData.child('n').isString() && newData.child('n').val().length <= 12 && newData.child('k').isString() && newData.child('k').val().length <= 4 && newData.child('d').isNumber() && newData.child('d').val() <= 10"
+        }
+      }
     }
   }
 }

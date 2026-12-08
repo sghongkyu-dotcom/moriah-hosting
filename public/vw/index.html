@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모리아 타운 · 브이월드 3D 참고 사진 촬영기</title>
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,"Noto Sans KR",sans-serif;background:#1b2027;color:#eee}
+  #map{position:absolute;inset:0}
+  #ui{position:absolute;left:12px;top:12px;z-index:10;width:min(360px,calc(100vw - 24px));background:rgba(20,24,30,.92);border-radius:14px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.4);font-size:13px;line-height:1.5}
+  #ui h1{font-size:15px;margin:0 0 6px}#ui input{width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #445;background:#0f1318;color:#fff;font:inherit}
+  #ui button{margin-top:8px;border:0;border-radius:9px;padding:9px 12px;font:inherit;font-weight:700;cursor:pointer;background:#2f8a5a;color:#fff}#ui button.sec{background:#3a4452}#ui button:disabled{opacity:.5}
+  #bar{height:8px;border-radius:9px;background:#333;margin-top:8px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#f2c57a}
+  #th{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;max-height:160px;overflow:auto}#th img{width:64px;height:40px;object-fit:cover;border-radius:4px}
+  small{color:#9aa}
+</style>
+<script>
+  /* 인증키는 코드에 넣지 않고, 이 브라우저에만 저장해요 (공개 저장소라서) */
+  window.VW_KEY = localStorage.getItem('vwKey') || '';
+  if (VW_KEY) document.write('<script src="https://map.vworld.kr/js/webglMapInit.js.do?version=3.0&apiKey=' + encodeURIComponent(VW_KEY) + '"><\/script>');
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+<div id="map"></div>
+<div id="ui">
+  <h1>📸 브이월드 3D 참고 사진 촬영기</h1>
+  <div id="keyBox"><small>브이월드 인증키 (이 기기에만 저장돼요 · 이 사이트 도메인으로 발급된 키)</small>
+    <input id="key" placeholder="인증키 붙여넣기" autocomplete="off"><button id="keySave">저장하고 새로고침</button></div>
+  <div id="run" style="display:none">
+    <small>모리아홀 → 낙성대역 남부순환로를 따라 40m마다 · 교회 쪽 / 건너편 / 위에서 3장씩 찍어요 (약 45장 · 5~10분)</small><br>
+    <button id="go">📸 촬영 시작</button> <button id="dl" class="sec" disabled>⬇ ZIP 내려받기</button> <button id="reset" class="sec">키 지우기</button>
+    <div id="bar"><i></i></div><div id="msg"><small>지도가 다 뜨면 시작하세요</small></div><div id="th"></div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+$('keySave').onclick = () => { const k = $('key').value.trim(); if (!k) return; localStorage.setItem('vwKey', k); location.reload(); };
+$('reset').onclick = () => { localStorage.removeItem('vwKey'); location.reload(); };
+// 남부순환로 중심선 (교회 앞 → 낙성대역) · 국토교통부 건물 데이터의 빈 띠에서 찾은 좌표
+const ROAD = [[126.969204, 37.475364], [126.968752, 37.475409], [126.9683, 37.475498], [126.967848, 37.475455], [126.967396, 37.475641], [126.966943, 37.475796], [126.966491, 37.475971], [126.966039, 37.476127], [126.965586, 37.476303], [126.965134, 37.476451], [126.964682, 37.476676], [126.964229, 37.476855], [126.963777, 37.477027], [126.963325, 37.477184]];
+const CHURCH = [126.968753, 37.474758], STATION = [126.963694, 37.476930];
+const shots = [];
+if (VW_KEY && window.vw) {
+  $('keyBox').style.display = 'none'; $('run').style.display = '';
+  const map = new vw.Map(); map.setOption({ mapId: 'map', initPosition: new vw.CameraPosition(new vw.CoordZ(CHURCH[0], CHURCH[1] + 0.0006, 420), new vw.Direction(0, -60, 0)), logo: true, navigation: true }); map.start();
+} else if (VW_KEY) { $('msg') && ($('msg').textContent = '브이월드 지도를 불러오지 못했어요 · 키와 도메인을 확인해 주세요'); $('keyBox').insertAdjacentHTML('beforeend', '<p><small>⚠ 지도를 불러오지 못했어요. 키가 이 사이트 도메인으로 발급됐는지 확인해 주세요.</small></p>'); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 위경도 → 동/북(m) 방향 → 방위각(북=0, 시계방향)
+const bearing = (a, b) => { const dx = (b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180) * 111320, dy = (b[1] - a[1]) * 110540; return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; };
+const offset = (p, brg, m) => { const r = brg * Math.PI / 180; return [p[0] + Math.sin(r) * m / (111320 * Math.cos(p[1] * Math.PI / 180)), p[1] + Math.cos(r) * m / 110540]; };
+async function settle(viewer) { for (let i = 0; i < 60; i++) { await sleep(250); if (viewer.scene.globe.tilesLoaded) break; } await sleep(2500); }
+async function shoot(viewer, name, lon, lat, alt, heading, pitch) {
+  const C = window.Cesium || window.ws3d; const carto = C.Cartographic.fromDegrees(lon, lat); const gh = viewer.scene.globe.getHeight(carto) ?? 40;
+  viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(lon, lat, gh + alt), orientation: { heading: C.Math.toRadians(heading), pitch: C.Math.toRadians(pitch), roll: 0 } });
+  await settle(viewer); viewer.render(); const d = viewer.scene.canvas.toDataURL('image/jpeg', 0.85);
+  shots.push({ name, d, lon, lat, alt, heading, pitch, ground: gh }); const im = new Image(); im.src = d; $('th').appendChild(im);
+}
+$('go').onclick = async () => {
+  const viewer = window.ws3d && ws3d.viewer; if (!viewer) { $('msg').textContent = '지도가 아직 준비되지 않았어요'; return; }
+  $('go').disabled = true; shots.length = 0; $('th').innerHTML = '';
+  const jobs = [];
+  ROAD.forEach((p, i) => { const nx = ROAD[Math.min(i + 1, ROAD.length - 1)], pv = ROAD[Math.max(i - 1, 0)], dir = bearing(pv, nx), side = (dir + 270) % 360, other = (dir + 90) % 360;   // 서쪽(낙성대)으로 갈 때 왼쪽 = 교회 쪽(남) · 오른쪽 = 건너편(북)
+    const n = String(i).padStart(2, '0');
+    jobs.push([`${n}_church_side`, ...offset(p, other, 22), 28, side, -22]);
+    jobs.push([`${n}_far_side`, ...offset(p, side, 22), 28, other, -22]);
+    jobs.push([`${n}_top`, ...p, 170, dir, -89]); });
+  for (const h of [0, 90, 180, 270]) jobs.push([`station_${h}`, ...offset(STATION, (h + 180) % 360, 70), 45, h, -30]);
+  for (const h of [0, 90, 180, 270]) jobs.push([`church_${h}`, ...offset(CHURCH, (h + 180) % 360, 80), 50, h, -28]);
+  for (let k = 0; k < jobs.length; k++) { const [name, lon, lat, alt, hd, pt] = jobs[k]; $('msg').textContent = `${k + 1} / ${jobs.length} · ${name}`; $('bar').firstChild.style.width = `${(k + 1) / jobs.length * 100}%`;
+    try { await shoot(viewer, name, lon, lat, alt, hd, pt); } catch (e) { console.warn(name, e); } }
+  $('msg').textContent = `✅ ${shots.length}장 완료 · ZIP으로 내려받아 채팅에 올려 주세요`; $('dl').disabled = false; $('go').disabled = false;
+};
+$('dl').onclick = async () => { const z = new JSZip(); const meta = [];
+  for (const s of shots) { z.file(s.name + '.jpg', s.d.split(',')[1], { base64: true }); meta.push({ name: s.name, lon: s.lon, lat: s.lat, alt: s.alt, heading: s.heading, pitch: s.pitch, ground: s.ground }); }
+  z.file('shots.json', JSON.stringify(meta, null, 1)); const b = await z.generateAsync({ type: 'blob' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'moriah_vworld_ref.zip'; a.click(); };
+</script>
+</body>
+</html>

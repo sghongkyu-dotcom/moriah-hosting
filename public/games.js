@@ -49,7 +49,8 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
     if (XMAS_ON) C.push(this.card({ em: '🎄', gc: '#e3efe3', n: '성탄 포토존', w: '바깥 성탄 트리 앞', s: `트리 앞에서 친구들과 성탄 사진을 찍어요${INV.d.bd.xmas ? ' · 🎄 배지 보유' : ''}`, a: [['xmas', '📸 가는 길', 1]] }));
     const EVC = []; { const d = INV.d.ev || {}, ss = EV.season(), np = Object.values(d.ppl || {}).filter(r => r.n).length, nf = Object.values(d.ppl || {}).filter(r => r.st >= 4).length, tail = `<br>만난 이웃 <b>${d.meet || 0}</b>분 · 기억하는 이웃 ${np}분${nf ? ` · 🕊 새가족 ${nf}분` : ''}`;
       if (ss) EVC.push(this.card({ em: '🎅', gc: '#fbe3e3', n: '호데이 · 찬양하며 호빵 나누기', live: '성탄 시즌', w: '모리아홀 정문 동쪽 인도 부스', s: `산타모자와 빨간 망토를 입고 찬양팀과 함께 · 찜기 김을 지키며 팥·야채·피자 호빵을 상대에 맞게 건네고 성탄 예배 초대장을 전해요${d.hp ? `<br>지금까지 나눈 호빵 <b>${d.hp}</b>개` : ''}${tail}`, a: [['evhd', '🎅 호데이 나가기', 1]] }));
-      EVC.push(this.card({ em: '🚶', gc: '#e6eef6', n: '노방전도', w: '모리아홀 앞 인도 (1년 내내)', s: `핫팩·따뜻한 차·교회 안내 카드를 들고 거리로 · 지나가는 이웃의 신호(바쁨 · 지침 · 호기심 · 거절)를 읽고 존중하며 다가가요 · 다시 만나면 나를 기억하고, 관계가 쌓이면 새가족이 되어 3층 예배에 와요${tail}`, a: [['evst', '🚶 거리로 나가기', !ss]] }));
+      if (ss) EVC.push(`<div class="gmTip">🎄 성탄 시즌(12월 ~ 1월 6일)에는 <b>노방전도 대신 호데이</b>로 거리에 나가요 · 정문 옆 호데이 부스에서도 바로 함께할 수 있어요 · 1월 7일부터 다시 노방전도</div>`);
+      else EVC.push(this.card({ em: '🚶', gc: '#e6eef6', n: '노방전도', w: '모리아홀 앞 인도 (성탄 시즌 외 1년 내내)', s: `핫팩·따뜻한 차·교회 안내 카드를 들고 거리로 · 지나가는 이웃의 신호(바쁨 · 지침 · 호기심 · 거절)를 읽고 존중하며 다가가요 · 거리의 이웃은 평소에도 오가요 · 모두의 마음 온도가 100°가 되면 그분이 교회를 찾아와요${tail}`, a: [['evst', '🚶 거리로 나가기', !ss]] }));
       EVC.push(`<div class="gmTip">💡 밀어붙이면 마음 온도가 내려가요 · 바쁜 분은 짧게, 거절하는 분은 축복하며 보내 드리는 것도 점수예요 · 📒 전도 일지에서 만난 이웃을 위해 기도할 수 있어요</div>`); }
     $('gmList').innerHTML = (this.tab === 'job' ? JB : this.tab === 'ev' ? EVC : C).join(''); },
   async warpOut(x, z, ry) { if (app.state !== 'play') return false; await goFloor(1, true); if (app.state !== 'play') return false;

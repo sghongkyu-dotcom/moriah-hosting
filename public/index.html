@@ -251,6 +251,53 @@
   .bCard{background:#fff;border:1px solid #e6e6df;border-radius:12px;padding:11px 14px;cursor:pointer}.bCard:hover{border-color:#b9cbbf}
   .bCard b{display:block;font-size:14.5px;margin-bottom:4px;color:#22302a}.bCard p{margin:0 0 6px;font-size:12.5px;color:#4d5a53;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bMeta{display:flex;gap:10px;font-size:11.5px;color:#88928c;flex-wrap:wrap}.bMeta em{font-style:normal;font-size:10px;background:#2f5a46;color:#fff;border-radius:4px;padding:1px 4px;margin-left:3px}.bMeta .ans{color:#2f8a5a;font-weight:700}
+  /* v196: 공간제보 */
+  #bwSp{display:none;flex-direction:column;gap:8px}#board.sp #bwSp{display:flex}#board.sp #bwTitle,#board.sp #bwShot{display:none}
+  #bwSp select{padding:10px 12px;border-radius:10px;border:1px solid #d9ddd8;font:inherit;font-size:14px;background:#fff;color:#22302a}
+  .bwChk{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#4b5a52;background:#fff6e2;border:1px solid #f0dfb5;border-radius:10px;padding:9px 11px}.bwChk input{width:18px;height:18px;flex:none}
+  .spG{background:#fff;border:1px solid #e1e6df;border-radius:12px;padding:10px 13px;margin-bottom:10px;font-size:12.5px;color:#3c4a43;line-height:1.55}.spG summary{cursor:pointer;font-size:13.5px;list-style:none}.spG summary i{float:right;font-style:normal;color:#2f8a5a;font-size:12px}.spG[open] summary i{visibility:hidden}
+  .spG p{margin:8px 0 4px}.spG ol{margin:4px 0 8px;padding-left:18px}.spG li{margin:3px 0}
+  .spPay{display:flex;flex-wrap:wrap;gap:6px}.spPay span{background:#eef6f0;border-radius:8px;padding:4px 8px;color:#2f5a46}
+  .spH{font-size:13px;font-weight:700;color:#33423b;margin:6px 2px 6px;display:flex;align-items:center;gap:6px}.spH em{font-style:normal;font-weight:400;color:#8a948e;font-size:11.5px}.spH.done{color:#8a948e}.spH button{margin-left:auto;border:0;background:#2f8a5a;color:#fff;border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer}
+  .spChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.spC{border:1px solid #cfe0d4;background:#f4faf6;border-radius:18px;padding:6px 11px;font:inherit;font-size:12.5px;color:#2b3d34;cursor:pointer}.spC i{font-style:normal;font-size:10.5px;background:#2f8a5a;color:#fff;border-radius:6px;padding:1px 5px;margin-right:5px}.spC em{font-style:normal;color:#2f8a5a}
+  .spC.off{opacity:.5;background:#f3f3f0;border-color:#e2e2dd}.spC.off i{background:#9aa39e}
+  .spSt{font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}.spSt.w{background:#fff1d6;color:#9a6a12}.spSt.o{background:#e3f1e8;color:#2f6a4a}.spSt.u{background:#e6ecff;color:#3a4fa8}
+  .spInfo{display:flex;flex-direction:column;gap:3px;margin:10px 0;padding:9px 11px;background:#f4f7f3;border-radius:10px;font-size:12.5px;color:#3c4a43}
+  .spAdm{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.spAdm button{border:0;border-radius:9px;padding:8px 11px;font:inherit;font-size:12.5px;cursor:pointer;background:#2f8a5a;color:#fff}.spAdm button[data-a="use"]{background:#3a4fa8}.spAdm button[data-a="dl"]{background:#e8ebe6;color:#33423b}.spAdm button:disabled{opacity:.5}
+  .evNb{margin:6px 0 2px;padding:6px 9px;border-radius:10px;background:#fbeef2;color:#8a2f50;font-size:12px}.evNb b{color:#c8325a}#evP .evNb button{padding:4px 8px;font-size:11.5px;margin-left:4px;background:#fff;color:#a5345c}
+  /* v197: 💗 거리의 이웃 · 마음 온도 */
+  #nbTalk{display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:41;width:min(580px,calc(100vw - 20px));min-height:118px;background:rgba(28,34,44,.9);border:2px solid #d9b26a;border-radius:18px;padding:14px 20px 14px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer;user-select:none}#nbTalk.show{display:block}
+  #ntWho{display:block;color:#f2c57a;font-size:13.5px;margin-bottom:6px}#ntWho.me{color:#9fd8b6}#ntTxt{font-size:16px;line-height:1.55;min-height:48px;white-space:pre-wrap}#ntTxt.nar{color:#c9cfd6;font-size:14px;font-style:italic}
+  #ntGo{position:absolute;right:18px;bottom:10px;font-style:normal;font-size:12px;color:#f2c57a;animation:ntB 1s infinite}@keyframes ntB{50%{transform:translateY(3px)}}
+  #ntCh{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;margin-top:8px}#ntCh:empty{display:none}#ntCh button{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;border-radius:10px;padding:9px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}#ntCh button:hover:not(:disabled){background:rgba(242,197,122,.25);border-color:#f2c57a}#ntCh button:disabled{opacity:.4;cursor:default}#ntCh .bye{border-color:rgba(159,216,182,.5)}
+  body.nbTalking #joy,body.nbTalking #bJump,body.nbTalking #bUse,body.nbTalking #nbNear,body.nbTalking #vitBar{display:none!important}
+  .nbA .talk{grid-column:1/-1;background:#2f5a46;color:#fff;font-size:15px;padding:12px}.nbA .talk small{display:block;font-size:11px;font-weight:400;opacity:.85}.nbA .pin{grid-column:auto}
+  .nbTag{pointer-events:auto;cursor:pointer}
+  .nbPf{display:flex;gap:12px;align-items:center;padding-right:28px}.nbPf img{width:84px;height:84px;border-radius:16px;background:linear-gradient(#f6efe4,#efe3d2);flex:none;object-fit:cover}.nbPf b{display:block;font-size:17px}.nbPf span{display:block;font-size:12.5px;color:#4b5a52;margin-top:2px}.nbPf small{display:block;font-size:11.5px;color:#8a948e;margin-top:2px}.nbPf em{display:inline-block;margin-top:5px;font-style:normal;font-size:11px;font-weight:700;background:#e3f1e8;color:#2f6a4a;border-radius:6px;padding:2px 7px}.nbPf em.new{background:#f1eee8;color:#8a948e}
+  .nbSt2{margin:10px 0 8px;font-size:12.5px;line-height:1.55}.nbSt2>b{display:block;margin-bottom:4px}.nbSt2 div{display:flex;gap:7px;padding:5px 0;border-bottom:1px dashed #e6e0d6}.nbSt2 i{flex:none;width:18px;height:18px;border-radius:50%;background:#ef5a7e;color:#fff;font-style:normal;font-size:10.5px;display:flex;align-items:center;justify-content:center;margin-top:1px}.nbSt2 .lk{color:#a4aca7}.nbSt2 .lk i{background:none;font-size:11px}
+  .nbTag{font-weight:700}.nbH{display:inline-block;margin-left:4px;padding:0 6px;border-radius:99px;font-size:11px;background:#fff;color:#7a8a82}.nbH.b1{color:#c0567a}.nbH.b2{color:#d23c6c}.nbH.b3{color:#e0244a}.nbH.b4{color:#fff;background:#e0244a}
+
+  /* v223: 탈것 */
+  #rideBtn{display:none;position:fixed;left:50%;bottom:172px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#1f7a4c;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#rideBtn.show{display:block}#rideBtn kbd,#rdOff kbd{font-size:11px;background:rgba(255,255,255,.25);border-radius:5px;padding:1px 5px;margin-left:4px}
+  #ridePanel{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;background:#fff;color:#22302a;border-radius:18px;padding:16px;width:min(320px,88vw);box-shadow:0 12px 40px rgba(0,0,0,.35)}#ridePanel.show{display:block}
+  #ridePanel b{display:block;font-size:17px}#ridePanel small{display:block;color:#6a766f;margin:2px 0 10px}#ridePanel button{display:block;width:100%;margin-top:8px;border:0;border-radius:12px;padding:11px 12px;font:inherit;font-weight:800;font-size:16px;text-align:left;background:#eef6f1;color:#1d3b2a;cursor:pointer}#ridePanel button span{float:right;font-weight:600;font-size:13px;color:#4a6a58;margin-top:2px}#ridePanel button.x{text-align:center;background:#f1f1f1;color:#666}
+  #rideHud{display:none;position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:27;background:rgba(20,28,24,.82);color:#fff;border-radius:99px;padding:6px 8px 6px 16px;font-weight:700;font-size:14px;white-space:nowrap;max-width:94vw;overflow:hidden;align-items:center;gap:8px}#rideHud.show{display:flex}#rideHud span{overflow:hidden;text-overflow:ellipsis}
+  #rideHud button{border:0;border-radius:99px;padding:7px 12px;font:inherit;font-weight:800;background:#fff;color:#1d3b2a;cursor:pointer;flex:none}
+  #nbNear{display:none;position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#fff;color:#2d3b33;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#nbNear.show{display:block}#nbNear kbd{font-size:11px;background:#eee;border-radius:5px;padding:1px 5px;margin-left:4px}body.touch #nbNear kbd{display:none}
+  #nbCard{display:none;position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.35);align-items:center;justify-content:center}#nbCard.show{display:flex}
+  .nbIn{position:relative;width:min(420px,calc(100vw - 20px));max-height:calc(100vh - 40px);overflow:auto;background:#fbf8f1;border-radius:18px;padding:16px 16px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);font-size:13px;color:#2d3b33}
+  .nbIn .cX{position:absolute;right:10px;top:10px}.nbHd b{font-size:17px}.nbHd span{margin-left:8px;color:#8a948e;font-size:12px}
+  .nbT{display:flex;align-items:center;gap:8px;margin:10px 0 4px}.nbTb{flex:1;height:12px;border-radius:99px;background:#ece7e2;overflow:hidden}.nbTb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f6c1d0,#ef5a7e);transition:width .6s}.nbT.b4 .nbTb i{background:linear-gradient(90deg,#ef5a7e,#ff3d2e)}.nbT>b{min-width:64px;text-align:right;font-size:15px;color:#c8325a}
+  .nbSt{font-size:12.5px;color:#5a665f}.nbSt em{font-style:normal;color:#c8325a;font-weight:800}.nbTd{font-size:11.5px;color:#8a6a75;margin-top:3px}
+  .nbQ{margin:10px 0;padding:9px 12px;background:#fff;border-radius:12px;border:1px solid #eee3e6;font-size:13.5px}
+  .nbS{font-size:12.5px;line-height:1.6;color:#3c4a43}.nbS i{color:#9aa39e;font-style:normal}
+  .nbG{position:relative;display:flex;align-items:flex-end;gap:3px;height:46px;margin:10px 0 16px;padding:0 2px;border-bottom:1px solid #e2ddd5}.nbG i{flex:1;background:#f3b7c7;border-radius:3px 3px 0 0}.nbG i:last-of-type{background:#ef5a7e}.nbG span{position:absolute;bottom:-15px;font-size:10px;color:#9aa39e}.nbG span:last-child{right:0}
+  .nbSum{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:#f2efe8;border-radius:10px;font-size:12.5px}.nbMe{margin:6px 2px;font-size:12px;color:#5a665f}
+  .nbA{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.nbA button{border:0;border-radius:10px;padding:9px 6px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:#ece7da;color:#2d3b33}.nbA button:disabled{opacity:.45;cursor:default}.nbA button i{font-style:normal}.nbA .pin{grid-column:1/-1;background:#2f5a46;color:#fff}.nbA .pin.on{background:#f3e3ea;color:#a5345c}
+  .nbNote{font-size:11px;color:#8a948e;margin:5px 2px}.nbLog{margin-top:10px;font-size:12px}.nbLog>b{display:block;margin-bottom:4px}.nbLog div{padding:3px 0;border-bottom:1px dashed #e6e0d6}.nbLog em{font-style:normal;color:#c8325a;font-weight:700}.nbLog small{color:#9aa39e;margin-left:4px}
+  #piNb{margin-top:10px}.nbPh{font-weight:800;font-size:14px;margin:4px 2px 6px}.nbPh i{font-style:normal;color:#9aa39e;font-weight:400;font-size:12px}
+  .nbPc{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #ebe4dc;border-radius:12px;padding:9px 11px;margin-bottom:6px;cursor:pointer}.nbPc>div{flex:1;min-width:0}.nbPc small{display:block;color:#8a948e;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nbPc .nbT{margin:5px 0 0}.nbPc .nbT>b{font-size:12.5px;min-width:52px}
+  .nbPc button{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:800;background:#2f5a46;color:#fff;cursor:pointer;flex:none}.nbPc button:disabled{background:#e3e0d8;color:#8a948e}.nbPe{font-size:12.5px;color:#6a756f;background:#fff;border:1px dashed #ddd5ca;border-radius:12px;padding:10px 12px}
   .bEmpty{padding:40px 10px;text-align:center;color:#88928c;font-size:13px}
   #bFab{position:absolute;right:18px;bottom:18px;width:52px;height:52px;border-radius:50%;border:0;background:#2f5a46;color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
   .cSub{position:absolute;inset:0;background:#fbf8f1;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s;z-index:4}.cSub.show{transform:none}
@@ -653,6 +700,12 @@
   #tMenu button:active{transform:scale(.98)}
   #tMenu button.main{background:linear-gradient(100deg,#c9953f,#f0cf83 50%,#c9953f);color:#3a2610;border:0;font-size:17px;box-shadow:0 6px 18px rgba(201,149,63,.35)}
   #tMenu .row2{display:flex;gap:10px} #tMenu .row2 button{flex:1;font-size:14px}
+  /* v208: 드론 직접 조종 */
+  #droneUI{display:none}#droneUI.show{display:block}
+  #drHelp{position:fixed;z-index:36;left:50%;top:14px;transform:translateX(-50%);padding:8px 14px;border-radius:12px;background:rgba(10,10,20,.5);color:#fff3dc;font-size:12.5px;text-align:center;backdrop-filter:blur(6px);pointer-events:none;max-width:calc(100vw - 24px)}#drHelp i{font-style:normal;color:#f2c57a}#drHelp .mo{display:none}body.touch #drHelp .mo{display:inline}body.touch #drHelp .pc{display:none}
+  #drStick{position:fixed;z-index:36;left:26px;bottom:26px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);touch-action:none;display:none}body.touch #drStick{display:block}
+  #drKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.75);pointer-events:none}
+  #drBtns{position:fixed;z-index:36;right:18px;bottom:26px;display:grid;grid-template-columns:repeat(2,58px);gap:10px}#drBtns button{height:58px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(10,10,20,.45);color:#fff;font-size:20px;touch-action:none;cursor:pointer;backdrop-filter:blur(6px)}#drBtns button.on{background:rgba(242,197,122,.55)}
   #tTourBack{position:fixed;z-index:36;left:50%;bottom:6vh;transform:translateX(-50%);height:42px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,230,190,.3);background:rgba(10,10,20,.45);color:#fff3dc;font:inherit;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);transition:opacity .4s}
   body.tour #hud{opacity:0}
   @keyframes tIn{0%{opacity:0;transform:translateY(18px) scale(.97);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
@@ -828,7 +881,7 @@
   <button id="tInstallBtn" aria-label="모리아타운 앱 설치"><img src="/icons/moriah-crayon-48.png" alt="">앱 설치</button>
   <div class="logo"><div class="en">MORIAH TOWN</div><div class="ko">모리아 타운</div><div class="line"></div><div class="sub">B2부터 13F까지, 우리의 모든 공간</div></div>
   <div class="press" id="tPress">화면을 눌러 시작하기</div>
-  <div class="meta"><span>MORIAH HALL · 1978 남부순환로</span><span>v195</span></div>
+  <div class="meta"><span>MORIAH HALL · 1978 남부순환로 · 주변 건물: 국토교통부 GIS건물통합정보</span><span>v223</span></div>
 </div>
 <div id="tQrD" aria-hidden="true"><div class="tQrCard"><button id="tQrX" aria-label="QR코드 닫기">✕</button>
   <h2>모리아타운 바로 접속</h2><p>휴대폰 카메라로 QR코드를 스캔해 주세요.</p>
@@ -848,7 +901,7 @@
   <button id="tMenuInstall">앱 설치하기</button>
   <div class="row2"><button id="tTour">드론 투어</button><button id="tBack">타이틀로</button></div>
 </div>
-<button id="tTourBack" class="hide">메뉴로 돌아가기</button>
+<button id="tTourBack" class="hide">메뉴로 돌아가기</button><div id="droneUI"><div id="drHelp">🚁 <b>드론 조종</b> · <span class="pc">WASD 이동 · E/Space 위 · Q/Shift 아래 · 드래그 둘러보기 · 휠 높이 · F 빠르게</span><span class="mo">왼쪽 스틱 이동 · ▲▼ 높이 · 화면 드래그로 둘러보기</span><br><i id="drAlt"></i></div><div id="drStick"><i id="drKnob"></i></div><div id="drBtns"><button id="drUp">▲</button><button id="drDn">▼</button><button id="drFast">🐇</button><button id="drHome">🏠</button></div></div>
 <div id="charPick" class="hide"><div class="wrap">
   <h2>캐릭터를 골라 주세요</h2>
   <div class="sub">모리아홀을 함께 둘러볼 친구를 선택하세요</div>
@@ -1037,7 +1090,7 @@
 <div id="talP" class="cream"><button id="tlX" class="cX">✕</button><div class="fdH"><b>🏆 달란트 순위</b><button id="tlFeed">📰 소식</button></div><div id="tlKing"></div>
   <div id="tlTabs"><button data-t="w">📅 이번 주</button><button data-t="d">☀️ 오늘</button><button data-t="e">👑 누적</button><button data-t="j">💼 알바왕</button><button data-t="p">🙏 기도왕</button><button data-t="s">🙌 섬김왕</button></div>
   <div id="tlList"></div><div id="tlMe"></div><button id="tlRace">🪜 계단 레이스 기록 보기</button></div>
-<div id="evP"></div>
+<div id="evP"></div><button id="nbNear"></button><button id="rideBtn"></button><div id="ridePanel"></div><div id="rideHud"><span id="rdTxt"></span><button id="rdBell">🔔</button><button id="rdOff">🅿️ 내리기 <kbd>E</kbd></button></div><div id="nbTalk"><b id="ntWho"></b><div id="ntTxt"></div><i id="ntGo">▼</i><div id="ntCh"></div></div><div id="nbCard"></div>
 <div id="gamesP" class="cream"><button id="gmX" class="cX">✕</button><div class="gmH"><div id="gmTabs"><button data-t="game">🎮 게임<em></em></button><button data-t="job">💼 알바</button><button data-t="ev">🕊 전도</button></div><span id="gmSum"></span></div><div id="gmList"></div></div>
 <div id="meetP" class="cream"><button id="mtX" class="cX">✕</button><div id="mtBody" class="mtB"></div></div>
 <div id="olyHost" class="cream"><button id="ohX" class="cX">✕</button><div class="ohB">
@@ -1059,12 +1112,12 @@
   <div id="bView" class="cSub"><div class="cSubH"><button id="bvBack">‹ 목록</button></div><div id="bvScroll"><div id="bvBody"></div><div class="cmH" id="bvCmH">댓글</div><div id="bvCmts"></div></div>
     <form id="bcForm" autocomplete="off"><input id="bcIn" maxlength="200" placeholder="따뜻한 댓글을 남겨 주세요"><button>등록</button></form></div>
   <div id="bWrite" class="cSub"><div class="cSubH"><span id="bwHint"></span><button id="bwX">✕</button></div>
-    <form id="bwForm" autocomplete="off"><input id="bwTitle" maxlength="40" placeholder="제목 (40자)"><textarea id="bwBody" maxlength="500" placeholder="내용 (500자)"></textarea><div id="bwCnt">0 / 500</div><div id="bwImg"><button type="button" id="bwShot">📸 지금 화면 찍기</button><label id="bwPick">🖼 사진 고르기<input type="file" accept="image/*" hidden id="bwFile"></label><div id="bwPrev"></div></div><div id="bwAdmT"></div><button class="cBig">올리기</button></form></div></div>
+    <form id="bwForm" autocomplete="off"><div id="bwSp"><select id="bwSpot"></select><select id="bwDir"></select><label class="bwChk"><input type="checkbox" id="bwOk"> 사람 얼굴이 나오지 않고, 제가 직접 찍은 사진이에요</label></div><input id="bwTitle" maxlength="40" placeholder="제목 (40자)"><textarea id="bwBody" maxlength="500" placeholder="내용 (500자)"></textarea><div id="bwCnt">0 / 500</div><div id="bwImg"><button type="button" id="bwShot">📸 지금 화면 찍기</button><label id="bwPick">🖼 사진 고르기<input type="file" accept="image/*" hidden id="bwFile"></label><div id="bwPrev"></div></div><div id="bwAdmT"></div><button class="cBig">올리기</button></form></div></div>
 <div id="prof" class="cream"><button id="pX" class="cX">✕</button><button id="pSettings" class="pSettings">⚙ 환경설정</button>
   <div id="pTabs" class="cTabs"><button data-t="info">내 정보</button><button data-t="fr">친구</button><button data-t="char">캐릭터</button><button data-t="deco">꾸미기</button><button data-t="bag">가방</button></div>
   <div class="pBody"><div id="pvWrap"><canvas id="pvCv"></canvas><div class="pvTx"><b id="pvName"></b><span id="pvSub"></span></div></div>
   <div id="pS_info"><form id="piForm" autocomplete="off"><label>이름<input id="piName" maxlength="12"></label><div class="pi2"><label>소속 (부서·교구)<input id="piDept" maxlength="20" placeholder="예: 청년부 3교구"></label><label>직분<select id="piRole"></select></label></div>
-    <label>한 줄 소개<input id="piIntro" maxlength="40" placeholder="예: 커피 좋아해요 ☕ 반가워요!"></label><label>생일 (선택 · 그날 모두에게 축하 알림)<div class="pi2"><select id="piBM"></select><select id="piBD"></select></div></label><button class="cBig">저장하기</button></form><div id="piStats"></div><div id="piGift"></div></div>
+    <label>한 줄 소개<input id="piIntro" maxlength="40" placeholder="예: 커피 좋아해요 ☕ 반가워요!"></label><label>생일 (선택 · 그날 모두에게 축하 알림)<div class="pi2"><select id="piBM"></select><select id="piBD"></select></div></label><button class="cBig">저장하기</button></form><div id="piStats"></div><div id="piNb"></div><div id="piGift"></div></div>
   <div id="pS_fr"><div id="frHd" class="frHd"></div><div id="frSub" class="frSub"></div><div id="frList"></div></div>
   <div id="pS_char"><div class="muted2">캐릭터를 누르면 바로 바뀌어요</div><div id="pcList"></div></div>
   <div id="pS_deco"><div id="pdList"></div></div>

@@ -9,6 +9,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TOWN } from './town.js';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* =========================================================
@@ -526,6 +527,143 @@ function rampCeil(z) {   // 터널 천장 (월드 y): 캐노피 아래 평천장
   if (z >= HZ) return 2.45; return Math.min(2.45, Math.max(rampY(z) + 2.6, 2.45 - (HZ - z) * 0.55));
 }
 const inRampXZ = (x, z) => x > RMP.x1 && x < RMP.x2 && z > RMP.zE && z < RMP.zTop + 0.3;
+/* v211: 두 점을 잇는 막대 (다리 · 지지대) */
+function rod(parent, a, b, r, m) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(); const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), m); me.position.copy(A).addScaledVector(d, 0.5); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); me.castShadow = true; parent.add(me); return me; }
+/* v207: 리어카 (손수레) — 폐지·고물을 싣고 다니는 두 바퀴 수레 · 앞 = +z (손잡이가 -z) */
+const EXT_PLATS = [];
+/* ── v223: 🛴🚲🛵🚗 탈것 대여 (달란트) · 🚐 주일학교 셔틀 알바 — 걷기(4.4) · 달리기(8)보다 빨라요 ──
+   킥보드 10 · 자전거 12.5 (내리막 동쪽은 더 빠르게) · 스쿠터 15 · 자동차 최고 17 · 셔틀 최고 13 (m/s)
+   자동차 · 셔틀은 동쪽 끝(x 100~112)의 진입로로 남부순환로까지 나갈 수 있어요 */
+const RIDE = {
+  K: { kick: { n: '킥보드', em: '🛴', sp: 10, fee: 2, y: 0.12, pose: 'stand' }, bike: { n: '자전거', em: '🚲', sp: 12.5, fee: 3, y: 0.42, pose: 'pedal' }, scoot: { n: '전동 스쿠터', em: '🛵', sp: 15, fee: 5, y: 0.36, pose: 'sit' },
+    car: { n: '카셰어 자동차', em: '🚗', top: 17, fee: 8 }, van: { n: '교회 셔틀', em: '🚐', top: 13, fee: 0 } },
+  RACKS: [{ x: -16.4, z: 13.0, n: '모리아홀 앞' }, { x: 93.4, z: 12.3, n: '동쪽 거리' }],
+  MERGE: { x1: 100, x2: 112 },
+  k: null, C: null, g: null, near: null, kidsOn: 0, job: null, cars: {},
+  foot() { return this.k && this.K[this.k].sp; },
+  footSp(pl) { const K = this.K[this.k]; let s = K.sp; if (this.k === 'bike') s *= pl.vel.x > 1 ? 1.15 : pl.vel.x < -1 ? 0.82 : 1; return s; },
+  gy(x, z, y) { if (z > SR1 + 0.15 && z < BW1 + 0.5) { const b = SITE_Y + dyX(x), zA = SR1 + 1.75; return z >= BW0 ? b + BELT_Y : z < zA ? b + 0.17 : b + 0.17 + (BELT_Y - 0.17) * (z - zA) / (BW0 - zA); } return app.world.groundAt(x, z, y ?? SITE_Y + 2); },
+  /* 모형 */
+  mkKick(col = '#2fae6a') { const g = new THREE.Group(), m = mat('rdK' + col, { color: col, roughness: 0.4, metalness: 0.3 }), blk = MAT.black;
+    bx(g, 0.17, 0.05, 0.78, m, 0, 0.11, 0); for (const z of [0.36, -0.36]) { const w = cyl(g, 0.085, 0.085, 0.05, blk, 0, 0.085, z, 12); w.rotation.z = Math.PI / 2; }
+    rod(g, [0, 0.12, 0.34], [0, 1.02, 0.4], 0.022, m); bx(g, 0.5, 0.03, 0.03, blk, 0, 1.02, 0.4); return g; },
+  mkBike(col = '#d23a3a') { const g = new THREE.Group(), m = mat('rdB' + col, { color: col, roughness: 0.4, metalness: 0.4 }), blk = MAT.black;
+    for (const z of [0.52, -0.52]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 6, 20), blk); w.position.set(0, 0.35, z); w.rotation.y = Math.PI / 2; g.add(w); }
+    rod(g, [0, 0.35, -0.52], [0, 0.82, -0.12], 0.022, m); rod(g, [0, 0.35, -0.52], [0, 0.4, 0.05], 0.022, m); rod(g, [0, 0.4, 0.05], [0, 0.82, -0.12], 0.022, m); rod(g, [0, 0.82, -0.12], [0, 0.88, 0.38], 0.022, m); rod(g, [0, 0.4, 0.05], [0, 0.88, 0.38], 0.022, m); rod(g, [0, 0.88, 0.38], [0, 0.35, 0.52], 0.02, m); rod(g, [0, 0.88, 0.38], [0, 1.05, 0.42], 0.02, m);
+    bx(g, 0.16, 0.05, 0.26, blk, 0, 0.88, -0.16); bx(g, 0.55, 0.03, 0.03, blk, 0, 1.05, 0.42); return g; },
+  mkScoot(col = '#f2f0ea') { const g = new THREE.Group(), m = mat('rdS' + col, { color: col, roughness: 0.35, metalness: 0.2 }), blk = MAT.black;
+    bx(g, 0.38, 0.32, 1.05, m, 0, 0.42, -0.05); bx(g, 0.34, 0.12, 0.6, blk, 0, 0.66, -0.2); bx(g, 0.44, 0.62, 0.12, m, 0, 0.72, 0.42); bx(g, 0.6, 0.04, 0.04, blk, 0, 1.08, 0.42);
+    for (const z of [0.48, -0.5]) { const w = cyl(g, 0.2, 0.2, 0.12, blk, 0, 0.2, z, 14); w.rotation.z = Math.PI / 2; } cyl(g, 0.06, 0.06, 0.03, nightGlow(mat('rdHead', { color: '#fff', emissive: '#fff6d8', emissiveIntensity: 1 }), 0.5, 2.5), 0, 0.92, 0.49, 10).rotation.x = Math.PI / 2; return g; },
+  mkCar(k, col) { const g = VEH.make(k, col, { fwdZ: true, own: true, sepWheels: true }); g.rotation.order = 'YXZ'; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; },
+  /* 대여소 · 카셰어 · 셔틀 세우기 */
+  build() { if (this.g) return; this.g = new THREE.Group(); scene.add(this.g); const steel = mat('rdRack', { color: '#9aa1a8', roughness: 0.35, metalness: 0.7 });
+    for (const R of this.RACKS) { const y = this.gy(R.x, R.z), rg = new THREE.Group(); rg.position.set(R.x, y, R.z); this.g.add(rg);
+      bx(rg, 3.6, 0.06, 0.06, steel, 0, 0.55, -0.35); for (const x of [-1.7, 1.7]) bx(rg, 0.06, 0.55, 0.06, steel, x, 0.28, -0.35);
+      const a = this.mkKick(); a.position.set(-1.2, 0, 0); a.rotation.y = Math.PI; rg.add(a); const b = this.mkBike(); b.position.set(0, 0, 0); b.rotation.y = Math.PI; rg.add(b); const c = this.mkScoot(); c.position.set(1.25, 0, 0); c.rotation.y = Math.PI; rg.add(c);
+      const sg = canvasTex(256, 96, (c2, w, h) => { c2.fillStyle = '#1f7a4c'; c2.fillRect(0, 0, w, h); c2.fillStyle = '#fff'; c2.font = '800 34px "Noto Sans KR",sans-serif'; c2.textAlign = 'center'; c2.fillText('🛴🚲🛵 탈것 대여', w / 2, 44); c2.font = '600 22px "Noto Sans KR",sans-serif'; c2.fillText('달란트로 빌려요', w / 2, 78); });
+      cyl(rg, 0.04, 0.04, 2.1, steel, 1.95, 1.05, -0.3, 8); plane(rg, 0.9, 0.34, new THREE.MeshStandardMaterial({ map: sg, roughness: 0.6, side: THREE.DoubleSide }), 1.95, 1.95, -0.3); R.y = y; }
+    this.spot = { car: { x: 38, z: ROAD0 + 1.15, yaw: -Math.PI / 2, k: 'car', vk: 'sedan', col: '#2f7de1' }, van: { x: 3.5, z: ROAD0 + 1.15, yaw: -Math.PI / 2, k: 'van', vk: 'mpv', col: '#f4f4f0' } };
+    for (const key of ['car', 'van']) this.park(key); },
+  park(key) { const S = this.spot[key]; let P = this.cars[key]; if (!P) { const g = this.mkCar(S.vk, S.col); this.g.add(g); P = this.cars[key] = { key, g, K: VEH.K[S.vk], x: S.x, z: S.z, y: 0, yaw: S.yaw, v: 0, st: 0 }; P.wb = P.K.wx[0] - P.K.wx[1];
+      if (key === 'van') { const lt = canvasTex(512, 64, (c, w, h) => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d3b2a'; c.font = '800 34px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('시냇가푸른나무교회 주일학교', w / 2, 44); });
+        const lm = new THREE.MeshStandardMaterial({ map: lt, roughness: 0.5 }); for (const s of [1, -1]) { const p = plane(g, 3.2, 0.36, lm, s * 1.0, 0.98, -0.3, s * Math.PI / 2); p.renderOrder = 2; } bx(g, 0.5, 0.14, 0.3, mat('vanSign', { color: '#f2c230', roughness: 0.4 }), 0, 1.9, 0.5); } }
+    else { P.x = S.x; P.z = S.z; P.yaw = S.yaw; P.v = 0; } P.free = 0; this.place(P, 0); this.col(P, true); return P; },
+  col(P, on) { const L = app.world.ext.colliders; if (P.cl) { const i = L.indexOf(P.cl); if (i >= 0) L.splice(i, 1); P.cl = null; } if (!on) return; const ax = Math.abs(Math.sin(P.yaw)) > 0.5, hl = P.K.L / 2, hw = P.K.W / 2; P.cl = ax ? { x1: P.x - hl, x2: P.x + hl, z1: P.z - hw, z2: P.z + hw, rideCar: 1 } : { x1: P.x - hw, x2: P.x + hw, z1: P.z - hl, z2: P.z + hl, rideCar: 1 }; L.push(P.cl); },
+  place(C, dt) { const fx = Math.sin(C.yaw), fz = Math.cos(C.yaw), h = C.wb / 2, y0 = (C.y || SITE_Y) + 0.8, yf = this.gy(C.x + fx * h, C.z + fz * h, y0), yb = this.gy(C.x - fx * h, C.z - fz * h, y0); C.y = (yf + yb) / 2;
+    C.g.position.set(C.x, C.y, C.z); C.g.rotation.set(Math.atan2(yb - yf, C.wb), C.yaw, 0); for (const w of C.g.userData.veh?.wheels || []) w.rotation.x += C.v * dt / 0.34; },
+  /* 자동차 몰기: 충돌(건물 · 기둥 · 난간 · 다른 차) · 남부순환로 진입로 */
+  walls() { if (this._w) return this._w; const M = this.MERGE, z = SR1 + 1.7; return this._w = [{ x1: -400, x2: M.x1, z1: z - 0.15, z2: z + 0.15 }, { x1: M.x2, x2: 400, z1: z - 0.15, z2: z + 0.15 }, { x1: -400, x2: 400, z1: BW1 - 0.1, z2: BW1 + 0.4 }, { x1: M.x1 - 0.3, x2: M.x1, z1: z, z2: BW0 }, { x1: M.x2, x2: M.x2 + 0.3, z1: z, z2: BW0 }]; },
+  drive(C, dt, thr, steer, brake) { const top = this.K[this.k].top;
+    if (thr > 0.1) C.v = C.v < -0.1 ? Math.min(0, C.v + 10 * dt) : Math.min(top * thr, C.v + 4.2 * dt); else if (thr < -0.1) C.v = C.v > 0.1 ? Math.max(0, C.v - 10 * dt) : Math.max(-3.5, C.v - 2.5 * dt); else C.v *= Math.max(0, 1 - 0.9 * dt);
+    if (brake) C.v *= Math.max(0, 1 - 6 * dt); if (Math.abs(C.v) < 0.03 && Math.abs(thr) < 0.1) C.v = 0;
+    const sMax = 0.6 / (1 + Math.abs(C.v) * 0.06); C.st += (steer * sMax - C.st) * (1 - Math.exp(-7 * dt)); C.yaw += C.v / C.wb * Math.tan(C.st) * dt; const fx = Math.sin(C.yaw), fz = Math.cos(C.yaw); C.x += fx * C.v * dt; C.z += fz * C.v * dt;
+    const r = C.K.W / 2 * 0.95, offs = [C.K.L / 2 - r, 0, -(C.K.L / 2 - r)], obs = app.world.ext.colliders.concat(this.walls()); let hit = 0;
+    for (let it = 0; it < 2; it++) for (const o of offs) { const cx = C.x + fx * o, cz = C.z + fz * o; for (const b of obs) { if (b === C.cl) continue; if (b.y1 !== undefined && (C.y + 1.4 < b.y1 || C.y + 0.15 > b.y2)) continue; const px = clamp(cx, b.x1, b.x2), pz = clamp(cz, b.z1, b.z2), dx = cx - px, dz = cz - pz, d2 = dx * dx + dz * dz;
+      if (d2 < r * r) { const d = Math.sqrt(d2) || 1e-4, nx = d2 > 1e-8 ? dx / d : 0, nz = d2 > 1e-8 ? dz / d : 1; C.x += nx * (r - d); C.z += nz * (r - d); hit = Math.max(hit, Math.abs(C.v)); } } }
+    for (const t of app.ext.cars || []) { const q = t.car.position, dx = C.x - q.x, dz = C.z - q.z, d = Math.hypot(dx, dz); if (d < 2.6 && d > 1e-3) { C.x += dx / d * (2.6 - d); C.z += dz / d * (2.6 - d); hit = Math.max(hit, Math.abs(C.v) + 1); } }   // 달리는 차
+    C.x = clamp(C.x, -215, 215); C.z = clamp(C.z, -72, BW1 - 0.6);
+    if (hit) { if (hit > 2 && (this.hitT || 0) <= 0) { this.hitT = 1.5; ui.toast(hit > 6 ? '💥 쾅! 천천히 · 조심히 운전해요' : '앗, 부딪혔어요'); } C.v *= -0.25; } this.hitT = (this.hitT || 0) - dt;
+    this.place(C, dt); },
+  /* 타기 · 내리기 */
+  rentFoot(k) { const K = this.K[k]; if (!WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · ${K.em} ${K.n} ${K.fee} 달란트`); this.closePanel(); this.k = k; const pl = app.player;
+    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); pl.root.add(this.mesh); if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (−${K.fee}) · 걷기보다 훨씬 빨라요! ${k === 'bike' ? '· 스페이스/점프 = 🔔' : ''}`); this.ui(); },
+  enterCar(key) { const P = this.cars[key]; if (!P) return; const K = this.K[key];
+    if (key === 'car' && !P.free) { if (!WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · 🚗 카셰어 ${K.fee} 달란트`); P.free = 1; ui.toast(`🚗 카셰어 출발! (−${K.fee}) · W/↑ 가속 · S/↓ 브레이크·후진 · A/D 핸들 · 동쪽 끝 진입로로 남부순환로까지 갈 수 있어요`); }
+    this.k = key; this.C = P; this.col(P, false); const pl = app.player; pl.root.visible = false; pl.rig.visible = false; if (key === 'van') this.jobStart(); this.ui(); },
+  off() { const pl = app.player; if (!this.k) return;
+    if (this.C) { const C = this.C; if (Math.abs(C.v) > 0.8) return ui.toast('멈춘 다음에 내려요'); C.v = 0; this.col(C, true); const sx = C.x + Math.cos(C.yaw) * 1.6, sz = C.z - Math.sin(C.yaw) * 1.6; pl.pos.set(sx, app.world.groundAt(sx, sz, C.y + 1) , sz); pl.vel.set(0, 0, 0); pl.root.visible = true; pl.rig.visible = true;
+      if (this.k === 'van') { this.jobEnd(false); this.park('van'); } this.C = null; }
+    if (this.mesh) { this.mesh.parent?.remove(this.mesh); this.mesh = null; pl.rig.position.y = 0; ui.toast(`${this.K[this.k].em} 반납했어요 · 고마워요!`); }
+    this.k = null; this.ui(); },
+  bell() { if (!this.k) return; ui.toast(this.k === 'bike' ? '🔔 따릉따릉~' : this.C ? '📯 빵빵!' : '🛎 띵띵~'); for (const w of NB.W || []) { const p = w.m.position; if (Math.hypot(p.x - app.player.pos.x, p.z - app.player.pos.z) < 7) { w.coolT = 6; w.bub.say('(옆으로 비켜 줘요)'); } } },
+  /* 🚐 주일학교 셔틀 알바 — 동네 곳곳 정류장에서 아이들을 태워 모리아홀 앞까지 */
+  STOPS: [{ n: '동쪽 거리 약국 앞', x: 97, z: ROAD0 + 1.4, kx: 0, kz: -2.2 }, { n: '인헌동 골목', x: 88.2, z: -40, kx: 3.6, kz: 0 }, { n: '남부순환로 버스정류장', x: 40, z: BW1 - 1.6, kx: 0, kz: 2.4 }, { n: '교회 서쪽 길', x: -56, z: ROAD0 + 1.4, kx: 0, kz: -2.2 }, { n: '동쪽 끝 동네', x: 150, z: ROAD0 + 1.4, kx: 0, kz: -2.2 }],
+  KIDN: ['서윤', '하준', '지우', '도윤', '예린', '시우', '하은', '건우', '수아', '은찬'],
+  jobStart() { const S = this.STOPS.slice().sort(() => Math.random() - 0.5).slice(0, 3), J = this.job = { stops: S.map(s => ({ ...s, n2: 1 + (Math.random() * 3 | 0), done: 0 })), i: 0, on: 0, kids: [], walk: [] };
+    for (const s of J.stops) { s.kids = []; for (let i = 0; i < s.n2; i++) { const m = makeChibi(custLook(3 + (Math.random() * 14 | 0))); m.scale.setScalar(0.6); const x = s.x + s.kx + (i - (s.n2 - 1) / 2) * 0.7 * (s.kx ? 0 : 1), z = s.z + s.kz + (i - (s.n2 - 1) / 2) * 0.7 * (s.kx ? 1 : 0); m.position.set(x, this.gy(x, z), z); m.rotation.y = Math.atan2(s.x - x, s.z - z); this.g.add(m); s.kids.push({ m, c: m.userData.chibi, n: this.KIDN[Math.random() * this.KIDN.length | 0] }); } }
+    this.ring ||= (() => { const r = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.09, 6, 40), new THREE.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: 0.85 })); r.rotation.x = Math.PI / 2; this.g.add(r); return r; })();
+    ui.toast('🚐 주일학교 셔틀 알바 시작! 노란 링 정류장에 멈추면 아이들이 타요 · 다 태우고 모리아홀 앞으로'); },
+  jobTarget() { const J = this.job; if (!J) return null; const s = J.stops[J.i]; return s || { n: '모리아홀 앞 (내려 주기)', x: DOOR_X + 2, z: ROAD0 + 1.4, home: 1 }; },
+  jobTick(dt) { const J = this.job, C = this.C; if (!J || !C) return; const T = this.jobTarget(), d = Math.hypot(C.x - T.x, C.z - T.z); this.ring.visible = true; this.ring.position.set(T.x, this.gy(T.x, T.z) + 0.08, T.z); this.ring.scale.setScalar(1 + Math.sin(app.t * 4) * 0.05);
+    for (const s of J.stops) for (const k of s.kids || []) animChibi(k.c, dt, s.done ? 'walk' : 'wave');
+    if (d < 3.8 && Math.abs(C.v) < 0.6) { if (T.home) { const n = J.on; this.jobEnd(true); return; }
+      if (!T.done) { T.done = 1; J.on += T.n2; const names = T.kids.map(k => k.n); ui.toast(`🚸 ${names[0]}${names.length > 1 ? ` 외 ${names.length - 1}명` : ''}이(가) 탔어요 · "안녕하세요 기사님!"`); for (const k of T.kids) J.walk.push({ k, tx: C.x, tz: C.z, t: 1.4, del: 1 }); J.i++; } }
+    for (const w of J.walk) { if (w.t <= 0) continue; w.t -= dt; const p = w.k.m.position, dx = w.tx - p.x, dz = w.tz - p.z, dd = Math.hypot(dx, dz); if (dd > 0.2) { p.x += dx / dd * Math.min(dd, 2.2 * dt); p.z += dz / dd * Math.min(dd, 2.2 * dt); p.y = this.gy(p.x, p.z); w.k.m.rotation.y = Math.atan2(dx, dz); } animChibi(w.k.c, dt, 'walk', 1); if (w.t <= 0) { if (w.del) this.g.remove(w.k.m); } }
+    J.walk = J.walk.filter(w => w.t > 0 || !w.del); },
+  jobEnd(ok) { const J = this.job; if (!J) return; if (this.ring) this.ring.visible = false;
+    for (const s of J.stops) for (const k of s.kids || []) if (!s.done) this.g.remove(k.m);
+    if (ok && J.on) { const C = this.C; for (let i = 0; i < J.on; i++) { const m = makeChibi(custLook(3 + (Math.random() * 14 | 0))); m.scale.setScalar(0.6); const x = C.x + Math.cos(C.yaw) * 1.4 + (i - J.on / 2) * 0.5, z = C.z - Math.sin(C.yaw) * 1.4 - 0.6; m.position.set(x, this.gy(x, z), z); this.g.add(m); J.walk.push({ k: { m, c: m.userData.chibi }, tx: DOOR_X, tz: HZ + 0.6, t: 7, del: 1 }); }
+      this.kidsWalk = J.walk; let day = {}; try { day = JSON.parse(localStorage.getItem('moriahSH') || '{}'); } catch (_) {} const today = dayKey(new Date()); if (day.d !== today) day = { d: today, n: 0 }; day.n++; try { localStorage.setItem('moriahSH', JSON.stringify(day)); } catch (_) {}
+      const pay = day.n <= 3 ? 5 + J.on * 3 : 0; if (pay) WAL.add(pay, '주일학교 셔틀'); try { VIT.onAct && VIT.onAct('tg'); } catch (_) {}
+      ui.toast(`🚐 아이들 ${J.on}명을 모리아홀에 데려다줬어요! "기사님 고맙습니다~" ${pay ? `+${pay} 달란트` : '(오늘 알바비는 다 받았어요)'} · 한 번 더 하려면 내렸다 다시 타요`); }
+    else if (!ok) ui.toast('🚐 셔틀 운행을 마쳤어요');
+    this.job = null; },
+  /* 화면 */
+  ui() { const b = $('rideBtn'), h = $('rideHud'); if (!b) return; const t = this.near;
+    if (this.k) { b.classList.remove('show'); h.classList.add('show'); document.body.classList.add('riding'); return; }
+    h.classList.remove('show'); document.body.classList.remove('riding');
+    if (!t) { b.classList.remove('show'); return; } b.innerHTML = t.rack ? '🛴🚲🛵 탈것 빌리기 <kbd>E</kbd>' : t.key === 'car' ? `🚗 카셰어 타기 ${this.cars.car.free ? '(이미 빌림)' : `(${this.K.car.fee} 달란트)`} <kbd>E</kbd>` : '🚐 주일학교 셔틀 알바 <kbd>E</kbd>'; b.classList.add('show'); },
+  tap() { const t = this.near; if (this.k) return this.off(); if (!t) return; if (t.rack) return this.openPanel(); this.enterCar(t.key); },
+  openPanel() { const P = $('ridePanel'); P.innerHTML = `<b>🛴🚲🛵 탈것 대여 · ${this.near.n}</b><small>걷기보다 빠르게 · 반납은 내릴 때 자동으로</small>` + ['kick', 'bike', 'scoot'].map(k => { const K = this.K[k]; return `<button data-k="${k}">${K.em} ${K.n}<span>${K.fee} 달란트 · 걷기의 ${(K.sp / 4.4).toFixed(1)}배</span></button>`; }).join('') + '<button data-x="1" class="x">닫기</button>';
+    P.classList.add('show'); P.onclick = e => { const B = e.target.closest('button'); if (!B) return; if (B.dataset.x) return this.closePanel(); this.rentFoot(B.dataset.k); }; },
+  closePanel() { $('ridePanel')?.classList.remove('show'); },
+  bind() { if (this.bound) return; this.bound = 1; $('rideBtn').onclick = () => this.tap(); $('rdOff').onclick = () => this.off(); $('rdBell').onclick = () => this.bell();
+    addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName) || app.state !== 'play') return; if (e.code === 'KeyE' && (this.k || (this.near && !(NB.near)))) this.tap(); if (e.code === 'KeyH' && this.k) this.bell(); }); },
+  tick(dt) { const pl = app.player; if (!pl || app.bld.current !== 1) { if (this.k && !this.C) this.off(); return; } this.build(); this.bind();
+    for (const w of this.kidsWalk || []) if (w.t > 0) { w.t -= dt; const p = w.k.m.position, dx = w.tx - p.x, dz = w.tz - p.z, dd = Math.hypot(dx, dz); if (dd > 0.3) { p.x += dx / dd * 1.8 * dt; p.z += dz / dd * 1.8 * dt; p.y = this.gy(p.x, p.z); w.k.m.rotation.y = Math.atan2(dx, dz); } animChibi(w.k.c, dt, 'walk', 1); if (w.t <= 0 || dd < 0.5) { w.t = 0; this.g.remove(w.k.m); } }
+    if (this.k && (EV.on || (typeof RACE !== 'undefined' && RACE.on) || (!this.C && app.world.inside(pl.pos.x, pl.pos.z)))) this.off();
+    if (this.C) { const C = this.C, mv = app.input.getMove(), brk = app.input.keys.has('Space'); this.drive(C, dt, mv.y, -mv.x, brk); if (app.input.consumeJump()) this.bell();
+      pl.pos.set(C.x, C.y + 0.2, C.z); pl.vel.set(0, 0, 0); pl.root.rotation.y = C.yaw;
+      const want = C.yaw + Math.PI; let a = want - app.camCtl.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); app.camCtl.yaw += a * (1 - Math.exp(-(Math.abs(C.v) > 0.5 ? 3 : 0.6) * dt));
+      if (this.k === 'van') this.jobTick(dt); const T = this.jobTarget(); let tx = '';
+      if (T) { const dx = T.x - C.x, dz = T.z - C.z, dd = Math.hypot(dx, dz), dir = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(((Math.atan2(dx, -dz) * 180 / Math.PI) + 360) % 360 / 45) % 8]; tx = ` · 🎯 ${T.n} ${Math.round(dd)}m ${dir}쪽 · 🚸 ${this.job.on}명`; }
+      $('rdTxt').textContent = `${this.K[this.k].em} ${Math.round(Math.abs(C.v) * 3.6)} km/h${C.z > SR1 + 2 ? ' · 남부순환로' : ''}${tx}`; }
+    else if (this.k) { const K = this.K[this.k], c = pl.chibi, sp = Math.hypot(pl.vel.x, pl.vel.z); pl.rig.position.y = K.y;
+      if (c) { animChibi(c, dt, K.pose === 'stand' ? 'idle' : 'sit'); if (K.pose === 'pedal') { this.ph = (this.ph || 0) + dt * sp * 1.6; c.legs?.forEach((L, i) => L.rotation.x = -1.1 + Math.sin(this.ph + i * Math.PI) * 0.55); } if (K.pose === 'stand' && sp > 0.5) c.bodyG && (c.bodyG.rotation.x = 0.12); c.arms?.forEach(A => { A.rotation.x = -1.15; }); }
+      $('rdTxt').textContent = `${K.em} ${K.n} · ${Math.round(sp * 3.6)} km/h`; }
+    // 가까운 대여소 · 차
+    let near = null; if (!this.k && !pl.seat) { for (const R of this.RACKS) if (Math.hypot(pl.pos.x - R.x, pl.pos.z - R.z) < 2.6) near = { rack: 1, ...R }; for (const key of ['car', 'van']) { const P = this.cars[key]; if (P && Math.hypot(pl.pos.x - P.x, pl.pos.z - P.z) < 3.2) near = { key }; } }
+    const sig = near ? (near.key || near.n) + (near.key === 'car' ? this.cars.car.free : '') : ''; this.near = near; if (sig !== this.nsig) { this.nsig = sig; this.ui(); }
+    if (!near) this.closePanel(); }
+};
+/* v221: 옆길 횡단보도 보행 신호 — 초록 12초(마지막 4초 깜빡) · 빨강 20초 · 남은 초 표시 · 이웃은 빨간불이면 기다려요 */
+const PED = { G: 12, R: 20, t: 0, heads: [], last: -1,
+  phase() { const c = (this.t % (this.G + this.R)); return c < this.G ? { g: 1, left: this.G - c } : { g: 0, left: this.G + this.R - c }; },
+  go() { const P = this.phase(); return P.g && P.left > 2.5; },
+  blocks(x0, x1, z) { return z > 12.4 && z < 17.2 && ((x0 <= 84.75 && x1 > 84.75) || (x0 >= 91.75 && x1 < 91.75)); },
+  tick(dt) { if (!this.heads.length) return; this.t += dt; const P = this.phase(), blink = P.g && P.left < 4 && (this.t * 2.5 % 1) < 0.5, s = Math.ceil(P.left);
+    for (const h of this.heads) { h.r.emissiveIntensity = P.g ? 0.04 : 1.6; h.r.color.set(P.g ? '#2a1212' : '#ff5a4a'); h.gr.emissiveIntensity = P.g && !blink ? 1.6 : 0.04; h.gr.color.set(P.g && !blink ? '#7dffb0' : '#10261a'); }
+    if (s !== this.last) { this.last = s; for (const h of this.heads) { const c = h.cv.getContext('2d'); c.fillStyle = '#050505'; c.fillRect(0, 0, 64, 64); if (P.g) { c.fillStyle = '#4dff8a'; c.font = '700 40px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(s), 32, 34); } h.tx.needsUpdate = true; } } } };
+const VEST = { box: null, told: 0, tick() { const b = this.box, p = app.player && app.player.pos; if (!b || !p || this.told || app.bld.current !== 1) return; if (p.x > b.x1 && p.x < b.x2 && p.z > b.z1 && p.z < b.z2 && p.y > b.y - 0.6) { this.told = 1; ui.toast('⛪ 본당 로비예요 · 나무 계단을 오르면 예배당 (예배당 실내는 아직 준비 중이에요)'); } } };   // v216: 2층 덱 · 본당 바람막이 출입구   // v214: 바깥 계단 · 층계참 · 테라스 (절대 높이 h)
+const EAST_BLOCK = { x1: 14, x2: 104, z1: -22, z2: 17 }, EAST_STREET = { x1: 84.4, x2: 91.6, z1: -72, z2: 17 };
+function makeCart(load, red) { const c = new THREE.Group(), iron = red ? mat('cartRed', { color: '#9b2f25', roughness: 0.55, metalness: 0.4 }) : mat('cartIron', { color: '#3c4046', roughness: 0.5, metalness: 0.5 }), wood = mat('cartWood', { color: '#8a6a44', roughness: 0.85 }), tire = mat('cartTire', { color: '#1d1d1f', roughness: 0.9 });
+  bx(c, 1.0, 0.06, 1.6, wood, 0, 0.62, 0.15); for (const s of [-1, 1]) { bx(c, 0.05, 0.35, 1.6, iron, s * 0.5, 0.82, 0.15); rod(c, [s * 0.42, 0.9, -0.6], [s * 0.4, 0.6, -1.45], 0.022, iron); }
+  bx(c, 0.86, 0.045, 0.045, iron, 0, 0.6, -1.45);   // v211: 손잡이가 아래로 비스듬히 · 가로대 높이 0.6 bx(c, 1.0, 0.35, 0.05, iron, 0, 0.82, 0.95);
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.07, 8, 16), tire); w.rotation.y = Math.PI / 2; w.position.set(s * 0.6, 0.34, 0.2); c.add(w); }
+  bx(c, 1.2, 0.04, 0.04, iron, 0, 0.34, 0.2);
+  const ld = new THREE.Group(); ld.name = 'load'; c.add(ld); const bm = mat('cartBox', { color: '#b08a5a', roughness: 0.95 }), pm = mat('cartPaper', { color: '#d8d2c2', roughness: 0.95 }), rope = mat('cartRope', { color: '#e0c24a', roughness: 0.8 });
+  let y = 0.68; for (let j = 0; j < 4; j++) { const h = 0.22 + (j % 2) * 0.08; bx(ld, 0.92 - j * 0.04, h, 1.45 - j * 0.06, j % 2 ? pm : bm, 0, y + h / 2, 0.15, { ry: (j % 2 - 0.5) * 0.05 }); y += h; } bx(ld, 0.95, 0.03, 0.03, rope, 0, y - 0.1, 0.15); bx(ld, 0.03, y - 0.6, 0.03, rope, 0.47, (y + 0.68) / 2, 0.15);
+  ld.visible = !!load; c.traverse(o => { if (o.isMesh) o.castShadow = true; }); return c; }
 class Exterior {
   constructor() {
     this.group = new THREE.Group(); scene.add(this.group);
@@ -539,7 +677,7 @@ class Exterior {
     this.site.matrixAutoUpdate = false; this.site.matrix.set(1, 0, 0, 0, -SLOPE_S, 1, 0, SITE_Y + SLOPE_S * DOOR_X, 0, 0, 1, 0, 0, 0, 0, 1); this.site.matrixWorldNeedsUpdate = true;   // v140: 오르막 (y += dyX(x))
     this.group = this.site; this.buildGround(); this.group = main;
     this.buildTower();
-    this.group = this.site; this.buildBrick(); this.buildChurchLot(); this.buildCity(); this.buildStreet(); this.buildHills(); this.buildMountains(); this.group = main;
+    this.group = this.site; this.buildBrick(); this.buildChurchLot(); this.buildCity(); this.buildEastBlock(); this.buildStreet(); this.buildHills(); this.buildMountains(); this.group = main;
     this.buildNorthTunnel();
   }
 
@@ -581,16 +719,20 @@ class Exterior {
     { const sw = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1.6), new THREE.MeshStandardMaterial({ map: tile, roughness: 0.75 })); sw.rotation.x = -Math.PI / 2; sw.position.set(0, 0.17, SR1 + 0.95); sw.receiveShadow = true; g.add(sw);
       bx(g, 1600, 0.17, 1.6, mat('swBase', { color: '#9c9890', roughness: 0.85 }), 0, 0.085, SR1 + 0.95);
       const rail = mat('beltRail', { color: '#6c7176', roughness: 0.45, metalness: 0.6 }), posts = [];
-      for (let x = -160; x <= 160; x += 2) posts.push({ x, y: 0.72, z: SR1 + 1.7 });
+      for (let x = -160; x <= 160; x += 2) { if (x > 99 && x < 113) continue; posts.push({ x, y: 0.72, z: SR1 + 1.7 }); }   // v223: 동쪽 끝은 남부순환로 진입로
       inst(g, new THREE.BoxGeometry(0.06, 1.1, 0.06), rail, posts, { cast: false });
-      for (const y of [1.25, 0.75]) bx(g, 320, 0.06, 0.05, rail, 0, y, SR1 + 1.7, { cast: false }); }
+      for (const y of [1.25, 0.75]) { bx(g, 260, 0.06, 0.05, rail, -30, y, SR1 + 1.7, { cast: false }); bx(g, 48, 0.06, 0.05, rail, 136, y, SR1 + 1.7, { cast: false }); } }
     // 낮은 옹벽 + 비탈 화단 (관목 · 갈대 · 노란 띠 조명)
     { const B = BW0 - SR1 - 1.85, z0 = SR1 + 1.85;
-      bx(g, 1600, 0.5, 0.3, mat('retWall', { color: '#8e8a82', roughness: 0.85 }), 0, 0.12, z0 + 0.1);
-      const slope = new THREE.Mesh(new THREE.PlaneGeometry(1600, Math.hypot(B, BELT_Y)), mat('slopeGrass', { color: '#4c5a34', roughness: 1 }));
-      slope.rotation.x = -Math.PI / 2 + Math.atan2(-BELT_Y, B); slope.position.set(0, BELT_Y / 2 + 0.2, z0 + B / 2); slope.receiveShadow = true; g.add(slope);
+      bx(g, 900, 0.5, 0.3, mat('retWall', { color: '#8e8a82', roughness: 0.85 }), -350, 0.12, z0 + 0.1); bx(g, 688, 0.5, 0.3, mat('retWall'), 456, 0.12, z0 + 0.1);
+      for (const [ax, bx2] of [[-800, 100], [112, 800]]) { const slope = new THREE.Mesh(new THREE.PlaneGeometry(bx2 - ax, Math.hypot(B, BELT_Y)), mat('slopeGrass', { color: '#4c5a34', roughness: 1 }));
+        slope.rotation.x = -Math.PI / 2 + Math.atan2(-BELT_Y, B); slope.position.set((ax + bx2) / 2, BELT_Y / 2 + 0.2, z0 + B / 2); slope.receiveShadow = true; g.add(slope); }
+      { const zA = SR1 + 1.75, zB = BW0, L = Math.hypot(zB - zA, 0.17 - BELT_Y), W2 = 12, rp = new THREE.Mesh(new THREE.PlaneGeometry(W2, L), mat('mergeRamp', { color: '#4a4d52', roughness: 0.8 })); rp.rotation.x = -Math.PI / 2 + Math.atan2(0.17 - BELT_Y, zB - zA); rp.position.set(106, (0.17 + BELT_Y) / 2, (zA + zB) / 2); rp.receiveShadow = true; g.add(rp);   // v223: 🚗 남부순환로 진입로 (동쪽 끝)
+        for (const ex of [100, 112]) { const c = bx(g, 0.3, 0.35, L, mat('curb'), ex, (0.17 + BELT_Y) / 2 + 0.12, (zA + zB) / 2); c.rotation.x = Math.atan2(0.17 - BELT_Y, zB - zA); }
+        const ar = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#1f5fbf'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '800 36px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('↘ 남부순환로', w / 2, 56); c.font = '600 24px "Noto Sans KR",sans-serif'; c.fillText('사당 · 서초IC', w / 2, 98); });
+        cyl(g, 0.05, 0.05, 2.8, mat('signPole', { color: '#c8ccd0', roughness: 0.35, metalness: 0.7 }), 99.4, 1.4, SR1 + 1.2, 8); plane(g, 1.4, 0.7, new THREE.MeshStandardMaterial({ map: ar, roughness: 0.5, side: THREE.DoubleSide }), 99.4, 2.6, SR1 + 1.2, Math.PI / 2); }
       const sh = [], reed = [], R = rng(61);
-      for (let x = -150; x <= 150; x += 1.1) { sh.push({ x: x + R() * 0.5, y: 0.45 - R() * 0.2, z: z0 + 0.6 + R() * 0.7, s: 0.6 + R() * 0.4, color: R() < 0.5 ? '#3d5a2e' : '#566b33' });
+      for (let x = -150; x <= 150; x += 1.1) { if (x > 99 && x < 113) continue; sh.push({ x: x + R() * 0.5, y: 0.45 - R() * 0.2, z: z0 + 0.6 + R() * 0.7, s: 0.6 + R() * 0.4, color: R() < 0.5 ? '#3d5a2e' : '#566b33' });
         if (R() < 0.6) reed.push({ x: x + R(), y: 0.2 + 0.3, z: z0 + 1.5 + R() * 1.4, sx: 0.5, sy: 1 + R() * 0.5, sz: 0.5, color: R() < 0.5 ? '#c9b06a' : '#a8955a' }); }
       inst(g, new THREE.IcosahedronGeometry(0.5, 0), mat('slopeShrub', { color: '#ffffff', roughness: 0.9 }), sh, { cast: false });
       inst(g, new THREE.ConeGeometry(0.22, 0.8, 5), mat('reed', { color: '#ffffff', roughness: 0.9 }), reed, { cast: false });
@@ -633,8 +775,8 @@ class Exterior {
     // 길가 주차된 차 (양쪽 · 모리아홀 출입구·경사로 앞은 비움) + 공유 자전거 · 라바콘
     { const cols = ['#e6e9ec', '#c9ced3', '#2a2e34', '#f2f2f2', '#8f9aa6', '#3a4f6a'], R = rng(83);
       const car = (x, z, ry) => { const c = VEH.any(R, 'street'); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c); const hl = VEH.K[c.userData.veh.kind === 'taxi' ? 'sedan' : c.userData.veh.kind].L / 2; this.colliders.push({ x1: x - hl, z1: z - 1, x2: x + hl, z2: z + 1 }); };
-      for (const x of [-46.5, -24, -18.5, 20, 25.5, 31]) car(x, ROAD0 + 1.1, Math.PI);   // v188: 필로티 진입로 앞은 비움
-      for (const x of [-44, -32, -26.5, -10, -4.5, 9, 14.5, 28, 33.5]) car(x, SR1 - 1.1, 0);
+      for (const x of [-46.5, -18.5, 31]) car(x, ROAD0 + 1.1, Math.PI);   // v210: 절반으로 줄임   // v188: 필로티 진입로 앞은 비움
+      for (const x of [-44, -26.5, -4.5, 14.5, 33.5]) car(x, SR1 - 1.1, 0);
       const bike = (x, z) => { const b = new THREE.Group(), gm = mat('gBike', { color: '#7ac943', roughness: 0.5 }); for (const dx of [-0.5, 0.5]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 6, 14), MAT.black); w.position.set(dx, 0.32, 0); b.add(w); }
         const f = bx(b, 1.0, 0.1, 0.08, gm, 0, 0.55, 0); f.rotation.z = 0.15; bx(b, 0.08, 0.6, 0.08, gm, 0.42, 0.75, 0); bx(b, 0.08, 0.08, 0.5, MAT.black, 0.42, 1.05, 0); bx(b, 0.35, 0.3, 0.3, mat('gBox', { color: '#5aa52e', roughness: 0.5 }), -0.4, 0.75, 0);
         b.position.set(x, 0.17, z); b.rotation.y = 0.2; g.add(b); };
@@ -1683,54 +1825,73 @@ class Exterior {
         seg([-46, -57.4], P[0]); seg(P[0], P[1]); seg(P[1], [-20, -58.2]); }
       g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#15171a' }))); }
     // 라바콘
-    { const cone = mat('coneOr', { color: '#f05a1c', roughness: 0.5 }); for (const [x, z] of [[-40.0, -5.3], [-37.9, 0.6]]) { cyl(g, 0.04, 0.2, 0.72, cone, x, 0.38, z, 12); bx(g, 0.42, 0.04, 0.42, MAT.black, x, 0.02, z, E); } }
+    { const cone = mat('coneOr', { color: '#f05a1c', roughness: 0.5 }); for (const [x, z] of [[-40.0, -5.3], [-36.6, -4.4]]) { cyl(g, 0.04, 0.2, 0.72, cone, x, 0.38, z, 12); bx(g, 0.42, 0.04, 0.42, MAT.black, x, 0.02, z, E); } }
 
     // ── Cafe Green Tree 별관 (종탑 남쪽 · 2층: 화강석 벽 + 바깥 계단 + 유리 난간 + 캐노피 다운라이트) ──
     { const x1 = -48, x2 = -40.5, z1 = -4.9, z2 = 1.2, zc = (z1 + z2) / 2, W = z2 - z1;   // v190: 북쪽으로 3.4m
       const panel = canv(256, 256, (c, w, h) => { c.fillStyle = '#c9c4ba'; c.fillRect(0, 0, w, h); const R = rng(8); for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(${R() < .5 ? 90 : 240},${R() < .5 ? 90 : 235},${R() < .5 ? 85 : 225},.18)`; c.fillRect(R() * w, R() * h, 2, 2); } c.strokeStyle = '#9d988e'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); }, { repeat: true });
       const pm = new THREE.MeshStandardMaterial({ map: panel, roughness: 0.7 }); pm.userData.uvUnit = 1.2;
       bx(g, x2 - x1, 3.6, W, pm, (x1 + x2) / 2, 1.8, zc);
-      bx(g, x2 - x1 - 1.4, 3.1, W, mat('cafe2dark', { color: '#262b2e', roughness: 0.4 }), (x1 + x2) / 2 - 0.7, 5.15, zc);
+      /* v220: 카페 2층 벽 삭제 */
       const g2T = mull('#3e5560', '#1d2326', 1.0, 1.55), g2 = nightGlow(new THREE.MeshStandardMaterial({ map: g2T, emissive: '#dfe8ea', emissiveMap: g2T, roughness: 0.1, metalness: 0.3 }), 0.02, 0.6);
-      plane(g, W - 0.2, 3.0, g2, x2 - 1.38, 5.15, zc, PI2);
-      { const slat = mat('woodSlat', { color: '#a07a4e', roughness: 0.7 }); for (let i = 0; i < 8; i++) bx(g, 0.06, 2.4, 0.07, slat, x2 - 1.32, 5.0, z2 - 0.3 - i * 0.14, E); }
-      const rib = canv(64, 64, (c, w, h) => { c.fillStyle = '#8a8780'; c.fillRect(0, 0, w, h); c.fillStyle = '#6e6b65'; for (let x = 0; x < w; x += 8) c.fillRect(x, 0, 3, h); }, { repeat: true });
+      /* v220: 카페 2층 벽 삭제 */
+      /* v220: 카페 2층 벽 삭제 */
+      const rib = canv(64, 64, (c, w, h) => { c.fillStyle = '#cbbfa9'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { c.fillStyle = '#a99c86'; c.fillRect(x, 0, 2, h); c.fillStyle = '#e2d8c6'; c.fillRect(x + 3, 0, 2, h); } }, { repeat: true });   // v213: 세로 골 베이지 금속판
       const rm = new THREE.MeshStandardMaterial({ map: rib, roughness: 0.6, metalness: 0.4 }); rm.userData.uvUnit = 0.5;
-      bx(g, x2 - x1 + 0.3, 1.5, W + 0.1, rm, (x1 + x2) / 2 + 0.15, 7.45, zc);
-      bx(g, 1.6, 0.18, W + 0.1, mat('canopyDark', { color: '#2a2d30', roughness: 0.5 }), x2 + 0.1, 6.75, zc);
+      /* v220: 카페 2층 벽 삭제 */
+      bx(g, 2.9, 1.5, W + 0.1, rm, x2 + 1.45, 7.45, zc); bx(g, 2.9, 0.2, W + 0.1, mat('canopyDark', { color: '#2a2d30', roughness: 0.5 }), x2 + 1.45, 6.6, zc);   // v213: 계단 위까지 크게 튀어나온 처마
       const dl = nightGlow(mat('downLight', { color: '#ddd', emissive: '#ffffff', emissiveIntensity: 1 }), 0.2, 4);
-      for (let i = 0; i < 6; i++) cyl(g, 0.07, 0.07, 0.03, dl, x2 + 0.35, 6.65, z1 + 0.5 + i * (W - 1) / 5, 10);
+      for (let i = 0; i < 6; i++) { cyl(g, 0.08, 0.08, 0.03, dl, x2 + 1.9, 6.49, z1 + 0.5 + i * (W - 1) / 5, 10); cyl(g, 0.06, 0.06, 0.03, dl, x2 + 0.45, 6.49, z1 + 0.8 + i * (W - 1.6) / 5, 10); }
       const steel = mat('steelPole', { color: '#bfc3c6', roughness: 0.3, metalness: 0.8 });
-      for (let i = 0; i < 7; i++) cyl(g, 0.035, 0.035, 6.7, steel, x2 + 0.75, 3.35, z1 + 0.4 + i * (W - 0.8) / 6, 6);
-      bx(g, 0.3, 6.75, 0.3, mat('colDark', { color: '#1f2326', roughness: 0.5 }), x2 + 0.75, 3.38, z1 + 0.15);
+      for (const zz of [z1 + 0.3, zc - 0.4, z2 - 0.15]) cyl(g, 0.035, 0.035, 6.5, steel, x2 + 2.75, 3.25, zz, 6);   // v215: 처마 기둥 8 → 3개 · 계단 입구 쪽으로 비켜 세움
+      bx(g, 0.45, 6.5, 0.45, mat('colDark', { color: '#1f2326', roughness: 0.5 }), x2 + 1.85, 3.25, z1 + 0.3);
       // 바깥 계단 (남쪽 아래 → 북쪽 2층 층계참) + 유리 난간
-      const stepM = mat('stairStone', { color: '#d6d2c8', roughness: 0.7 }), nS = 16, run = 4.2, sw = 1.1, sx = x2 + sw / 2 + 0.02;
-      for (let i = 0; i < nS; i++) { const h = (i + 1) * (3.6 / nS); bx(g, sw, 0.12, run / nS + 0.02, stepM, sx, h - 0.06, z2 - 0.25 - (i + 0.5) * run / nS); }
-      bx(g, sw, 0.2, 1.1, stepM, sx, 3.5, z2 - 0.25 - run - 0.55);
-      { const rl = new THREE.MeshStandardMaterial({ color: '#cfe3e6', transparent: true, opacity: 0.3, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
-        const L2 = Math.hypot(run, 3.6), rp = plane(g, L2, 0.95, rl, sx + sw / 2, 1.8 + 0.5, z2 - 0.25 - run / 2, PI2); rp.rotation.order = 'YXZ'; rp.rotation.x = Math.atan2(3.6, run);
-        const hr = bx(g, 0.05, 0.05, L2, steel, sx + sw / 2, 2.85, z2 - 0.25 - run / 2, E); hr.rotation.x = Math.atan2(3.6, run); }
+      const nS = 16, run = 4.2, sw = 1.2, sx = x2 + sw / 2 + 0.02, wood = mat('stairWood', { color: '#7a4a2e', roughness: 0.8 }), alu = mat('stairAlu', { color: '#c9ccce', roughness: 0.3, metalness: 0.8 }), strM = mat('stairSteel', { color: '#2b2320', roughness: 0.5, metalness: 0.5 });   // v213: 나무 디딤판 철 계단 (사진)
+      const sz0 = z2 - 0.25, ang = Math.atan2(3.6, run), L2 = Math.hypot(run, 3.6), G0 = SITE_Y + dyX(sx);
+      for (let i = 0; i < nS; i++) EXT_PLATS.push({ x1: sx - sw / 2, x2: sx + sw / 2, z1: sz0 - (i + 1) * run / nS, z2: sz0 - i * run / nS, h: G0 + (i + 1) * (3.6 / nS) });   // v214: 계단을 실제로 오를 수 있게
+      EXT_PLATS.push({ x1: sx - sw / 2, x2: sx + sw / 2, z1: sz0 - run - 1.3, z2: sz0 - run + 0.02, h: G0 + 3.6 }, { x1: x1 + 0.15, x2: x2 + 0.05, z1: z1 + 0.05, z2: z2 - 0.05, h: G0 + 3.6 });   // 층계참 · 2층 테라스
+      for (let i = 0; i < nS; i++) { const h = (i + 1) * (3.6 / nS), zz = sz0 - (i + 0.5) * run / nS; bx(g, sw - 0.12, 0.06, run / nS + 0.03, wood, sx, h - 0.03, zz); bx(g, sw - 0.12, 0.17, 0.03, wood, sx, h - 0.1, zz + run / nS / 2, E); bx(g, sw - 0.3, 0.012, 0.06, alu, sx, h + 0.006, zz + run / nS / 2 - 0.04, E); }
+      for (const ex of [sx - sw / 2 + 0.03, sx + sw / 2 - 0.03]) { const st = bx(g, 0.06, 0.32, L2 + 0.2, strM, ex, 1.75, sz0 - run / 2); st.rotation.x = ang; }
+      bx(g, sw, 0.12, 1.3, wood, sx, 3.54, sz0 - run - 0.65); bx(g, sw + 0.1, 0.25, 1.4, strM, sx, 3.4, sz0 - run - 0.65);   // 층계참
+      { const fr = canv(128, 64, (c, w, h) => { c.fillStyle = 'rgba(214,226,228,0.55)'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 3; for (let k = -h; k < w; k += 40) for (const o of [0, 8, 16]) { c.beginPath(); c.moveTo(k + o, h); c.lineTo(k + o + h * 0.8, 0); c.stroke(); } });
+        const rl = new THREE.MeshStandardMaterial({ map: fr, transparent: true, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+        const rp = plane(g, L2, 0.95, rl, sx + sw / 2 + 0.02, 1.8 + 0.55, sz0 - run / 2, PI2); rp.rotation.order = 'YXZ'; rp.rotation.z = ang; rp.renderOrder = 3;   // v219: 유리 난간이 계단 경사를 따라 서도록
+        plane(g, 1.3, 0.95, rl, sx + sw / 2 + 0.02, 3.6 + 0.55, sz0 - run - 0.65, PI2).renderOrder = 3; plane(g, sw, 0.95, rl, sx, 3.6 + 0.55, sz0 - run - 1.3, 0).renderOrder = 3;
+        const hr = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, L2, 10), steel); hr.rotation.x = Math.PI / 2 - ang; hr.rotation.x = -(Math.PI / 2 - ang); hr.position.set(sx + sw / 2 - 0.05, 1.8 + 1.0, sz0 - run / 2); g.add(hr);
+        { const d = new THREE.Vector3(0, 3.6, -run).normalize(); hr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); }
+        const ringR = mat('railRing', { color: '#a3202a', roughness: 0.5 }); for (let t = 0.1; t < 0.95; t += 0.2) { const y = 1.0 + 3.6 * t, z = sz0 - run * t; const rr = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 12), ringR); rr.position.set(sx + sw / 2 - 0.05, y - 0.06, z); rr.rotation.y = Math.PI / 2; g.add(rr); }
+        bx(g, 0.05, 0.05, 1.3, steel, sx + sw / 2 - 0.05, 4.6, sz0 - run - 0.65, E); }
       bx(g, 0.5, 1.7, 0.06, mat('underRed', { color: '#200', emissive: '#ff2030', emissiveIntensity: 0 }), sx, 0.85, z2 - 0.3, E);
       // 1층: 블라인드 창 · 회색 문 + "Cafe Green Tree" 차양 · 벽돌 화단
       const bl = canv(64, 64, (c, w, h) => { c.fillStyle = '#d9dde0'; c.fillRect(0, 0, w, h); c.fillStyle = '#8e969b'; for (let y = 0; y < h; y += 8) c.fillRect(0, y, w, 3); });
       bx(g, 0.08, 1.3, 1.7, nightGlow(new THREE.MeshStandardMaterial({ map: bl, emissive: '#ffffff', emissiveMap: bl, roughness: 0.5 }), 0.05, 0.55), x2 + 0.03, 1.4, zc - 0.6, E);
-      bx(g, 0.08, 2.1, 0.95, mat('doorGrey', { color: '#8d9194', roughness: 0.5, metalness: 0.4 }), x2 + 0.03, 1.05, z1 + 0.65, E);
+      { const dt2 = canv(128, 256, (c, w, h) => { c.fillStyle = '#cfe6d2'; c.fillRect(0, 0, w, h); c.strokeStyle = '#1e1b19'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6); c.lineWidth = 3; for (let y = 30; y < h - 20; y += 52) for (const x of [36, 92]) { c.beginPath(); c.arc(x, y, 16, 0.3, Math.PI * 1.7); c.stroke(); c.beginPath(); c.arc(x + (x < 64 ? 8 : -8), y + 24, 10, Math.PI, Math.PI * 2.6); c.stroke(); } c.beginPath(); c.moveTo(64, 6); c.lineTo(64, h - 6); c.stroke(); });   // v213: 넝쿨 무늬 철 장식 유리문
+        const dm = nightGlow(new THREE.MeshStandardMaterial({ map: dt2, emissive: '#ffffff', emissiveMap: dt2, roughness: 0.3 }), 0.05, 0.5); const dd = bx(g, 0.08, 2.15, 1.0, dm, x2 + 0.03, 1.08, z1 + 0.65, E); bx(g, 0.1, 2.25, 1.12, mat('doorFrameBr', { color: '#3a2a20', roughness: 0.5 }), x2 + 0.01, 1.1, z1 + 0.65, E);
+        bx(g, 0.06, 2.1, 0.8, mat('doorGrey', { color: '#8d9194', roughness: 0.5, metalness: 0.4 }), x2 + 0.5, 1.05, z1 - 0.15, E); }
       const aw = canv(256, 160, (c, w, h) => { c.fillStyle = '#5e2b33'; c.fillRect(0, 0, w, h); c.fillStyle = '#f3e7df'; c.font = 'italic 600 30px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Cafe Green Tree', w / 2, h * 0.68); });
       sign(aw, 1.15, 0.72, x2 + 0.07, 2.55, z1 + 0.65, PI2, [0.1, 0.5]);
-      bx(g, 0.75, 0.4, 2.6, beige, x2 + 0.4, 0.2, zc + 0.3); { const sh = []; for (let z = zc - 0.8; z < zc + 1.5; z += 0.4) sh.push({ x: x2 + 0.4, y: 0.52, z, s: 0.9 }); inst(g, new THREE.IcosahedronGeometry(0.26, 0), mat('shrubDk', { color: '#2f3d2a', roughness: 0.9 }), sh, { cast: false }); }
-      for (const y of [1.0, 2.0]) bx(g, 0.45, 0.7, 0.9, MAT.white, x2 + 0.25, y, z1 - 0.6 + 0.1, E);
-      this.colliders.push({ x1, z1, x2: x2 + 0.05, z2 }, { x1: x2, z1: z2 - 0.3 - run - 1.1, x2: x2 + sw + 0.05, z2: z2 - 0.2 }, { x1: x2, z1: zc - 0.6, x2: x2 + 0.8, z2: zc + 1.6 });
-      this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x1, 0, z1), new THREE.Vector3(x2, 8.2, z2))); }
+      { const brickR = canv(128, 64, (c, w, h) => { c.fillStyle = '#d8cfc4'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = -(y / 16 % 2) * 16; x < w; x += 32) { c.fillStyle = ['#b5532f', '#a8482a', '#c0603a'][(x + y) / 16 & 3 % 3] || '#b5532f'; c.fillRect(x + 1, y + 1, 30, 14); } }, { repeat: true }); const brM = new THREE.MeshStandardMaterial({ map: brickR, roughness: 0.85 }); brM.userData.uvUnit = 0.7; bx(g, 0.8, 0.45, 2.7, brM, x2 + 0.42, 0.22, zc + 0.3); bx(g, 0.86, 0.05, 2.76, mat('brickCap', { color: '#9a3e22', roughness: 0.7 }), x2 + 0.42, 0.47, zc + 0.3); }   // v213: 붉은 벽돌 화단 { const sh = []; for (let z = zc - 0.8; z < zc + 1.5; z += 0.4) sh.push({ x: x2 + 0.4, y: 0.52, z, s: 0.9 }); inst(g, new THREE.IcosahedronGeometry(0.26, 0), mat('shrubDk', { color: '#2f3d2a', roughness: 0.9 }), sh, { cast: false }); }
+      for (const y of [0.7, 1.55]) { bx(g, 0.5, 0.75, 0.95, MAT.white, x2 + 0.28, y, z1 - 0.55, E); bx(g, 0.02, 0.6, 0.6, mat('acGrill', { color: '#c7c9c9', roughness: 0.6 }), x2 + 0.54, y, z1 - 0.7, E); bx(g, 0.02, 0.12, 0.12, mat('acLogo', { color: '#a50034', roughness: 0.5 }), x2 + 0.54, y + 0.2, z1 - 0.2, E); }
+      { const hy = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.55, 4, 10), mat('hydCover', { color: '#2f8a55', roughness: 0.8 })); hy.position.set(x2 + 0.45, 0.48, z1 + 1.35); hy.castShadow = true; g.add(hy); cyl(g, 0.14, 0.16, 0.12, mat('hydBase', { color: '#a32a22', roughness: 0.6 }), x2 + 0.45, 0.06, z1 + 1.35, 10); }
+      { const pv = canv(256, 256, (c, w, h) => { c.fillStyle = '#8e9094'; c.fillRect(0, 0, w, h); const R2 = rng(213); for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 32) { const k = R2(); c.fillStyle = k < 0.08 ? '#3e4045' : `rgb(${140 + k * 20 | 0},${142 + k * 20 | 0},${146 + k * 20 | 0})`; c.fillRect(x + 1, y + 1, 30, 14); } }, { repeat: true });   // 판석 바닥 (짙은 칸 띄엄띄엄)
+        const pvM = new THREE.MeshStandardMaterial({ map: pv, roughness: 0.8 }); pv.repeat.set(3, 4); const fl = new THREE.Mesh(new THREE.PlaneGeometry(6.5, W + 3), pvM); fl.rotation.x = -Math.PI / 2; fl.position.set(x2 + 3.25, 0.018, zc); fl.receiveShadow = true; g.add(fl); }
+      { const G1 = SITE_Y + dyX(x2); this.colliders.push({ x1, z1, x2: x2 - 1.38, z2, y1: -99, y2: G1 + 3.3 }, { x1: x1 - 0.2, z1, x2: x1 + 0.15, z2, y1: G1 + 3.2, y2: 99 }, { x1: x2 - 1.4, z1, x2: x2 + 0.05, z2, y1: -99, y2: G1 + 3.3 }, { x1: x2, z1: zc - 0.6, x2: x2 + 0.8, z2: zc + 1.6, y1: -99, y2: G1 + 0.6 },   // v214: 1층 · 화단은 아래에서만 막고, 계단 위 · 테라스는 지나갈 수 있게
+        { x1: x2 + 1.22, z1: z2 - 0.25 - 4.2 - 1.3, x2: x2 + 1.32, z2: z2 - 0.2, y1: G1 + 0.7, y2: G1 + 20 }, { x1: x2, z1: z2 - 0.25 - 4.2 - 1.4, x2: x2 + 1.3, z2: z2 - 0.25 - 4.2 - 1.3, y1: G1 + 3, y2: G1 + 20 }); }   // 유리 난간 (계단 · 층계참 위에서만)
+      { const rf = mat('cafeRoof', { color: '#8f9296', roughness: 0.85 }); bx(g, x2 - x1, 0.04, W, rf, (x1 + x2) / 2, 3.62, zc, E); bx(g, 0.2, 1.0, W, mat('pkWall', { color: '#d4d1ca', roughness: 0.7 }), x1 + 0.1, 4.1, zc); }   // v220: 2층 벽을 지운 카페 지붕 (걸을 수 있음) · 서쪽 낮은 난간벽
+      this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x1, 0, z1), new THREE.Vector3(x2, 3.7, z2))); }
 
     // ── 남쪽 큰길 모서리 교회 주차 건물: 1층 필로티 주차 · 위는 사선 루버 금속판 덮개 · 로고 간판 · 별 조명 · 빨간 LED 기둥 ──
-    { const x1 = -53, x2 = -38.4, z1 = 1.2, z2 = 15.6, xc = (x1 + x2) / 2, zc = (z1 + z2) / 2, W = x2 - x1, D = z2 - z1, CH = 3.3;   // v190: 북쪽으로 넓힘 (남쪽 줄 5칸 · 가운데 통로 · 북쪽 줄 4칸)
+    { const x1 = -53, x2 = -38.4, z1 = 1.2, z2 = 15.6, xc = (x1 + x2) / 2, zc = (z1 + z2) / 2, W = x2 - x1, D = z2 - z1, CH = 3.3, RX = -50.6, RZ = 4.6, DY = CH + 0.35;   // v216: 위는 2층 주차 덱 (RX 서쪽 띠 = 큰길로 내려가는 경사로)   // v190: 북쪽으로 넓힘 (남쪽 줄 5칸 · 가운데 통로 · 북쪽 줄 4칸)
       const lv = canv(256, 256, (c, w, h) => { c.fillStyle = '#2a2b2e'; c.fillRect(0, 0, w, h); c.lineWidth = 9;
         for (let k = -h; k < w + h; k += 22) { c.strokeStyle = '#6a6c70'; c.beginPath(); c.moveTo(k, 0); c.lineTo(k + h, h); c.stroke(); c.strokeStyle = '#141517'; c.lineWidth = 4; c.beginPath(); c.moveTo(k + 8, 0); c.lineTo(k + 8 + h, h); c.stroke(); c.lineWidth = 9; } }, { repeat: true });
       const lvM = new THREE.MeshStandardMaterial({ map: lv, roughness: 0.55, metalness: 0.45 }); lvM.userData.uvUnit = 2.6;
       const lv2 = lv.clone(); lv2.needsUpdate = true; lv2.center.set(0.5, 0.5); lv2.rotation = PI2; const lvM2 = new THREE.MeshStandardMaterial({ map: lv2, roughness: 0.55, metalness: 0.45 }); lvM2.userData.uvUnit = 2.6;
-      bx(g, W, 0.35, D, mat('pkSlab', { color: '#d9dcd8', roughness: 0.7 }), xc, CH + 0.17, zc);
+      bx(g, x2 - RX, 0.35, D, mat('pkSlab', { color: '#d9dcd8', roughness: 0.7 }), (RX + x2) / 2, CH + 0.17, zc); bx(g, RX - x1, 0.35, RZ - z1, mat('pkSlab'), (x1 + RX) / 2, CH + 0.17, (z1 + RZ) / 2);   // v216: 경사로 자리는 뚫음
       const TH = 6.6;   // v120: 지붕 없는 큰 루버 상자 (사선으로 접힌 면)
-      bx(g, W + 0.4, TH, D + 0.4, lvM, xc, CH + 0.35 + TH / 2, zc);
+      { const yc = CH + 0.35 + TH / 2, PX1 = -48.0, PX2 = -40.4;   /* v220: 카페 지붕 쪽 벽을 넓게 터서 덱이 바로 보이게 */   // v216: 속이 빈 루버 벽 (안은 2층 주차 덱) · 북쪽에 카페 테라스로 이어지는 통로
+        bx(g, W + 0.4, TH, 0.2, lvM, xc, yc, z2 + 0.1); bx(g, 0.2, TH, D + 0.4, lvM2, x2 + 0.1, yc, zc); bx(g, 0.2, TH, D + 0.4, lvM2, x1 - 0.1, yc, zc);
+        bx(g, PX1 - x1 + 0.2, TH, 0.2, lvM, (x1 - 0.2 + PX1) / 2, yc, z1 - 0.1); bx(g, x2 + 0.2 - PX2, TH, 0.2, lvM, (PX2 + x2 + 0.2) / 2, yc, z1 - 0.1);
+        bx(g, PX2 - PX1, TH - 2.75, 0.2, lvM, (PX1 + PX2) / 2, CH + 0.35 + 2.75 + (TH - 2.75) / 2, z1 - 0.1); }
       { const fold = (w, h, seed, flip) => { const cw = Math.round(w * 64), ch = Math.round(h * 64); return canv(cw, ch, (c, W2, H2) => { const Rr = rng(seed);
             const pts = flip ? [[0, H2], [W2 * (0.35 + Rr() * 0.2), 0], [W2, 0], [W2, H2 * (0.4 + Rr() * 0.3)]] : [[0, 0], [W2 * (0.4 + Rr() * 0.2), H2], [W2, H2], [W2, H2 * 0.2]];
             const stripe = (dir) => { c.fillStyle = '#2a2b2e'; c.fillRect(0, 0, W2, H2); for (let k = -H2 * 2; k < W2 + H2 * 2; k += 22) { c.strokeStyle = '#6a6c70'; c.lineWidth = 9; c.beginPath(); c.moveTo(k, 0); c.lineTo(k + dir * H2, H2); c.stroke(); c.strokeStyle = '#141517'; c.lineWidth = 4; c.beginPath(); c.moveTo(k + 8, 0); c.lineTo(k + 8 + dir * H2, H2); c.stroke(); } };
@@ -1739,14 +1900,14 @@ class Exterior {
         const fm = t => new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.45 });
         plane(g, W + 0.4, TH, fm(fold(W + 0.4, TH, 3, false)), xc, CH + 0.35 + TH / 2, z2 + 0.205, 0);
         plane(g, D + 0.4, TH, fm(fold(D + 0.4, TH, 7, true)), x2 + 0.205, CH + 0.35 + TH / 2, zc, PI2);
-        plane(g, W + 0.4, TH, fm(fold(W + 0.4, TH, 11, true)), xc, CH + 0.35 + TH / 2, z1 - 0.205, Math.PI); }
+        }
       bx(g, W + 0.5, 0.12, D + 0.5, mat('pkTop', { color: '#26272a', roughness: 0.6 }), xc, CH + 0.35 + TH, zc);
       { const redE = nightGlow(mat('ledRed'), 0.4, 3); bx(g, W + 0.45, 0.06, 0.06, redE, xc, CH + 0.3, z2 + 0.24, E); bx(g, 0.06, 0.06, D + 0.45, redE, x2 + 0.24, CH + 0.3, zc, E); bx(g, W + 0.45, 0.06, 0.06, redE, xc, CH + 0.3, z1 - 0.24, E); }
       bx(g, 0.3, CH, D, mat('pkBack', { color: '#3a1416', emissive: '#c0202a', emissiveIntensity: 0.15, roughness: 0.6 }), x1 + 0.15, CH / 2, zc);
       bx(g, W, CH, 0.3, mat('pkWall', { color: '#d4d1ca', roughness: 0.7 }), xc, CH / 2, z1 + 0.15);
       const colT = canv(64, 64, (c, w, h) => { c.fillStyle = '#211d1b'; c.fillRect(0, 0, w, h); c.fillStyle = '#5a4a40'; for (let y = 0; y < h; y += 10) c.fillRect(0, y, w, 6); }, { repeat: true });
       const colM = new THREE.MeshStandardMaterial({ map: colT, roughness: 0.7 }); colM.userData.uvUnit = 0.6;
-      const cols = [[x2 - 0.35, z2 - 0.35], [x2 - 0.35, z1 + 3.15], [x1 + 0.35, z2 - 0.35]];
+      const cols = [[x2 - 0.35, z2 - 0.35], [x2 - 0.35, z1 + 3.15], [x1 + 2.75, z2 - 0.35]];
       for (const [x, z] of cols) { bx(g, 0.62, CH, 0.62, colM, x, CH / 2, z); this.colliders.push({ x1: x - .35, z1: z - .35, x2: x + .35, z2: z + .35 }); }
       const red = nightGlow(mat('ledRed', { color: '#a01018', emissive: '#ff2030', emissiveIntensity: 1 }), 0.4, 3);
       bx(g, 0.08, 7.2, 0.08, red, x2 + 0.02, 3.6, z2 + 0.02, E);
@@ -1757,7 +1918,112 @@ class Exterior {
         bx(g, 0.06, 2.1, 0.9, mat('doorDark', { color: '#3a3f44', roughness: 0.5, metalness: 0.4 }), x2 + 0.02, 1.05, z1 + 0.9, E);
         bx(g, 0.9, 0.9, 0.06, nightGlow(mat('boothWin', { color: '#2f3a38', emissive: '#d8efe0', emissiveIntensity: 0.3, roughness: 0.2 }), 0.02, 0.7), x2 - 1.2, 1.6, z1 - 0.02, E);
         const redV = nightGlow(mat('ledRed'), 0.4, 3); for (const z of [z1 + 0.25, z1 + 1.6]) bx(g, 0.05, CH, 0.05, redV, x2 + 0.03, CH / 2, z, E);
-        this.colliders.push({ x1: x2 - 4, z1, x2: x2 + 0.05, z2: z1 + 2.8 }); }
+        this.colliders.push({ x1: x2 - 4, z1, x2: x2 + 0.05, z2: z1 + 2.8, y1: -99, y2: SITE_Y + dyX(x2) + CH }); }   // v216: 위 덱은 지나갈 수 있게
+      // v213: 필로티 안쪽 (사진) — 네모 타일 천장 · 둥근 다운라이트 · 초록 철골 보 · 북쪽 흰 벽 노란 띠 사무실(창 2 · 줄무늬 유리문) · 동북 모서리 유리 로비 · 스테인리스 쓰레기통 · 빨간 줄 스탠션 · 기둥 노랑/검정 보호대 · 장애인 주차 표시
+      { const ct = canv(128, 128, (c, w, h) => { c.fillStyle = '#d9d8d2'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9d9b94'; c.lineWidth = 2; for (let k = 0; k <= w; k += 32) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k, h); c.stroke(); c.beginPath(); c.moveTo(0, k); c.lineTo(w, k); c.stroke(); } }, { repeat: true }); ct.repeat.set((x2 - RX) / 2.4, D / 2.4);
+        const ceil = new THREE.Mesh(new THREE.PlaneGeometry(x2 - RX, D), new THREE.MeshStandardMaterial({ map: ct, roughness: 0.8 })); ceil.rotation.x = Math.PI / 2; ceil.position.set((RX + x2) / 2, CH - 0.01, zc); g.add(ceil);
+        const dlc = nightGlow(mat('downLight'), 0.2, 4); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) cyl(g, 0.16, 0.16, 0.03, dlc, RX + 1.4 + i * 3.0, CH - 0.03, z1 + 3 + j * 4.4, 12);
+        const gb = mat('greenBeam', { color: '#a9b89a', roughness: 0.6, metalness: 0.3 }); for (const bz of [z1 + 5.6, z1 + 9.6]) { bx(g, x2 - RX, 0.55, 0.32, gb, (RX + x2) / 2, CH - 0.28, bz); for (let x = RX + 0.6; x < x2; x += 0.5) cyl(g, 0.025, 0.025, 0.02, mat('rivet', { color: '#7c876f' }), x, CH - 0.45, bz + 0.17, 6).rotation.x = Math.PI / 2; }
+        bx(g, 3.6, 0.04, 3.4, nightGlow(mat('bayLight', { color: '#eef4ee', emissive: '#f4fff4', emissiveIntensity: 1, roughness: 0.4 }), 0.15, 0.9), x1 + 5.5, CH - 0.04, z1 + 7.6, E);
+        // 기둥 노랑/검정 보호대 · 장애인 주차 표시
+        const hz = canv(32, 128, (c, w, h) => { for (let y = 0; y < h; y += 16) { c.fillStyle = (y / 16) % 2 ? '#1c1c1c' : '#f2c21c'; c.fillRect(0, y, w, 16); } }); const hzM = new THREE.MeshStandardMaterial({ map: hz, roughness: 0.6 });
+        for (const [x, z] of cols) bx(g, 0.68, 1.1, 0.68, hzM, x, 0.55, z, E);
+        // v216: 계단 위 2층 주차 덱 (사진) — 아스팔트 · 노란 주차선 · 서쪽 차 3대(앞이 동쪽) · 서쪽 끝 큰길로 내려가는 경사로 · 남쪽 흰 벽 노란 띠 사무실 · 북쪽 본당 바람막이 유리 출입구(빨간 카펫 · 나무 계단 · 철제 덩굴 난간) · 가운데 초록 철골 조명 베이
+        { const dg = new THREE.Group(); dg.position.y = DY; g.add(dg); const H2 = 2.9, GD = SITE_Y + dyX(x2), Y1 = GD + 3.25, ss2 = mat('stainless', { color: '#e6e9ec', roughness: 0.12, metalness: 1 });
+          const deckH = (x) => SITE_Y + dyX(x) + DY;
+          EXT_PLATS.push({ x1: RX - 0.01, x2: x2, z1: z1 - 0.15, z2: z2, f: (x) => deckH(x) }, { x1: x1, x2: RX + 0.02, z1: z1 - 0.15, z2: RZ + 0.02, f: (x) => deckH(x) },
+            { x1: x1, x2: RX, z1: RZ, z2: z2 + 0.4, f: (x, z) => SITE_Y + dyX(x) + Math.max(0, DY * (z2 - z) / (z2 - RZ)) });   // 덱 · 경사로 (큰길 쪽으로 내려감)
+          // 바닥 (아스팔트) · 천장 (네모 타일) · 다운라이트
+          const asp = canv(256, 256, (c, w, h) => { const R = rng(5); c.fillStyle = '#4a4d50'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { c.fillStyle = R() < 0.5 ? 'rgba(20,20,20,.25)' : 'rgba(210,210,210,.12)'; c.fillRect(R() * w, R() * h, 2, 2); } }, { repeat: true });
+          const flo = (ax1, ax2, az1, az2) => { const t = asp.clone(); t.needsUpdate = true; t.repeat.set((ax2 - ax1) / 3, (az2 - az1) / 3); plane(dg, ax2 - ax1, az2 - az1, new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }), (ax1 + ax2) / 2, 0.01, (az1 + az2) / 2, 0, -PI2); };
+          flo(RX, x2, z1, z2); flo(x1, RX, z1, RZ);
+          { const c2 = ct.clone(); c2.needsUpdate = true; c2.repeat.set(W / 2.4, D / 2.4); const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: c2, roughness: 0.8 })); ce.rotation.x = Math.PI / 2; ce.position.set(xc, H2, zc); dg.add(ce);
+            bx(dg, W, 0.2, D, mat('pkSlab'), xc, H2 + 0.1, zc); }
+          for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) cyl(dg, 0.16, 0.16, 0.03, dlc, RX + 1.4 + i * 3.0, H2 - 0.02, z1 + 2.6 + j * 4.6, 12);
+          // 가운데 조명 베이: 초록 리벳 철골 보 + 밝은 천장 + 맨 전구
+          { const BX1 = -44.8, BX2 = -40.9, BZ1 = 6.2, BZ2 = 10.6, bxc = (BX1 + BX2) / 2, bzc = (BZ1 + BZ2) / 2;
+            bx(dg, BX2 - BX1, 0.04, BZ2 - BZ1, nightGlow(mat('bayLight', { color: '#eef4ee', emissive: '#f4fff4', emissiveIntensity: 1, roughness: 0.4 }), 0.15, 0.9), bxc, H2 - 0.03, bzc, E);
+            for (const bz of [BZ1, BZ2]) { bx(dg, BX2 - BX1 + 0.3, 0.6, 0.3, gb, bxc, H2 - 0.3, bz); for (let x = BX1; x <= BX2; x += 0.45) cyl(dg, 0.025, 0.025, 0.02, mat('rivet', { color: '#7c876f' }), x, H2 - 0.5, bz + (bz === BZ1 ? 0.16 : -0.16), 6).rotation.x = PI2; }
+            for (const bxx of [BX1, BX2]) bx(dg, 0.3, 0.6, BZ2 - BZ1, gb, bxx, H2 - 0.3, bzc);
+            bx(dg, W, 0.5, 0.3, gb, xc, H2 - 0.25, BZ2 + 2.3);
+            cyl(dg, 0.07, 0.07, 0.16, nightGlow(mat('bulbW', { color: '#fff', emissive: '#ffffff', emissiveIntensity: 1 }), 0.6, 2), bxc + 0.6, H2 - 0.66, BZ2 - 0.2, 10); }
+          // 기둥 (아래층에서 이어짐) · 가는 기둥 하나 · 노랑/검정 보호대
+          for (const [x, z] of cols) { bx(dg, 0.62, H2, 0.62, colM, x, H2 / 2, z); bx(dg, 0.68, 1.1, 0.68, hzM, x, 0.55, z, E); }
+          { const px = -45.3, pz = 12.6; cyl(dg, 0.13, 0.13, H2, mat('pipeGr', { color: '#b9c0b6', roughness: 0.5, metalness: 0.4 }), px, H2 / 2, pz, 12); bx(dg, 0.3, 1.0, 0.3, hzM, px, 0.5, pz, E); this.colliders.push({ x1: px - 0.2, z1: pz - 0.2, x2: px + 0.2, z2: pz + 0.2, y1: Y1, y2: 99 }); }
+          // 노란 주차선 · 장애인 칸
+          { const ym = mat('lotYel', { color: '#d8b324', roughness: 0.6 }), LL = [], ln = (ax1, az1, ax2, az2) => LL.push({ x: (ax1 + ax2) / 2, y: 0.025, z: (az1 + az2) / 2, sx: Math.max(0.1, Math.abs(ax2 - ax1)), sz: Math.max(0.1, Math.abs(az2 - az1)) });
+            for (const z of [5.0, 7.6, 10.2, 12.8]) ln(-50.4, z, -45.6, z); ln(-45.6, 5.0, -45.6, 12.8);
+            for (const x of [-42.9, -40.3]) ln(x, 8.2, x, 13.0); ln(-42.9, 8.2, -40.3, 8.2);
+            inst(dg, new THREE.BoxGeometry(1, 0.012, 1), ym, LL, { cast: false });
+            const hc = canv(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#2d63c8'; c.fillRect(8, 8, w - 16, h - 16); c.fillStyle = '#fff'; c.beginPath(); c.arc(62, 28, 9, 0, 7); c.fill(); c.fillRect(56, 40, 12, 32); c.fillRect(56, 64, 30, 10); c.lineWidth = 8; c.strokeStyle = '#fff'; c.beginPath(); c.arc(60, 82, 24, 0.3, Math.PI * 1.7); c.stroke(); });
+            plane(dg, 1.5, 1.5, new THREE.MeshStandardMaterial({ map: hc, transparent: true, roughness: 0.7 }), -41.6, 0.03, 11.2, 0, -PI2); }
+          // 세워 둔 차 3대 (사진: 빨강 · 남색 · 흰색, 앞이 동쪽)
+          for (const [col, z, k] of [['#c8262c', 6.3, 'hatch'], ['#1f2a4a', 8.9, 'suv'], ['#eceef0', 11.5, 'sedan']]) { const c = this.carMk(col, -48.0, z, PI2, k); c.position.y = DY; const cl = this.colliders[this.colliders.length - 1]; cl.y1 = Y1; cl.y2 = 99; }
+          // 서쪽 띠: 큰길(남쪽)로 내려가는 경사로 · 아래층과 나누는 벽 · 덱 쪽 철제 난간
+          { const RL = z2 - RZ, ra = Math.atan2(DY, RL), rw = RX - x1, con = mat('rampWall', { color: '#bdbab2', roughness: 0.85 });
+            const rp = bx(g, rw, 0.3, Math.hypot(RL, DY), mat('rampGreen', { color: '#3f6b4d', roughness: 0.8 }), (x1 + RX) / 2, DY / 2 - 0.15, (RZ + z2) / 2); rp.rotation.x = ra;
+            for (const ex of [x1 + 0.12, RX - 0.12]) { const yl = bx(g, 0.12, 0.31, Math.hypot(RL, DY), mat('lotYel'), ex, DY / 2 - 0.14, (RZ + z2) / 2, E); yl.rotation.x = ra; }
+            bx(g, 0.2, DY, RL, con, RX, DY / 2, (RZ + z2) / 2); bx(g, rw, DY, 0.2, con, (x1 + RX) / 2, DY / 2, RZ);
+            for (let z = RZ + 0.1; z <= z2 + 0.01; z += 1.6) cyl(g, 0.035, 0.035, 1.0, ss2, RX, DY + 0.5, z, 8);
+            for (const hy of [0.55, 1.0]) rod(g, [RX, DY + hy, RZ + 0.1], [RX, DY + hy, z2], 0.03, ss2);
+            for (let z = RZ + 0.6; z < z2 - 0.4; z += 1.5) { const t = (z - RZ) / RL, y = DY * (1 - t); cyl(g, 0.03, 0.03, 0.9, ss2, x1 + 0.3, y + 0.45, z, 8); }
+            rod(g, [x1 + 0.3, DY + 0.9, RZ], [x1 + 0.3, 0.9, z2], 0.03, ss2);
+            this.colliders.push({ x1: RX - 0.12, z1: RZ, x2: RX + 0.12, z2: z2 }, { x1, z1: RZ - 0.12, x2: RX, z2: RZ + 0.12, y1: -99, y2: SITE_Y + dyX(x1) + CH }); }
+          // 덱 둘레 (루버 벽 안쪽) — 떨어지지 않게
+          this.colliders.push({ x1, z1: z2 - 0.1, x2, z2: z2 + 0.3, y1: Y1, y2: 99 }, { x1: x2 - 0.1, z1, x2: x2 + 0.3, z2, y1: Y1, y2: 99 }, { x1: x1 - 0.3, z1, x2: x1 + 0.1, z2: RZ, y1: Y1, y2: 99 },
+            { x1, z1: z1 - 0.3, x2: -48.0, z2: z1 + 0.1, y1: Y1, y2: 99 }, { x1: -40.4, z1: z1 - 0.3, x2, z2: z1 + 0.1, y1: Y1, y2: 99 });
+          // 남쪽 사무실: 흰 벽 + 노란 띠 · 알루미늄 창 2 · 줄무늬 반투명 유리 양문
+          { const ylw = mat('yelBand', { color: '#e8c21c', roughness: 0.6 }), ow = mat('offWall', { color: '#efeee8', roughness: 0.7 }), OX1 = RX + 0.15, OX2 = -40.2, OZ = 13.5, ocx = (OX1 + OX2) / 2;
+            bx(dg, OX2 - OX1, H2, 0.2, ow, ocx, H2 / 2, OZ); bx(dg, 0.2, H2, z2 - OZ, ow, OX2, H2 / 2, (OZ + z2) / 2);
+            bx(dg, OX2 - OX1, 0.25, 0.04, ylw, ocx, H2 - 0.32, OZ - 0.12, E); bx(dg, 0.25, H2, 0.04, ylw, OX2 - 0.25, H2 / 2, OZ - 0.12, E); bx(dg, 0.04, H2, z2 - OZ - 0.2, ylw, OX2 - 0.12, H2 / 2, (OZ + z2) / 2, E);
+            const awin = nightGlow(mat('offWin', { color: '#3b4a52', emissive: '#e8f0f0', emissiveIntensity: 1, roughness: 0.2 }), 0.03, 0.5), alu = mat('aluFr', { color: '#d9dcdd', roughness: 0.35, metalness: 0.6 });
+            for (const wx of [-45.9, -44.2]) { bx(dg, 1.2, 1.3, 0.05, awin, wx, 1.6, OZ - 0.12, E); bx(dg, 1.3, 1.4, 0.03, alu, wx, 1.6, OZ - 0.105, E); bx(dg, 0.04, 1.3, 0.06, alu, wx, 1.6, OZ - 0.14, E); }
+            const fz = canv(64, 128, (c, w, h) => { c.fillStyle = '#9db0b4'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.75)'; for (const y of [50, 56, 62, 68]) c.fillRect(0, y, w, 3); c.strokeStyle = '#555'; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4); });
+            const fzM = new THREE.MeshStandardMaterial({ map: fz, roughness: 0.2, metalness: 0.2 }); for (const dx of [-0.46, 0.46]) bx(dg, 0.9, 2.2, 0.05, fzM, -48.6 + dx, 1.1, OZ - 0.12, E);
+            for (const dx of [-0.08, 0.08]) cyl(dg, 0.02, 0.02, 0.5, ss2, -48.6 + dx, 1.1, OZ - 0.18, 8);
+            this.colliders.push({ x1: OX1, z1: OZ - 0.12, x2: OX2 + 0.12, z2, y1: Y1, y2: 99 }); }
+          // 북쪽: 본당으로 이어지는 바람막이 유리 출입구 (짙은 틀 · 번호키 · 신호등 3구 · 반투명 속문 · 빨간 카펫 · 벽돌 벽 · 나무 계단 + 덩굴무늬 철제 난간 · 책장 · 배너)
+          { const VX1 = -49.6, VX2 = -45.4, VZ1 = z1 + 0.1, VZ2 = 3.9, vc = (VX1 + VX2) / 2, vzc = (VZ1 + VZ2) / 2, DX1 = -47.15, DX2 = -46.0;
+            const frM = mat('vestFr', { color: '#2b2622', roughness: 0.4, metalness: 0.6 }), glM = new THREE.MeshStandardMaterial({ color: '#cfe0e2', transparent: true, opacity: 0.28, roughness: 0.05, depthWrite: false });
+            const brk = canv(128, 128, (c, w, h) => { c.fillStyle = '#3a2e2a'; c.fillRect(0, 0, w, h); const R = rng(12); for (let y = 0; y < h; y += 16) for (let x = -((y / 16) % 2) * 16; x < w; x += 32) { const v = 70 + R() * 25 | 0; c.fillStyle = `rgb(${v + 12},${v - 4},${v - 12})`; c.fillRect(x + 1.5, y + 1.5, 29, 13); } }, { repeat: true });
+            const brM = new THREE.MeshStandardMaterial({ map: brk, roughness: 0.9 }); brM.userData.uvUnit = 1.0;
+            plane(dg, VX2 - VX1, VZ2 - VZ1, mat('carpetRed', { color: '#8a2a2a', roughness: 0.95 }), vc, 0.02, vzc, 0, -PI2);
+            bx(dg, VX2 - VX1 + 0.4, H2, 0.2, brM, vc, H2 / 2, VZ1 - 0.1); bx(dg, 0.25, H2, VZ2 - VZ1 + 0.2, brM, VX2 + 0.125, H2 / 2, vzc);
+            bx(dg, VX2 - VX1 + 0.5, 0.18, VZ2 - VZ1 + 0.6, frM, vc + 0.1, 2.5, vzc + 0.25);
+            cyl(dg, 0.3, 0.3, 0.04, nightGlow(mat('vestLt', { color: '#fff', emissive: '#fff4e0', emissiveIntensity: 1 }), 0.4, 1.6), vc + 0.5, 2.39, VZ2 - 0.9, 14);
+            for (const [ax, bxx] of [[VX1, DX1], [DX2, VX2]]) bx(dg, bxx - ax, 2.3, 0.03, glM, (ax + bxx) / 2, 1.17, VZ2, E);
+            bx(dg, 0.03, 2.3, VZ2 - VZ1, glM, VX1, 1.17, vzc, E);
+            for (const px of [VX1, DX1, DX2, VX2]) bx(dg, 0.09, 2.4, 0.1, frM, px, 1.2, VZ2, E);
+            for (const pz of [VZ1 + 0.05, vzc]) bx(dg, 0.09, 2.4, 0.1, frM, VX1, 1.2, pz, E);
+            bx(dg, VX2 - VX1, 0.1, 0.12, frM, vc, 2.36, VZ2, E); bx(dg, 0.1, 0.1, VZ2 - VZ1, frM, VX1, 2.36, vzc, E);
+            bx(dg, 0.07, 0.22, 0.035, mat('keypad', { color: '#c9ccd0', roughness: 0.3, metalness: 0.6 }), DX1 - 0.16, 1.15, VZ2 + 0.06, E);
+            { bx(dg, 0.2, 0.68, 0.14, MAT.black, VX1 + 0.14, 2.0, VZ2 + 0.1, E); const lm = mat('sigLamp', { color: '#c8ccd0', roughness: 0.25, metalness: 0.7 }); for (let k = 0; k < 3; k++) cyl(dg, 0.07, 0.07, 0.06, lm, VX1 + 0.14, 2.22 - k * 0.21, VZ2 + 0.19, 12).rotation.x = PI2; }
+            { const half = canv(64, 128, (c, w, h) => { c.fillStyle = '#b8c3c4'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(210,225,228,.25)'; c.fillRect(0, 0, w, h * 0.45); c.fillStyle = 'rgba(255,255,255,.8)'; for (const y of [60, 66]) c.fillRect(0, y, w, 2); });
+              const hm = new THREE.MeshStandardMaterial({ map: half, transparent: true, opacity: 0.85, roughness: 0.2 }); bx(dg, 0.04, 2.1, 0.85, hm, DX2 + 0.05, 1.05, VZ2 - 0.95, E); cyl(dg, 0.09, 0.09, 0.05, ss2, DX2 + 0.1, 1.0, VZ2 - 0.6, 14).rotation.z = PI2; }
+            { const wd = mat('stairWood2', { color: '#8a5a34', roughness: 0.6 }), ir = mat('ironRail', { color: '#2a2420', roughness: 0.5, metalness: 0.6 }), N = 8, sx0 = VX2 - 0.95, stp = 0.3, rs = 0.17, sz = VZ1 + 0.55;   // 서쪽으로 올라가는 나무 계단
+              for (let i = 0; i < N; i++) bx(dg, stp, rs * (i + 1), 0.9, wd, sx0 - i * stp, rs * (i + 1) / 2, sz);
+              { const lx2 = sx0 - (N - 0.5) * stp; bx(dg, lx2 - VX1, rs * N, 0.9, wd, (VX1 + lx2) / 2, rs * N / 2, sz); }
+              const tz = sz + 0.47, a0 = [sx0 + stp / 2, 0.95, tz], a1 = [sx0 - (N - 0.5) * stp, 0.95 + rs * N, tz]; rod(dg, a0, a1, 0.03, wd); rod(dg, [a0[0], 0.25, tz], [a1[0], 0.25 + rs * N, tz], 0.02, ir);
+              for (let i = 0; i <= N; i++) { const x = sx0 + stp / 2 - i * stp, yb = rs * Math.min(i, N) + 0.02; rod(dg, [x, yb, tz], [x, yb + 0.93, tz], 0.012, ir); if (i < N) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 16), ir); ring.position.set(x - stp / 2, yb + 0.5, tz); dg.add(ring); } }
+              cyl(dg, 0.05, 0.05, 1.1, wd, a0[0], 0.55, tz, 10); }
+            { const bk = canv(128, 160, (c, w, h) => { c.fillStyle = '#4a2e1c'; c.fillRect(0, 0, w, h); const R = rng(4); for (let r = 0; r < 4; r++) { c.fillStyle = '#2a1a10'; c.fillRect(0, r * 40 + 34, w, 6); for (let x = 4; x < w - 6; x += 7) { c.fillStyle = ['#d8d2c0', '#c94a3a', '#3a6a9a', '#e8c86a', '#6a8a5a'][R() * 5 | 0]; c.fillRect(x, r * 40 + 6 + R() * 6, 5, 28); } } });
+              bx(dg, 0.35, 1.8, 1.0, new THREE.MeshStandardMaterial({ map: bk, roughness: 0.8 }), VX2 - 0.2, 0.9, VZ1 + 1.75); }
+            { const bn = canv(128, 384, (c, w, h) => { c.fillStyle = '#5fae9f'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f4a74'; c.fillRect(0, 0, w, 40); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 26px "Noto Sans KR",sans-serif'; c.fillText('교제의 날', w / 2, 120); c.save(); c.translate(w / 2 + 30, 190); c.rotate(PI2); c.font = '700 20px sans-serif'; c.fillStyle = 'rgba(255,255,255,.75)'; c.fillText('KOINONIA', 0, 0); c.restore(); });
+              plane(dg, 0.6, 1.8, new THREE.MeshStandardMaterial({ map: bn, roughness: 0.7 }), DX1 - 0.55, 1.05, VZ2 - 0.35, 0); bx(dg, 0.7, 0.04, 0.3, MAT.black, DX1 - 0.55, 0.02, VZ2 - 0.35, E); }
+            // 문 밖: 스테인리스 쓰레기통 2 · 빨간 줄 스탠션 · 초록 안내판 · 노란 안내 테이블
+            for (const tx of [VX1 + 0.35, VX1 + 0.85]) { bx(dg, 0.4, 0.95, 0.35, ss2, tx, 0.48, VZ2 + 0.45); bx(dg, 0.42, 0.06, 0.37, mat('binTop', { color: '#2b2d30', roughness: 0.5 }), tx, 0.98, VZ2 + 0.45, E); }
+            for (const tx of [VX1 + 1.45, VX1 + 2.1]) { cyl(dg, 0.15, 0.17, 0.04, ss2, tx, 0.02, VZ2 + 0.45, 12); cyl(dg, 0.025, 0.025, 0.95, ss2, tx, 0.5, VZ2 + 0.45, 8); cyl(dg, 0.05, 0.05, 0.08, ss2, tx, 1.0, VZ2 + 0.45, 10); }
+            rod(dg, [VX1 + 1.45, 0.9, VZ2 + 0.45], [VX1 + 1.78, 0.68, VZ2 + 0.45], 0.02, mat('ropeRed', { color: '#b3202a', roughness: 0.6 })); rod(dg, [VX1 + 1.78, 0.68, VZ2 + 0.45], [VX1 + 2.1, 0.9, VZ2 + 0.45], 0.02, mat('ropeRed'));
+            { const gs = canv(96, 256, (c, w, h) => { c.fillStyle = '#2f6b55'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '700 22px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('안내', w / 2, 40); c.font = '400 15px "Noto Sans KR",sans-serif'; ['⬅ 본당', '예배당 2층', '주일 1부 9:00', '주일 2부 11:00', '청년 14:00'].forEach((t, i) => c.fillText(t, w / 2, 84 + i * 32)); });
+              plane(dg, 0.6, 1.6, new THREE.MeshStandardMaterial({ map: gs, roughness: 0.6 }), VX2 + 0.6, 1.3, VZ2 + 0.03, 0); bx(dg, 0.66, 1.66, 0.04, ss2, VX2 + 0.6, 1.3, VZ2 + 0.0, E); }
+            { const yt = canv(128, 96, (c, w, h) => { c.fillStyle = '#f1cf3a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(14, 14, 44, 60); c.fillRect(66, 20, 44, 50); c.fillStyle = '#7a5bd0'; c.fillRect(18, 18, 36, 8); });
+              bx(dg, 0.9, 0.05, 0.6, new THREE.MeshStandardMaterial({ map: yt, roughness: 0.6 }), VX2 + 1.4, 0.85, VZ2 - 0.6); for (const [lx, lz] of [[-0.38, -0.24], [0.38, -0.24], [-0.38, 0.24], [0.38, 0.24]]) bx(dg, 0.04, 0.83, 0.04, ss2, VX2 + 1.4 + lx, 0.42, VZ2 - 0.6 + lz, E); }
+            this.colliders.push({ x1: VX1 - 0.12, z1: VZ1, x2: VX1 + 0.05, z2: VZ2 + 0.05, y1: Y1, y2: 99 }, { x1: VX1, z1: VZ2 - 0.05, x2: DX1, z2: VZ2 + 0.05, y1: Y1, y2: 99 }, { x1: DX2, z1: VZ2 - 0.05, x2: VX2 + 0.25, z2: VZ2 + 0.05, y1: Y1, y2: 99 },
+              { x1: VX2 - 0.05, z1: VZ1, x2: VX2 + 0.25, z2: VZ2, y1: Y1, y2: 99 }, { x1: VX1, z1: VZ1 - 0.3, x2: VX2, z2: VZ1 + 1.02, y1: Y1, y2: 99 }, { x1: VX2 - 0.4, z1: VZ1 + 1.0, x2: VX2, z2: VZ1 + 2.3, y1: Y1, y2: 99 },
+              { x1: VX1 + 0.1, z1: VZ2 + 0.2, x2: VX1 + 2.2, z2: VZ2 + 0.7, y1: Y1, y2: 99 }, { x1: VX2 + 0.9, z1: VZ2 - 0.95, x2: VX2 + 1.9, z2: VZ2 - 0.25, y1: Y1, y2: 99 });
+            VEST.box = { x1: VX1, x2: VX2, z1: VZ1, z2: VZ2 - 0.1, y: SITE_Y + dyX(vc) + DY }; } }
+        { const hc = canv(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#2d63c8'; c.fillRect(8, 8, w - 16, h - 16); c.fillStyle = '#fff'; c.beginPath(); c.arc(62, 28, 9, 0, 7); c.fill(); c.fillRect(56, 40, 12, 32); c.fillRect(56, 64, 30, 10); c.lineWidth = 8; c.strokeStyle = '#fff'; c.beginPath(); c.arc(60, 82, 24, 0.3, Math.PI * 1.7); c.stroke(); });
+          plane(g, 1.6, 1.6, new THREE.MeshStandardMaterial({ map: hc, transparent: true, roughness: 0.7 }), x1 + 0.4 + 4.5 * 2.76, 0.035, z2 - 2.6, 0, -PI2); } }
       // 로고 간판 (남쪽 · 큰길 쪽) — 흰 로고 + 파란 빛
       { const st = canv(1024, 300, (c, w, h) => { c.clearRect(0, 0, w, h); });
         withLogo(st, (c, w, h, im) => { c.clearRect(0, 0, w, h); c.shadowColor = '#3a6bff'; c.shadowBlur = 26; c.fillStyle = 'rgba(40,80,255,.55)'; c.fillRect(20, 250, w - 40, 14); c.shadowColor = '#9fc0ff'; c.shadowBlur = 14; c.drawImage(im, 14, 8, w - 28, (w - 28) * im.height / im.width); });
@@ -1808,20 +2074,213 @@ class Exterior {
       // 필로티 아래 세워 둔 차 (앞이 남쪽)
       // v190: 주차칸 선 (남쪽 줄 5칸 앞이 북쪽 · 북쪽 줄 4칸 앞이 남쪽 · 모두 후진 주차) + 세워 둔 차 3대
       { const lm = mat('lotLine', { color: '#ecebe6', roughness: 0.6 }), L = [], ln = (ax1, az1, ax2, az2) => L.push({ x: (ax1 + ax2) / 2, y: 0.03, z: (az1 + az2) / 2, sx: Math.max(0.1, Math.abs(ax2 - ax1)), sz: Math.max(0.1, Math.abs(az2 - az1)) });
-        for (let i = 0; i <= 5; i++) ln(x1 + 0.4 + i * 2.76, z2 - 5.0, x1 + 0.4 + i * 2.76, z2 - 0.3); ln(x1 + 0.4, z2 - 5.0, x1 + 0.4 + 5 * 2.76, z2 - 5.0);
-        for (let i = 0; i <= 4; i++) ln(x1 + 0.4 + i * 2.6, z1 + 0.4, x1 + 0.4 + i * 2.6, z1 + 5.0); ln(x1 + 0.4, z1 + 5.0, x1 + 0.4 + 4 * 2.6, z1 + 5.0);
+        for (let i = 1; i <= 5; i++) ln(x1 + 0.4 + i * 2.76, z2 - 5.0, x1 + 0.4 + i * 2.76, z2 - 0.3); ln(x1 + 0.4 + 2.76, z2 - 5.0, x1 + 0.4 + 5 * 2.76, z2 - 5.0);
+        for (let i = 1; i <= 4; i++) ln(x1 + 0.4 + i * 2.6, z1 + 0.4, x1 + 0.4 + i * 2.6, z1 + 5.0); ln(x1 + 0.4 + 2.6, z1 + 5.0, x1 + 0.4 + 4 * 2.6, z1 + 5.0);
         inst(g, new THREE.BoxGeometry(1, 0.012, 1), lm, L, { cast: false }); }
-      this.carMk('#d9dcdf', x1 + 0.4 + 0.5 * 2.76, z2 - 2.5, Math.PI); this.carMk('#1f2a3a', x1 + 0.4 + 3.5 * 2.76, z2 - 2.5, Math.PI); this.carMk('#2a2e34', x1 + 0.4 + 1.5 * 2.6, z1 + 2.6, 0);
+      this.carMk('#1f2a3a', x1 + 0.4 + 3.5 * 2.76, z2 - 2.5, Math.PI);   // v216: 경사로 자리 차 2대는 2층 덱으로
       // 차단기 (마당 입구 · 큰길에서 들어오는 길)
       { const yel = mat('gateYel', { color: '#e3b21a', roughness: 0.5 }), gx = x2 + 0.15, gz = z1 + 5.0; bx(g, 0.35, 1.1, 0.35, yel, gx, 0.55, gz); bx(g, 0.3, 0.12, 0.3, MAT.black, gx, 1.12, gz, E);
         bx(g, 0.08, 0.08, 4.2, mat('gateArm', { color: '#f4f4f0', roughness: 0.5 }), gx, 1.0, gz + 2.25, E); for (let i = 0; i < 4; i++) bx(g, 0.09, 0.09, 0.4, nightGlow(mat('gateRed', { color: '#d22', emissive: '#ff2030', emissiveIntensity: 0, roughness: 0.5 }), 0, 1.5), gx, 1.0, gz + 0.8 + i * 1.0, E);
         this.colliders.push({ x1: gx - 0.25, z1: gz - 0.25, x2: gx + 0.25, z2: gz + 0.25 }); }
       // 모서리 소나무 바위 화단
       bx(g, 1.6, 0.45, 3.6, gran, -37.6, 0.22, 13.6); { const rs = [{ x: -37.9, y: 0.6, z: 12.8, sx: 0.9, sy: 0.6, sz: 0.8 }, { x: -37.3, y: 0.7, z: 14.9, sx: 0.7, sy: 0.9, sz: 0.6, ry: 1 }]; inst(g, new THREE.DodecahedronGeometry(0.7, 0), mat('rockGrey'), rs); }
-      this.colliders.push({ x1: x1, z1: z1, x2: x1 + 0.4, z2: z2 }, { x1, z1, x2, z2: z1 + 0.35 }, { x1: -38.4, z1: 11.8, x2: -36.8, z2: 15.4 });
+      this.colliders.push({ x1: x1, z1: z1, x2: x1 + 0.4, z2: z2 }, { x1, z1, x2, z2: z1 + 0.35, y1: -99, y2: SITE_Y + dyX(x2) + CH }, { x1: -38.4, z1: 11.8, x2: -36.8, z2: 15.4 });   // v216: 북쪽 벽은 아래층만 (위는 2층 덱)
       this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x1, CH, z1), new THREE.Vector3(x2, 12, z2))); }
   }
 
+  /* v204: 🏘 실제 동네 — 국토교통부 GIS건물통합정보의 건물 바닥 모양 · 지상층수로 교회 주변 300m를 세움 (남부순환로에 맞춰 정렬) */
+  buildTown(cityMat, R, COLS, ROWS, roofs) {
+    const pos = [], uvs = [], cols = [], wc = new THREE.Color(), rc = new THREE.Color();
+    const WALL = { a: ['#f2efe9', '#e9e4da', '#ffffff', '#ded6c8'], h: ['#e8d2c2', '#c9b8a6', '#d8c3ad', '#b99b84'], c: ['#f4efe6', '#d9dde2', '#e9e4da', '#cfd6dc'], o: ['#d9dde2', '#c4ccd4', '#e6e9ec'], e: ['#e9e4da', '#efe7d6'], r: ['#e8d2c2', '#d9c7b0'], x: ['#e9e4da', '#d9d5ce', '#c9b8a6'] };
+    const v = (x, y, z, u, w, c) => { pos.push(x, y, z); uvs.push(u, w); cols.push(c.r, c.g, c.b); };
+    for (const b of TOWN) { const fl = b[0], use = b[1], P = []; for (let k = 2; k < b.length; k += 2) P.push([b[k] / 10, b[k + 1] / 10]);
+      if (P.some(([x, z]) => [EAST_BLOCK, EAST_STREET].some(B => x > B.x1 && x < B.x2 && z > B.z1 && z < B.z2))) continue;   // v207: 손으로 만든 동쪽 거리
+      let A = 0; for (let k = 0; k < P.length; k++) { const [x0, z0] = P[k], [x1, z1] = P[(k + 1) % P.length]; A += x0 * z1 - x1 * z0; } if (A > 0) P.reverse();
+      const h = fl * 3.0 + (use === 'c' || use === 'o' ? 1.0 : 0) + (R() < 0.3 ? 0.6 : 0), y0 = -1.2, y1 = h;
+      const W = WALL[use] || WALL.x; wc.set(W[Math.floor(R() * W.length)]); rc.set(roofs[Math.floor(R() * roofs.length)]);
+      const ou = Math.floor(R() * COLS) / COLS, ov = Math.floor(R() * ROWS) / ROWS; let s = 0;
+      for (let k = 0; k < P.length; k++) { const [ax, az] = P[k], [bx, bz] = P[(k + 1) % P.length], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
+        const u0 = (s / 3.4) / COLS + ou, u1 = ((s + L) / 3.4) / COLS + ou, w0 = ov, w1 = ((y1 - y0) / 3.3) / ROWS + ov; s += L;
+        v(ax, y0, az, u0, w0, wc); v(bx, y0, bz, u1, w0, wc); v(bx, y1, bz, u1, w1, wc);
+        v(ax, y0, az, u0, w0, wc); v(bx, y1, bz, u1, w1, wc); v(ax, y1, az, u0, w1, wc); }
+      const tri = THREE.ShapeUtils.triangulateShape(P.map(([x, z]) => new THREE.Vector2(x, z)), []);
+      for (const [i, j, k] of tri) { const a = P[i], c = P[j], d = P[k], ny = (d[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (d[1] - a[1]); const T = ny >= 0 ? [a, c, d] : [a, d, c];
+        for (const p of T) v(p[0], y1, p[1], 0.003, 0.997, rc); }
+      if (fl >= 3 && R() < 0.35) { const [x, z] = P[0], [x2, z2] = P[2 % P.length]; const cx = (x + x2) / 2, cz = (z + z2) / 2; /* 옥상 물탱크 · 계단실 */ const bw = 1.6 + R(), bh = 1.4 + R() * 0.8;
+        const g = new THREE.BoxGeometry(bw, bh, bw); g.translate(cx, y1 + bh / 2, cz); const ng = g.toNonIndexed(); const p = ng.attributes.position; for (let q = 0; q < p.count; q++) v(p.getX(q), p.getY(q), p.getZ(q), 0.003, 0.997, wc); }
+      let x1 = 1e9, x2 = -1e9, z1 = 1e9, z2 = -1e9; for (const [x, z] of P) { x1 = Math.min(x1, x); x2 = Math.max(x2, x); z1 = Math.min(z1, z); z2 = Math.max(z2, z); }
+      if (Math.hypot((x1 + x2) / 2, (z1 + z2) / 2) < 75) this.colliders.push({ x1, z1, x2, z2 }); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
+    const town = new THREE.Mesh(geo, cityMat); town.castShadow = true; town.receiveShadow = true; town.name = 'town'; this.group.add(town); this.town = town;
+  }
+  /* v207: 🏚 모리아홀 동쪽 거리 (사진 참고) — 고물상 · 짙은 회색 타일 4층(1층 한식당) · 갈색 타일 5층(둥근 모서리) · 화강석 7층 · 유리 7층 아울렛
+     건물 앞 주차 마당(머리부터 대기) · 큰길가 플라타너스 · 건너편 하얀 옹벽 */
+  buildEastBlock() {
+    const g = this.group, FZ = HZ, BZ = -6, E = { cast: false }, R = rng(207);
+    const tiles = (base, line, tw, th, seed) => { const t = canvasTex(128, 128, (c, w, h) => { const r = rng(seed); c.fillStyle = line; c.fillRect(0, 0, w, h); const nx = 128 / tw, ny = 128 / th; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = 0.9 + r() * 0.2, [R0, G0, B0] = base; c.fillStyle = `rgb(${R0 * k | 0},${G0 * k | 0},${B0 * k | 0})`; c.fillRect(i * tw + 1, j * th + 1, tw - 2, th - 2); } }, { repeat: true }); return t; };
+    const tm = (tex, unit, o = {}) => { const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, ...o }); m.userData.uvUnit = unit; return m; };
+    const darkTile = tm(tiles([62, 64, 70], '#2a2b30', 16, 16, 3), 0.9), brownTile = tm(tiles([150, 120, 100], '#6d5546', 32, 12, 5), 1.2), granite = tm(tiles([176, 174, 170], '#8f8d89', 64, 32, 7), 2.4, { roughness: 0.6 });
+    const glassB = new THREE.MeshStandardMaterial({ color: '#4f7fb0', roughness: 0.08, metalness: 0.85, envMapIntensity: 1.2 }), winD = mat('ebWin', { color: '#1d2a33', roughness: 0.15, metalness: 0.6 }), frame = mat('ebFrame', { color: '#3a3d42', roughness: 0.5, metalness: 0.4 });
+    const warm = nightGlow(mat('ebWarm', { color: '#2a3238', emissive: '#ffd59a', emissiveIntensity: 1, roughness: 0.3 }), 0.08, 1.4);
+    const sign = (txt, bg, fg, w, h, font = 'bold') => { const t = canvasTex(512, Math.round(512 * h / w), (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); c.fillStyle = fg; c.font = `${font === 'bold' ? 900 : 700} ${H * 0.58}px "Noto Sans KR",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W / 2, H * 0.54); }); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); };
+    const front = (geo, m, x, y, z) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = false; me.receiveShadow = true; g.add(me); return me; };
+    const winRow = (x0, x1, y, h, z, n, m = winD) => { const w = (x1 - x0) / n; for (let i = 0; i < n; i++) { bx(g, w * 0.72, h, 0.08, m, x0 + w * (i + 0.5), y, z, E); bx(g, w * 0.72 + 0.1, 0.08, 0.14, frame, x0 + w * (i + 0.5), y - h / 2, z + 0.03, E); } };
+    const white = mat('ebWhite', { color: '#eef0f0', roughness: 0.4, metalness: 0.2 }), black = mat('ebBlack', { color: '#1b1c1f', roughness: 0.5 }), acM = mat('ebAC', { color: '#d8dad6', roughness: 0.6 });
+    const ribbon = (x0, x1, y, h, z, n, m = winD, fm = white) => { bx(g, x1 - x0, h, 0.08, m, (x0 + x1) / 2, y, z, E); bx(g, x1 - x0 + 0.12, 0.1, 0.16, fm, (x0 + x1) / 2, y + h / 2, z + 0.04, E); bx(g, x1 - x0 + 0.12, 0.1, 0.2, fm, (x0 + x1) / 2, y - h / 2, z + 0.06, E); for (let i = 0; i <= n; i++) bx(g, 0.07, h, 0.12, fm, x0 + (x1 - x0) * i / n, y, z + 0.04, E); };
+    const roofTop = (x0, x1, H, opts = {}) => { const w = x1 - x0; bx(g, w + 0.1, 0.5, 0.25, opts.cap || granite, (x0 + x1) / 2, H + 0.25, FZ + 0.1);   // 파라펫
+      for (let i = 0; i < (opts.ac ?? 2); i++) { bx(g, 0.9, 0.7, 0.6, acM, x0 + 1.2 + i * 1.3, H + 0.35, BZ + 2.5 + R() * 3); }
+      if (opts.dish) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2.6), white); d.rotation.x = -1.1; d.position.set(x0 + 0.8, H + 1.0, FZ - 1.2); g.add(d); cyl(g, 0.03, 0.03, 0.8, frame, x0 + 0.8, H + 0.4, FZ - 1.4, 6); }
+      if (opts.tank) bx(g, 1.6, 1.4, 1.6, mat('ebTank', { color: '#5f8f6a', roughness: 0.6 }), x1 - 1.5, H + 0.7, BZ + 2); };
+    // ── 1) 고물상 (x 15.5~24) — 흰 패널 벽 · 지붕 위 파란 간판 · 파란 펜스 · 빨간 리어카 · 고철 선반 ──
+    { const x0 = 15.6, x1 = 24, rust = mat('ebRust', { color: '#7a5a44', roughness: 0.9, metalness: 0.3 }), zinc = mat('ebZinc', { color: '#9aa0a3', roughness: 0.55, metalness: 0.6 });
+      const corr = tm(canvasTex(64, 64, (c, w, h) => { for (let x = 0; x < w; x += 8) { const gr = c.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, '#8d9396'); gr.addColorStop(0.5, '#c4c9cc'); gr.addColorStop(1, '#7f8588'); c.fillStyle = gr; c.fillRect(x, 0, 8, h); } }, { repeat: true }), 0.6, { metalness: 0.5, roughness: 0.5 });
+      const panelW = tm(canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#e9ebea'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9cccb'; c.fillRect(0, 0, 2, h); c.fillRect(0, h - 3, w, 3); }, { repeat: true }), 1.0, { roughness: 0.6 });
+      // 창고: 흰 샌드위치 패널 벽 · 함석 지붕 · 지붕 위 파란 간판 띠
+      bx(g, x1 - x0 - 0.2, 3.2, 0.12, panelW, (x0 + x1) / 2, 1.6, -5.6); bx(g, 0.12, 3.2, 6.4, panelW, x0 + 0.1, 1.6, -2.4); bx(g, 0.12, 3.2, 6.4, panelW, x1 - 0.1, 1.6, -2.4);
+      const rf = bx(g, x1 - x0 + 0.4, 0.1, 7.0, corr, (x0 + x1) / 2, 3.35, -2.3); rf.rotation.x = 0.07;
+      bx(g, x1 - x0 - 0.6, 0.95, 0.12, mat('ebBlueSign', { color: '#1f4fa3', roughness: 0.5 }), (x0 + x1) / 2, 4.0, 0.9); front(new THREE.PlaneGeometry(x1 - x0 - 1.2, 0.75), sign('♻ 자원 · 고물상', '#1f4fa3', '#ffffff', 7, 0.75), (x0 + x1) / 2, 4.0, 0.97);
+      for (const px of [x0 + 0.3, (x0 + x1) / 2, x1 - 0.3]) bx(g, 0.12, 3.6, 0.12, rust, px, 1.8, 0.85, E);
+      // 앞쪽: 낮은 철판 담 + 파란 공사 펜스 + 입구 (가운데)
+      for (const [a, b2] of [[x0, 18.4], [21.9, x1]]) { bx(g, b2 - a, 1.6, 0.06, corr, (a + b2) / 2, 0.8, FZ - 0.2); }
+      bx(g, 2.2, 1.8, 0.05, mat('ebBlueFence', { color: '#2d62b8', roughness: 0.6 }), 16.9, 0.9, FZ - 0.12); front(new THREE.PlaneGeometry(1.6, 0.5), sign('안전제일', '#2d62b8', '#ffffff', 1.6, 0.5), 16.9, 1.2, FZ - 0.08);
+      bx(g, 0.06, 1.8, 15.5, corr, x0 + 0.03, 0.9, 2.2); bx(g, 0.08, 1.8, 15.5, rust, x1 - 0.04, 0.9, 2.2);
+      front(new THREE.PlaneGeometry(4.2, 0.7), sign('고물 · 고철 · 폐지 삽니다', '#f4e04a', '#1d3f8f', 6, 1), 20.2, 2.1, FZ - 0.14); for (const px of [18.0, 22.4]) bx(g, 0.08, 2.5, 0.08, rust, px, 1.25, FZ - 0.18);
+      // 고철 선반 · 더미 · 폐지 묶음 · 저울 · 마대
+      const box = mat('ebBox', { color: '#b08a5a', roughness: 0.95 }), paper = mat('ebPaper', { color: '#d8d2c2', roughness: 0.95 }), scrap = [mat('ebS1', { color: '#6f7378', roughness: 0.5, metalness: 0.7 }), rust, zinc], sack = mat('ebSack', { color: '#e8e2d0', roughness: 1 });
+      for (let k = 0; k < 3; k++) { bx(g, 3.2, 0.06, 0.8, zinc, 17.7, 0.6 + k * 0.7, -4.9, E); } for (const px of [16.1, 19.3]) bx(g, 0.06, 2.1, 0.8, zinc, px, 1.05, -4.9, E);
+      for (let i = 0; i < 30; i++) { const sx = 16.4 + R() * 6.8, sz = -3.8 + R() * 5.6, w = 0.3 + R() * 0.9; bx(g, w, 0.2 + R() * 0.5, 0.3 + R() * 0.6, scrap[i % 3], sx, 0.2 + R() * 0.45, sz, { ry: R() * 3 }); }
+      for (let i = 0; i < 10; i++) { const k = i % 2 ? box : paper, sx = 16.8 + (i % 5) * 0.75, sz = 2.8 + (i / 5 | 0) * 0.8; for (let j = 0; j < 2 + (R() * 3 | 0); j++) bx(g, 0.7, 0.32, 0.6, k, sx, 0.16 + j * 0.33, sz, { ry: (R() - 0.5) * 0.3 }); }
+      for (let i = 0; i < 4; i++) { const sk = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), sack); sk.scale.set(1, 0.85, 1); sk.position.set(22.4 + (i % 2) * 0.7, 0.36 + (i / 2 | 0) * 0.55, -1.8 - (i % 2) * 0.4); sk.castShadow = true; g.add(sk); }
+      bx(g, 1.1, 0.12, 0.8, zinc, 22.6, 0.12, 4.6); bx(g, 0.1, 1.0, 0.1, zinc, 22.6, 0.6, 4.25); bx(g, 0.5, 0.3, 0.1, mat('ebScale', { color: '#e9e6df', roughness: 0.5 }), 22.6, 1.15, 4.25, E);
+      this.junkGate = { x: 20.2, z: FZ + 0.8, in: { x: 20.6, z: 4.2 } };
+      for (const [cx, cz, ry, red] of [[17.4, 6.4, 0.3, 1], [23.0, 1.4, -1.2, 0], [16.6, 8.6, 1.4, 1]]) { const c = makeCart(R() < 0.5, red); c.position.set(cx, 0, cz); c.rotation.y = ry; g.add(c); } }
+    // ── 2) 짙은 회색 타일 4층 (x 24~33.5) — 왼쪽 세로 긴 창 줄 · 오른쪽 흰 틀 띠창 · 지휘 학원 검은 간판 · 1층 기와 차양 한식당 · 옥상 접시 안테나 ──
+    { const x0 = 24.1, x1 = 33.5, H = 13.4; bx(g, x1 - x0, H, FZ - BZ, darkTile, (x0 + x1) / 2, H / 2, (FZ + BZ) / 2);
+      for (const wx of [x0 + 0.7, x0 + 1.6]) for (let f = 1; f < 4; f++) { bx(g, 0.6, 2.4, 0.08, winD, wx, f * 3.3 + 1.6, FZ + 0.02, E); bx(g, 0.7, 0.08, 0.14, white, wx, f * 3.3 + 0.4, FZ + 0.05, E); }
+      ribbon(x0 + 3.0, x1 - 0.6, 5.0, 1.7, FZ + 0.02, 4); ribbon(x0 + 3.0, x1 - 0.6, 8.4, 1.5, FZ + 0.02, 4); bx(g, 3.2, 1.3, 0.08, winD, x0 + 4.8, 11.6, FZ + 0.02, E);
+      front(new THREE.PlaneGeometry(4.4, 0.6), sign('서울 지휘 아카데미', '#1a1a1d', '#f4f4f4', 4.4, 0.6, 'n'), x0 + 6.4, 6.75, FZ + 0.08);
+      bx(g, x1 - x0 - 2.2, 2.6, 0.1, warm, (x0 + x1) / 2 + 0.9, 1.3, FZ + 0.03, E);   // 1층 식당 유리
+      { const roofT = canvasTex(128, 64, (c, w, h) => { c.fillStyle = '#26272a'; c.fillRect(0, 0, w, h); c.fillStyle = '#3b3d41'; for (let x = 0; x < w; x += 8) c.fillRect(x, 0, 4, h); }, { repeat: true }); roofT.repeat.set(6, 1); const rm = new THREE.MeshStandardMaterial({ map: roofT, roughness: 0.7 });
+        const W = x1 - x0 - 1.6, cx = (x0 + x1) / 2 + 0.8, eave = new THREE.Mesh(new THREE.BoxGeometry(W, 0.12, 1.5), rm); eave.position.set(cx, 3.0, FZ + 0.65); eave.rotation.x = 0.38; eave.castShadow = true; g.add(eave);
+        bx(g, W, 0.16, 0.18, black, cx, 3.27, FZ + 0.05); bx(g, W + 0.1, 0.1, 0.12, mat('ebWood', { color: '#5a3a24', roughness: 0.6 }), cx, 2.72, FZ + 1.3, E);   // 기와 마루 · 서까래 끝
+        front(new THREE.PlaneGeometry(4.8, 0.75), sign('삼계탕 · 설렁탕', '#f6f2ea', '#b3262c', 4.8, 0.75), cx, 3.75, FZ + 0.06); }
+      bx(g, 1.2, 2.4, 0.1, black, x0 + 1.1, 1.2, FZ + 0.03, E);   // 지하 학원 입구
+      roofTop(x0, x1, H, { cap: darkTile, dish: true, ac: 2 }); }
+    // ── 3) 갈색 타일 5층 (x 33.5~43.6) — 서쪽 앞 모서리 둥글게 · 짙은 띠창 · 회색 스튜디오 간판 판 · 1층 짙은 타일 + 남색 간판 ──
+    { const x0 = 33.6, x1 = 43.6, H = 16.8, r = 2.4, sh = new THREE.Shape(); sh.moveTo(x0, -BZ); sh.lineTo(x1, -BZ); sh.lineTo(x1, -FZ); sh.lineTo(x0 + r, -FZ); sh.absarc(x0 + r, -FZ + r, r, -Math.PI / 2, -Math.PI, true); sh.lineTo(x0, -BZ);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: H, bevelEnabled: false, curveSegments: 12 }); geo.rotateX(-Math.PI / 2); const me = new THREE.Mesh(geo, brownTile); me.castShadow = true; me.receiveShadow = true; g.add(me);
+      // 둥근 모서리를 따라 도는 띠창 (층마다)
+      for (let f = 1; f < 5; f++) { const y = f * 3.3 + 1.7; bx(g, x1 - x0 - r - 2.2, 1.4, 0.08, winD, (x0 + r + x1 - 2.2) / 2, y, FZ + 0.03, E);
+        const arc = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.03, r + 0.03, 1.4, 12, 1, true, Math.PI * 1.5, Math.PI / 2), winD); arc.position.set(x0 + r, y, FZ - r); g.add(arc);
+        const gp = bx(g, 1.9, 1.1, 0.06, mat('ebGrayPanel', { color: '#8e9296', roughness: 0.5 }), x1 - 1.2, y, FZ + 0.05, E); }
+      for (let f = 1; f < 5; f++) front(new THREE.PlaneGeometry(1.6, 0.5), sign('STUDIO', '#8e9296', '#ffffff', 1.6, 0.5, 'n'), x1 - 1.2, f * 3.3 + 1.7, FZ + 0.09);
+      bx(g, x1 - x0, 3.1, 0.2, darkTile, (x0 + x1) / 2 + 0.2, 1.55, FZ + 0.08);   // 1층 짙은 타일 띠
+      bx(g, x1 - x0 - 3.6, 2.3, 0.1, warm, (x0 + x1) / 2 + 1.0, 1.25, FZ + 0.19, E);
+      front(new THREE.PlaneGeometry(4.0, 0.65), sign('카케어 · 썬팅', '#1c2e6e', '#ffffff', 4.0, 0.65), (x0 + x1) / 2 - 0.4, 2.75, FZ + 0.2);
+      front(new THREE.PlaneGeometry(4.8, 0.6), sign('댄스 아트 스튜디오', '#efe9e1', '#5b4a3e', 4.8, 0.6, 'n'), (x0 + x1) / 2 + 1.0, 3.7, FZ + 0.09);
+      roofTop(x0 + r, x1, H, { cap: brownTile, ac: 2, tank: true }); }
+    // ── 4) 화강석 7층 (x 43.6~55) — 3~6층이 앞으로 튀어나온 매스 · 1층 짙은 필로티 주차 + 검은 틀 유리문 · 꼭대기 세로 간판 ──
+    { const x0 = 43.7, x1 = 55, H = 23.8; bx(g, x1 - x0, H, FZ - BZ, granite, (x0 + x1) / 2, H / 2, (FZ + BZ) / 2);
+      bx(g, x1 - x0 - 2.0, 13.4, 1.2, granite, (x0 + x1) / 2 + 0.7, 7.2 + 6.7, FZ + 0.6);   // 튀어나온 매스
+      for (let f = 2; f < 6; f++) { const y = f * 3.3 + 1.9; ribbon(x0 + 2.2, x1 - 0.6, y, 1.5, FZ + 1.22, 3, winD, frame); }
+      bx(g, 1.2, H - 4, 0.1, winD, x0 + 0.9, H / 2 + 1, FZ + 0.03, E);   // 서쪽 세로 계단창
+      bx(g, x1 - x0 - 0.6, 3.0, 2.2, black, (x0 + x1) / 2, 1.5, FZ - 1.1);   // 1층 안쪽으로 들어간 어두운 필로티
+      bx(g, 2.6, 2.4, 0.08, winD, x0 + 2.0, 1.2, FZ - 0.02, E); bx(g, 2.7, 0.1, 0.12, frame, x0 + 2.0, 2.45, FZ, E);
+      bx(g, 0.9, 4.4, 0.18, mat('ebVSign', { color: '#25314a', roughness: 0.5 }), x1 - 0.8, H - 3, FZ + 1.3); front(new THREE.PlaneGeometry(0.7, 4.0), sign('빌딩', '#25314a', '#ffffff', 0.7, 4.0, 'n'), x1 - 0.8, H - 3, FZ + 1.4);
+      roofTop(x0, x1, H, { ac: 3 }); }
+    // ── 5) 댄디 아울렛 (x 55~84 · 모퉁이 건물) — 앞면·동쪽 면 모두 유리 · 화강석 모서리 기둥과 가운데 세로 띠 · 꼭대기 양면 간판 · 1m 높은 기단과 계단 · 흰 아치 진열창 3개 · 동쪽 화단 생울타리 · 현수막 ──
+    { const x0 = 55.1, x1 = 84, zf = FZ, zb = -10, H = 25, PL = 1.0;
+      const D = zf - zb, cx = (x0 + x1) / 2, cz = (zf + zb) / 2;
+      bx(g, x1 - x0, PL, D, granite, cx, PL / 2, cz);   // 기단
+      bx(g, x1 - x0, 4.2, D, granite, cx, PL + 2.1, cz);   // 1층 화강석 몸통
+      bx(g, x1 - x0 - 0.8, H - PL - 4.2 - 2.6, D - 0.8, glassB, cx, PL + 4.2 + (H - PL - 6.8) / 2, cz - 0.2);   // 유리 몸통 (앞 · 동쪽)
+      const gy0 = PL + 4.2, gH = H - 2.6 - gy0;
+      for (const [px, w] of [[x0 + 0.6, 1.2], [x1 - 0.6, 1.2], [77.6, 2.6]]) bx(g, w, gH, 0.7, granite, px, gy0 + gH / 2, zf - 0.3);   // 앞면 화강석 기둥 · 가운데 넓은 세로 띠
+      for (const pz of [zf - 0.6, zb + 0.6]) bx(g, 0.7, gH, 1.2, granite, x1 - 0.3, gy0 + gH / 2, pz);   // 동쪽 면 모서리 기둥
+      for (let y = gy0 + 3.3; y < H - 2.6; y += 3.3) { bx(g, x1 - x0 - 1.2, 0.08, 0.1, frame, cx, y, zf - 0.62, E); bx(g, 0.1, 0.08, D - 1.4, frame, x1 - 0.42, y, cz, E); }
+      for (let x = x0 + 2; x < x1 - 1; x += 2.2) if (Math.abs(x - 77.6) > 1.6) bx(g, 0.07, gH, 0.1, frame, x, gy0 + gH / 2, zf - 0.62, E);
+      for (let z = zb + 1.6; z < zf - 1.2; z += 2.2) bx(g, 0.1, gH, 0.07, frame, x1 - 0.42, gy0 + gH / 2, z, E);
+      bx(g, x1 - x0 + 0.2, 2.6, D + 0.2, granite, cx, H - 1.3, cz);   // 꼭대기 화강석 띠
+      bx(g, 4, 2.2, 3, granite, x0 + 4, H + 1.1, cz - 2);   // 옥탑
+      const lm = (txt, w, h, col = '#2a2f3a') => { const m = sign(txt, 'rgba(0,0,0,0)', col, w, h); m.transparent = true; return m; };
+      front(new THREE.PlaneGeometry(10, 1.8), lm('DANDY', 10, 1.8), cx - 3, H - 1.3, zf + 0.12);
+      { const p = front(new THREE.PlaneGeometry(8, 1.8), lm('DANDY', 8, 1.8), x1 + 0.12, H - 1.3, cz); p.rotation.y = Math.PI / 2; }
+      { const vs = canvasTex(128, 512, (c, w, h) => { c.fillStyle = '#2a2f3a'; c.font = '900 110px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('댄', w / 2, 170); c.fillText('디', w / 2, 330); }); const m = new THREE.MeshStandardMaterial({ map: vs, transparent: true, roughness: 0.6 }); front(new THREE.PlaneGeometry(1.1, 4.4), m, 77.6, PL + 2.6, zf + 0.03); }
+      // 1층: 흰 아치 진열창 3개 · 네모 진열창 · 셔터 · 서쪽 작은 아치 입구 · 경비 초소
+      const archW = mat('ebArchW', { color: '#f4f2ee', roughness: 0.4 }), disp = nightGlow(mat('ebDisp', { color: '#e9edf0', emissive: '#fff3dc', emissiveIntensity: 1, roughness: 0.3 }), 0.25, 1.2);
+      for (const ax of [66.5, 69.4, 72.3]) { const sh = new THREE.Shape(); sh.moveTo(-1.15, 0); sh.lineTo(-1.15, 2.2); sh.absarc(0, 2.2, 1.15, Math.PI, 0, true); sh.lineTo(1.15, 0); sh.lineTo(-1.15, 0);
+        const hole = new THREE.Path(); hole.moveTo(-0.95, 0.2); hole.lineTo(-0.95, 2.2); hole.absarc(0, 2.2, 0.95, Math.PI, 0, true); hole.lineTo(0.95, 0.2); hole.lineTo(-0.95, 0.2); sh.holes.push(hole);
+        const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.25, bevelEnabled: false, curveSegments: 16 }), archW); fr.position.set(ax, PL + 0.3, zf - 0.05); g.add(fr);
+        const gl = new THREE.Shape(); gl.moveTo(-0.95, 0.2); gl.lineTo(-0.95, 2.2); gl.absarc(0, 2.2, 0.95, Math.PI, 0, true); gl.lineTo(0.95, 0.2); gl.lineTo(-0.95, 0.2); const gm = new THREE.Mesh(new THREE.ShapeGeometry(gl, 16), disp); gm.position.set(ax, PL + 0.3, zf + 0.02); g.add(gm); }
+      for (const [x, w] of [[61.2, 3.4], [75.0, 2.2], [80.6, 2.6]]) { bx(g, w, 2.8, 0.1, x > 79 ? disp : winD, x, PL + 1.6, zf + 0.03, E); bx(g, w + 0.15, 0.12, 0.14, frame, x, PL + 3.05, zf + 0.06, E); }
+      for (let z = zb + 2.5; z < zf - 2; z += 3.2) { bx(g, 0.1, 2.6, 2.4, z < -2 ? mat('ebMesh', { color: '#c9ccce', roughness: 0.6, metalness: 0.4 }) : disp, x1 + 0.03, PL + 1.6, z, E); }   // 동쪽 면 진열창 · 환기 그릴
+      // 서쪽 끝 작은 아치 입구 + 차양 · 경비 초소
+      { const ax = x0 + 2.4, sh2 = new THREE.Shape(); sh2.absarc(0, 0, 1.3, 0, Math.PI, false); sh2.lineTo(-1.1, 0); sh2.absarc(0, 0, 1.1, Math.PI, 0, true); sh2.lineTo(1.3, 0);
+        const am2 = new THREE.Mesh(new THREE.ExtrudeGeometry(sh2, { depth: 1.1, bevelEnabled: false, curveSegments: 14 }), archW); am2.position.set(ax, PL + 2.4, zf); g.add(am2); bx(g, 2.2, 2.4, 0.1, black, ax, PL + 1.2, zf + 0.03, E); }
+      bx(g, 1.4, 2.4, 1.4, mat('ebBooth', { color: '#d9d6cf', roughness: 0.6 }), x0 - 0.9, 1.2, zf + 1.9); bx(g, 1.42, 1.0, 1.42, winD, x0 - 0.9, 1.6, zf + 1.9, E); bx(g, 1.6, 0.1, 1.6, white, x0 - 0.9, 2.45, zf + 1.9);
+      // 기단 앞 계단 (가운데 · 모퉁이) + 동쪽 화단 생울타리 + 볼라드
+      for (let k = 0; k < 3; k++) { const h = PL * (3 - k) / 3, d = 0.4 * (k + 1); bx(g, 12, h, 0.4, granite, 69.5, h / 2, zf + d - 0.2); bx(g, 5.5, h, 0.4, granite, 81.0, h / 2, zf + d - 0.2); }
+      bx(g, 0.9, 0.7, D - 2, granite, x1 + 0.5, 0.35, cz - 0.5); { const hm = mat('ebHedge', { color: '#3f6f32', roughness: 0.95 }); bx(g, 0.75, 0.5, D - 2.2, hm, x1 + 0.5, 0.95, cz - 0.5); }
+      for (let x = x0 + 6; x < x1 + 0.5; x += 2.4) cyl(g, 0.07, 0.08, 0.9, black, x, 0.45, ROAD0 - 0.35, 8);
+      // 현수막 · 광고판 (앞면 유리 위)
+      const vb = canvasTex(128, 1024, (c, w, h) => { c.fillStyle = '#2f8a4a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d7efd9'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#fff'; c.font = '700 70px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; '댄디 겨울 정기 할인전'.split('').forEach((t, i) => c.fillText(t, w / 2, 100 + i * 80)); });
+      front(new THREE.PlaneGeometry(1.5, 12), new THREE.MeshStandardMaterial({ map: vb, roughness: 0.6 }), 73.6, gy0 + 7.5, zf - 0.55);
+      const sq = canvasTex(256, 280, (c, w, h) => { c.fillStyle = '#2f8a4a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 72px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('SALE', w / 2, 105); c.font = '900 64px "Noto Sans KR",sans-serif'; c.fillText('20~30%', w / 2, 200); });
+      front(new THREE.PlaneGeometry(4.2, 4.6), new THREE.MeshStandardMaterial({ map: sq, roughness: 0.6 }), 69.4, gy0 + 6.5, zf - 0.55);
+      front(new THREE.PlaneGeometry(3.6, 4.4), mat('ebPoster', { color: '#f3f1ee', roughness: 0.5 }), 64.6, gy0 + 5.5, zf - 0.55);
+      roofTop(x0, x1, H, { ac: 4 }); }
+    // ── 옆길 (아울렛 동쪽 · 남쪽으로 내려가는 일방통행) + 횡단보도 · 표지판 · 신호등 · 철탑 두 개 ──
+    { const SX0 = 85.1, SX1 = 91.3, Z0 = -70, Z1 = ROAD0, am = mat('ebSide', { color: '#3d3f43', roughness: 0.9 });
+      const rd = new THREE.Mesh(new THREE.PlaneGeometry(SX1 - SX0, Z1 - Z0), am); rd.rotation.x = -Math.PI / 2; rd.position.set((SX0 + SX1) / 2, 0.016, (Z0 + Z1) / 2); rd.receiveShadow = true; g.add(rd);
+      const wl = mat('ebLine', { color: '#f1f1ee', roughness: 0.6 }), yl2 = mat('ebYel2', { color: '#e8c23a', roughness: 0.6 });
+      for (let x = SX0 + 0.5; x < SX1 - 0.3; x += 1.0) bx(g, 0.5, 0.012, 3.0, wl, x, 0.024, ROAD0 - 2.4, E);   // 횡단보도
+      for (const x of [SX0 + 0.15, SX1 - 0.15]) bx(g, 0.12, 0.012, Z1 - Z0 - 5, yl2, x, 0.024, (Z0 + Z1 - 5) / 2, E);
+      { const ar = new THREE.Shape(); ar.moveTo(-0.15, 0); ar.lineTo(-0.15, 1.6); ar.lineTo(-0.45, 1.6); ar.lineTo(0, 2.4); ar.lineTo(0.45, 1.6); ar.lineTo(0.15, 1.6); ar.lineTo(0.15, 0); const am3 = new THREE.Mesh(new THREE.ShapeGeometry(ar), wl); am3.rotation.x = -Math.PI / 2; am3.rotation.z = Math.PI; am3.position.set((SX0 + SX1) / 2, 0.026, 6); g.add(am3); }
+      bx(g, 0.3, 0.16, Z1 - Z0, MAT.curb || granite, SX1 + 0.15, 0.08, (Z0 + Z1) / 2);
+      const pole = (x, z, h) => cyl(g, 0.045, 0.05, h, mat('ebPole', { color: '#8d9298', roughness: 0.4, metalness: 0.6 }), x, h / 2, z, 8);
+      pole(84.7, 16.2, 3.2); { const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, h); c.strokeStyle = '#111'; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#111'; c.font = '900 30px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('미끄럼', w / 2, 58); c.fillText('주의', w / 2, 94); }), roughness: 0.6 })); sg.rotation.z = Math.PI / 4; sg.position.set(84.7, 2.85, 16.26); g.add(sg); }
+      { const bs = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#1f5fbf'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(64, 18); c.lineTo(100, 60); c.lineTo(76, 60); c.lineTo(76, 108); c.lineTo(52, 108); c.lineTo(52, 60); c.lineTo(28, 60); c.closePath(); c.fill(); }), roughness: 0.6 })); bs.position.set(84.7, 2.1, 16.26); g.add(bs); }
+      { /* v221: 보행자 신호등 (양쪽 모퉁이 · 건너편을 바라봄) — 검은 함 · 위 빨간 서 있는 사람 · 아래 초록 걷는 사람 · 차양 · 남은 초 */
+        const fig = (walk, col) => canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#0c0c0c'; c.fillRect(0, 0, w, h); c.fillStyle = col; c.beginPath(); c.arc(64, 26, 11, 0, 7); c.fill(); c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = 15;
+          if (walk) { c.beginPath(); c.moveTo(62, 44); c.lineTo(58, 76); c.stroke(); c.beginPath(); c.moveTo(58, 76); c.lineTo(42, 108); c.moveTo(58, 76); c.lineTo(80, 106); c.stroke(); c.lineWidth = 10; c.beginPath(); c.moveTo(62, 50); c.lineTo(44, 68); c.moveTo(62, 50); c.lineTo(82, 64); c.stroke(); }
+          else { c.beginPath(); c.moveTo(64, 44); c.lineTo(64, 80); c.stroke(); c.beginPath(); c.moveTo(58, 80); c.lineTo(56, 110); c.moveTo(70, 80); c.lineTo(72, 110); c.stroke(); c.lineWidth = 10; c.beginPath(); c.moveTo(56, 48); c.lineTo(48, 78); c.moveTo(72, 48); c.lineTo(80, 78); c.stroke(); } });
+        const head = (x, z, ry) => { pole(x, z, 3.3); const hg = new THREE.Group(); hg.position.set(x, 2.55, z); hg.rotation.y = ry; g.add(hg);
+          bx(hg, 0.36, 0.82, 0.24, black, 0, 0, -0.02); bx(hg, 0.12, 0.12, 0.12, black, 0, 0.18, -0.2, E);
+          const rT = fig(0, '#ffffff'), gT = fig(1, '#ffffff');
+          const r = new THREE.MeshStandardMaterial({ map: rT, emissive: '#ff3b2f', emissiveMap: rT, emissiveIntensity: 1.6, color: '#ff5a4a', roughness: 0.4 }), gr = new THREE.MeshStandardMaterial({ map: gT, emissive: '#2bff7a', emissiveMap: gT, emissiveIntensity: 0.04, color: '#10261a', roughness: 0.4 });
+          plane(hg, 0.28, 0.28, r, 0, 0.2, 0.105); plane(hg, 0.28, 0.28, gr, 0, -0.14, 0.105);
+          for (const y of [0.2, -0.14]) { bx(hg, 0.32, 0.03, 0.12, black, 0, y + 0.16, 0.16, E); bx(hg, 0.03, 0.3, 0.1, black, -0.16, y, 0.15, E); bx(hg, 0.03, 0.3, 0.1, black, 0.16, y, 0.15, E); }
+          const cv = document.createElement('canvas'); cv.width = cv.height = 64; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+          bx(hg, 0.22, 0.2, 0.06, black, 0, -0.52, 0.02, E); plane(hg, 0.18, 0.16, new THREE.MeshBasicMaterial({ map: tx }), 0, -0.52, 0.056);
+          PED.heads.push({ r, gr, cv, tx }); };
+        head(84.7, 14.6, Math.PI / 2); head(91.85, 14.6, -Math.PI / 2);
+        bx(g, 0.4, 0.4, 0.3, mat('pedBtn', { color: '#f2c230', roughness: 0.5 }), 84.7, 1.1, 14.75, E); }   // 보행자 신호등 · 노란 버튼함
+      { const tw = mat('ebTower', { color: '#d7d9db', roughness: 0.5, metalness: 0.5 }); for (const [tx, tz] of [[83.6, 16.6], [92.0, 16.6]]) { cyl(g, 0.16, 0.24, 15, tw, tx, 7.5, tz, 10); for (const y of [11.5, 13.8]) cyl(g, 0.5, 0.5, 1.4, tw, tx, y, tz, 8); bx(g, 2.2, 0.12, 0.2, tw, tx - 1, 9.6, tz, E); } }
+      { const ns = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.45), new THREE.MeshStandardMaterial({ map: canvasTex(256, 72, (c, w, h) => { c.fillStyle = '#1f5fbf'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '700 40px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('↓ 인헌동', w / 2, 50); }), roughness: 0.6 })); ns.position.set(91.6, 3.0, 16.4); g.add(ns); pole(91.6, 16.3, 2.9); }
+      this.colliders.push({ x1: 84.4, z1: 14.8, x2: 85.0, z2: 16.5 }); }
+    // ── 옆길 건너편: 베이지 4층 가게 건물 (x 91.8~103) ──
+    { const x0 = 91.8, x1 = 103, H = 13.6, beige = tm(tiles([214, 196, 168], '#b8a58a', 32, 16, 11), 1.2);
+      bx(g, x1 - x0, H, FZ - BZ, beige, (x0 + x1) / 2, H / 2, (FZ + BZ) / 2); for (let f = 1; f < 4; f++) winRow(x0 + 0.6, x1 - 0.6, f * 3.3 + 1.8, 1.6, FZ + 0.02, 4);
+      for (let z = BZ + 2; z < FZ - 1; z += 3) for (let f = 1; f < 4; f++) bx(g, 0.08, 1.5, 1.6, winD, x0 - 0.03, f * 3.3 + 1.8, z, E);
+      const shops = [['약국', '#2f7a46'], ['부동산', '#1f4fa3'], ['분식', '#c43b2f']]; shops.forEach(([t, c], i) => { const w = (x1 - x0) / 3, x = x0 + w * (i + 0.5); bx(g, w - 0.4, 2.4, 0.1, warm, x, 1.3, FZ + 0.03, E); front(new THREE.PlaneGeometry(w - 0.6, 0.6), sign(t, c, '#ffffff', w - 0.6, 0.6), x, 2.9, FZ + 0.08); const aw = bx(g, w - 0.4, 0.06, 0.9, mat('ebAwn' + i, { color: c, roughness: 0.7 }), x, 2.45, FZ + 0.45, E); aw.rotation.x = 0.3; });
+      roofTop(x0, x1, H, { cap: beige, ac: 2, tank: true }); }
+    // ── 건물 앞 주차 마당 (아스팔트 · 노란 칸) + 머리부터 댄 차 ──
+    { const am = mat('ebApron', { color: '#45474b', roughness: 0.92 }); const ap = new THREE.Mesh(new THREE.PlaneGeometry(104 - 24, ROAD0 - FZ - 1.2), am); ap.rotation.x = -Math.PI / 2; ap.position.set((24 + 104) / 2, 0.012, (FZ + ROAD0 - 1.2) / 2); ap.receiveShadow = true; g.add(ap);
+      const yl = mat('ebYel', { color: '#e8c23a', roughness: 0.6 }); for (let x = 25; x < 54; x += 2.6) bx(g, 0.1, 0.01, 4.6, yl, x, 0.02, FZ + 2.6, E);
+      const cols = ['#c9ccd0', '#2b2e33', '#f2f2f0', '#8d9298', '#5a6470', '#f2f2f0'], kinds = ['sedan', 'suv', 'sedan', 'hatch', 'suv', 'truck'];
+      for (const [i, x] of [26.3, 36.7, 47.1].entries()) { const k = kinds[i % kinds.length], car = VEH.make(k, cols[i % cols.length], { fwdZ: true }); car.position.set(x, 0, FZ + 2.7); car.rotation.y = Math.PI; car.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(car); this.colliders.push({ x1: x - 1, z1: FZ + 0.3, x2: x + 1, z2: FZ + 5.1 }); } }
+    // ── 큰길가 보도 플라타너스 + 기지국 철탑 ──
+    { const bark = mat('ebBark', { color: '#8f8a7c', roughness: 0.9 }), leaf = mat('ebLeaf', { color: '#4f8a3a', roughness: 0.85 }), leaf2 = mat('ebLeaf2', { color: '#6aa04a', roughness: 0.85 });
+      for (let x = 18; x < 96; x += 9) { const z = SR1 + 0.95, h = 7.5 + R() * 1.5; cyl(g, 0.16, 0.26, h, bark, x, h / 2, z, 10);   // v210: 줄기를 높이 · 잎을 위쪽에 작게 (거리 시야 확보)
+        for (const [dx, dz] of [[0.9, 0.4], [-0.8, -0.3]]) { const br = cyl(g, 0.06, 0.1, 2.0, bark, x + dx * 0.5, h - 1.2, z + dz * 0.5, 6); br.rotation.z = -dx * 0.6; br.rotation.x = dz * 0.6; }
+        for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1 + R() * 0.6, 1), k % 2 ? leaf : leaf2); b.position.set(x + (R() - 0.5) * 2.4, h + 0.4 + R() * 1.4, z + (R() - 0.5) * 1.8); b.castShadow = true; g.add(b); } }
+      const tw = mat('ebTower', { color: '#d7d9db', roughness: 0.5, metalness: 0.5 }), tx = 43, tz = SR1 + 0.95; cyl(g, 0.18, 0.26, 16, tw, tx, 8, tz, 10);
+      for (const y of [12.5, 14.8]) { cyl(g, 0.55, 0.55, 1.6, tw, tx, y, tz, 8); } bx(g, 2.2, 0.12, 0.2, tw, tx - 1, 10.5, tz, E); bx(g, 0.9, 0.3, 0.4, mat('ebLamp', { color: '#333', roughness: 0.4 }), tx - 2, 10.4, tz, E); }
+    // ── 건너편: 높은 하얀 옹벽 + 위쪽 덩굴 · 나무 ──
+    { const wall = tm(tiles([214, 212, 206], '#c6c3bc', 128, 64, 9), 3.2, { roughness: 0.9 }), z = BW1 + 3.2, x0 = -60, x1 = 200; bx(g, x1 - x0, 6.5, 0.8, wall, (x0 + x1) / 2, 3.0, z);
+      const ivy = mat('ebIvy', { color: '#4e7a36', roughness: 0.9 }); bx(g, x1 - x0, 0.9, 1.4, ivy, (x0 + x1) / 2, 6.6, z + 0.2);
+      for (let x = x0; x < x1; x += 2.2) { if (R() < 0.6) bx(g, 1.2 + R() * 1.6, 1 + R() * 2.2, 0.15, ivy, x, 5.4 - R() * 1.2, z - 0.45, E); } }
+  }
   buildCity() {
     const COLS = 8, ROWS = 16, BS = 64;
     const R = rng(77);
@@ -1864,6 +2323,7 @@ class Exterior {
     // 드론샷처럼 4~6층 주택이 빽빽한 동네 + 드문드문 아파트
     const roofs = ['#5f8f6a', '#4f7f5c', '#7aa38a', '#9a9a96', '#a5553f', '#6f8fa8', '#b8b4ac', '#5f8f6a'];
     const roofC = new THREE.Color();
+    if (TOWN && TOWN.length) return this.buildTown(cityMat, R, COLS, ROWS, roofs);
     for (let gx = -330; gx <= 330; gx += 13) for (let gz = -330; gz <= 330; gz += 13) {
       const x = gx + (R() - .5) * 4, z = gz + (R() - .5) * 4;
       if (z > HZ + 2 && z < BW1 + 12) continue;
@@ -3475,11 +3935,12 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     bx(g, lx2 - lx1 - 0.2, 0.012, 0.3, tact, (lx1 + lx2) / 2, 0.016, HZ + 2.4, { cast: false });
     // 스테인리스 둥근 손잡이 (양쪽 · 끝이 둥글게 말림)
     const rail = (x, zA, zB, yA, yB, curl) => {
-      const L = Math.hypot(zB - zA, yB - yA), ang = Math.atan2(yB - yA, zA - zB);
-      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, L, 10), ss); r.rotation.x = Math.PI / 2 - ang; r.position.set(x, (yA + yB) / 2 + 0.9, (zA + zB) / 2); r.castShadow = true; g.add(r);
+      const L = Math.hypot(zB - zA, yB - yA);   // v209: 기울기 방향 바로잡음 (계단 코 선을 따라 아래 → 위)
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, L, 10), ss); r.rotation.x = Math.atan2(zB - zA, yB - yA); r.position.set(x, (yA + yB) / 2 + 0.9, (zA + zB) / 2); r.castShadow = true; g.add(r);
       for (const t of [0.1, 0.5, 0.9]) { const z = zA + (zB - zA) * t, y = yA + (yB - yA) * t; cyl(g, 0.02, 0.02, 0.9, ss, x, y + 0.45, z, 8); }
       const top = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.45, 10), ss); top.rotation.x = Math.PI / 2; top.position.set(x, yB + 0.9, zB - 0.22); g.add(top);
-      if (curl) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 8, 16, Math.PI), ss); c.rotation.y = Math.PI / 2; c.position.set(x, yA + 0.81, zA + 0.0); g.add(c); }
+      if (curl) { const cv = new THREE.CatmullRomCurve3([[0, 0.9, 0], [0, 0.885, 0.07], [0, 0.81, 0.11], [0, 0.735, 0.07], [0, 0.72, 0]].map(([a, b, c]) => new THREE.Vector3(x + a, yA + b, zA + c)));
+        const c = new THREE.Mesh(new THREE.TubeGeometry(cv, 16, 0.022, 8, false), ss); c.castShadow = true; g.add(c); }   // 아래 끝: 바깥으로 둥글게 말려 내려옴
     };
     rail(lx1 + 0.12, HZ + 2.2, HZ + 0.95, 0.0, LH, true);
     rail(lx2 - 0.12, HZ + 2.2, HZ + 0.95, 0.0, LH, true);
@@ -6155,6 +6616,7 @@ class World {
     if (this.bld.ctx) for (const p of this.bld.ctx.platforms) {
       if (x > p.x1 && x < p.x2 && z > p.z1 && z < p.z2 && base + p.h <= y + 0.62) gy = Math.max(gy, base + p.h);
     }
+    if (lv === 1) for (const p of EXT_PLATS) if (x > p.x1 && x < p.x2 && z > p.z1 && z < p.z2) { const h = p.f ? p.f(x, z) : p.h; if (h <= y + 0.62) gy = Math.max(gy, h); }   // v214: 바깥 계단 (Cafe Green Tree)
     return gy;
   }
   resolve(p, r) {
@@ -7391,7 +7853,7 @@ const VW = { on: false, st: 'idle', slots: null, t: 0,
   init() { if (this.slots) return; const S = this.slots = [], L = (cz, tag) => S.push({ cx: -30.675, cz, yaw: Math.PI / 2, ax: 1, D: 5.0, W: 3.2, tag, area: '본당 앞', car: null });
     L(-22.85, 'dis'); L(-27.35, 'dis'); L(-31.85, 'dis'); L(-34.75, ''); L(-39.75, '');
     for (const i of [1, 2, 4]) S.push({ cx: -52.6 + (i + 0.5) * 2.76, cz: 13.1, yaw: Math.PI, ax: 0, D: 4.8, W: 2.6, tag: '', area: '트리 뒤 필로티', car: null });   // 남쪽 줄 (앞이 북쪽)
-    for (const i of [0, 2, 3]) S.push({ cx: -52.6 + (i + 0.5) * 2.6, cz: 3.8, yaw: 0, ax: 0, D: 4.8, W: 2.6, tag: '', area: '트리 뒤 필로티', car: null }); },   // 북쪽 줄 (앞이 남쪽)
+    for (const i of [1, 2, 3]) S.push({ cx: -52.6 + (i + 0.5) * 2.6, cz: 3.8, yaw: 0, ax: 0, D: 4.8, W: 2.6, tag: '', area: '트리 뒤 필로티', car: null }); },   // 북쪽 줄 (앞이 남쪽)
   gy(x, z, y) { return app.world.groundAt(x, z, y ?? SITE_Y + 2); },
   async enter() { if (this.on || app.state !== 'play') return; this.init(); if (app.bld.current !== 1 || app.world.inside(app.player.pos.x, app.player.pos.z)) { await goFloor(1, true); if (app.state !== 'play') return; }
     this.on = true; PK.mode = 'vl'; PK.done = 0; PK.earned = 0; PK.bind(); this.prev = app.state; app.state = 'job'; app.jobMod = this; app.input.enabled = false; app.input.keys.clear(); app.player.rig.visible = false; app.player.root.visible = false;
@@ -7719,13 +8181,14 @@ const EV_T = {   // 행인 종류: 신호 · 걷는 속도 · 처음 마음 온�
   fam: { sig: '👧🎄', sp: 0.95, base: 50, likes: '피자', n: '아이와 엄마', hint: '아이가 트리를 봐요 → 아이 먼저 · 주일학교·성탄 행사' },
   dlv: { sig: '🛵', sp: 2.1, base: 40, likes: '야채', n: '배달 기사님', hint: '아주 바빠요 → 빠르게 건네고 응원하기' } };
 const EV_PPL = [   // 다시 만나면 나를 기억하는 이웃들 (0: 처음 → 4: 새가족)
-  { id: 'soonja', n: '김순자 할머니', t: 'elder', lk: 13, L: ['(천천히 걸어가세요)', '아이고, 지난번 그 친절한 양반이네', '영감 먼저 보내고 말 붙일 사람이 없어…', '그 교회… 나 같은 늙은이도 가도 되나?', '이번 주일에 꼭 갈게. 자리 하나 맡아 줘요'] },
-  { id: 'jihoon', n: '박지훈', t: 'cur', lk: 5, L: ['(교회 건물을 올려다봐요)', '아 저번에 그분! 이 건물 볼 때마다 궁금했어요', '사실 교회는 한 번도 안 가 봤어요. 뭐 하는 곳이에요?', '성탄 예배는 처음 가는 사람도 가도 돼요?', '친구랑 같이 가 볼게요!'] },
-  { id: 'sujin', n: '이수진', t: 'busy', lk: 7, L: ['(시계를 보며 빠르게 걸어요)', '아… 지난번 그분? 덕분에 따뜻했어요', '요즘 야근이 많아서요… 마음이 좀 지쳐요', '주말엔 쉬고 싶은데… 예배는 몇 시예요?', '이번엔 진짜 쉬러 가 볼게요. 마음이라도요'] },
-  { id: 'minho', n: '최민호 기사님', t: 'dlv', lk: 2, L: ['(오토바이에서 잠깐 내려요)', '어 또 뵙네요! 오늘도 춥네요', '콜이 밀려서 밥도 못 먹었어요 ㅎㅎ', '쉬는 날 저도 교회 한번 가 볼까 봐요', '다음 주일 오후 예배 가 볼게요'] },
-  { id: 'daeun', n: '정다은 · 서윤', t: 'fam', lk: 8, L: ['(아이가 트리를 가리켜요)', '서윤아, 지난번 그 산타 언니야!', '이사 와서 아는 사람이 없어서요…', '아이 주일학교도 있어요?', '이번 성탄 행사에 서윤이랑 갈게요'] },
-  { id: 'doyoon', n: '한도윤', t: 'sad', lk: 4, L: ['(고개를 숙이고 걸어요)', '…아, 안녕하세요', '취업 준비가 너무 길어져요. 다 그만두고 싶어요', '그날 기도해 주신 거… 이상하게 위로가 됐어요', '저도 한번 가 보고 싶어요. 혼자 가도 되나요?'] },
-  { id: 'sehun', n: '오세훈', t: 'no', lk: 6, L: ['(이어폰을 낀 채 지나가요)', '(이어폰을 빼며) …또 계시네요', '저번에 그냥 보내 주셔서 오히려 고마웠어요', '하나만 받을게요. 고마워요', '궁금해서 그런데, 그 교회는 어떤 곳이에요?'] } ];
+  { id: 'soonja', n: '김순자 할머니', t: 'elder', lk: 13, t0: 15, pf: 'gr', h: '말벗이 되어 드리면 마음이 열려요 (인사)', s: '작년에 할아버지를 먼저 보내고 혼자 지내세요. 오후마다 동네를 한 바퀴 걸으세요.', pr: '외로움 속에서 위로를 만나시도록', L: ['(천천히 걸어가세요)', '아이고, 지난번 그 친절한 양반이네', '영감 먼저 보내고 말 붙일 사람이 없어…', '그 교회… 나 같은 늙은이도 가도 되나?', '이번 주일에 꼭 갈게. 자리 하나 맡아 줘요'] },
+  { id: 'jihoon', n: '박지훈', t: 'cur', lk: 5, t0: 20, pf: 'iv', h: '궁금한 게 많아요 → 초대에 마음이 열려요', s: '근처 대학 2학년. 교회 건물 앞을 지날 때마다 안이 궁금했대요.', pr: '처음 가는 교회가 따뜻한 기억이 되도록', L: ['(교회 건물을 올려다봐요)', '아 저번에 그분! 이 건물 볼 때마다 궁금했어요', '사실 교회는 한 번도 안 가 봤어요. 뭐 하는 곳이에요?', '성탄 예배는 처음 가는 사람도 가도 돼요?', '친구랑 같이 가 볼게요!'] },
+  { id: 'sujin', n: '이수진', t: 'busy', lk: 7, t0: 8, pf: 'sv', h: '말보다 작은 섬김에 마음이 열려요', s: '광고회사 3년 차. 야근이 잦아 주말엔 잠만 자요. 쉬는 법을 잊었대요.', pr: '참된 쉼을 누리도록', L: ['(시계를 보며 빠르게 걸어요)', '아… 지난번 그분? 덕분에 따뜻했어요', '요즘 야근이 많아서요… 마음이 좀 지쳐요', '주말엔 쉬고 싶은데… 예배는 몇 시예요?', '이번엔 진짜 쉬러 가 볼게요. 마음이라도요'] },
+  { id: 'minho', n: '최민호 기사님', t: 'dlv', lk: 2, t0: 10, pf: 'sv', h: '바빠요 → 따뜻한 음료 같은 섬김이 통해요', s: '두 아이 아빠. 새벽부터 밤까지 배달하며 가족을 챙겨요.', pr: '안전과 가정의 평안', L: ['(오토바이에서 잠깐 내려요)', '어 또 뵙네요! 오늘도 춥네요', '콜이 밀려서 밥도 못 먹었어요 ㅎㅎ', '쉬는 날 저도 교회 한번 가 볼까 봐요', '다음 주일 오후 예배 가 볼게요'] },
+  { id: 'daeun', n: '정다은 · 서윤', t: 'fam', lk: 8, t0: 15, pf: 'iv', h: '아이와 함께할 곳을 찾아요 → 초대(주일학교)', s: '얼마 전 이사 온 엄마와 여섯 살 서윤이. 동네에 아는 사람이 없어요.', pr: '좋은 공동체를 만나도록', L: ['(아이가 트리를 가리켜요)', '서윤아, 지난번 그 산타 언니야!', '이사 와서 아는 사람이 없어서요…', '아이 주일학교도 있어요?', '이번 성탄 행사에 서윤이랑 갈게요'] },
+  { id: 'doyoon', n: '한도윤', t: 'sad', lk: 4, t0: 5, pf: 'pr', h: '말보다 기도가 닿아요 (태신자로 품고 기도)', s: '취업 준비 2년째. 부모님께 미안해서 연락도 잘 못 해요.', pr: '포기하지 않을 힘과 길이 열리도록', L: ['(고개를 숙이고 걸어요)', '…아, 안녕하세요', '취업 준비가 너무 길어져요. 다 그만두고 싶어요', '그날 기도해 주신 거… 이상하게 위로가 됐어요', '저도 한번 가 보고 싶어요. 혼자 가도 되나요?'] },
+  { id: 'sehun', n: '오세훈', t: 'no', lk: 6, t0: 0, pf: 'gr', h: '부담 주지 않는 인사에 마음이 열려요', s: '게임 회사 개발자. 교회에 대한 안 좋은 기억이 있어 이어폰을 꼭 껴요.', pr: '상처가 회복되도록', L: ['(이어폰을 낀 채 지나가요)', '(이어폰을 빼며) …또 계시네요', '저번에 그냥 보내 주셔서 오히려 고마웠어요', '하나만 받을게요. 고마워요', '궁금해서 그런데, 그 교회는 어떤 곳이에요?'] },
+  { id: 'gwang', n: '강광수 사장님', t: 'elder', lk: 9, t0: 12, pf: 'gs', h: '솔직한 이야기를 좋아해요 → 복음을 전해 보세요', s: '교회 옆 골목에서 20년째 편의점을 해요. 요즘 장사가 어려워 걱정이 많아요.', pr: '가게와 건강, 마음의 짐이 가벼워지도록', L: ['(가게 앞을 쓸고 계세요)', '아, 저번에 그 학생이구먼. 들어와요', '요즘 손님이 반으로 줄었어… 걱정이야', '교회 다니면 마음이 좀 편해지나?', '이번 주일엔 가게 문 닫고 한번 가 볼까'] } ];
 const EV_ST = ['처음 만남', '나를 기억해요', '마음을 열었어요', '초대를 받았어요', '🕊 새가족'];
 // 저작권이 끝난 옛 성탄 찬송 멜로디 (가사 없이 · 실로폰 소리)
 const CAROLS = [
@@ -7748,13 +8211,317 @@ const CAROL = { on: false, i: 0, k: 0, next: 0, timer: null, g: null,
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(this.g); o.start(t); o.stop(t + len + 0.05); }
       this.next += d * beat; } } };
 
+/* ── v197: 💗 거리의 이웃 — 모리아홀 앞 인도를 늘 오가는 이웃들 (전도 모드가 아니어도)
+   모두의 인사 · 섬김 · 복음 · 초대 · 기도가 한 사람의 '마음 온도'에 함께 쌓여요 (내려가지 않아요)
+   100°가 되면 며칠 안에 그분이 직접 모리아홀 앞으로 찾아오고, 마중하면 새가족이 되어 3층 예배에 ── */
+const NB_K = { gr: ['👋', '인사를 건넸어요', 1], sv: ['🤲', '작은 섬김을 했어요', 2], gs: ['✝️', '복음을 전했어요', 2], iv: ['💌', '교회에 초대했어요', 3], pr: ['🙏', '기도했어요', 2], mz: ['🤝', '마중 나갔어요', 0] };
+const NB_ST = ['경계하며 지나쳐요', '인사를 받아 줘요', '사연을 털어놓아요', '교회가 궁금해요', '"한번 가 볼까요?"'];
+const NB_EM = ['🤍', '🩷', '💗', '❤️', '❤️‍🔥'];
+/* v201: 이웃 프로필 · 마음이 열릴수록 하나씩 들려주는 이야기 (0° · 20° · 40° · 60° · 80°) */
+const NB_STORY = {
+  soonja: { ag: '78세', jb: '동네 토박이 · 은퇴', tm: '오후 산책길', ch: ['남편과 50년을 이 동네에서 살았어요. 작년 봄, 할아버지가 먼저 떠나셨어요.', '아들 내외는 부산에 살아요. 전화는 자주 오지만 집이 너무 조용하대요.', '할아버지가 젊을 때 교회에 다녔대요. "나도 따라갈 걸 그랬어" 하고 웃으세요.', '잠이 안 오는 밤이면 할아버지가 남긴 낡은 성경책을 쓰다듬어 본대요.', '"그 양반이 다니던 하나님을, 나도 한번 만나 보고 싶어."'] },
+  jihoon: { ag: '21세', jb: '대학생 · 경영학과 2학년', tm: '수업 끝난 저녁', ch: ['자취방에서 학교까지 매일 교회 앞을 지나가요. 건물 안이 늘 궁금했대요.', '고등학교 친구가 수련회 이야기를 할 때마다 신기했대요.', '진로 고민이 많아요. 다들 목표가 있는데 자기만 없는 것 같대요.', '"교회 사람들은 왜 그렇게 웃으면서 다녀요?" 진심으로 궁금해해요.', '청년부 모임 시간을 물어봤어요. 친구도 데려오고 싶대요.'] },
+  sujin: { ag: '29세', jb: '광고회사 3년 차', tm: '이른 출근길 · 늦은 퇴근길', ch: ['새벽 퇴근이 잦아 주말엔 잠만 자요.', '어릴 적 할머니 손을 잡고 교회 성탄 발표회에 섰던 기억이 있대요.', '번아웃이 왔는데 쉬는 법을 잊었대요. 쉬고 있으면 오히려 불안하대요.', '"예배는 쉬러 가는 곳이기도 해요"라는 말이 오래 마음에 남았대요.', '이번 주말엔 알람을 끄고, 예배 시간에 맞춰 일어나 보기로 했어요.'] },
+  minho: { ag: '41세', jb: '배달 기사 · 두 아이 아빠', tm: '점심 · 저녁 배달 시간', ch: ['새벽부터 밤까지 오토바이로 배달하며 가족을 챙겨요.', '작년 빗길에 넘어져 크게 다칠 뻔했어요. 그 뒤로 비 오는 날이 무섭대요.', '큰딸이 교회 여름성경학교에 다녀와서 찬양을 흥얼거린대요.', '"쉬는 날 하루쯤은 가족이랑 같이 있고 싶어요."', '주일 오후 예배에 아이들 손을 잡고 가 보기로 했어요.'] },
+  daeun: { ag: '34세 · 딸 서윤(6세)', jb: '전업주부 · 얼마 전 이사', tm: '아침 유치원 등원길', ch: ['남편 직장 때문에 얼마 전 이사 왔어요. 동네에 아는 사람이 없어요.', '서윤이가 아직 친구를 못 사귀어 유치원 가기 싫어한대요.', '남편은 늘 늦게 와요. 하루 종일 아이와 둘이서만 이야기한대요.', '교회 키즈카페와 주일학교 이야기에 눈이 반짝였어요.', '"서윤이랑 같이 가도 돼요? 저도 친구가 생기면 좋겠어요."'] },
+  doyoon: { ag: '27세', jb: '취업 준비생 · 2년째', tm: '늦은 밤 편의점 가는 길', ch: ['서류에서 떨어진 게 벌써 마흔 번이 넘었어요.', '부모님께 미안해서 명절에도 집에 내려가지 않았대요.', '"나는 쓸모없는 사람인가" 하는 생각이 자꾸 든대요.', '누군가 자기를 위해 기도한다는 말에 처음으로 울컥했대요.', '"저 같은 사람도 가도 되나요?" 조심스럽게 물었어요.'] },
+  sehun: { ag: '32세', jb: '게임 개발자', tm: '출퇴근길 (이어폰 필수)', ch: ['이어폰은 세상과 거리를 두는 방법이래요.', '중학생 때 다니던 교회에서 크게 상처받고 떠났대요.', '그래도 그때 함께 기타 치던 형은 아직도 고맙게 기억한대요.', '"강요하지 않는 사람들"이라면 다시 가 볼 수도 있겠대요.', '"예배 끝나고 그냥 조용히 나와도 되죠?"'] },
+  gwang: { ag: '63세', jb: '편의점 사장님 · 20년째', tm: '아침 가게 앞', ch: ['교회 옆 골목에서 20년째 편의점을 해요.', '아내가 몇 년째 무릎이 아파 가게를 혼자 지켜요.', '큰 마트가 생긴 뒤로 손님이 반으로 줄었대요.', '"교회 다니면 뭐가 달라지는데?" 솔직하게 물었어요.', '"이번 주일엔 가게 문 닫고 한번 가 볼까."'] } };
+/* v202: 거리에서 각자 하는 일 */
+const NB_ACT = {
+  elder: [{ m: 'idle', say: '아이고 다리야… (잠깐 쉬어 가요)', d: [3, 5] }, { m: 'idle', face: 'road', say: '(지나가는 차를 바라봐요)', d: [2, 4] }],
+  busy: [{ m: 'hold', say: '(휴대폰으로 메일을 확인해요)', d: [2, 4] }, { m: 'hold', say: '(통화 중) 네, 지금 가고 있어요!', d: [3, 4] }],
+  dlv: [{ m: 'hold', say: '(배달 앱을 확인해요)', d: [2, 3] }],
+  sad: [{ m: 'idle', say: '…하아. (한숨을 쉬어요)', d: [3, 5] }, { m: 'hold', say: '(채용 공고를 넘겨 봐요)', d: [3, 5] }],
+  cur: [{ m: 'idle', face: 'bld', say: '(교회 건물을 올려다봐요)', d: [3, 5] }, { m: 'hold', say: '(교회 사진을 찍어요 📸)', d: [2, 3] }],
+  fam: [{ m: 'wave', say: '서윤: 엄마, 저기 봐! 🎄', d: [3, 4] }, { m: 'idle', face: 'bld', say: '(카페 안을 들여다봐요)', d: [2, 4] }],
+  no: [],
+  gwang: [{ m: 'serve', face: 'bld', say: '(가게 앞을 쓸어요 🧹)', d: [4, 7] }, { m: 'idle', face: 'road', say: '오늘도 손님이 없네…', d: [3, 5] }] };
+const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, told: {},
+  P(id) { return EV_PPL.find(p => p.id === id); },
+  rec(id) { return this.d[id] || {}; },
+  temp(id) { const r = this.d[id]; return r && r.temp != null ? r.temp : (this.P(id)?.t0 || 0); },
+  band(t) { return Math.min(4, t / 20 | 0); },
+  gone(id) { return !!this.rec(id).done; },
+  now() { return Date.now() + (net.skew || 0); },
+  here(id) { const r = this.rec(id); return !!r.arr && !r.done && this.now() >= r.arr; },
+  me(id) { return ((this.rec(id).u || {})[net.uid]) || {}; },
+  pinned(id) { return !!this.me(id).pin; },
+  thumb(p) { (this.th ||= {}); if (this.th[p.id]) return this.th[p.id]; try {
+      const r2 = this.r2 ||= (() => { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(200, 200); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; return r; })();
+      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6ee', '#e9c9b4', 2.2)); const dl = new THREE.DirectionalLight('#ffffff', 2.2); dl.position.set(1.5, 3, 3); sc.add(dl);
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0.3, 1.0, 2.2); cam.lookAt(0, 0.85, 0);
+      const lk = custLook(p.lk); if (XMAS_ON) lk.scarf = ['#c8202f', '#2f6a4a', '#e9e4d8', '#3a4fa8'][p.lk % 4]; const m = makeChibi(lk); m.rotation.y = -0.35; animChibi(m.userData.chibi, 0.016, 'idle'); sc.add(m); r2.render(sc, cam); this.th[p.id] = r2.domElement.toDataURL('image/png'); } catch (_) { this.th[p.id] = ''; }
+    return this.th[p.id]; },
+  /* 만나면 '알게 된 이웃' → 전도 일지에 기록 (하루 한 번 만남으로 셈) */
+  meetLog(p) { const d = EV.D(), first = !d.ppl[p.id], r = d.ppl[p.id] ||= { n: 0, st: 0, pd: '' }; if (r.last !== dayKey()) { r.n++; r.last = dayKey(); if (r.st < 1 && r.n >= 2) r.st = 1; } if (first) this.know(p); INV.save(); },
+  /* v198: 거리전도(노방전도·호데이)에서 처음 만나 '알게 된 이웃'만 평소 거리에서 다시 만나요 */
+  known(id) { const m = this.me(id); return !!(EV.D().ppl[id] || m.t || m.pin); },
+  know(p) { ui.toast(`📇 ${p.n}님을 알게 되었어요 · 📒 전도 일지에 기록돼요`); INV.save(); },
+  nearOk(p) { return !!((this.near && this.near.p === p) || (EV.on && ((EV.cur && EV.cur.w.p === p) || (EV.near && EV.near.p === p)))); },
+  hdBonus(k) { return k === 'iv' && EV.season() ? 2 : 0; },
+  evTag(w) { if (!w || !w.p) return; w.el.classList.add('nbTag'); w.m.userData.nbId = w.p.id; w.el.onclick = e => { e.stopPropagation(); this.card(w.p.id); }; const t = this.temp(w.p.id); w.el.innerHTML = `${w.T.sig} ${esc(w.p.n)} <span class="nbH b${this.band(t)}">${NB_EM[this.band(t)]} ${t}°</span>`; },
+  evLine(id) { if (!net.joined) return ''; const t = this.temp(id); return `<div class="evNb">💗 모두의 마음 온도 <b>${t}°</b> · ${NB_ST[this.band(t)]} <button data-e="nbc" data-id="${id}">📖 이웃 카드</button></div>`; },
+  boothUp() { if (this.boothG || !EV.season() || !this.g) return; const sv = { g: EV.g, team: EV.team, sign: EV.sign, steam: EV.steam, lid: EV.lid }; this.boothG = new THREE.Group(); this.g.add(this.boothG); EV.g = this.boothG;
+    try { EV.booth(); this.bt = { team: EV.team || [], sign: EV.sign }; } catch (e) { console.warn(e); this.bt = { team: [] }; } Object.assign(EV, sv); this.bt.sign && this.bt.sign.say('🎅 호데이 · 함께 호빵 나눠요!'); },
+  /* 하루 한 번씩 (이웃마다 · 행동마다) */
+  L() { try { const v = JSON.parse(localStorage.getItem('moriahNB') || '{}'); if (v.day === dayKey()) return v; } catch (_) {} return { day: dayKey(), a: {} }; },
+  used(id, k) { return !!(this.L().a[id] || {})[k]; },
+  mark(id, k) { const v = this.L(); (v.a[id] ||= {})[k] = 1; try { localStorage.setItem('moriahNB', JSON.stringify(v)); } catch (_) {} },
+  sub() { if (this.unsub || !net.db) return; this.bind(); this.unsub = net.D.onValue(net.D.ref(net.db, 'nb'), s => { this.d = s.val() || {}; this.check(); if (this.open) this.card(this.open, true); this.pinRender(); for (const w of this.W) this.tagUp(w); if (this.near) this.setNear(this.near, true); }, () => {}); },
+  /* 새가족이 된 이웃 → 함께 품은 사람 모두에게 열매 · 찾아온 이웃 알림 */
+  check() { let fr = []; try { fr = JSON.parse(localStorage.getItem('moriahNBfr') || '[]'); } catch (_) {}
+    for (const p of EV_PPL) { const r = this.rec(p.id);
+      if (r.done && !fr.includes(p.id)) { fr.push(p.id); const mine = r.u && r.u[net.uid]; if (mine) { INV.badge('newfam'); ui.toast(`🌾 함께 품은 ${p.n}님이 새가족이 되었어요! 3층 모리아홀 예배에서 만나요`); } }
+      if (this.here(p.id) && !this.told[p.id]) { this.told[p.id] = 1; ui.toast(`🚪 ${p.n}님이 모리아홀 앞에 왔어요! 정문으로 마중 나가 주세요`); } }
+    try { localStorage.setItem('moriahNBfr', JSON.stringify(fr)); } catch (_) {} },
+  arrAt() { const d = new Date(this.now()); if (d.getMonth() === 11 && d.getDate() < 24) return new Date(d.getFullYear(), 11, 25, 10, 30).getTime(); d.setDate(d.getDate() + 1 + (Math.random() * 3 | 0)); d.setHours(10, 30, 0, 0); return d.getTime(); },
+  /* 마음 온도 올리기 (모두 함께) */
+  async add(id, k, deg) { const p = this.P(id), D = net.D, base = 'nb/' + id; let nt;
+    try { const r = await D.runTransaction(D.ref(net.db, base + '/temp'), v => Math.min(100, (v == null ? p.t0 || 0 : v) + deg)); nt = r && r.snapshot ? r.snapshot.val() : this.temp(id) + deg; }
+    catch (_) { ui.toast('기록하지 못했어요 · 잠시 후 다시 해 주세요'); return null; }
+    const f = { gs: 'g', sv: 's', pr: 'p', iv: 'i', gr: 'h' }[k];
+    D.runTransaction(D.ref(net.db, `${base}/u/${net.uid}`), u => { u = u || {}; u.n = (net.name || '이웃').slice(0, 12); if (f) u[f] = (u[f] || 0) + 1; u.t = Date.now(); return u; }).catch(() => {});
+    D.set(D.ref(net.db, `${base}/h/${dayKey()}`), nt).catch(() => {});
+    D.push(D.ref(net.db, 'nbLog/' + id), { n: (net.name || '이웃').slice(0, 12), k, d: deg, t: D.serverTimestamp() }).catch(() => {});
+    if (nt >= 100 && !this.rec(id).arr) { const at = this.arrAt(); D.runTransaction(D.ref(net.db, base + '/arr'), v => v || at).catch(() => {}); }
+    return nt; },
+  async act(id, k, o = {}) { const p = this.P(id); if (!p || this.gone(id)) return; if (!net.joined || !net.db) return ui.toast('온라인에 연결되면 할 수 있어요');
+    if (k === 'pin') return this.pin(id);
+    if (this.used(id, k)) return ui.toast('오늘은 이미 했어요 · 내일 또 만나요');
+    if (k !== 'pr' && !this.nearOk(p)) return ui.toast('거리에서 직접 만나야 할 수 있어요 · 모리아홀 앞 인도로 가 보세요');
+    const t0 = this.temp(id); if (k === 'iv' && t0 < 60) return ui.toast('마음이 조금 더 열리면 초대할 수 있어요 (60° 이상)');
+    if (k === 'pr' && !this.pinned(id)) return ui.toast('먼저 태신자로 품어 주세요');
+    let deg = NB_K[k][2] + (p.pf === k ? 2 : 0) + this.hdBonus(k), seed = false; if (k === 'gs' && t0 < 40) { deg = 1; seed = true; }
+    if (t0 >= 100) deg = 0;
+    if (k !== 'pr') this.meetLog(p); this.mark(id, k); this.busy = true; if (this.open === id) this.card(id, true);
+    const nt = await this.add(id, k, deg); this.busy = false; if (nt == null) { const v = this.L(); delete (v.a[id] || {})[k]; try { localStorage.setItem('moriahNB', JSON.stringify(v)); } catch (_) {} if (this.open === id) this.card(id, true); return; }
+    if (EV.on) { (EV.ses.nb ||= {})[id] = (EV.ses.nb[id] || 0) + deg; const ew = EV.W.find(x => x.p === p); if (ew) this.evTag(ew); }
+    const res = { nt, t0, deg, seed }; if (o.quiet) { if (nt >= 100 && t0 < 100) setTimeout(() => ui.toast(`🚪 ${p.n}님이 곧 교회를 찾아올 것 같아요!`), 3600); WAL.act('ev', 3, 160, '거리의 이웃'); INV.save(); this.pinRender(); return res; }
+    const w = this.W.find(x => x.p === p) || (EV.on && EV.W.find(x => x.p === p)); if (w && !(EV.cur && EV.cur.w === w)) w.bub.say(k === 'gs' && seed ? '…그런 얘기는 아직 잘 모르겠어요' : k === 'pr' ? '(어딘가 마음이 따뜻해져요)' : p.L[this.band(nt)].replace(/[()]/g, ''));
+    ui.toast(`${NB_K[k][0]} ${p.n} · ${seed ? '🌱 씨앗은 남았어요 ' : ''}마음 온도 +${deg}° → ${nt}°${p.pf === k && !seed ? ' · 마음이 열리는 길이에요!' : ''}`);
+    if (this.band(nt) > this.band(t0)) setTimeout(() => ui.toast(`${NB_EM[this.band(nt)]} ${p.n}님의 마음이 한 걸음 열렸어요 · ${NB_ST[this.band(nt)]}`), 1800);
+    if (nt >= 100 && t0 < 100) setTimeout(() => ui.toast(`🚪 ${p.n}님이 곧 교회를 찾아올 것 같아요!`), 3600);
+    WAL.act('ev', k === 'pr' ? 2 : 3, 160, '거리의 이웃'); INV.save(); if (this.open === id) this.card(id, true); this.pinRender(); return res; },
+  /* 노방전도에서 만난 결과도 함께 기록 */
+  fromEv(id, k) { if (!net.joined || !net.db || this.gone(id)) return; if (this.used(id, k)) k = 'gr'; if (this.used(id, k)) return; const p = this.P(id), t0 = this.temp(id);
+    let deg = NB_K[k][2] + (p.pf === k ? 2 : 0) + this.hdBonus(k); if (k === 'gs' && t0 < 40) deg = 1; if (k === 'iv' && t0 < 60) deg = 1; if (t0 >= 100) deg = 0; this.mark(id, k);
+    this.add(id, k, deg).then(nt => { if (nt == null) return; if (EV.on) { (EV.ses.nb ||= {})[id] = (EV.ses.nb[id] || 0) + deg; this.evTag(EV.W.find(x => x.p === p)); } setTimeout(() => ui.toast(`💗 ${p.n} · 모두의 마음 온도 +${deg}° → ${nt}°`), 1400); }); },
+  pin(id) { const on = !this.pinned(id), n = EV_PPL.filter(p => this.pinned(p.id)).length; if (on && n >= 5) return ui.toast('태신자는 5명까지 품을 수 있어요');
+    net.D.update(net.D.ref(net.db, `nb/${id}/u/${net.uid}`), { n: (net.name || '이웃').slice(0, 12), pin: on, t: Date.now() }).then(() => {
+      if (on) { ui.toast(`🙏 ${this.P(id).n}님을 태신자로 마음에 품었어요 · 내 정보에서 매일 기도할 수 있어요`); INV.badge('nbpin'); net.D.push(net.D.ref(net.db, 'nbLog/' + id), { n: (net.name || '이웃').slice(0, 12), k: 'pin', d: 0, t: net.D.serverTimestamp() }).catch(() => {}); }
+      else ui.toast('태신자 칸에서 내렸어요'); }).catch(() => ui.toast('저장하지 못했어요')); },
+  /* 찾아온 날: 정문 앞에서 마중 */
+  async meetDoor(id) { const p = this.P(id); if (!p || !this.here(id)) return;
+    try { const r = await net.D.runTransaction(net.D.ref(net.db, `nb/${id}/done`), v => v || { by: net.uid, bn: (net.name || '이웃').slice(0, 12), t: Date.now() }); const v = r && r.snapshot && r.snapshot.val();
+      if (v && v.by === net.uid) { INV.badge('nbmz'); net.D.push(net.D.ref(net.db, 'nbLog/' + id), { n: (net.name || '이웃').slice(0, 12), k: 'mz', d: 0, t: net.D.serverTimestamp() }).catch(() => {});
+        FEED.post('ev', `거리에서 모두가 함께 품은 <b>${p.n}</b>님이 모리아홀을 찾아왔어요! 🕊 새가족이 되었어요`); ui.toast(`🤝 ${p.n}님을 마중했어요! 함께 예배당으로 가요 🕊`); WAL.add(30, '새가족 마중'); }
+      else ui.toast(`${v && v.bn ? v.bn + '님이' : '누군가'} 먼저 마중했어요 · 3층 예배에서 만나요`); } catch (_) { ui.toast('마중하지 못했어요 · 다시 눌러 주세요'); } },
+  /* v202: 💬 1인칭 대화 — 얼굴 가까이 · 대사 한 글자씩 · 선택지 = 인사 · 섬김 · 복음 · 초대 */
+  ME_L(p, k, b) { const sv = { soonja: '할머니, 장바구니 무거워 보여요. 제가 들어 드릴게요.', gwang: '사장님, 가게 앞 같이 쓸어 드릴게요!', sujin: '출근길에 따뜻한 커피 한 잔 드세요!', minho: '기사님, 추운데 따뜻한 음료 하나 드세요.', daeun: '서윤아, 사탕 하나 줄까? (엄마에게 눈인사)', doyoon: '날이 차요. 핫팩 하나 가져가세요.', jihoon: '뭐 찾으세요? 제가 안내해 드릴게요.', sehun: '(말없이 눈인사하고 문을 잡아 드려요)' };
+    return { gr: b < 2 ? '안녕하세요! 오늘 날이 좀 춥죠?' : '또 뵙네요! 잘 지내셨어요?', sv: sv[p.id] || '작은 거지만 받아 주세요.', gs: '하나님이 당신을 정말 사랑하세요. 저도 그 사랑 덕분에 오늘을 살아요.', iv: EV.season() ? '이번 성탄 예배에 초대하고 싶어요. 제가 자리 맡아 둘게요!' : '이번 주일, 모리아홀에서 함께 예배드려요. 제가 자리 맡아 둘게요!', bye: '이야기 나눠서 좋았어요. 좋은 하루 되세요!' }[k]; },
+  NPC_R: {
+    elder: { gr: ['아이고, 그래요. 날이 차네.', '아이고 반가워라. 또 왔네!'], sv: ['…고마워요. 요즘 이런 사람 드문데.', '매번 이렇게 챙겨 주고… 고마워서 어쩌나.'], gs: ['하나님이라… 나 같은 늙은이도 사랑하신다고?', '…그 말이 오늘따라 따뜻하게 들리네.'], iv: ['교회라… 생각 좀 해 볼게요.', '그래, 이번엔 한번 가 볼게. 자리 맡아 줘요.'] },
+    busy: { gr: ['아, 네… 안녕하세요.', '아 또 뵙네요! 오늘도 바쁘네요 ㅎㅎ'], sv: ['어… 감사합니다. 덕분에 정신이 드네요.', '와, 진짜 필요했어요. 고마워요.'], gs: ['아… 그런 얘기는 지금은 좀…', '사랑이요…? 요즘 그런 말 들어 본 지 오래됐네요.'], iv: ['주말엔 좀 쉬고 싶어서요…', '쉬러 가는 셈 치고… 한번 가 볼게요.'] },
+    dlv: { gr: ['네, 수고하세요!', '어이쿠, 또 뵙네요! 오늘도 화이팅!'], sv: ['아이고 감사합니다! 몸이 좀 녹네요.', '덕분에 오늘 하루 힘이 나요!'], gs: ['하하… 제가 지금 콜이 밀려서요.', '…그 말, 운전하면서 계속 생각날 것 같네요.'], iv: ['주일에도 일해야 해서요…', '쉬는 날 아이들이랑 꼭 가 볼게요.'] },
+    sad: { gr: ['…아, 네. 안녕하세요.', '…안녕하세요. 또 뵙네요.'], sv: ['…감사합니다.', '이런 거 받아도 되나 싶어요… 고마워요.'], gs: ['…저 같은 사람도요? 잘 모르겠어요.', '…그 말, 정말이면 좋겠어요. 아니, 믿어 보고 싶어요.'], iv: ['저는… 아직 자신이 없어요.', '…혼자 가도 괜찮을까요? 가 볼게요.'] },
+    cur: { gr: ['아 안녕하세요! 혹시 이 교회 다니세요?', '오 또 만났네요! 반가워요.'], sv: ['헉 감사합니다! 친절하시네요.', '매번 챙겨 주셔서 감사해요!'], gs: ['오… 그런 얘기 처음 들어 봐요. 신기하다.', '그 사랑이 뭔지… 더 알고 싶어졌어요.'], iv: ['처음 가는 사람도 가도 돼요?', '좋아요! 친구랑 같이 가도 되죠?'] },
+    no: { gr: ['(살짝 고개만 끄덕여요)', '(이어폰을 빼며) …안녕하세요.'], sv: ['(잠깐 멈칫하고) …고마워요.', '…이렇게 부담 안 주셔서 좋아요.'], gs: ['(이어폰을 다시 껴요) 그런 얘긴 괜찮아요.', '…예전엔 그 말이 싫었는데, 오늘은 좀 다르게 들리네요.'], iv: ['교회는… 좀 그래요.', '조용히 뒤에 앉아 있어도 된다면요.'] },
+    fam: { gr: ['(아이가 손을 흔들어요) 안녕하세요~', '서윤아, 또 만났네! 인사해야지.'], sv: ['어머, 고마워요. 서윤아 뭐라고 해야지?', '이렇게 챙겨 주시니 이사 온 게 덜 외롭네요.'], gs: ['아… 저는 교회는 잘 몰라서요.', '하나님이 우리 가족도 사랑하신다니… 마음이 따뜻해져요.'], iv: ['주일학교요? 생각해 볼게요.', '서윤이랑 같이 갈게요! 친구 생기면 좋겠다.'] } },
+  heard() { try { return JSON.parse(localStorage.getItem('moriahNBh') || '{}'); } catch (_) { return {}; } },
+  hear(id, b) { const h = this.heard(); h[id] = Math.max(h[id] || 0, b); try { localStorage.setItem('moriahNBh', JSON.stringify(h)); } catch (_) {} },
+  talkStart(id) { if (RIDE.k) return ui.toast('탈것에서 내려야 대화할 수 있어요'); const p = this.P(id), w = this.W.find(x => x.p === p); if (!p || !w || !this.nearOk(p) || EV.on) return ui.toast('거리에서 가까이 다가가야 대화할 수 있어요');
+    this.close(); this.setNear(null); const b = this.band(this.temp(id)), SY = NB_STORY[id] || {};
+    this.talk = { w, p, id, q: [], k: 0, from: camera.position.clone(), look0: (app.camCtl.target || w.m.position).clone() }; app.input.enabled = false; app.input.keys?.clear?.(); document.body.classList.add('nbTalking');
+    w.bub.say(null); this.meetLog(p);
+    const T = this.talk; T.q.push({ who: p.n, t: b === 0 ? '…네? 저요?' : p.L[b].replace(/[()]/g, '') });
+    if (b > 0 && (this.heard()[id] || 0) < b && SY.ch) { T.q.push({ who: '', t: '(잠시 머뭇거리다 이야기를 꺼내요)' }, { who: '📖 이야기', t: SY.ch[b], em: '💧' }); this.hear(id, b); }
+    $('nbTalk').classList.add('show'); this.talkNext(); },
+  talkNext() { const T = this.talk; if (!T) return; const L = T.q.shift(); if (!L) return this.talkChoices();
+    $('ntWho').textContent = L.who || ''; $('ntWho').className = L.me ? 'me' : ''; const box = $('ntTxt'); box.className = L.who ? '' : 'nar'; $('ntCh').innerHTML = ''; $('ntGo').style.display = '';
+    if (L.em) { const e = document.createElement('div'); e.className = 'tag'; e.textContent = L.em; T.w.bub.say(L.em); setTimeout(() => T.w && T.w.bub.say(null), 1600); }
+    clearInterval(T.tw); let i = 0; const s = L.t; box.textContent = ''; T.typing = true; T.tw = setInterval(() => { i += 1; box.textContent = s.slice(0, i); if (i >= s.length) { clearInterval(T.tw); T.typing = false; } }, 28); T.cur = s;
+    if (L.fx) L.fx(); },
+  talkTap() { const T = this.talk; if (!T || T.wait) return; if (T.typing) { clearInterval(T.tw); T.typing = false; $('ntTxt').textContent = T.cur; return; } if ($('ntCh').childElementCount) return; this.talkNext(); },
+  talkChoices() { const T = this.talk, id = T.id, t = this.temp(id), p = T.p; $('ntGo').style.display = 'none';
+    if (T.end) return this.talkEnd();
+    const C = [['gr', '👋 인사'], ['sv', '🤲 섬김'], ['gs', '✝️ 복음'], ['iv', '💌 초대']].map(([k, n]) => { const u = this.used(id, k), lock = k === 'iv' && t < 60; return `<button data-k="${k}" ${u || lock ? 'disabled' : ''}>${u ? '✓ ' : ''}${n}${lock ? ' · 60°부터' : ''}${p.pf === k && !u && !lock ? ' 💡' : ''}</button>`; });
+    $('ntCh').innerHTML = C.join('') + '<button data-k="bye" class="bye">🙏 축복하며 보내 드리기</button>'; },
+  async talkPick(k) { const T = this.talk; if (!T || T.wait) return; const p = T.p, id = T.id, b0 = this.band(this.temp(id)); $('ntCh').innerHTML = '';
+    if (k === 'bye') { T.q.push({ who: '나', me: 1, t: this.ME_L(p, 'bye', b0) }, { who: p.n, t: b0 < 2 ? '네, 그럼… 안녕히 가세요.' : '오늘 고마웠어요. 또 봐요!' }); T.end = true; return this.talkNext(); }
+    T.q.push({ who: '나', me: 1, t: this.ME_L(p, k, b0) }); this.talkNext(); T.wait = true;
+    const r = await this.act(id, k, { quiet: true }); T.wait = false; if (!this.talk) return;
+    const R = (this.NPC_R[p.t] || this.NPC_R.cur)[k]; if (!r) { T.q.push({ who: p.n, t: R[0] }); return; }
+    const b1 = this.band(r.nt), hi = !r.seed && b1 >= 2 ? 1 : 0, SY = NB_STORY[id] || {};
+    T.q.push({ who: p.n, t: R[hi], em: r.seed ? '' : p.pf === k ? '💗' : '😊' });
+    T.q.push({ who: '', t: r.deg ? `${r.seed ? '🌱 씨앗은 남았어요 · ' : ''}💗 마음 온도 +${r.deg}° → ${r.nt}°${p.pf === k && !r.seed ? ' · 마음이 열리는 길이었어요!' : ''}` : '💗 (이미 마음이 활짝 열렸어요)' });
+    if (b1 > b0 && SY.ch) { T.q.push({ who: '', t: `${NB_EM[b1]} 마음이 한 걸음 열렸어요 · ${NB_ST[b1]}` }, { who: `📖 ${p.n}님의 이야기 ${b1 + 1}장`, t: SY.ch[b1], em: '💧', fx: () => ui.toast(`📖 ${p.n}님의 이야기 ${b1 + 1}장이 열렸어요`) }); this.hear(id, b1); } },
+  talkEnd() { const T = this.talk; if (!T) return; clearInterval(T.tw); $('nbTalk').classList.remove('show'); document.body.classList.remove('nbTalking'); app.input.enabled = true;
+    this.back = { from: camera.position.clone(), look: T.w.m.position.clone().setY(T.w.m.position.y + 1), t: 0 }; T.w.said = 1; this.talk = null; },
+  camTick(dt) { const T = this.talk;
+    if (T) { const m = T.w.m, h = new THREE.Vector3(m.position.x, m.position.y + 1.0, m.position.z), pl = app.player.pos, dir = new THREE.Vector3(pl.x - m.position.x, 0, pl.z - m.position.z); if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1); dir.normalize();
+      const want = h.clone().addScaledVector(dir, 1.6); want.y += 0.12; T.k = Math.min(1, T.k + dt * 1.6); const e = T.k * T.k * (3 - 2 * T.k);
+      camera.position.lerpVectors(T.from, want, e); camera.lookAt(T.look0.clone().lerp(h.clone().setY(h.y - 0.28), e)); app.player.rig.visible = false; m.rotation.y = Math.atan2(dir.x, dir.z); return; }
+    const B = this.back; if (B) { B.t = Math.min(1, B.t + dt * 2); const e = B.t * B.t * (3 - 2 * B.t), to = camera.position.clone(); camera.position.lerpVectors(B.from, to, e); camera.lookAt(B.look.clone().lerp(app.camCtl.target || B.look, e)); if (B.t >= 1) this.back = null; } },
+  /* v207: 🛒 폐지 리어카 어르신 — 이면도로를 따라 천천히 리어카를 밀고 와 고물상에 폐지를 팔고 돌아가요 (같이 밀어 드릴 수 있어요) */
+  junkTick(dt, pl) { let J = this.junk; const G = app.ext && app.ext.junkGate; if (!G) return null;
+    if (!J) { if ((this.jT = (this.jT ?? 8) - dt) > 0) return null; const lk = custLook(18); Object.assign(lk, { hair: '#d4d0c8', cloth: '#7a6652', pants: '#45403a', dress: false, tie: null }); const m = makeChibi(lk); m.scale.setScalar(0.94); this.g.add(m);
+      const cart = makeCart(true); this.g.add(cart); const el = document.createElement('div'); el.className = 'tag'; el.textContent = '🛒 폐지 줍는 어르신'; const tag = new CSS2DObject(el); tag.position.y = 1.55; m.add(tag);
+      const RZ = ROAD0 - 0.7, x0 = EAST_BLOCK.x2 + 2; /* v211: 동쪽 끝(아랫길)에서 모리아홀 쪽으로 올라오는 한 방향 */ m.position.set(x0, EV.gy(x0, RZ), RZ); m.rotation.y = -Math.PI / 2;
+      J = this.junk = { m, c: m.userData.chibi, cart, el, tag, bub: makeBubble(m, 1.9), sp: 0.5, path: [{ x: G.x + 0.6, z: RZ }, { x: G.x, z: G.z }, { x: G.in.x, z: G.in.z, task: 1 }, { x: G.x, z: G.z }, { x: G.x - 0.6, z: RZ }, { x: EV.X0 - 4, z: RZ, end: 1 }], t: 0, said: 0 }; }
+    const m = J.m, p = m.position, dx = pl.pos.x - p.x, dz = pl.pos.z - p.z, d = Math.hypot(dx, dz);
+    if (J.push && J.lock) J.pushIn = Math.hypot(pl.pos.x - J.lock.x, pl.pos.z - J.lock.z) > 0.004;   // v222: 내가 걸으려 하면 = 같이 미는 중
+    if (J.task > 0) { J.task -= dt; animChibi(J.c, dt, 'idle'); if (J.push) this.junkDone(); if (J.task < 3 && !J.paid) { J.paid = 1; J.cart.getObjectByName('load').visible = false; J.bub.say('(천 원짜리 몇 장을 받아 주머니에 넣어요)'); } if (J.task <= 0) { J.task = 0; J.help = false; } }
+    else { const g = J.path[0]; if (!g) return this.junkDrop(); let vx = g.x - p.x, vz = g.z - p.z; const gd = Math.hypot(vx, vz);
+      if (gd < 0.3) { J.path.shift(); if (g.task) { J.task = 7; J.paid = 0; J.bub.say('(폐지를 저울에 올려요)'); } if (g.end) return this.junkDrop(); return null; }
+      vx /= gd; vz /= gd; const ahead = dx * vx + dz * vz; let sp = J.push ? (J.pushIn ? 1.15 : 0) : J.help ? 1.0 : J.sp; if (!J.push && ahead > 0 && ahead < 3 && Math.abs(dx * vz - dz * vx) < 1.2) sp = 0;   // 앞에 사람이 있으면 기다려요
+      if (sp && !PED.go() && PED.blocks(p.x, p.x + vx * sp * dt, p.z)) { sp = 0; if (!J.ped) { J.ped = 1; J.bub.say('빨간불이네… 기다렸다 가요 🚦'); } } else if (PED.go()) J.ped = 0;   // 신호 지키기
+      const ry = Math.atan2(vx, vz), dr = Math.atan2(Math.sin(ry - m.rotation.y), Math.cos(ry - m.rotation.y)); m.rotation.y += Math.sign(dr) * Math.min(Math.abs(dr), dt * 1.6); if (Math.abs(dr) > 0.25) sp = 0;   // 돌 때는 제자리에서 천천히 방향부터
+      p.x += vx * sp * dt; p.z += vz * sp * dt; animChibi(J.c, dt, sp || Math.abs(dr) > 0.25 ? 'walk' : 'idle', Math.max(sp, 0.3) * 0.8);
+    }
+    if (J.c.arms) for (const [i, a] of J.c.arms.entries()) { a.rotation.x = -1.25; a.rotation.z = (i ? 1 : -1) * 0.08; a.rotation.y = 0; }   // v211: 두 팔을 앞으로 나란히 뻗어 손잡이를 쥠
+    p.y = EV.gy(p.x, p.z); m.updateMatrixWorld(true);
+    { const hp = J.c.arms.map(a => a.localToWorld(new THREE.Vector3(0, -0.25, 0.04))), M = hp[0].add(hp[1]).multiplyScalar(0.5), gy = EV.gy(M.x, M.z), sc = clamp((M.y - gy) / 0.6, 0.6, 1.0), ry = m.rotation.y;   // 손 가운데 = 리어카 손잡이 가로대
+      J.cart.scale.setScalar(sc); J.cart.rotation.y = ry; const cx = M.x + Math.sin(ry) * 1.45 * sc, cz = M.z + Math.cos(ry) * 1.45 * sc; J.cart.position.set(cx, M.y - 0.6 * sc, cz); }
+    if (J.push) { const ry = m.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry), rx = -Math.cos(ry), rz = Math.sin(ry), lx = p.x + rx * 0.62 + fx * 0.12, lz = p.z + rz * 0.62 + fz * 0.12;   // v222: 어르신 오른쪽에서 손잡이를 같이 잡고 걸어요
+      pl.pos.set(lx, EV.gy(lx, lz), lz); pl.vel && pl.vel.set(0, 0, 0); pl.root.rotation.y = ry; J.lock = { x: lx, z: lz };
+      J.pT = (J.pT || 0) + dt; if (J.pT > 9) { J.pT = 0; J.bub.say(J.pushIn ? ['같이 미니까 하나도 안 무겁네!', '고물상이 저기 저 파란 간판이에요', '젊은이 덕분에 오늘은 일찍 끝나겠다'][Math.random() * 3 | 0] : '(손잡이를 잡고 기다려요 · 앞으로 걸어 주세요)'); } }
+    if (d < 4 && !J.said) { J.said = 1; J.bub.say(J.cart.getObjectByName('load').visible ? '어이구… 오늘은 폐지가 많네' : '오늘은 여기까지 해야겠다…'); }
+    return J.push || (d < 2.4 && !J.help && !J.task && J.cart.getObjectByName('load').visible) ? J : null; },
+  junkStop() { const J = this.junk; if (!J || !J.push) return; J.push = 0; J.lock = null; J.help = false; J.bub.say('여기까지도 고마워요! 조심히 가요~'); ui.toast('🛒 리어카에서 손을 놓았어요 · 고물상까지 가면 더 기뻐하실 거예요'); this.setNear(null); },
+  junkDone() { const J = this.junk; if (!J || !J.push) return; J.push = 0; J.lock = null; J.bub.say('고물상까지 다 왔네! 정말 고마워요, 복 많이 받아요 🙏');
+    WAL.act('ev', 6, 160, '리어카 고물상까지 밀어 드리기'); try { VIT.onAct && VIT.onAct('tg'); } catch (_) {} ui.toast('🤝 고물상까지 끝까지 같이 밀어 드렸어요! 마음이 따뜻해져요'); this.setNear(null); },
+  junkDrop() { const J = this.junk; if (!J) return null; J.tag.element.remove(); J.bub.el.remove(); this.g && (this.g.remove(J.m), this.g.remove(J.cart)); this.junk = null; this.jT = 50 + Math.random() * 50; return null; },
+  junkHelp() { const J = this.junk; if (!J || J.help) return; if (RIDE.k) return ui.toast('탈것에서 내려야 도와 드릴 수 있어요'); J.help = true; J.push = 1; J.pT = 0; J.bub.say('아이고, 고마워요! 같이 밀어 줘요 🙏'); ui.toast('🤝 리어카 손잡이를 같이 잡았어요 · 앞으로 걸으면 함께 밀어요 · 고물상까지! (E · 버튼으로 그만두기)'); this.setNear(null); },   // v222: 진짜로 같이 밀며 고물상까지
+  /* 거리 행인 (전도 모드 아닐 때도) */
+  clear() { this.junkDrop(); this.jT = 4; for (const w of this.W) EV.drop(w); this.W = []; if (this.g) this.g.traverse(o => { if (o.isCSS2DObject) o.element.remove(); }); this.boothG = null; this.bt = null; if (this.door) { EV.drop(this.door); this.door = null; } if (this.g) { scene.remove(this.g); this.g = null; } this.setNear(null); },
+  tagUp(w) { if (!w || !w.p) return; const t = this.temp(w.p.id); w.el.innerHTML = `${esc(w.p.n)} <span class="nbH b${this.band(t)}">${NB_EM[this.band(t)]} ${t}°</span>${this.pinned(w.p.id) ? ' 🙏' : ''}`; },
+  mk(p, x, z) { const lk = custLook(p.lk); if (XMAS_ON) lk.scarf = ['#c8202f', '#2f6a4a', '#e9e4d8', '#3a4fa8'][p.lk % 4]; const m = makeChibi(lk); m.position.set(x, EV.gy(x, z), z); this.g.add(m); const el = document.createElement('div'); el.className = 'tag nbTag'; const tag = new CSS2DObject(el); tag.position.y = 1.62; m.add(tag);
+    el.onclick = e => { e.stopPropagation(); this.card(p.id); }; m.userData.nbId = p.id; const w = { m, c: m.userData.chibi, p, T: EV_T[p.t], el, tag, bub: makeBubble(m, 1.95), stop: 0 }; if (p.t === 'fam') { const k = makeChibi(custLook(16)); k.scale.setScalar(0.66); this.g.add(k); w.kid = { m: k, c: k.userData.chibi }; } this.tagUp(w); return w; },
+  /* 할 일 고르기: 지나가기 · 카페 · 모리아홀 구경 · 교회 마당 · 호데이 */
+  /* v217: 동쪽으로 넓힌 거리까지 — 서쪽 끝(교회) ↔ 동쪽 끝(약국 건물) · 옆길(인헌동)로 드나들기 · 식당 · 댄디 구경 · 약국 · 고물상 앞 */
+  EX1: EAST_BLOCK.x2, SIDEX: 88.2,
+  laneZ(dir, x) { return x > 20 ? (dir > 0 ? 15.1 : 15.7) : (dir > 0 ? 14.35 : 15.85); },
+  plan(w, from) { const dir = w.dir, LZ = x => this.laneZ(dir, x), L = [], r = Math.random(), T = w.p.t, sideOut = Math.random() < 0.22;
+    const go = x => L.push({ x, z: LZ(x), lane: 1 });
+    const end = sideOut && dir > 0 ? null : { x: dir > 0 ? this.EX1 : EV.X0 - 2, z: LZ(dir > 0 ? this.EX1 : EV.X0), lane: 1 };
+    const stop = (x, z, t, say, o = {}) => { go(x - dir * 1.2); L.push({ x, z, lane: 1, task: { t, ry: Math.PI, say, ...o } }); go(x + dir * 1.5); };
+    const east = Math.random() < 0.55;   // 할 일이 동쪽(새 거리)인지 서쪽(모리아홀 · 교회)인지
+    if (east) {   /* v218: 대부분은 동서로 지나가기만 · 가끔 잠깐 들르기 */
+      if (r < 0.1 && T !== 'dlv') stop(28.8, 11.1, [1.2, 1.8], ['(삼계탕집으로 들어가요 🍲)', '여기 설렁탕 국물 진하대요'], { enter: 1 });
+      else if (r < 0.22) stop(62 + Math.random() * 14, 11.8, [2.5, 4.5], ['(댄디 쇼윈도를 흘끗 봐요 👞)', '구두 예쁘다…'], { look: 0 });
+      else if (r < 0.32 && T !== 'dlv') stop(95.5 + Math.random() * 5, 11.0, [1.2, 1.8], ['(약국에 들러요 💊)', '(분식집에서 떡볶이 포장 🍢)'], { enter: 1 }); }
+    else if (r < 0.7) {
+      if (r < 0.25 && T !== 'dlv') { go(DOOR_X - dir * 1.5); L.push({ x: DOOR_X, z: 12.9, lane: 1, task: { t: [1.2, 1.8], ry: Math.PI, say: ['(카페 모리아로 들어가요 ☕)', '여기 커피 맛있다던데…'], enter: 1 } }); go(DOOR_X + dir * 2.5); }
+      else if (r < 0.45) { const x = -6 + Math.random() * 18; go(x - dir); L.push({ x, z: 12.7 + Math.random() * 0.6, lane: 1, task: { t: [4, 8], ry: Math.PI, look: 1, say: ['(모리아홀을 올려다봐요)', '와, 건물 멋지다…', '(교회 사진을 찍어요 📸)'] } }); }
+      else if (r < 0.65 && T !== 'dlv') { go(-30); L.push({ x: -30.3, z: 6 }, { x: -30.8, z: -4 - Math.random() * 6, task: { t: [6, 10], ry: -Math.PI / 2, look: 1, say: ['(교회 마당을 둘러봐요)', '(본당 앞에서 잠깐 눈을 감아요 🙏)', '교회가 이렇게 생겼구나…'] } }, { x: -30.3, z: 6 }, { x: -30, z: LZ(-30), lane: 1 }); }
+      else if (r < 0.8 && EV.season()) { go(EV.BX - dir * 2); L.push({ x: EV.BX + (Math.random() - 0.5) * 2, z: EV.BZ + 1.4, lane: 1, task: { t: [5, 9], ry: Math.PI, say: ['🎶 (찬양을 들어요)', '호빵 냄새 좋다…'] } }); } }
+    if (end) L.push(end); else { go(this.SIDEX); L.push({ x: this.SIDEX, z: 6 }, { x: this.SIDEX, z: -40, side: 1 }); }   // 옆길로 빠져 인헌동 쪽으로
+    if (from != null) { const k = L.findIndex(q => (q.x - from) * dir > 0.5); if (k > 0) L.splice(0, k); } w.path = L; },
+  spawn(mid) { const now = performance.now(), free = EV_PPL.filter(p => !this.gone(p.id) && !this.here(p.id) && !this.W.some(w => w.p === p) && now - ((this.seen ||= {})[p.id] || -1e9) > 15000); if (!free.length) return;
+    const p = free[Math.random() * free.length | 0], dir = Math.random() < 0.5 ? 1 : -1, fromSide = !mid && dir < 0 && Math.random() < 0.3;
+    let x = mid ? (() => { let x, n = 0; do { x = EV.X0 + 3 + Math.random() * (this.EX1 - EV.X0 - 6); } while (n++ < 12 && this.W.some(o => Math.abs(o.m.position.x - x) < 3)); return x; })() : dir > 0 ? EV.X0 : this.EX1, z = this.laneZ(dir, x);
+    if (fromSide) { x = this.SIDEX; z = -30; }
+    const w = this.mk(p, x, z); Object.assign(w, { dir, z, sp: EV_T[p.t].sp * 0.8 }); this.plan(w, mid || fromSide ? x : null);
+    if (fromSide) { w.path = w.path.filter(q => q.x < this.SIDEX - 0.5 || q.side); w.path.unshift({ x: this.SIDEX, z: 6 }, { x: this.SIDEX, z: this.laneZ(dir, this.SIDEX), lane: 1 }); }
+    this.seen[p.id] = now; this.W.push(w); },
+  setNear(w, force) { if (RIDE.k) w = null; if (w === this.near && !force) return; this.near = w; const b = $('nbNear'); if (!b) return; if (!w) { b.classList.remove('show'); return; } if (w.booth) { b.innerHTML = '🎅 호데이 함께하기 <kbd>E</kbd>'; b.classList.add('show'); return; } if (w.junk) { b.innerHTML = this.junk && this.junk.push ? '🛑 리어카 그만 밀기 <kbd>E</kbd>' : '🤝 리어카 같이 밀어 드리기 <kbd>E</kbd>'; b.classList.add('show'); return; }
+    b.innerHTML = w.door ? `🤝 ${esc(w.p.n)} 마중하기 <kbd>E</kbd>` : `💬 ${esc(w.p.n)} <span class="nbH b${this.band(this.temp(w.p.id))}">${this.temp(w.p.id)}°</span> <kbd>E</kbd>`; b.classList.add('show'); },
+  tap() { const w = this.near; if (!w) return; if (w.junk) return this.junk && this.junk.push ? this.junkStop() : this.junkHelp(); if (w.booth) { this.setNear(null); return EV.enter('hd'); } if (w.door) return this.meetDoor(w.p.id); this.card(w.p.id); },
+  tick(dt) { const pl = app.player;
+    const ok = app.state === 'play' && app.bld.current === 1 && !EV.on && !(typeof RACE !== 'undefined' && RACE.on) && pl && !app.world.inside(pl.pos.x, pl.pos.z) && pl.pos.x > -62 && pl.pos.x < 112 && pl.pos.z > -30 && pl.pos.z < 40;   // v217: 동쪽 거리까지
+    if (!ok) { if (this.talk) this.talkEnd(); if (this.g) this.clear(); return; }
+    if (!this.g) { this.bind(); this.g = new THREE.Group(); scene.add(this.g); this.spT = 5; for (let i = 0; i < 3; i++) this.spawn(true); }
+    if (EV.season()) { this.boothUp(); if (this.bt) { const t = performance.now() / 1000; for (const T of this.bt.team) { animChibi(T.c, dt, T.role === 'kid' ? 'wave' : 'idle'); const sw = Math.sin(t * 2.2 + T.ph); T.c.bodyG.rotation.z = sw * 0.06; T.c.head.rotation.z = sw * 0.08; } } }
+    // 찾아온 이웃 — 정문 앞에서 기다려요
+    const hid = EV_PPL.find(p => this.here(p.id)); if (hid && (!this.door || this.door.p !== hid)) { if (this.door) EV.drop(this.door); const x = DOOR_X + 1.4, z = HZ + 1.5; this.door = this.mk(hid, x, z); this.door.door = 1; this.door.m.rotation.y = 0; this.door.el.innerHTML = `🚪 ${esc(hid.n)} · 교회에 왔어요!`; this.door.bub.say(hid.L[4].replace(/[()]/g, '')); }
+    else if (!hid && this.door) { EV.drop(this.door); this.door = null; }
+    if (this.door) animChibi(this.door.c, dt, 'wave');
+    this.spT -= dt; if (this.spT <= 0) { if (this.W.length < 6) this.spawn(); this.spT = 4 + Math.random() * 5; }
+    let best = this.door && Math.hypot(pl.pos.x - this.door.m.position.x, pl.pos.z - this.door.m.position.z) < 2.4 ? this.door : null, bd = 2.3;
+    if (!best && this.bt && Math.hypot(pl.pos.x - EV.BX, pl.pos.z - (EV.BZ + 1.1)) < 2.4) best = this.boothW ||= { booth: 1 };
+    /* v202: 나를 보고 멈추는 건 가장 가까운 한 사람만 · 서로 겹치지 않게 비켜 걷기 · 각자 할 일 */
+    for (const w of this.W) { if (w.coolT > 0) w.coolT -= dt; if (w.hold && !(this.open === w.p.id || (this.talk && this.talk.w === w))) { w.holdT = (w.holdT || 0) + dt; if (w.holdT > 7) { w.hold = false; w.holdT = 0; w.coolT = 35; w.said = 0; w.bub.say('그럼… 좋은 하루 되세요!'); } } else if (!w.hold) w.holdT = 0; }
+    let cand = this.W.find(w => w.hold && Math.hypot(pl.pos.x - w.m.position.x, pl.pos.z - w.m.position.z) < 3) || null, cd = 2.3; for (const w of this.W) w.hold = w === cand; if (!cand) for (const w of this.W) { if (w.inside || w.task || w.coolT > 0) continue; const d = Math.hypot(pl.pos.x - w.m.position.x, pl.pos.z - w.m.position.z); if (d < cd) { cd = d; cand = w; } }
+    if (cand) cand.hold = true; if (!best) best = cand;
+    /* v205: 각자 할 일 — 길 지나가기 · 카페 들어가기 · 모리아홀 구경 · 교회 마당 둘러보기 · (성탄) 호데이 구경
+       목표 지점을 향해 걷고, 나와 다른 이웃은 둥글게 비켜 가요 (멈춰 서서 기다리며 모여들지 않게) */
+    for (const w of this.W) { const m = w.m, p = m.position, dx = pl.pos.x - p.x, dz = pl.pos.z - p.z, d = Math.hypot(dx, dz);
+      if (w.inside) { w.tag.visible = false; w.inside -= dt; if (w.inside <= 0) { w.inside = 0; m.visible = true; if (w.kid) w.kid.m.visible = true; w.bub.say('(커피를 들고 나와요 ☕)'); } continue; }
+      w.stop = (this.talk && this.talk.w === w) || (w === cand && d < 2.3 && !w.task) || (this.open === w.p.id && d < 4);
+      if (w.stop) { m.rotation.y = Math.atan2(dx, dz); if (d < 1.25 && d > 1e-4 && !this.talk) { const k = Math.min(0.7 * dt, 1.25 - d) / d; p.x -= dx * k; p.z -= dz * k; animChibi(w.c, dt, 'walk', 0.5); } else animChibi(w.c, dt, 'idle'); if (!w.said && !this.talk) { w.said = 1; w.bub.say(w.p.L[this.band(this.temp(w.p.id))].replace(/[()]/g, '')); } }
+      else if (w.task) { const T = w.task; T.t -= dt; m.rotation.y = T.ry ?? m.rotation.y; animChibi(w.c, dt, T.m || 'idle'); if (T.look) w.c.head.rotation.x = -0.35;
+        if (T.t <= 0) { w.task = null; w.c.head.rotation.x = 0; if (T.enter) { w.inside = 20 + Math.random() * 25; m.visible = false; if (w.kid) w.kid.m.visible = false; } } }
+      else { const g = w.path[0]; if (!g) { w.gone = 1; continue; }
+        let vx = g.x - p.x, vz = g.z - p.z; const gd = Math.hypot(vx, vz);
+        if (gd < 0.35) { w.path.shift(); if (g.task) { w.task = { ...g.task, t: g.task.t[0] + Math.random() * (g.task.t[1] - g.task.t[0]) }; if (g.task.say && d < 10) w.bub.say(g.task.say[Math.random() * g.task.say.length | 0]); } continue; }
+        vx /= gd; vz /= gd; let ax = 0, az = 0;
+        for (const o of [...this.W.filter(o => o !== w && !o.inside).map(o => [o.m.position, 0.9]), [pl.pos, 1.3], ...(this.junk ? [[this.junk.m.position, 1.0], [this.junk.cart.position, 1.1]] : [])]) { const [q, R] = o, ex = p.x - q.x, ez = p.z - q.z, e = Math.hypot(ex, ez); if (e > R * 1.8 || e < 1e-4) continue;
+          if ((q.x - p.x) * vx + (q.z - p.z) * vz < -0.2 && e > R) continue;   // 이미 지나친 건 신경 쓰지 않기
+          const k = (R * 1.8 - e) / (R * 1.8); ax += ex / e * k * 1.6; az += ez / e * k * 1.6;   // 밀어내기
+          const side = (vx * ez - vz * ex) >= 0 ? 1 : -1; ax += -vz * side * k * 1.2; az += vx * side * k * 1.2; }   // 옆으로 돌아가기
+        let mx = vx + ax, mz = vz + az; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml; const sp = w.sp * (gd < 1.2 ? 0.6 : 1);
+        if (g.lane && !PED.go() && PED.blocks(p.x, p.x + mx * sp * dt, p.z)) { animChibi(w.c, dt, 'idle'); m.rotation.y = mx > 0 ? Math.PI / 2 : -Math.PI / 2; if (!w.saidPed && d < 10) { w.saidPed = 1; w.bub.say('(빨간불이에요 · 기다려요 🚦)'); } p.y = EV.gy(p.x, p.z); continue; } w.saidPed = 0;
+        p.x += mx * sp * dt; p.z += mz * sp * dt; if (g.lane) p.z = clamp(p.z, 11.4, 16.4);
+        const ry = Math.atan2(mx, mz); m.rotation.y += Math.atan2(Math.sin(ry - m.rotation.y), Math.cos(ry - m.rotation.y)) * Math.min(1, dt * 8); animChibi(w.c, dt, 'walk', sp); }
+      p.y = EV.gy(p.x, p.z); w.tag.visible = d < 7;   // v221: 이름표는 가까이 갔을 때만
+      if (w.kid) { const k = w.kid.m, fx = Math.sin(m.rotation.y), fz = Math.cos(m.rotation.y), tx = p.x - fx * 0.55 + fz * 0.4, tz = p.z - fz * 0.55 - fx * 0.4; k.position.x += (tx - k.position.x) * Math.min(1, dt * 6); k.position.z += (tz - k.position.z) * Math.min(1, dt * 6); k.position.y = EV.gy(k.position.x, k.position.z); k.rotation.y = m.rotation.y; animChibi(w.kid.c, dt, w.stop || w.task ? 'idle' : 'walk', w.sp); } }
+    this.W = this.W.filter(w => { if (w.gone) { EV.drop(w); return false; } return true; });
+    { const J = this.junkTick(dt, pl); if (J && (!best || J.push)) best = this.junkW ||= { junk: 1 }; }
+    if (this.junk && this.junk.tag) this.junk.tag.visible = Math.hypot(pl.pos.x - this.junk.m.position.x, pl.pos.z - this.junk.m.position.z) < 8; if (this.door && this.door.tag) this.door.tag.visible = Math.hypot(pl.pos.x - this.door.m.position.x, pl.pos.z - this.door.m.position.z) < 10;
+    this.setNear(best); },
+  pick(e) { const rc = this._rc ||= new THREE.Raycaster(), v = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); rc.setFromCamera(v, camera);
+    const ms = [...this.W, ...(this.door ? [this.door] : []), ...(EV.on ? EV.W.filter(w => w.p) : [])].map(w => w.m); const h = rc.intersectObjects(ms, true)[0]; if (!h) return false;
+    let o = h.object; while (o && !o.userData.nbId) o = o.parent; if (!o) return false; this.card(o.userData.nbId); return true; },
+  bind() { if (this.bound) return; this.bound = true;
+    { const cv = renderer.domElement; let d0 = null; cv.addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY, performance.now()]; }); cv.addEventListener('pointerup', e => { if (!d0 || this.open || this.talk) return; const [x, y, t] = d0; d0 = null; if (Math.hypot(e.clientX - x, e.clientY - y) < 8 && performance.now() - t < 500 && app.bld.current === 1) this.pick(e); }); }
+    $('nbTalk').addEventListener('click', e => { const c = e.target.closest('[data-k]'); if (c) { e.stopPropagation(); if (!c.disabled) this.talkPick(c.dataset.k); return; } this.talkTap(); });
+    addEventListener('keydown', e => { if (!this.talk || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); this.talkTap(); } if (e.code === 'Escape') { e.preventDefault(); this.talkEnd(); } }, true);
+    const b = $('nbNear'); if (b) b.addEventListener('click', e => { e.stopPropagation(); this.tap(); });
+    addEventListener('keydown', e => { if (EV.on || this.talk || !this.near || this.open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.code !== 'KeyE') return; e.preventDefault(); e.stopPropagation(); this.tap(); }, true);
+    $('nbCard').addEventListener('click', e => { const t = e.target.closest('[data-n]'); if (!t || t.disabled) return; const k = t.dataset.n; if (k === 'x') return this.close(); if (k === 'talk') return this.talkStart(this.open); this.act(this.open, k); }); },
+  close() { $('nbCard').classList.remove('show'); this.open = null; if (this.lU) { this.lU(); this.lU = null; } },
+  /* 이웃 카드 — 모두에게 보이는 마음 온도 · 함께 남긴 흔적 */
+  card(id, soft) { const p = this.P(id); if (!p) return; this.bind(); if (!soft || this.open !== id) { if (this.lU) this.lU(); this.lU = null;
+      if (net.db) this.lU = net.D.onValue(net.D.query(net.D.ref(net.db, 'nbLog/' + id), net.D.orderByChild('t'), net.D.limitToLast(30)), s => { const L = []; s.forEach(c => { L.push(c.val()); }); this.logs[id] = L.reverse(); if (this.open === id) this.card(id, true); }, () => {}); }
+    this.open = id; const SY = NB_STORY[id] || {}, r = this.rec(id), t = this.temp(id), b = this.band(t), U = Object.values(r.u || {}), me = this.me(id), near = this.nearOk(p);
+    const sum = f => U.reduce((a, u) => a + (u[f] || 0), 0), who = f => U.filter(u => u[f]).length, logs = this.logs[id] || [];
+    const t0 = new Date(this.now()); t0.setHours(0, 0, 0, 0); const today = logs.filter(x => x.t >= t0.getTime() && x.d > 0), tSum = today.reduce((a, x) => a + x.d, 0);
+    const H = r.h || {}; let last = p.t0 || 0; const bars = []; for (let i = 13; i >= 0; i--) { const k = dayKey(-i); if (H[k] != null) last = H[k]; bars.push(Math.min(100, last)); }
+    const st = r.done ? `🕊 새가족이 되었어요 · ${esc(r.done.bn || '')}님이 마중했어요` : this.here(id) ? '🚪 지금 모리아홀 앞에 와 있어요!' : r.arr ? (new Date(r.arr).getMonth() === 11 && new Date(r.arr).getDate() === 25 ? '🎄 성탄 예배날 찾아올 것 같아요…' : '🚪 곧 찾아올 것 같아요…') : NB_ST[b];
+    const B = (k, lab, dis, why) => { const u = this.used(id, k); return `<button data-n="${k}" ${u || dis || this.busy ? 'disabled' : ''} title="${why || ''}">${u ? '✓ ' : ''}${lab}${p.pf === k && !u ? ' <i>💡</i>' : ''}</button>`; };
+    let acts = '';
+    const left = ['gr', 'sv', 'gs', 'iv'].filter(k => !this.used(id, k)).length;
+    if (!r.done) acts = `<div class="nbA"><button data-n="talk" class="talk" ${!near || EV.on || this.here(id) ? 'disabled' : ''}>💬 대화하기 <small>${left ? `오늘 할 수 있는 것 ${left}가지` : '오늘은 안부만 나눠요'}</small></button>${B('pr', '🙏 기도하기', !this.pinned(id))}
+      <button data-n="pin" class="pin${this.pinned(id) ? ' on' : ''}">${this.pinned(id) ? '🙏 태신자로 품고 있어요' : '📌 태신자로 마음에 품기'}</button></div>
+      <div class="nbNote">${EV.on ? '거리전도 중엔 오른쪽 대화창으로 이야기해요' : near ? '대화 안에서 인사 · 섬김 · 복음 · 초대를 하루 한 번씩 할 수 있어요 · 온도는 내려가지 않아요' : '대화는 거리에서 직접 만나야 해요 · 기도는 어디서든'}</div>`;
+    $('nbCard').innerHTML = `<div class="nbIn"><button class="cX" data-n="x">✕</button>
+      <div class="nbPf"><img src="${this.thumb(p)}" alt=""><div><b>${esc(p.n)}</b><span>${esc(SY.ag || '')} · ${esc(SY.jb || EV_T[p.t].n)}</span><small>${EV_T[p.t].sig} ${EV_T[p.t].n} · 🕒 ${esc(SY.tm || '')}</small>${EV.D().ppl[id] ? `<em>📇 알게 된 이웃 · ${EV.D().ppl[id].n || 0}번 만남</em>` : '<em class="new">처음 보는 이웃</em>'}</div></div>
+      <div class="nbT b${b}"><div class="nbTb"><i style="width:${t}%"></i></div><b>${NB_EM[b]} ${t}°</b></div>
+      <div class="nbSt">${st}${tSum ? ` · <em>오늘 +${tSum}°</em>` : ''}</div>
+      ${today.length ? `<div class="nbTd">${today.slice(0, 4).map(x => `${esc(x.n)}님의 ${{ gr: '인사', sv: '섬김', gs: '복음', iv: '초대', pr: '기도' }[x.k] || '마음'} +${x.d}`).join(' · ')}</div>` : ''}
+      <p class="nbQ">"${esc(p.L[r.done ? 4 : b].replace(/[()]/g, ''))}"</p>
+      <div class="nbSt2"><b>📖 이야기</b>${(SY.ch || [p.s]).map((c, i) => i <= b || r.done ? `<div class="on"><i>${i + 1}</i>${esc(c)}</div>` : `<div class="lk"><i>🔒</i>마음 온도 ${i * 20}°가 되면 들려줘요</div>`).join('')}</div>
+      <div class="nbS"><b>🙏 기도제목</b> ${esc(p.pr)}<br><b>💡</b> ${esc(p.h)}</div>
+      <div class="nbG" title="지난 2주 마음 온도">${bars.map(v => `<i style="height:${Math.max(4, v)}%"></i>`).join('')}<span>2주 전</span><span>오늘</span></div>
+      <div class="nbSum"><span>✝️ 복음 전한 사람 <b>${who('g')}</b>명 · 모두 <b>${sum('g')}</b>번</span><span>🙏 품고 기도하는 사람 <b>${U.filter(u => u.pin).length}</b>명</span><span>🤲 섬김 <b>${sum('s')}</b>번 · 💌 초대 <b>${sum('i')}</b>번</span></div>
+      <div class="nbMe">나는 복음 <b>${me.g || 0}</b>번 · 섬김 ${me.s || 0}번 · 기도 ${me.p || 0}번${me.pin ? ' · 🙏 태신자' : ''}</div>
+      ${acts}
+      <div class="nbLog"><b>함께 남긴 흔적</b>${logs.length ? logs.slice(0, 8).map(x => `<div>${x.k === 'pin' ? '📌' : (NB_K[x.k] || ['💗'])[0]} <b>${esc(x.n)}</b>님이 ${x.k === 'pin' ? '태신자로 품었어요' : (NB_K[x.k] || ['', '마음을 전했어요'])[1]}${x.d ? ` <em>+${x.d}°</em>` : ''} <small>${fmtD(x.t)}</small></div>`).join('') : '<div class="muted2">아직 흔적이 없어요 · 첫 인사를 건네 보세요</div>'}</div></div>`;
+    $('nbCard').classList.add('show'); },
+  /* 내 정보 · 🙏 내 태신자 */
+  pinRender() { const el = $('piNb'); if (!el) return; const L = EV_PPL.filter(p => this.pinned(p.id));
+    el.innerHTML = `<div class="nbPh">🙏 내 태신자 <i>${L.length}/5</i></div>` + (L.length ? L.map(p => { const t = this.temp(p.id), r = this.rec(p.id), u = this.used(p.id, 'pr');
+      return `<div class="nbPc" data-id="${p.id}"><div><b>${esc(p.n)}</b><small>${r.done ? '🕊 새가족' : r.arr ? '🚪 곧 찾아올 것 같아요' : esc(p.pr)}</small><div class="nbT b${this.band(t)}"><div class="nbTb"><i style="width:${t}%"></i></div><b>${NB_EM[this.band(t)]} ${t}°</b></div></div>${r.done ? '' : `<button data-p="${p.id}" ${u ? 'disabled' : ''}>${u ? '✓ 기도함' : '🙏 기도'}</button>`}</div>`; }).join('')
+      : '<div class="nbPe">노방전도·호데이에서 이웃을 만나고, 그 이웃을 <b>태신자로 마음에 품어</b> 보세요. 여기서 매일 기도할 수 있어요.</div>');
+    el.querySelectorAll('.nbPc').forEach(c => c.onclick = e => { const b = e.target.closest('[data-p]'); if (b) { e.stopPropagation(); if (!b.disabled) this.act(b.dataset.p, 'pr').then(() => this.pinRender()); return; } this.card(c.dataset.id); }); } };
 const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress: false, spT: 0, uT: 0,
   BX: 15.2, BZ: 13.25,   // 호데이 부스 (정문 동쪽 인도 · 건물 앞)
   LANES: [14.75, 15.65], X0: -9.5, X1: 30,
   season() { return XMAS_ON || /[?&]hoday=1/.test(location.search); },
   gy(x, z) { return app.world.groundAt(x, z, SITE_Y + 1) ?? SITE_Y; },
   D() { const d = INV.d.ev ??= { hp: 0, inv: 0, pol: 0, meet: 0, pts: 0, ppl: {} }; d.ppl ??= {}; return d; },
-  async enter(mode) { if (this.on) return; if (app.state !== 'play') return ui.toast('지금 하는 것을 마치고 시작해 주세요'); if (mode === 'hd' && !this.season()) return ui.toast('🎅 호데이는 성탄 시즌(12월)에 열려요');
+  async enter(mode) { if (this.on) return; if (mode === 'st' && this.season()) { ui.toast('🎄 성탄 시즌엔 노방전도 대신 호데이로 거리에 나가요'); mode = 'hd'; } if (app.state !== 'play') return ui.toast('지금 하는 것을 마치고 시작해 주세요'); if (mode === 'hd' && !this.season()) return ui.toast('🎅 호데이는 성탄 시즌(12월)에 열려요');
     if (app.player.seat) app.player.standUp();
     const sx = mode === 'hd' ? this.BX - 0.2 : 8, sz = mode === 'hd' ? 14.55 : 14.6;
     await GAMES.warpOut(sx, sz, Math.PI); if (app.state !== 'play') return;
@@ -7768,6 +8535,7 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
     CAROL.stop(); if (this.dress) { this.dress = false; INV.applyEq(); } if (this.bgmWas) { this.bgmWas = false; bgmStart(); } if (this.hpU) { this.hpU(); this.hpU = null; }
     $('evP').classList.remove('show', 'jr'); const S = this.ses, d = this.D();
     if (S.meet) { const w = this.mode === 'hd' ? `호데이에서 호빵 <b>${S.hp}개</b>를 나누고 이웃 <b>${S.meet}분</b>을 만났어요${S.inv ? ` · 초대 ${S.inv}` : ''}` : `노방전도로 이웃 <b>${S.meet}분</b>을 만났어요${S.inv ? ` · 초대 ${S.inv}` : ''}`; FEED.post('ev', w); }
+    if (S.nb) { const t = Object.entries(S.nb).filter(([, v]) => v > 0).map(([id, v]) => `${NB.P(id).n} +${v}°`).join(', '); if (t) setTimeout(() => ui.toast(`💗 오늘 함께 올린 마음 온도 · ${t}`), 2800); }
     INV.save(); ui.toast(why || (S.meet ? `🙏 수고했어요! 이웃 ${S.meet}분 · 💛 ${S.pts}${this.mode === 'hd' ? ` · 호빵 ${S.hp}개` : ''}` : '전도를 마쳤어요')); },
   /* 호데이 부스: 찜기 · 테이블 · 보면대 · 앰프 · 배너 · 산타 찬양팀 */
   booth() { const g = this.g, X = this.BX, Z = this.BZ, y = this.gy(X, Z), M = (c, r = 0.6, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...o });
@@ -7780,9 +8548,9 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
     bx(tb, 0.3, 0.2, 0.2, M('#d9c49c', 0.9), 0.45, 0.87, 0.05);   // 초대장 상자
     // 배너 (서 있는 X 배너)
     const bn = new THREE.Group(); bn.position.set(X + 2.55, y, Z + 0.05); g.add(bn); const bt = canvasTex(256, 512, (c, w, h) => { c.fillStyle = '#b81d2c'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, 0, w, 22); c.fillRect(0, h - 22, w, 22); c.textAlign = 'center'; c.font = '900 46px "Noto Sans KR",sans-serif'; c.fillText('모리아', w / 2, 110); c.fillText('호데이', w / 2, 165); c.font = '120px serif'; c.fillText('🥟', w / 2, 300); c.font = '700 30px "Noto Sans KR",sans-serif'; c.fillText('따뜻한 호빵', w / 2, 380); c.fillText('드세요 ♥', w / 2, 420); c.font = '600 22px "Noto Sans KR",sans-serif'; c.fillText('메리 크리스마스', w / 2, 465); });
-    plane(bn, 0.6, 1.2, new THREE.MeshStandardMaterial({ map: bt, roughness: 0.8 }), 0, 0.85, 0.02); for (const s of [-1, 1]) { const l = cyl(bn, 0.012, 0.012, 1.7, M('#555', 0.4), s * 0.25, 0.8, -0.18, 6); l.rotation.x = 0.22 * s; }
+    plane(bn, 0.6, 1.2, new THREE.MeshStandardMaterial({ map: bt, roughness: 0.8 }), 0, 0.85, 0.02); { const pm = M('#555', 0.4); for (const sx of [-1, 1]) { rod(bn, [sx * 0.29, 1.45, -0.01], [-sx * 0.29, 0.25, -0.01], 0.01, pm); rod(bn, [sx * 0.25, 0.25, -0.01], [sx * 0.3, 0.01, 0.12], 0.012, pm); } rod(bn, [-0.3, 0.25, -0.01], [0.3, 0.25, -0.01], 0.012, pm); rod(bn, [0, 0.85, -0.02], [0, 0.01, -0.45], 0.012, pm); }   // v211: X자 지지대 · 앞 발 · 뒤 받침대
     // 보면대 · 앰프
-    const ms = new THREE.Group(); ms.position.set(X - 1.0, y, Z + 0.95); ms.rotation.y = Math.PI; g.add(ms); cyl(ms, 0.012, 0.012, 1.05, M('#1b1b1b', 0.5), 0, 0.52, 0, 8); const pl = bx(ms, 0.46, 0.32, 0.02, M('#1b1b1b', 0.5), 0, 1.12, 0.03); pl.rotation.x = -0.45; for (const a of [0, 2.1, 4.2]) { const lg = cyl(ms, 0.008, 0.008, 0.45, M('#1b1b1b'), Math.sin(a) * 0.15, 0.16, Math.cos(a) * 0.15, 6); lg.rotation.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); }
+    const ms = new THREE.Group(); ms.position.set(X - 1.0, y, Z + 0.95); ms.rotation.y = Math.PI; g.add(ms); cyl(ms, 0.012, 0.012, 1.05, M('#1b1b1b', 0.5), 0, 0.52, 0, 8); const pl = bx(ms, 0.46, 0.32, 0.02, M('#1b1b1b', 0.5), 0, 1.12, 0.03); pl.rotation.x = -0.45; for (const a of [0, 2.1, 4.2]) rod(ms, [0, 0.36, 0], [Math.sin(a) * 0.3, 0.01, Math.cos(a) * 0.3], 0.009, M('#1b1b1b'));   // v211: 세 다리가 기둥에서 바닥으로 벌어짐
     bx(g, 0.42, 0.5, 0.3, M('#222', 0.7), X - 2.15, y + 0.25, Z - 0.1); bx(g, 0.34, 0.34, 0.01, M('#3a3a3a', 0.9), X - 2.15, y + 0.28, Z + 0.06, { cast: false });
     // 찬양팀 (산타모자 + 빨간 망토) — 어른 3 · 아이 2 · 기타 1
     this.team = []; const mk = (i, x, z, s = 1, role = 'sing') => { const m = makeChibi(custLook(i)); m.scale.setScalar(s); m.position.set(x, this.gy(x, z), z); m.rotation.y = 0.05 * (x - X); g.add(m); const c = m.userData.chibi; applyEquip(c, ['santa', 'scape']); this.team.push({ m, c, role, ph: Math.random() * 6 }); return m; };
@@ -7792,21 +8560,22 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
   song() { if (!this.on || this.mode !== 'hd') return; const t = CAROLS[CAROL.i].t; this.sign && this.sign.say(`🎶 ${t}`); this.ui(); },
   /* 행인 */
   spawn(forced) { const d = this.D(), now = performance.now(); let P = null;
-    if (!forced && Math.random() < 0.5) { const free = EV_PPL.filter(p => !this.W.some(w => w.p === p) && (now - (this.seen?.[p.id] || 0)) > 50000 && (d.ppl[p.id]?.st || 0) < 4); if (free.length) P = free[Math.random() * free.length | 0]; }
+    if (!forced && Math.random() < 0.5) { const free = EV_PPL.filter(p => !this.W.some(w => w.p === p) && (now - (this.seen?.[p.id] || 0)) > 50000 && (d.ppl[p.id]?.st || 0) < 4 && !NB.gone(p.id) && !NB.W.some(w => w.p === p)); if (free.length) P = free[Math.random() * free.length | 0]; }
     const t = forced || (P ? P.t : Object.keys(EV_T)[Math.random() * 7 | 0]), T = EV_T[t], dir = Math.random() < 0.5 ? 1 : -1, z = this.LANES[dir > 0 ? 0 : 1] + (Math.random() - 0.5) * 0.25, x = dir > 0 ? this.X0 : this.X1;
     const m = makeChibi(custLook(P ? P.lk : Math.random() * 20 | 0)); m.position.set(x, this.gy(x, z), z); this.g.add(m);
     const el = document.createElement('div'); el.className = 'tag evSig'; el.textContent = T.sig; const tag = new CSS2DObject(el); tag.position.y = 1.62; m.add(tag);
     const w = { m, c: m.userData.chibi, t, T, p: P, dir, z, sp: T.sp * (0.9 + Math.random() * 0.2), stop: 0, el, tag, bub: makeBubble(m, 1.95), slowT: 0 };
     if (P) { this.seen ??= {}; this.seen[P.id] = now; const r = d.ppl[P.id]; if (r && r.n) el.textContent = `${T.sig} ${P.n}`; }
+    if (P) NB.evTag(w);
     if (t === 'fam') { const k = makeChibi(custLook(Math.random() * 20 | 0)); k.scale.setScalar(0.66); this.g.add(k); w.kid = { m: k, c: k.userData.chibi }; }
     this.W.push(w); return w; },
   drop(w) { w.tag.element.remove(); w.bub && w.bub.el.remove(); w.m.parent && w.m.parent.remove(w.m); if (w.kid) w.kid.m.parent?.remove(w.kid.m); },
   /* 만남 */
-  meet(w) { if (!w || this.cur || w.done) return; const d = this.D(), r = w.p ? (d.ppl[w.p.id] ||= { n: 0, st: 0, pd: '' }) : null, st = r ? r.st : 0;
+  meet(w) { if (!w || this.cur || w.done) return; const d = this.D(), first = w.p && !d.ppl[w.p.id], r = w.p ? (d.ppl[w.p.id] ||= { n: 0, st: 0, pd: '' }) : null, st = r ? r.st : 0;
     let h = w.T.base + st * 15 + (r && r.pd === dayKey() ? 10 : 0); if (this.mode === 'hd' && this.sing && Math.hypot(w.m.position.x - this.BX, w.m.position.z - this.BZ) < 7) h += 5;
     this.cur = { w, h: Math.min(95, h), step: 0, used: {}, r, st, log: [] }; w.stop = 1; w.done = false;
     const line = w.p ? w.p.L[st] : ({ busy: '(빠르게 지나가려 해요)', elder: '(천천히 걸어가세요)', sad: '(고개를 숙이고 걸어요)', cur: '(교회 건물을 올려다봐요)', no: '(이어폰을 낀 채 지나가요)', fam: '(아이가 트리를 가리켜요)', dlv: '(급하게 오토바이 쪽으로 가요)' })[w.t];
-    w.bub.say(line.replace(/[()]/g, '')); this.cur.say = line; this.ui(); },
+    w.bub.say(line.replace(/[()]/g, '')); this.cur.say = line; if (first) NB.know(w.p); this.ui(); },
   pick(a, arg) { const C = this.cur; if (!C) return; const w = C.w, t = w.t, T = w.T; PT.snd && PT.snd('click');
     const D = { greet: { busy: 0, elder: 10, sad: 5, cur: 10, no: -5, fam: 10, dlv: 5 }, ask: { busy: -25, elder: 10, sad: 0, cur: 10, no: -30, fam: 0, dlv: -25 }, listen: { busy: -15, elder: 25, sad: 30, cur: 5, no: -20, fam: 10, dlv: -5 },
       church: { busy: -5, elder: 5, sad: 0, cur: 22, no: -10, fam: 12, dlv: 0 }, kid: { fam: 22 }, cheer: { dlv: 20, busy: 12, sad: 8, elder: 6, cur: 6, no: 0, fam: 6 } };
@@ -7842,9 +8611,10 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
     if (how === 'left' && res !== 'good') msg = '🏃 바빠서 먼저 가셨어요 · 짧게 건네는 게 좋아요';
     if (C.inv) { this.ses.inv++; d.inv = (d.inv || 0) + 1; if (d.inv >= 10) INV.badge('invite'); }
     this.ses.meet++; d.meet = (d.meet || 0) + 1; this.ses.pts += pts; d.pts = (d.pts || 0) + Math.max(0, pts);
-    if (r) { r.n++; r.last = dayKey(); if (res === 'good' && r.st < 4) { r.st++; msg += ` · ${w.p.n}: ${EV_ST[r.st]}`; if (r.st === 4) { INV.badge('newfam'); ui.toast(`🕊 ${w.p.n}님이 새가족이 되었어요! 3층 모리아홀 예배에서 만날 수 있어요`); FEED.post('ev', `거리에서 만난 <b>${w.p.n}</b>님이 새가족이 되었어요 🕊`); } } }
+    if (w.p && res !== 'bad') NB.fromEv(w.p.id, C.gos ? 'gs' : C.inv ? 'iv' : res === 'good' || res === 'ok' ? 'sv' : 'gr');
+    if (r) { r.n++; r.last = dayKey(); if (res === 'good' && r.st < 3) { r.st++; msg += ` · ${w.p.n}: ${EV_ST[r.st]}`; if (r.st === 4) { INV.badge('newfam'); ui.toast(`🕊 ${w.p.n}님이 새가족이 되었어요! 3층 모리아홀 예배에서 만날 수 있어요`); FEED.post('ev', `거리에서 만난 <b>${w.p.n}</b>님이 새가족이 되었어요 🕊`); } } }
     if (pts > 0) WAL.act('ev', pts, 160, this.mode === 'hd' ? '호데이 나눔' : '노방전도');
-    INV.save(); w.done = true; w.stop = 0; w.leaveT = 0.6; if (w.p) { const rr = d.ppl[w.p.id]; w.el.textContent = `${w.T.sig} ${w.p.n}`; if (rr) w.el.title = EV_ST[rr.st]; }
+    INV.save(); w.done = true; w.stop = 0; w.leaveT = 0.6; if (w.p) { const rr = d.ppl[w.p.id]; w.el.textContent = `${w.T.sig} ${w.p.n}`; if (rr) w.el.title = EV_ST[rr.st]; NB.evTag(w); }
     w.bub.say(res === 'good' ? (t === 'no' ? '(이어폰을 다시 끼며 살짝 웃어요)' : '좋은 하루 되세요!') : res === 'bad' ? '…' : '네, 수고하세요');
     this.last = { msg, res }; this.cur = null; this.ui(); },
   endMeet(silent) { if (this.cur) { if (silent) { this.cur.w.stop = 0; this.cur = null; } else this.end('long'); } },
@@ -7881,8 +8651,8 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
     if (best !== this.near) { this.near = best; this.ui(); }
     this.uT -= dt; if (this.uT <= 0) { this.uT = 0.5; this.ui(true); } },
   /* 새가족이 된 이웃은 3층 예배실에 앉아 있어요 */
-  newFam() { const ctx = app.bld.ctx; if (app.bld.current !== 3 || !ctx || ctx._evFam || !ctx.seats) return; ctx._evFam = true; const d = INV.d.ev; if (!d || !d.ppl) return;
-    const L = EV_PPL.filter(p => (d.ppl[p.id]?.st || 0) >= 4); if (!L.length) return; const S = ctx.seats.filter(s => s.pose !== 'cross').sort((a, b) => a.z - b.z || a.x - b.x); const g = ctx.g || app.bld.group;
+  newFam() { const ctx = app.bld.ctx; if (app.bld.current !== 3 || !ctx || ctx._evFam || !ctx.seats) return; ctx._evFam = true; const d = this.D();
+    const L = EV_PPL.filter(p => (d.ppl[p.id]?.st || 0) >= 4 || NB.gone(p.id)); if (!L.length) return; const S = ctx.seats.filter(s => s.pose !== 'cross').sort((a, b) => a.z - b.z || a.x - b.x); const g = ctx.g || app.bld.group;
     L.forEach((p, i) => { const s = S[Math.min(S.length - 1, 12 + i * 7)]; if (!s) return; const m = makeChibi(custLook(p.lk)), v = new THREE.Vector3(s.x, s.y, s.z); g.updateMatrixWorld(true); g.worldToLocal(v); m.position.copy(v); m.rotation.y = s.ry; g.add(m); animChibi(m.userData.chibi, 0.016, 'sit');
       const el = document.createElement('div'); el.className = 'tag evNew'; el.textContent = `🕊 ${p.n}`; const tg = new CSS2DObject(el); tg.position.y = 1.35; m.add(tg); ctx.updaters.push(dt => animChibi(m.userData.chibi, dt, 'sit')); }); },
   /* 화면 */
@@ -7896,7 +8666,7 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
     this._k = [this.near && this.W.indexOf(this.near), !!C, this.busyT > 0 ? Math.ceil(this.busyT) : 0, this.heat / 10 | 0, this.hpAll, this.sing].join('|');
     let mid = '';
     if (P.classList.contains('jr')) { const L = EV_PPL.map(p => ({ p, r: d.ppl[p.id] })).filter(x => x.r && x.r.n);
-      mid = `<div class="evJ"><div class="evJh">📒 전도 일지 · 만난 이웃 ${d.meet || 0}분 · 초대 ${d.inv || 0} · 호빵 ${d.hp || 0}개</div>${L.length ? L.map(({ p, r }) => `<div class="evJc"><b>${EV_T[p.t].sig} ${p.n}</b> <span class="st s${r.st}">${EV_ST[r.st]}</span><p>"${esc(p.L[r.st])}"</p><small>${r.n}번 만남 · ${EV_T[p.t].n}</small><button data-e="pray" data-id="${p.id}" ${r.pd === dayKey() ? 'disabled' : ''}>${r.pd === dayKey() ? '🙏 오늘 기도했어요' : '🙏 이분을 위해 기도하기'}</button></div>`).join('') : '<p class="evE">아직 기억에 남은 이웃이 없어요 · 거리에서 이웃을 만나 보세요</p>'}<button data-e="jr" class="evBack">‹ 돌아가기</button></div>`; }
+      mid = `<div class="evJ"><div class="evJh">📒 전도 일지 · 만난 이웃 ${d.meet || 0}분 · 초대 ${d.inv || 0} · 호빵 ${d.hp || 0}개</div>${L.length ? L.map(({ p, r }) => `<div class="evJc"><b>${EV_T[p.t].sig} ${p.n}</b> <span class="st s${r.st}">${EV_ST[r.st]}</span><p>"${esc(p.L[r.st])}"</p><small>${r.n}번 만남 · ${EV_T[p.t].n}${net.joined ? ` · <span class="nbH b${NB.band(NB.temp(p.id))}">${NB_EM[NB.band(NB.temp(p.id))]} ${NB.temp(p.id)}°</span>` : ''}</small>${net.joined ? `<button data-e="nbc" data-id="${p.id}">📖 이웃 카드</button>` : ''}<button data-e="pray" data-id="${p.id}" ${r.pd === dayKey() ? 'disabled' : ''}>${r.pd === dayKey() ? '🙏 오늘 기도했어요' : '🙏 이분을 위해 기도하기'}</button></div>`).join('') : '<p class="evE">아직 기억에 남은 이웃이 없어요 · 거리에서 이웃을 만나 보세요</p>'}<button data-e="jr" class="evBack">‹ 돌아가기</button></div>`; }
     else if (C) { const w = C.w, t = w.t, T = w.T, r = C.r, nm = w.p && r && r.n ? w.p.n : T.n;
       const gifts = Object.keys(this.kit).map(k => `<button data-e="gift" data-k="${k}" ${this.kit[k] ? '' : 'disabled'}>${hd ? `🥟 ${k} 호빵` : k === '차' ? '🍵 따뜻한 차' : '🔥 핫팩'}</button>`).join('');
       const B = []; if (!C.used.greet && C.step === 0) B.push('<button data-e="greet">😊 밝게 인사하기</button>');
@@ -7910,11 +8680,11 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
       if (C.h >= 70 && !C.used.gospel) B.push('<button data-e="gospel" class="gos">✝️ 하나님의 사랑 전하기</button>');
       if (C.step > 0 && !C.used.push) B.push('<button data-e="push" class="bad">😤 조금만 더 들어 보세요</button>');
       B.push('<button data-e="bless" class="bl">🤝 축복하며 보내 드리기</button>');
-      mid = `<div class="evM"><div class="evMh">${T.sig} <b>${nm}</b>${r && r.n ? ` · ${EV_ST[r.st]}` : ''}<span class="evT" title="마음 온도"><i style="--p:${C.h}%"></i>${C.h >= 70 ? '🔥' : C.h >= 50 ? '☀️' : C.h >= 30 ? '🌤' : '❄️'}</span></div><p class="evQ">"${esc(C.say.replace(/[()]/g, ''))}"</p><div class="evC">${B.join('')}</div><small class="evHint">💡 ${T.hint}</small></div>`; }
+      mid = `<div class="evM"><div class="evMh">${T.sig} <b>${nm}</b>${r && r.n ? ` · ${EV_ST[r.st]}` : ''}<span class="evT" title="지금 대화의 분위기"><i style="--p:${C.h}%"></i>${C.h >= 70 ? '🔥' : C.h >= 50 ? '☀️' : C.h >= 30 ? '🌤' : '❄️'}</span></div>${w.p ? NB.evLine(w.p.id) : ''}<p class="evQ">"${esc(C.say.replace(/[()]/g, ''))}"</p><div class="evC">${B.join('')}</div><small class="evHint">💡 ${T.hint}</small></div>`; }
     else if (this.near) { const w = this.near, r = w.p && d.ppl[w.p.id]; mid = `<div class="evN"><div>${w.T.sig} <b>${w.p && r && r.n ? w.p.n : w.T.n}</b>${r && r.n ? ` · ${EV_ST[r.st]}` : ''}</div><small>💡 ${w.T.hint}</small><div class="evC"><button data-e="meet" class="pri">👋 다가가기 <kbd>E</kbd></button><button data-e="nod">🙂 눈인사만 하고 보내 드리기</button></div></div>`; }
     else mid = `<div class="evN"><p>${this.last ? `<b>${this.last.msg}</b><br>` : ''}지나가는 이웃 가까이 가면 신호가 보여요 · 머리 위 아이콘으로 상태를 읽어 보세요</p></div>`;
     P.innerHTML = head + booth + mid; },
-  act(e, b) { if (e === 'x') return this.exit(); if (e === 'jr') { $('evP').classList.toggle('jr'); this._k = ''; return this.ui(); }
+  act(e, b) { if (e === 'x') return this.exit(); if (e === 'nbc') return NB.card(b.dataset.id); if (e === 'jr') { $('evP').classList.toggle('jr'); this._k = ''; return this.ui(); }
     if (e === 'meet') return this.meet(this.near); if (e === 'nod') { if (this.near) { this.meet(this.near); this.end('nod'); } return; }
     if (e === 'pray') return this.pray(b.dataset.id); if (['sing', 'next', 'heat', 'more'].includes(e)) return this.booth_(e);
     if (e === 'gift') return this.pick('gift', b.dataset.k); if (e === 'pray2') return this.pick('pray'); this.pick(e); },
@@ -8328,7 +9098,7 @@ function findArrowTick(dt) { if (!_fa || !_fa.visible) return; const u = _fa.use
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtD = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 /* ── 게시판 ── */
-const BTABS = [{ k: 'free', n: '자유게시판' }, { k: 'pray', n: '기도제목' }, { k: 'sugg', n: '건의사항' }, { k: 'notice', n: '공지사항' }];
+const BTABS = [{ k: 'free', n: '자유게시판' }, { k: 'pray', n: '기도제목' }, { k: 'sugg', n: '건의사항' }, { k: 'notice', n: '공지사항' }, { k: 'space', n: '📸공간제보' }];
 /* ── v171: 바이블 올림피아드 · 골든벨 (3층 모리아홀) — 🎤 사회자 모드 + ⏰ 자동(예약) 모드
    DB: olym/live(진행 정보) · olym/t/{게임}/{i}{s 문제 보이는 시각 · d 제한 초 · r 정답 공개 시각} · olym/q(문제 — s 이후에만 읽힘) · olym/k(정답 — r 이후에만 읽힘)
        olym/a(답 — 제한 시간 안에만 쓰기 · r 이후 읽기) · olym/p(참가자 — 시작 전에만) · olymHall(명예의 전당) · olymBank(문제 은행 — 운영자만)
@@ -8656,12 +9426,80 @@ const WSH = { cfg: {}, cur: null, watch: false, big: false, dim: 1, tags: [], uT
     V.classList.toggle('big', mode === 'big'); V.classList.toggle('led', mode === 'led'); V.classList.toggle('top', mode === 'top'); this.setLed(mode === 'led');
     if (this.glow) { const t = performance.now() / 1000, tg = mode === 'led' ? 7 * (0.9 + 0.06 * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 4.3)) : 0; this.glow.intensity += (tg - this.glow.intensity) * 0.08; } } };
 
+/* v196: 📸 공간제보 — 아직 지어지지 않은 공간의 사진을 받아 제작에 활용 (운영자 확인 후 공개 · 달란트 보상) */
+const SPACE_SEED = [
+  ['ext', 0, '건물 외관 (동·서·남쪽 면)'], ['roof', 13, '옥상 (힐탑 위 · 바깥 풍경)'], ['stair', 0, '비상계단 안쪽'], ['wc', 0, '층별 화장실 안'],
+  ['r10', 10, '에녹하우스 원룸 방 안'], ['r11', 11, '이레하우스 숙소 방 안'], ['r9', 9, '바울하우스 작은 모임방'], ['lib', 6, '6~7층 도서관 서가'],
+  ['off', 0, '사무실 · 목양실 (허락받고)'], ['kit', 0, '주방 · 탕비실'], ['street', 0, '교회 앞 골목 · 주변 거리']];
+const SPACE_DIR = ['북→남', '남→북', '동→서', '서→동', '입구에서 안쪽', '안쪽에서 입구', '천장', '바닥', '창밖 풍경'];
+const SPACE = { req: null, unsub: null, PAY1: 30, PAY2: 100, MAXD: 5,
+  sub() { if (this.unsub || !net.joined) return; this.unsub = net.D.onValue(net.D.ref(net.db, 'spaceReq'), s => { this.req = s.val(); if (BOARD.open && BOARD.tab === 'space' && !BOARD.view) this.list(); }, () => { this.req = null; }); },
+  items() { const r = this.req; if (r) return Object.entries(r).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.st || 0) - (b.st || 0) || (a.o || 0) - (b.o || 0));
+    return SPACE_SEED.map(([id, lv, n], o) => ({ id, lv, n, st: 0, o })); },
+  lvT(lv) { return lv ? (lv < 0 ? 'B' + -lv : lv + 'F') : '공통'; },
+  dayN() { try { const v = JSON.parse(localStorage.getItem('moriahSpN') || '{}'); return v.day === dayKey() ? v.n : 0; } catch (_) { return 0; } },
+  bump() { try { localStorage.setItem('moriahSpN', JSON.stringify({ day: dayKey(), n: this.dayN() + 1 })); } catch (_) {} },
+  guide() { return `<details class="spG"${localStorage.getItem('moriahSpG') ? '' : ' open'}><summary>📸 <b>공간제보</b> · 모리아 타운을 함께 지어요 <i>안내 보기</i></summary>
+    <p>아직 <b>게임에 만들어지지 않은 공간</b>의 사진을 받아요. 보내 주신 사진은 실제 공간을 똑같이 짓는 데 쓰여요.</p>
+    <ol><li><b>아래 목록에서 공간을 골라요</b> · 목록에 없는 곳(이미 지어진 곳)은 받지 않아요. 새 공간은 건의사항에 알려 주세요.</li>
+    <li><b>이렇게 찍어 주세요</b> · 가로로, 밝을 때, 공간 전체가 보이게. 방향을 바꿔 가며 한 장씩 따로 올려요 (천장·바닥·창문도 좋아요).</li>
+    <li><b>꼭 지켜 주세요</b> · 사람 얼굴(특히 아이들)이 나오지 않게 · 직접 찍은 사진만 · 서류·개인 물건이 보이지 않게 · 예배 중에는 찍지 않아요.</li></ol>
+    <div class="spPay"><span>✅ 채택되면 <b>+${this.PAY1}🪙</b></span><span>🏗 실제로 지어지면 <b>+${this.PAY2}🪙</b> · 모리아 건축가 배지</span><span>하루 ${this.MAXD}장까지 · 운영자 확인 뒤 공개</span></div></details>`; },
+  list() { const B = BOARD, me = net.uid, adm = SOC.admin, L = B.posts.filter(p => p.ok || p.uid === me || adm), I = this.items(), cnt = {};
+    for (const p of B.posts) if (p.ok && p.sp) cnt[p.sp] = (cnt[p.sp] || 0) + 1;
+    const open = I.filter(x => !x.st), done = I.filter(x => x.st);
+    let h = this.guide() + `<div class="spH">🧱 사진을 기다리는 공간 <em>눌러서 제보하기</em>${adm ? '<button id="spAdd">＋ 공간 추가</button>' : ''}</div><div class="spChips">` +
+      (open.length ? open.map(x => `<button class="spC" data-s="${x.id}"><i>${this.lvT(x.lv)}</i>${esc(x.n)}${cnt[x.id] ? ` <em>📷${cnt[x.id]}</em>` : ''}</button>`).join('') : '<span class="muted2">지금은 기다리는 공간이 없어요 · 고마워요!</span>') + '</div>' +
+      (done.length ? `<div class="spH done">✅ 지어진 공간 (이제 받지 않아요)</div><div class="spChips">${done.map(x => `<button class="spC off" data-s="${x.id}"><i>${this.lvT(x.lv)}</i>${esc(x.n)}</button>`).join('')}</div>` : '');
+    h += L.length ? L.map(p => `<div class="bCard${p.id === B.hl ? ' new' : ''}" data-id="${p.id}"><b>${p.use ? '<span class="spSt u">🏗 반영됨</span>' : p.ok ? '<span class="spSt o">✅ 채택</span>' : '<span class="spSt w">⏳ 확인 중</span>'}${esc(p.title)}</b>${p.body ? `<p>${esc(p.body)}</p>` : ''}<div class="bMeta"><span>${esc(p.name)}</span><span>${fmtD(p.t)}</span></div></div>`).join('')
+      : '<div class="bEmpty">아직 채택된 사진이 없어요 · 첫 제보를 기다려요 📸</div>';
+    $('bList').innerHTML = h;
+    const g = $('bList').querySelector('.spG'); if (g) g.ontoggle = () => { try { localStorage.setItem('moriahSpG', g.open ? '' : '1'); } catch (_) {} };
+    $('bList').querySelectorAll('.bCard').forEach(c => c.onclick = () => B.openView(c.dataset.id));
+    $('bList').querySelectorAll('.spC').forEach(c => c.onclick = () => adm ? this.admChip(c.dataset.s) : c.classList.contains('off') ? ui.toast('이미 지어진 공간이라 사진을 받지 않아요 · 고마워요!') : (this.pre = c.dataset.s, B.openWrite()));
+    if ($('spAdd')) $('spAdd').onclick = () => this.admAdd(); },
+  prep() { const open = this.items().filter(x => !x.st); if (!open.length) { ui.toast('지금은 사진을 기다리는 공간이 없어요'); return false; }
+    if (!SOC.admin && this.dayN() >= this.MAXD) { ui.toast(`공간제보는 하루 ${this.MAXD}장까지예요 · 내일 또 부탁해요 🙏`); return false; }
+    $('bwSpot').innerHTML = '<option value="">어떤 공간인가요? (꼭 골라 주세요)</option>' + open.map(x => `<option value="${x.id}">[${this.lvT(x.lv)}] ${esc(x.n)}</option>`).join('');
+    $('bwSpot').value = this.pre && open.some(x => x.id === this.pre) ? this.pre : ''; this.pre = null;
+    $('bwDir').innerHTML = '<option value="">어느 쪽을 보고 찍었나요?</option>' + SPACE_DIR.map(d => `<option>${d}</option>`).join('');
+    $('bwOk').checked = false; $('bwBody').placeholder = '메모 (선택) · 예: 엘리베이터에서 내려 오른쪽 첫 방, 벽은 연한 나무색'; $('bwHint').textContent = '📸 공간제보 · 사진 1장'; return true; },
+  submit() { const B = BOARD, sp = $('bwSpot').value, dir = $('bwDir').value, it = this.items().find(x => x.id === sp), body = $('bwBody').value.trim().slice(0, 500);
+    if (!it || it.st) { ui.toast('목록에서 공간을 골라 주세요'); return; } if (!dir) { ui.toast('찍은 방향을 골라 주세요'); return; }
+    if (!B.img) { ui.toast('사진을 1장 넣어 주세요 (🖼 사진 고르기)'); return; } if (!$('bwOk').checked) { ui.toast('얼굴 없음 · 직접 찍은 사진인지 확인해 주세요'); return; }
+    if (!SOC.admin && this.dayN() >= this.MAXD) { ui.toast(`공간제보는 하루 ${this.MAXD}장까지예요`); return; }
+    const now = performance.now(); if (now - (B.wT || 0) < 20000) { ui.toast('사진은 20초에 한 장씩 올릴 수 있어요'); return; } B.wT = now;
+    const title = `[${this.lvT(it.lv)}] ${it.n} · ${dir}`.slice(0, 40), img = B.img; B.busy(true);
+    const ref = net.D.push(net.D.ref(net.db, 'board/space'), { uid: net.uid, name: net.name, title, body, sp, dir, t: net.D.serverTimestamp(), img: true, ...(SOC.admin ? { adm: true } : {}) });
+    ref.then(() => net.D.set(net.D.ref(net.db, 'boardImg/' + ref.key), { uid: net.uid, d: img })).then(() => { B.busy(false); this.bump(); B.done(ref.key, title); ui.toast('📸 제보했어요 · 운영자가 확인하면 달란트를 보내 드려요'); })
+      .catch(() => { B.busy(false); B.wT = 0; net.D.remove(net.D.ref(net.db, 'board/space/' + ref.key)).catch(() => {}); ui.toast('사진을 올리지 못했어요 · 다시 눌러 주세요'); }); },
+  viewExtra(p) { const it = this.items().find(x => x.id === p.sp), st = p.use ? '🏗 실제 공간 제작에 반영됐어요 · 고마워요!' : p.ok ? '✅ 채택된 사진이에요' : '⏳ 운영자가 확인하고 있어요 (나와 운영자만 보여요)';
+    let h = `<div class="spInfo"><span>${st}</span>${it ? `<span>공간 · [${this.lvT(it.lv)}] ${esc(it.n)}</span>` : ''}${p.dir ? `<span>방향 · ${esc(p.dir)}</span>` : ''}</div>`;
+    if (SOC.admin) h += `<div class="spAdm">${p.ok ? '' : `<button data-a="ok">✅ 채택 · +${this.PAY1}🪙</button>`}${p.ok && !p.use ? `<button data-a="use">🏗 반영됨 · +${this.PAY2}🪙·배지</button>` : ''}<button data-a="dl">📥 원본 저장</button></div>`;
+    const v = $('bvBody'), d = document.createElement('div'); d.innerHTML = h; const txt = v.querySelector('.bvTxt'); if (txt) txt.after(d); else v.appendChild(d);
+    d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => this.adm(p, b.dataset.a, b)); },
+  pay(p, a, m, bd) { return net.D.push(net.D.ref(net.db, 'gifts/' + p.uid), { id: 'tal', a, n: '모리아 건축팀', f: net.uid, w: 'g', m, t: net.D.serverTimestamp(), ...(bd ? { bd } : {}) }); },
+  async adm(p, a, btn) { const r = net.D.ref(net.db, 'board/space/' + p.id);
+    if (a === 'dl') { const go = d => { const x = document.createElement('a'); x.href = d; x.download = `moriah_${(p.sp || 'space')}_${p.id}.jpg`; document.body.appendChild(x); x.click(); x.remove(); };
+      if (BOARD.imgC && BOARD.imgC[p.id]) return go(BOARD.imgC[p.id]); net.D.get(net.D.ref(net.db, 'boardImg/' + p.id)).then(s => s.val() && go(s.val().d)).catch(() => ui.toast('사진을 받지 못했어요')); return; }
+    if (a === 'ok') { if (!(await ask(`${p.name}님의 사진을 채택하고 ${this.PAY1} 달란트를 보낼까요?\n채택하면 모두에게 공개돼요.`, { ok: '✅ 채택' }))) return; btn.disabled = true;
+      try { await net.D.update(r, { ok: true }); await this.pay(p, this.PAY1, '📸 공간제보 채택! 고마워요'); ui.toast('채택하고 달란트를 보냈어요'); } catch (_) { btn.disabled = false; ui.toast('처리하지 못했어요 (운영자 권한 확인)'); } }
+    if (a === 'use') { if (!(await ask(`이 사진으로 공간을 지었나요?\n${p.name}님께 ${this.PAY2} 달란트와 🏗 모리아 건축가 배지를 보내요.`, { ok: '🏗 반영됨' }))) return; btn.disabled = true;
+      try { await net.D.update(r, { use: true }); await this.pay(p, this.PAY2, '🏗 제보한 공간이 지어졌어요!', 'arch'); ui.toast('반영 처리하고 보상을 보냈어요'); } catch (_) { btn.disabled = false; ui.toast('처리하지 못했어요 (운영자 권한 확인)'); } } },
+  async seedDb() { if (this.req) return true; const o = {}; SPACE_SEED.forEach(([id, lv, n], i) => o[id] = { n, lv, st: 0, o: i }); try { await net.D.set(net.D.ref(net.db, 'spaceReq'), o); return true; } catch (_) { ui.toast('목록을 저장하지 못했어요 (운영자 권한 · 규칙 배포 확인)'); return false; } },
+  async admAdd() { const n = await ask('사진을 받을 공간 이름 (아직 안 지어진 곳)', { input: '', ph: '예: 8층 우아함홀 뒤쪽 창고', ok: '다음' }); if (!n || !n.trim()) return;
+    const lv = await ask('몇 층인가요? (지하는 -1, 여러 층 공통이면 0)', { input: '0', ok: '추가' }); if (lv === null) return; if (!(await this.seedDb())) return;
+    net.D.set(net.D.push(net.D.ref(net.db, 'spaceReq')), { n: n.trim().slice(0, 30), lv: clamp(parseInt(lv) || 0, -2, 13), st: 0, o: Date.now() % 1e7 }).then(() => ui.toast('공간을 추가했어요')).catch(() => ui.toast('추가하지 못했어요')); },
+  async admChip(id) { const it = this.items().find(x => x.id === id); if (!it) return;
+    const c = await ask(`[${this.lvT(it.lv)}] ${it.n}\n${it.st ? '다시 사진을 받을까요, 목록에서 지울까요?' : '이 공간을 다 지었나요? 이제 사진을 받지 않아요.'}`, { ok: it.st ? '↩ 다시 받기' : '✅ 지어짐', no: '닫기' });
+    if (!c) return; if (!(await this.seedDb())) return;
+    net.D.update(net.D.ref(net.db, 'spaceReq/' + id), { st: it.st ? 0 : 1 }).then(() => ui.toast(it.st ? '다시 사진을 받아요' : '지어진 공간으로 옮겼어요')).catch(() => ui.toast('바꾸지 못했어요')); } };
 const BOARD = { tab: 'free', posts: [], unsub: null, view: null, cUnsub: null, open: false,
   show() { this.open = true; $('board').classList.add('show'); SOC.close(); setPanel(false); this.go(this.tab); },
   close() { this.open = false; $('board').classList.remove('show'); this.stop(); this.closeView(); this.closeWrite(); },
   toggle() { this.open ? this.close() : this.show(); },
   stop() { if (this.unsub) { this.unsub(); this.unsub = null; } },
-  go(k) { this.tab = k; $('bDone').classList.remove('show'); this.closeView(); this.closeWrite(); this.stop();
+  go(k) { this.tab = k; $('board').classList.toggle('sp', k === 'space'); if (k === 'space') SPACE.sub(); $('bDone').classList.remove('show'); this.closeView(); this.closeWrite(); this.stop();
     $('bTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
     this.markSeen(k);
     $('bFab').style.display = k === 'notice' && !SOC.admin ? 'none' : '';
@@ -8672,6 +9510,7 @@ const BOARD = { tab: 'free', posts: [], unsub: null, view: null, cUnsub: null, o
       e => { $('bList').innerHTML = '<div class="bEmpty">게시판 규칙이 아직 없어요 (운영자에게 알려 주세요)</div>'; console.warn(e); });
   },
   renderList() {
+    if (this.tab === 'space') return SPACE.list();
     const L = this.posts; if (!L.length) { $('bList').innerHTML = `<div class="bEmpty">${this.tab === 'pray' ? '첫 기도제목을 나눠 주세요 🙏' : '아직 글이 없어요 · 첫 글을 남겨 보세요'}</div>`; return; }
     const lk = this.tab === 'pray' ? '🙏' : '❤️';
     $('bList').innerHTML = L.map(p => `<div class="bCard${p.id === this.hl ? ' new' : ''}" data-id="${p.id}"><b>${p.pin ? '📌 ' : ''}${p.img ? '<span class="bImgTag">📷 </span>' : ''}${esc(p.title)}</b><p>${esc(p.body)}</p><div class="bMeta"><span>${esc(p.name)}${p.adm ? ' <em>운영자</em>' : ''}</span><span>${fmtD(p.t)}</span>${p.likes ? `<span>${lk} ${Object.keys(p.likes).length}</span>` : ''}${p.cn ? `<span>💬 ${p.cn}</span>` : ''}${this.tab === 'sugg' && p.ans ? '<span class="ans">답변 완료</span>' : ''}</div></div>`).join('');
@@ -8684,7 +9523,7 @@ const BOARD = { tab: 'free', posts: [], unsub: null, view: null, cUnsub: null, o
   renderView() { const p = this.posts.find(x => x.id === this.view.id) || this.view; this.view = p; const mine = p.uid === net.uid, liked = p.likes && p.likes[net.uid], n = p.likes ? Object.keys(p.likes).length : 0;
     $('bvBody').innerHTML = `<h3>${esc(p.title)}</h3><div class="bMeta"><span>${esc(p.name)}${p.adm ? ' <em>운영자</em>' : ''}</span><span>${fmtD(p.t)}</span></div><div class="bvTxt">${esc(p.body)}</div>${p.img ? '<img id="bvImg" class="bvImg" alt="사진">' : ''}
       <div class="bvAct"><button id="bLike" class="${liked ? 'on' : ''}${this.tab === 'pray' ? ' pr' : ''}">${this.tab === 'pray' ? `🙏 함께 기도해요 · ${n}` : `${liked ? '❤️' : '🤍'} 공감 ${n}`}</button>${mine || SOC.admin ? '<button id="bDel" class="del">삭제</button>' : ''}${SOC.admin && this.tab !== 'notice' ? `<button id="bPin">${p.pin ? '고정 해제' : '📌 고정'}</button>` : ''}</div>`;
-    if (p.img) this.loadImg(p.id); $('bLike').onclick = () => this.like(); if ($('bDel')) $('bDel').onclick = () => this.del(); if ($('bPin')) $('bPin').onclick = () => net.D.update(net.D.ref(net.db, `board/${this.tab}/${p.id}`), { pin: !p.pin }).catch(() => ui.toast('바꾸지 못했어요'));
+    if (this.tab === 'space') SPACE.viewExtra(p); if (p.img) this.loadImg(p.id); $('bLike').onclick = () => this.like(); if ($('bDel')) $('bDel').onclick = () => this.del(); if ($('bPin')) $('bPin').onclick = () => net.D.update(net.D.ref(net.db, `board/${this.tab}/${p.id}`), { pin: !p.pin }).catch(() => ui.toast('바꾸지 못했어요'));
   },
   renderCmts() { const C = this.cmts || []; $('bvCmH').textContent = C.length ? `댓글 ${C.length}` : '댓글'; $('bvCmts').innerHTML = C.length ? C.map(c => `<div class="bCm"><b>${esc(c.name)}${c.adm ? ' <em>운영자</em>' : ''}</b><span>${esc(c.text)}</span><i>${fmtD(c.t)}</i>${c.uid === net.uid || SOC.admin ? `<button data-c="${c.id}">✕</button>` : ''}</div>`).join('') : '<div class="muted2">첫 댓글을 남겨 보세요</div>';
     $('bvCmts').querySelectorAll('[data-c]').forEach(b => b.onclick = () => net.D.remove(net.D.ref(net.db, `boardC/${this.view.id}/${b.dataset.c}`)).catch(() => ui.toast('지우지 못했어요')));
@@ -8698,10 +9537,10 @@ const BOARD = { tab: 'free', posts: [], unsub: null, view: null, cUnsub: null, o
     net.D.push(net.D.ref(net.db, 'boardC/' + p.id), { uid: net.uid, name: net.name, text: t, t: net.D.serverTimestamp(), ...(SOC.admin ? { adm: true } : {}) }).then(() => {
       $('bcIn').value = ''; this.cScroll = true; this.renderCmts(); WAL.act('cm', 5, 15, '댓글 남기기'); net.D.runTransaction(net.D.ref(net.db, `board/${this.tab}/${p.id}/cn`), n => (n || 0) + 1).catch(() => {});
       if (this.tab === 'sugg' && SOC.admin) net.D.update(net.D.ref(net.db, `board/${this.tab}/${p.id}`), { ans: true }).catch(() => {}); }).catch(() => ui.toast('댓글을 남기지 못했어요')); },
-  openWrite() { if (!net.joined) { ui.toast('온라인에 연결되면 글을 쓸 수 있어요'); return; } $('bwTitle').value = ''; $('bwBody').value = ''; this.setImg(null); $('bwAdmT').textContent = SOC.admin ? '👑 운영자로 글을 올려요 (운영자 표시가 붙어요)' : ''; $('bwHint').textContent = `${BTABS.find(t => t.k === this.tab).n}에 글쓰기`; $('bAdmF').classList.remove('open'); this.closeView(); this.cnt(); const B = $('board'); B.classList.add('writing'); B.scrollLeft = B.scrollTop = 0; $('bWrite').classList.add('show'); setTimeout(() => { $('bwTitle').focus({ preventScroll: true }); B.scrollLeft = B.scrollTop = 0; }, 280); },
+  openWrite() { if (!net.joined) { ui.toast('온라인에 연결되면 글을 쓸 수 있어요'); return; } $('bwTitle').value = ''; $('bwBody').value = ''; this.setImg(null); $('bwAdmT').textContent = SOC.admin ? '👑 운영자로 글을 올려요 (운영자 표시가 붙어요)' : ''; $('bwHint').textContent = `${BTABS.find(t => t.k === this.tab).n}에 글쓰기`; if (this.tab === 'space' && !SPACE.prep()) return; $('bAdmF').classList.remove('open'); this.closeView(); this.cnt(); const B = $('board'); B.classList.add('writing'); B.scrollLeft = B.scrollTop = 0; $('bWrite').classList.add('show'); setTimeout(() => { $('bwTitle').focus({ preventScroll: true }); B.scrollLeft = B.scrollTop = 0; }, 280); },
   cnt() { const n = $('bwBody').value.length, c = $('bwCnt'); c.textContent = `${n} / 500`; c.classList.toggle('full', n >= 480); },
   closeWrite() { $('bWrite').classList.remove('show'); $('board').classList.remove('writing'); },
-  submit(e) { e.preventDefault(); const title = $('bwTitle').value.trim().slice(0, 40), body = $('bwBody').value.trim().slice(0, 500);
+  submit(e) { e.preventDefault(); if (this.tab === 'space') return SPACE.submit(); const title = $('bwTitle').value.trim().slice(0, 40), body = $('bwBody').value.trim().slice(0, 500);
     if (!title || !body) { ui.toast('제목과 내용을 모두 적어 주세요'); return; }
     const now = performance.now(); if (now - (this.wT || 0) < 30000) { ui.toast('글은 30초에 한 번 쓸 수 있어요'); return; } this.wT = now;
     this.busy(true); const img = this.img, ref = net.D.push(net.D.ref(net.db, 'board/' + this.tab), { uid: net.uid, name: net.name, title, body, t: net.D.serverTimestamp(), ...(SOC.admin ? { adm: true } : {}), ...(img ? { img: true } : {}) });
@@ -8724,7 +9563,7 @@ const BOARD = { tab: 'free', posts: [], unsub: null, view: null, cUnsub: null, o
   markSeen(k) { const m = this.seenMap(); m[k] = Date.now() + (net.skew || 0); try { localStorage.setItem('moriahBoardSeen', JSON.stringify(m)); if (k === 'notice') localStorage.setItem('moriahNoticeSeen', String(m[k])); } catch (_) {} (this.newT ||= {})[k] = 0; this.dots(); },
   dots() { const N = this.newT || {}; let n = 0; for (const t of BTABS) { const on = !!N[t.k] && !(this.open && this.tab === t.k); if (on) n += N[t.k]; $('bTabs').querySelector(`[data-k="${t.k}"]`)?.classList.toggle('dot', on); } const d = $('bDot'); d.textContent = n > 9 ? '9+' : n || ''; d.classList.toggle('on', n > 0); },
   watchAll() { const sm = this.seenMap(); if (!sm.notice) { const ns = +(localStorage.getItem('moriahNoticeSeen') || 0); if (ns) sm.notice = ns; } const first = !Object.keys(sm).length, now = Date.now();
-    for (const t of BTABS) { const k = t.k; if (first) { sm[k] = now; } net.D.onValue(net.D.query(net.D.ref(net.db, 'board/' + k), net.D.orderByChild('t'), net.D.limitToLast(10)), s => { const seen = this.seenMap()[k] || sm[k] || 0; let n = 0, last = null; s.forEach(c => { const v = c.val(); if (v && v.t > seen && v.uid !== net.uid) { n++; last = v; } });
+    for (const t of BTABS) { const k = t.k; if (first) { sm[k] = now; } net.D.onValue(net.D.query(net.D.ref(net.db, 'board/' + k), net.D.orderByChild('t'), net.D.limitToLast(10)), s => { const seen = this.seenMap()[k] || sm[k] || 0; let n = 0, last = null; s.forEach(c => { const v = c.val(); if (v && v.t > seen && v.uid !== net.uid && (k !== 'space' || v.ok)) { n++; last = v; } });
         (this.newT ||= {})[k] = n; if (this.open && this.tab === k && n) { this.markSeen(k); return; } this.dots(); if (last && last.t > net.joinT - 5000 && k === 'notice') ui.toast(`📢 새 공지: ${last.title}`); }, () => {}); }
     if (first) try { localStorage.setItem('moriahBoardSeen', JSON.stringify(sm)); } catch (_) {} },
   watchNotice() { return this.watchAll(); },
@@ -8877,6 +9716,8 @@ const GOODS = [
 const SPECIAL = [ { id: 'cpd', name: '음료 무료 쿠폰', em: '🎟️', k: 'coupon', d: '포스에서 음료 1잔이 무료' }, { id: 'cpb', name: '빵 반값 쿠폰', em: '🎫', k: 'coupon', d: '포스에서 빵 값 50% 할인' },
   { id: 'gcross', name: '황금 십자가', em: '✝️', k: 'prop', d: '나무 십자가 15개를 모두 찾은 사람에게' } ];
 const BADGES = [
+  { id: 'nbmz', em: '🚪', name: '마중지기', d: '교회를 찾아온 이웃을 마중했어요' }, { id: 'nbpin', em: '🙏', name: '마음에 품은 사람', d: '거리의 이웃을 태신자로 품었어요' },
+  { id: 'arch', em: '🏗', name: '모리아 건축가', d: '내가 제보한 사진으로 공간이 지어졌어요' },
   { id: 'first', em: '🌱', name: '첫 걸음', d: '모리아 타운에 처음 왔어요' }, { id: 'order', em: '☕', name: '첫 주문', d: '카페에서 처음 주문했어요' },
   { id: 'xmas', em: '🎄', name: '성탄 포토', d: '성탄 트리 앞에서 사진을 찍었어요' }, { id: 'bell', em: '🔔', name: '골든벨', d: '바이블 올림피아드에서 골든벨을 울렸어요' },
   { id: 'hidelamb', em: '🫥', name: '숨바꼭질 달인', d: '어려움에서 목자에게 끝까지 들키지 않았어요' }, { id: 'goodshep', em: '🐑', name: '선한 목자', d: '잃어버린 양을 한 판에 모두 찾았어요 (보통 이상)' }, { id: 'barista', em: '☕', name: '바리스타', d: '알바로 커피 10잔을 만들었어요' }, { id: 'meet1', em: '🗂', name: '함께 회의', d: '아이야홀 회의에 10분 넘게 함께했어요' }, { id: 'wsh1', em: '🙏', name: '함께 드린 기도', d: '모리아홀에서 기도회에 함께했어요' }, { id: 'upper3', em: '🕯', name: '다락방 개근', d: '마가의 다락방 3번 모두 함께했어요' }, { id: 'window4', em: '🪟', name: '창문을 여는 기도', d: '4주 연속 창문을 여는 기도에 함께했어요' },
@@ -9188,7 +10029,7 @@ const GIFT = { to: null, k: 'bag', sel: null, w: 'r', q: [], cur: null,
   next() { const v = this.q.shift(); this.cur = v || null; if (!v) return; const [gc, rc] = GIFT_W[v.w] || GIFT_W.r; const box = $('gbBox'); box.style.setProperty('--gc', gc); box.style.setProperty('--rc', rc); box.className = 'gbBox wig';
     $('gBox').classList.remove('opened'); $('gbThx').disabled = false; $('gbThx').textContent = '🙏 고마워요'; $('gBox').classList.add('show'); app.menuOpen = true; try { RA.ding(); } catch (_) {} },
   unwrap() { const v = this.cur; if (!v || $('gBox').classList.contains('opened')) return; $('gbBox').className = 'gbBox open'; let what = '', em = '🎁';
-    if (v.id === 'tal') { WAL.add(v.a || 0, `${v.n}님의 선물`); what = `${v.a} 달란트`; em = '🪙'; }
+    if (v.id === 'tal') { WAL.add(v.a || 0, `${v.n}님의 선물`); what = `${v.a} 달란트`; em = '🪙'; if (v.bd === 'arch') setTimeout(() => INV.badge('arch'), 1600); }
     else { const f = itemInfo(v.id); if (f) { INV.add(v.id, 1, false); what = f.name; em = f.em; } }
     this.cur.what = `${em} ${what}`; $('gbEm').textContent = em; $('gbWhat').textContent = what + (v.cf ? (String(v.id).startsWith('f_') ? ' (가방에 쏙 · 앉아서 마셔요)' : ' (가방에 쏙 · 착용하거나 들 수 있어요)') : ''); $('gbMsg').textContent = v.m ? `“${v.m}”` : ''; $('gbFrom').textContent = `${v.n}님이 보낸 선물`;
     setTimeout(() => $('gBox').classList.add('opened'), 450); this.log({ d: 'in', n: v.n, it: `${em} ${what}`, m: v.m || '' }); app.player.gfxT = 3.5; },
@@ -9202,6 +10043,7 @@ const GIFT = { to: null, k: 'bag', sel: null, w: 'r', q: [], cur: null,
     return `<b>🎁 선물 기록</b> · 보낸 ${out} · 받은 ${inn} · 💗 감사 ${WAL.d.hearts || 0}<div style="margin-top:6px">` + (L.slice(0, 8).map(x => `<div class="glRow">${x.d === 'out' ? '➡️' : x.d === 'thx' ? '💗' : '🎁'} ${esc(x.n)} · ${esc(x.it || '')}${x.m ? ` · “${esc(x.m)}”` : ''}<i>${new Date(x.t).getMonth() + 1}/${new Date(x.t).getDate()}</i></div>`).join('') || '<div class="muted2">아직 기록이 없어요 · 접속자 카드에서 선물해 보세요</div>') + `</div><button class="cBig" id="piGiftBtn" style="margin-top:8px">🎁 선물 보내기</button>`; } };
 /* ── 선물 · 운영자 선물 받기 ── */
 const INVNET = { start() { const D = net.D, db = net.db;
+  try { NB.sub(); } catch (_) {}
   D.onChildAdded(D.ref(db, 'gifts/' + net.uid), s => { const v = s.val(); D.remove(s.ref).catch(() => {}); if (!v || (v.id !== 'tal' && !itemInfo(v.id))) return; GIFT.receive(v); }, () => {});   // v114: 포장된 선물상자로 받기
   D.onChildAdded(D.ref(db, 'thanks/' + net.uid), s => { const v = s.val(); D.remove(s.ref).catch(() => {}); if (!v) return; WAL.d.hearts = (WAL.d.hearts || 0) + 1; WAL.save(); GIFT.log({ d: 'thx', n: v.n, it: v.it || '' }); ui.toast(`💗 ${v.n}님이 선물에 고마워해요!`); }, () => {});
   setTimeout(() => GIFT.birthdays(), 6000);
@@ -9343,7 +10185,7 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
       const days = Math.max(1, Math.round((Date.now() - this.d.since) / 864e5)), mins = Math.round((INV.d.st.play || 0) / 60);
       $('piStats').innerHTML = [[COIN, fmtT(WAL.d.bal), '달란트'], ['🗓️', WAL.stamped() || WAL.d.last === dayKey(-1) ? WAL.d.streak + '일' : '0일', '연속 출석'], ['✝️', Object.keys(INV.d.cr).length + '/15', '나무 십자가'],
         ['🏅', Object.keys(INV.d.bd).length + '/' + BADGES.length, '배지'], ['🌱', days + '일째', '함께한 날'], ['⏱️', mins >= 60 ? Math.floor(mins / 60) + '시간 ' + (mins % 60) + '분' : mins + '분', '머문 시간']]
-        .map(([e, v, l]) => `<div class="pst"><span>${e}</span><b>${v}</b><i>${l}</i></div>`).join('') + '<div class="pst fr" id="pstFr"></div>';
+        .map(([e, v, l]) => `<div class="pst"><span>${e}</span><b>${v}</b><i>${l}</i></div>`).join('') + '<div class="pst fr" id="pstFr"></div>'; NB.pinRender();
       $('pstFr').onclick = () => this.go('fr'); FRIEND.renderMe(); }
     if (this.tab === 'char') { $('pcList').innerHTML = CHARACTERS.map(([id, nm], i) => { const lk = !CHL.own(id); return `<button class="pcT ${id === net.char ? 'on' : ''}${lk ? ' lock' : ''}" data-id="${id}">${CHAR_THUMBS[i] ? `<img src="${CHAR_THUMBS[i]}">` : ''}<b>${nm}</b>${lk ? `<span class="lkB">🔒</span><i class="lkC">${CHL.tag(id)}</i>` : ''}</button>`; }).join('');
       $('pcList').querySelectorAll('.pcT').forEach(b => b.onclick = async () => { const id = b.dataset.id; if (CHL.own(id)) return this.setChar(id); if (CH_LOCK[id].p) { if (await CHL.buy(id)) { this.render(); this.setChar(id); } } else ui.toast(`🔒 ${CHL.name(id)} — ${CHL.how(id)}`); }); }
@@ -10156,11 +10998,11 @@ class Player {
         this.heldTick(dt, true); this.seatActivityTick(dt); this.local.set(p.x, p.y - levelY(world.bld.current), p.z); return; }
     }
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    const sp = (run ? 8 : 4.4) * (this === app.player ? VIT.speedK() : 1);   // v195: 카페인 부스트 · 에너지
+    const sp = this === app.player && RIDE.foot() ? RIDE.footSp(this) : (run ? 8 : 4.4) * (this === app.player ? VIT.speedK() : 1);   // v223: 탈것   // v195: 카페인 부스트 · 에너지
     const tx = (rx * mv.x + fx * mv.y) * sp, tz = (rz * mv.x + fz * mv.y) * sp;
     const k = 1 - Math.exp(-(this.onGround ? 14 : 3) * dt);
     this.vel.x = lerp(this.vel.x, tx, k); this.vel.z = lerp(this.vel.z, tz, k);
-    if (input.consumeJump() && this.onGround) { this.vel.y = 7.6; this.onGround = false; }
+    if (input.consumeJump() && this.onGround) { if (this === app.player && RIDE.k) RIDE.bell(); else { this.vel.y = 7.6; this.onGround = false; } }
     this.vel.y -= 24 * dt;
     const p = this.pos, y0 = p.y;
     p.x += this.vel.x * dt; p.z += this.vel.z * dt; p.y += this.vel.y * dt;
@@ -10490,7 +11332,30 @@ const DRONE = (() => {
   return { pos, look, T: 64 };
 })();
 const TT = { t: 0, envT: 0, tour: false, swoop: null };
+/* v208: 🚁 드론 투어 — 직접 조종 (PC: WASD·방향키 이동 · E/Space 위 · Q/Shift 아래 · 드래그로 둘러보기 · 휠 높이 · F 빠르게 / 폰: 왼쪽 스틱 · 오른쪽 ▲▼ · 화면 드래그) */
+const DR = { on: false, pos: new THREE.Vector3(), v: new THREE.Vector3(), yaw: 0, pitch: -0.35, keys: {}, stick: [0, 0], up: 0, fast: false, bound: false,
+  start() { this.bind(); try { document.activeElement && document.activeElement.blur(); } catch (_) {} this.on = true; this.pos.copy(camera.position); const d = new THREE.Vector3(); camera.getWorldDirection(d); this.yaw = Math.atan2(d.x, d.z); this.pitch = Math.asin(clamp(d.y, -1, 1)); this.v.set(0, 0, 0); this.keys = {}; this.stick = [0, 0]; this.up = 0; $('droneUI').classList.add('show'); },
+  stop() { this.on = false; $('droneUI').classList.remove('show'); },
+  home() { this.pos.set(DOOR_X + 10, SITE_Y + 30, HZ + 55); this.yaw = Math.PI; this.pitch = -0.38; this.v.set(0, 0, 0); },
+  tick(dt) { const k = this.keys, f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - this.stick[1], sd = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + this.stick[0], u = (k.KeyE || k.Space ? 1 : 0) - (k.KeyQ || k.ShiftLeft || k.ShiftRight ? 1 : 0) + this.up;
+    const h = this.pos.y - SITE_Y, sp = (this.fast ? 3 : 1) * clamp(6 + h * 0.3, 6, 70), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    const want = new THREE.Vector3((fx * f - fz * sd) * sp, u * sp * 0.6, (fz * f + fx * sd) * sp); this.v.lerp(want, Math.min(1, dt * 3)); this.pos.addScaledVector(this.v, dt);
+    this.pos.y = clamp(this.pos.y, SITE_Y + 1.6, SITE_Y + 450); const r = Math.hypot(this.pos.x, this.pos.z); if (r > 900) { this.pos.x *= 900 / r; this.pos.z *= 900 / r; }
+    camera.position.copy(this.pos); const cp = Math.cos(this.pitch); camera.lookAt(this.pos.x + Math.sin(this.yaw) * cp, this.pos.y + Math.sin(this.pitch), this.pos.z + Math.cos(this.yaw) * cp);
+    const el = $('drAlt'); if (el) el.textContent = `높이 ${Math.round(h)}m · ${['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(((Math.PI - this.yaw) / (Math.PI * 2) * 8 + 8)) % 8]}쪽${this.fast ? ' · 🐇 빠르게' : ''}`; },
+  bind() { if (this.bound) return; this.bound = true; const K = (e, v) => { if (!this.on || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'KeyF' && v) { this.fast = !this.fast; return; } this.keys[e.code] = v; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); };
+    addEventListener('keydown', e => K(e, true), true); addEventListener('keyup', e => K(e, false), true); addEventListener('blur', () => { this.keys = {}; });
+    const cv = renderer.domElement; let drag = null; cv.addEventListener('pointerdown', e => { if (!this.on) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+    addEventListener('pointermove', e => { if (!this.on || !drag || e.pointerId !== drag.id) return; this.yaw -= (e.clientX - drag.x) * 0.005; this.pitch = clamp(this.pitch - (e.clientY - drag.y) * 0.004, -1.5, 0.7); drag.x = e.clientX; drag.y = e.clientY; });
+    addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drag = null; }); cv.addEventListener('wheel', e => { if (!this.on) return; e.preventDefault(); this.pos.y += e.deltaY * -0.05; }, { passive: false });
+    // 폰: 왼쪽 스틱 · ▲▼ 버튼
+    const st = $('drStick'), kn = $('drKnob'); let sid = null; const mv = e => { const r = st.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2; let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } this.stick = [dx, dy]; kn.style.transform = `translate(${dx * R * 0.6}px,${dy * R * 0.6}px)`; };
+    st.addEventListener('pointerdown', e => { e.stopPropagation(); sid = e.pointerId; st.setPointerCapture(sid); mv(e); }); st.addEventListener('pointermove', e => { if (e.pointerId === sid) mv(e); });
+    const end = e => { if (e.pointerId !== sid) return; sid = null; this.stick = [0, 0]; kn.style.transform = ''; }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+    for (const [id, v] of [['drUp', 1], ['drDn', -1]]) { const b = $(id); b.addEventListener('pointerdown', e => { e.stopPropagation(); this.up = v; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { this.up = 0; }); }
+    $('drFast').onclick = () => { this.fast = !this.fast; $('drFast').classList.toggle('on', this.fast); }; $('drHome').onclick = () => this.home(); } };
 function droneTick(dt) {
+  if (DR.on) { DR.tick(dt); TT.envT += dt; if (TT.envT > 2.5) { TT.envT = 0; app.atmo.regen(); } app.atmo.follow(new THREE.Vector3(DR.pos.x, 20, DR.pos.z)); return; }
   TT.t += dt; const u = (TT.t / DRONE.T) % 1;
   DRONE.pos.getPointAt(u, camera.position); const L = DRONE.look.getPointAt(u, new THREE.Vector3()); camera.lookAt(L);
   const elev = 2 + 5 * Math.cos(TT.t / 48 * Math.PI * 2);   // 노을(7°) ↔ 밤(−3°) 천천히 오감
@@ -10539,8 +11404,8 @@ $('title').addEventListener('click', () => { if (!BGM.on) { let pref = '1'; try 
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('tQrD').classList.contains('show')) { closeTitleQr(); return; } if (!$('title').classList.contains('hide') && !$('tQrD').classList.contains('show') && app.state === 'lobby' && e.target.tagName !== 'INPUT') $('title').click(); });
 $('tEnter').addEventListener('click', () => { if (PROF && PROF.nick) { $('tMenu').classList.add('hide'); enter(); } else { $('tMenu').classList.add('hide'); openCharPick(); } });
 $('tChar').addEventListener('click', () => { $('tMenu').classList.add('hide'); openCharPick(); });
-$('tTour').addEventListener('click', () => { TT.tour = true; document.body.classList.add('tour'); $('tMenu').classList.add('hide'); $('tTourBack').classList.remove('hide'); });
-$('tTourBack').addEventListener('click', () => { TT.tour = false; document.body.classList.remove('tour'); showMenu(); });
+$('tTour').addEventListener('click', () => { TT.tour = true; document.body.classList.add('tour'); $('tMenu').classList.add('hide'); $('tTourBack').classList.remove('hide'); DR.start(); });
+$('tTourBack').addEventListener('click', () => { TT.tour = false; DR.stop(); document.body.classList.remove('tour'); showMenu(); });
 $('tBack').addEventListener('click', () => { $('tMenu').classList.add('hide'); $('title').classList.remove('hide'); });
 
 /* =========================================================
@@ -10771,7 +11636,7 @@ class Remote {
   update(dt, show, rank, dist) {
     this.root.visible = show; if (!show) { this.tag.visible = false; this.bubble.o.visible = false; return; }
     const full = rank < LOD_FULL() && dist < 40; this.ensure(full);
-    this.tag.visible = rank < LOD_TAG() && dist < 18; this.bubble.o.visible = dist < 22;
+    { const W = app.world, P = app.player && app.player.pos, R = this.root.position; this.tag.visible = rank < LOD_TAG() && dist < 9 && !(W && W.inside && P && W.inside(R.x, R.z) !== W.inside(P.x, P.z)); }   // v221: 가까울 때만 · 건물 안/밖이 다르면 숨김 this.bubble.o.visible = dist < 22;
     this.root.position.lerp(this.to, 1 - Math.exp(-8 * dt));
     let a = (this.d.ry || 0) - this.root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); this.root.rotation.y += a * (1 - Math.exp(-10 * dt));
     const sitting = (this.d.anim || '').startsWith('sit'), umbrellaOpen = !sitting && ((this.d.anim || '').includes('@') || (this.d.anim || '').includes('~pumb')) && UMB.openAt(this.root.position, this.d.floor);
@@ -11201,7 +12066,7 @@ function loop() {
   if (app.state !== 'lobby') WX.tick(dt, app.player.pos, camera);   // v89
   const lv = app.bld.current;
   if (app.state === 'play' || app.state === 'moving' || app.state === 'elev') {
-    if (app.state === 'play') app.player.update(dt, app.input, app.camCtl.yaw, app.world); else if (app.state === 'elev') app.player.update(dt, app.input, app.camCtl.yaw, ELV.w);
+    if (app.state === 'play') { app.player.update(dt, app.input, app.camCtl.yaw, app.world); RIDE.tick(dt); } else if (app.state === 'elev') app.player.update(dt, app.input, app.camCtl.yaw, ELV.w);
     RACE.tick(dt);
     app.camCtl.update(dt, app.player.pos, app.world, lv);
     if (TT.swoop) { const S = TT.swoop; S.t0 ??= performance.now(); const k = Math.min(1, (performance.now() - S.t0) / 2600), e = k * k * (3 - 2 * k), tp = app.camCtl.target;
@@ -11210,7 +12075,7 @@ function loop() {
       camera.lookAt(S.look.clone().lerp(tp, Math.min(1, e * 1.3))); if (k >= 1) { TT.swoop = null; app.input.enabled = true; } }
     XMAS.camTick(); WSH.camTick(dt); WSH.frame();
     updateCompass(app.camCtl.yaw);
-    app.player.rig.visible = !app.camCtl.close;
+    app.player.rig.visible = !app.camCtl.close; NB.camTick(dt); VEST.tick(); PED.tick(dt);
     if (app.bld.ctx) for (const u of app.bld.ctx.updaters) u(dt, app.player);
     if (app.state === 'play' && app.player.onGround) { stairTick(); rampTick(); }
     PRE.tick(); ELV.tick(dt);
@@ -11262,7 +12127,7 @@ function loop() {
     if (app.inShaft) { const f = floorAtY(p.y); INV.stairMin = Math.min(INV.stairMin, f); if (f >= 13 && INV.stairMin <= -2) INV.badge('stair'); } else INV.stairMin = 99;
     if (app.input.consumeUse()) { if (xms) XMAS.open(); else if (job) BAR.enter(); else if (lsg) LOST.openLobby(); else if (ptw) PK.lobby(); else if (seated) { if (IS_TOUCH && eatAct) EAT.go(eatAct); else pl.standUp(); } else if (sd) { sd.want = sd.want ? 0 : 1; sd.fromIn = !!(sd.want && app.inShaft); /* v81: 안에서 연 문만 문 쪽 시점 */ } else if (pick) CAFE.pickup(); else if (dsk) DESK.go(DESK.opts()[0].k); else if (ret) CAFE.ret(); else if (ord) CAFE.openPos(); else if (brd) CAFE.openBread(); else if (tre) pickTreasure(tre); else if (shp) SHOP.show(); else if (rce) { if (app.bld.current === 1) RACE.spot(); else RACE.prep('solo'); } else if (ptn) AYA.toggle(); else if (seat) pl.sitDown(seat); else if (drink) EAT.go('sip'); else if (near) ELV.board(); }
     app.atmo.follow(p);
-    GAMES.tick(dt); EV.tick(dt);
+    GAMES.tick(dt); EV.tick(dt); NB.tick(dt);
     if (app.player && app.player.pos.y < levelY(-2) - 30 && !app._fallFix) { app._fallFix = true; ui.toast('앗, 바닥 아래로 빠졌어요 · 안전한 곳으로 옮겨 드릴게요'); goFloor(app.bld.current ?? 1).catch(() => {}).finally(() => { app._fallFix = false; }); }   // v192: 어떤 틈으로 빠져도 끝없이 떨어지지 않게
   } else if (app.state === 'job') (app.jobMod || BAR).tick(dt);   // v178: 바리스타 · v185: 주차타워 1인칭
   else if (app.state === 'lost') LOST.tick(dt);   // v180: 잃어버린 양을 찾아라
