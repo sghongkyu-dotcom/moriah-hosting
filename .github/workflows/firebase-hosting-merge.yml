@@ -1,0 +1,17 @@
+# GitHub main에 올라가면 Firebase Hosting(sipuna-moriah)에 자동 배포
+name: Deploy to Firebase Hosting on merge
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SIPUNA_MORIAH }}
+          channelId: live
+          projectId: sipuna-moriah
