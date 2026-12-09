@@ -1694,7 +1694,11 @@ class Exterior {
     const glowMat = nightGlow(new THREE.MeshStandardMaterial({ color: '#1a1a1a', emissive: '#ffffff', emissiveMap: glowTex, emissiveIntensity: 1, side: THREE.BackSide, roughness: 1 }), 0.35, 1.5);
     glowMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance *= vColor.rgb * 2.6;\n#endif'); };   // v104: 층마다 다른 불빛 색 (야간 사진)
     glowMat.customProgramCacheKey = () => 'floorGlow';
-    this.glowBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(TW - 0.6, FH - 0.55, DF - 0.6), glowMat, 12);
+    /* v274: 천장 · 바닥 면에는 가구 그림자를 그리지 않음 — 예전엔 6면 모두 같은 그림이라 천장에 검은 네모가 삐뚤게 떠 보였어요 */
+    const glowFace = (draw) => { const m = nightGlow(new THREE.MeshStandardMaterial({ color: '#1a1a1a', emissive: '#ffffff', emissiveMap: canvasTex(128, 128, draw), emissiveIntensity: 1, side: THREE.BackSide, roughness: 1 }), 0.35, 1.5); m.onBeforeCompile = glowMat.onBeforeCompile; m.customProgramCacheKey = glowMat.customProgramCacheKey; return m; };
+    const ceilMat = glowFace((c, w, h) => { c.fillStyle = '#fff3e2'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.9)'; for (let y = 16; y < h; y += 48) for (let x = 16; x < w; x += 48) c.fillRect(x, y, 22, 22); });   // 고른 천장 · 조명 판
+    const floorMat = glowFace((c, w, h) => { c.fillStyle = '#9a8a74'; c.fillRect(0, 0, w, h); });
+    this.glowBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(TW - 0.6, FH - 0.55, DF - 0.6), [glowMat, glowMat, ceilMat, floorMat, glowMat, glowMat], 12);
     { const FC = ['#ff9030', '#ffa040', '#ffac52', '#f0d040', '#d6e45a', '#ecd660', '#ffe7c0', '#ffd2a6', '#fff0dc', '#ffc994', '#ffe8c8', '#ffd9b0'], k = [1, 1, 0.95, 0.95, 1, 0.9, 1, 0.85, 1, 0.8, 0.95, 0.9], c = new THREE.Color();
       for (let i = 0; i < 12; i++) this.glowBoxes.setColorAt(i, c.set(FC[i]).multiplyScalar(k[i] * 0.2)); this.glowBoxes.instanceColor.needsUpdate = true; }
     this.glowBoxes.castShadow = false; this.glowBoxes.receiveShadow = false;
@@ -4333,6 +4337,7 @@ function makeChibi(o) {
 }
 // 동작: idle · walk · run · sit · wave · jump · serve(주문 받기) · hold(컵 들기)
 function animChibi(c, dt, mode, speed = 0) {
+  if (c._gs) { c._gs = 0; c.bodyG.rotation.y = 0; for (const h of c._hm || []) h && h.scale.setScalar(1); for (const a of c.arms) a.scale.set(1, 1, 1); }   // v272: 쥐었던 손 크기 되돌리기
   c.t += dt; const t = c.t, [lL, lR] = c.legs, [aL, aR] = c.arms;
   let bob = Math.sin(t * 2.2) * 0.006, sway = 0, legA = 0, armA = 0, aLz = -0.45, aRz = 0.45, aLx = 0, aRx = 0, lx = 0, by = 0, lean = 0, hx = 0, hz = Math.sin(t * 0.9) * 0.04;
   if (mode === 'walk' || mode === 'run') { c.ph += dt * (mode === 'run' ? 14 : 4 + speed * 1.6); const s = Math.sin(c.ph); legA = s * (mode === 'run' ? 0.9 : 0.6); armA = s * (mode === 'run' ? 0.9 : 0.55); bob = Math.abs(Math.cos(c.ph)) * (mode === 'run' ? 0.05 : 0.03); sway = s * 0.06; lean = mode === 'run' ? 0.18 : 0.05; hz = 0; }
@@ -8165,6 +8170,7 @@ function poseHand(c, m, h, obj, t, seated, buzz, eat = null) {   // 매 프레�
   if (h.t === 'prop' && /^cl\d$/.test(h.id)) return poseCleanKit(c, m, obj, t);   // v266
   if (h.t === 'prop' && h.id === 'vc') { const mv = c.ph !== obj.userData.lp; obj.userData.lp = c.ph; return poseVacuum(c, m, obj, t, mv); }   // v267
   if (h.t === 'prop' && h.id === 'mp') return poseMop(c, m, obj, t);   // v268
+  if (h.t === 'prop' && h.id === 'rg') return poseRag(c, m, obj, t); if (h.t === 'prop' && h.id === 'br') return poseBroom(c, m, obj, t);   // v273
   if (h.t === 'prop') { if (obj.parent !== m) m.add(obj);
     if (h.id === 'umb') { const op = !(ELV.on && c === app.player.chibi) && UMB.openAt(m.getWorldPosition(_umbV));   /* 실내 · 엘리베이터에선 접어서 아래로 */
       obj.userData.open.visible = op; obj.userData.folded.visible = !op; obj.userData.canopy.position.x = 0.08; A0.rotation.x = op ? -2.55 : -0.35; A0.rotation.z = op ? -1.32 : -1.22; handLocal(m, A0, _hv); obj.position.copy(_hv); obj.position.z += 0.015; obj.rotation.set(0, 0, 0); return; }
@@ -9530,7 +9536,7 @@ const CLN = { on: false, built: false, items: [], bag: [], near: null, pk: 0, gr
   start() { if (!this.built) this.build(); if (!this.built) return ui.toast('조금 뒤에 다시 해 주세요'); this.on = true; this.bag = []; this.earned = 0; this.kit(); this.snd('clk'); ui.toast('🚶 쓰레기 플로깅 시작! 교회 · 모리아홀 주변 길에 떨어진 쓰레기를 E로 줍고 · 봉투가 차면 분리수거장으로');
     for (const it of this.items) it.g.parent?.remove(it.g); this.items = []; for (let i = 0; i < CLN_N; i++) this.spawn();
     for (const it of this.items) it.g.userData.ring.material.opacity = 0.5; },
-  stop(lost) { this.on = false; this.open = false; $('clnPanel')?.classList.remove('show'); this.vcHum(false); if (this.cartVac) this.cartVac.visible = true; if (this.cartMop) this.cartMop.visible = true; this.tact = null; if (app.player.hand?.t === 'prop' && (/^cl/.test(app.player.hand.id) || app.player.hand.id === 'vc' || app.player.hand.id === 'mp')) app.player.setHand(null);
+  stop(lost) { this.on = false; this.open = false; $('clnPanel')?.classList.remove('show'); this.vcHum(false); if (this.cartVac) this.cartVac.visible = true; if (this.cartMop) this.cartMop.visible = true; this.tact = null; if (app.player.hand?.t === 'prop' && (/^cl/.test(app.player.hand.id) || ['vc', 'mp', 'rg', 'br'].includes(app.player.hand.id))) app.player.setHand(null); this.clearLeaves(); this.lmode = 0;
     if (this.pk || this.act) { this.act = null; this.pk = 0; this.grip = 0; if (app.input) app.input.enabled = app.state === 'play'; }
     for (const it of this.items) it.g.parent?.remove(it.g); this.items = []; this.bag = [];   // v267: 플로깅이 끝나면 길 위 쓰레기도 사라짐
     if (!lost) ui.toast(this.earned ? `🧹 수고했어요! 오늘 청소 알바로 ${this.earned} 달란트` : '🧹 청소 알바를 마쳤어요'); },
@@ -9561,18 +9567,18 @@ const CLN = { on: false, built: false, items: [], bag: [], near: null, pk: 0, gr
       if (k >= 1) { F.g.parent?.remove(F.g); this.puff(F.to.clone().setY(F.to.y + 0.05), 9, '#fff3a8', -0.2, 0.16, 0.7, true); this.puff(F.to, 6, '#b8ad98', 0.5, 0.3, 0.8); this.snd('ok'); F.bin.open = 0; return false; } return true; });
     for (const b of this.bins || []) { b.a += ((b.open ? -1.25 : 0) - b.a) * Math.min(1, dt * (b.open ? 14 : 7)); b.shake = Math.max(0, b.shake - dt); b.lid.rotation.x = b.a + (b.shake ? Math.sin(b.shake * 60) * 0.12 : 0); b.bg.rotation.z = b.shake ? Math.sin(b.shake * 50) * 0.03 : 0; } },
   tick(dt) { if (!this.built) { this.build(); if (!this.built) return; }
-    this.fxTick(dt); this.flyTick(dt); this.actTick(dt); this.indoorTick(dt);
+    this.fxTick(dt); this.flyTick(dt); this.actTick(dt); this.indoorTick(dt); this.leafTick(dt);
     const pl = app.player, p = pl.pos, ok = app.state === 'play' && app.bld.current === 1 && !RIDE.k;
-    if (this.on && !this.act && !(pl.hand && pl.hand.t === 'prop' && (/^cl/.test(pl.hand.id) || pl.hand.id === 'vc' || pl.hand.id === 'mp'))) this.stop(true);   // 다른 걸 들면 알바 끝
+    if (this.on && !this.act && !(pl.hand && pl.hand.t === 'prop' && (/^cl/.test(pl.hand.id) || ['vc', 'mp', 'rg', 'br'].includes(pl.hand.id)))) this.stop(true);   // 다른 걸 들면 알바 끝
     const t = performance.now() / 1000; if (this.on) for (const it of this.items) { const r = it.g.userData.ring; r.material.opacity = 0.3 + 0.25 * Math.sin(t * 3 + it.x); r.scale.setScalar(1 + 0.12 * Math.sin(t * 3 + it.x)); }
     let near = null; if (ok && !this.act && !this.tact) { const ds = Math.hypot(p.x - this.st.x, p.z - this.st.z); if (ds < 2.6) near = { st: 1 };
       else if (this.cart && this.cart.ctx === app.bld.ctx && Math.hypot(p.x - this.cart.x, p.z - this.cart.z) < 1.7 && p.y < 1.2) near = { cart: 1 };
-      else if (this.vc()) { let best = 1.35; for (const C of this.cur()?.dirt || []) if (C.tbl) { const d = Math.hypot(p.x - C.x, p.z - C.z); if (d < best && p.y < 1.2) { best = d; near = { tbl: C }; } } }
+      else if (this.rg()) { let best = 1.35; for (const C of this.cur()?.dirt || []) if (C.tbl) { const d = Math.hypot(p.x - C.x, p.z - C.z); if (d < best && p.y < 1.2) { best = d; near = { tbl: C }; } } }
       else if (this.on) { let best = 1.5; for (const it of this.items) { const d = Math.hypot(p.x - it.x, p.z - it.z); if (d < best && Math.abs(p.y - it.y) < 1.2) { best = d; near = { it }; } } } }
     this.near = near; if (!near && this.open) { this.open = false; $('clnPanel')?.classList.remove('show'); }
-    const b = $('clnBtn'); if (b) { if (!near || this.open || RIDE.near) b.classList.remove('show'); else { b.innerHTML = near.cart ? '🧹 청소 카트 · 청소기 / 밀대 고르기 <kbd>E</kbd>' : near.tbl ? '🧽 테이블 위 부스러기 청소 <kbd>E</kbd>' : near.it ? `🗑 ${CLN_T[near.it.k].n} 줍기 <kbd>E</kbd>` : !this.on ? '🚶 쓰레기 플로깅 알바 시작 <kbd>E</kbd>' : this.bag.length ? `♻ 분리수거하기 (${this.bag.length}개) <kbd>E</kbd>` : '♻ 분리수거장 <kbd>E</kbd>'; b.classList.add('show'); } }
-    const h = $('clnHud'); if (h) { h.classList.toggle('show', this.on); const F = this.cur(), pc = F ? ` · ${this.FL[F.lv].nm} 청결도 ${this.pct(F)}%` : ''; if (this.on) h.textContent = this.vc() ? `🧹 청소기 ${this.sucking ? '슈우웅~' : 'ON'}${pc}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}` : this.mp() ? `🧽 밀대 ${this.mopping ? '싹싹~' : ''}${pc}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}` : `🚶 플로깅 알바 · 봉투 ${this.bag.length}/${CLN_MAX}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}`; } },
-  tap() { const n = this.near; if (!n) return; if (n.cart) return this.cartPanel(); if (n.tbl) return this.tableGo(n.tbl); if (n.it) return this.pick(n.it); if (!this.on) return this.start(); this.panel(); },
+    const b = $('clnBtn'); if (b) { if (!near || this.open || RIDE.near) b.classList.remove('show'); else { b.innerHTML = near.cart ? '🧹 청소 카트 · 청소기 / 밀대 고르기 <kbd>E</kbd>' : near.tbl ? '🧽 테이블 위 부스러기 청소 <kbd>E</kbd>' : near.it ? `🗑 ${CLN_T[near.it.k].n} 줍기 <kbd>E</kbd>` : !this.on ? '♻ 청소 알바 고르기 (플로깅 · 낙엽) <kbd>E</kbd>' : this.br() ? '🍂 빗자루 반납하고 끝내기 <kbd>E</kbd>' : this.bag.length ? `♻ 분리수거하기 (${this.bag.length}개) <kbd>E</kbd>` : '♻ 분리수거장 <kbd>E</kbd>'; b.classList.add('show'); } }
+    const h = $('clnHud'); if (h) { h.classList.toggle('show', this.on); const F = this.cur(), pc = F ? ` · ${this.FL[F.lv].nm} 청결도 ${this.pct(F)}%` : ''; if (this.on) h.textContent = this.vc() ? `🧹 청소기 ${this.sucking ? '슈우웅~' : 'ON'}${pc}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}` : this.mp() ? `🧽 밀대 ${this.mopping ? '싹싹~' : ''}${pc}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}` : this.rg() ? `🧽 손걸레 · 테이블 위 부스러기 닦기${pc}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}` : this.br() ? `🍂 낙엽 쓸기 · 남은 더미 ${this.leaves.length}곳${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}` : `🚶 플로깅 알바 · 봉투 ${this.bag.length}/${CLN_MAX}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}`; } },
+  tap() { const n = this.near; if (!n) return; if (n.cart) return this.cartPanel(); if (n.tbl) return this.tableGo(n.tbl); if (n.it) return this.pick(n.it); if (!this.on) return this.jobPanel(); if (this.br()) return this.stop(); this.panel(); },
   bind() { if (this.bound) return; this.bound = 1; const mk = (tag, id) => { const e = document.createElement(tag); e.id = id; document.body.appendChild(e); return e; };
     mk('button', 'clnBtn').onclick = () => this.tap(); mk('div', 'clnHud'); mk('div', 'clnPanel');
     addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return;
@@ -9582,6 +9588,7 @@ const CLN = { on: false, built: false, items: [], bag: [], near: null, pk: 0, gr
 /* ── v267: 🧹 청소 알바 2단계 — 1층 카페 모리아 빵 부스러기 + 진공청소기 ──
    통 청소기(바퀴 달린 몸통 · 먼지통) 를 끌고 다니며 · 주름 호스 · 크롬 봉 · 바닥 헤드(LED) · 밀고 당기는 동작 · 부스러기가 빨려 들어가는 효과 · 윙~ 소리 */
 function makeVacuum() {
+  { const G = VAC.make(); if (G) return G; }   // v271: 모델이 있으면 진짜 청소기
   const g = new THREE.Group(), M = (c, r = 0.6, x) => chibiM(c, r, x);
   const body = new THREE.Group(); g.add(body);
   const shell = new THREE.Mesh(cGeo('vcBody', () => new THREE.CapsuleGeometry(0.12, 0.2, 6, 14).rotateX(Math.PI / 2)), M('#d8362a', 0.35)); shell.castShadow = true; shell.position.y = 0.14; body.add(shell);
@@ -9602,6 +9609,7 @@ function makeVacuum() {
   return g; }
 const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vC = new THREE.Vector3(), _vUp = new THREE.Vector3(0, 1, 0);
 function poseVacuum(c, m, obj, t, moving) {
+  if (obj.userData.glb) return poseVacuumGLB(c, m, obj, t, moving);
   const U = obj.userData, A0 = c.arms[0], A1 = c.arms[1], me = app.player && c === app.player.chibi, pk = me ? CLN.pk : 0, tY = (me && CLN.tblY != null ? CLN.tblY : 0.74) / (m.scale.y || 1);
   if (obj.parent !== m) m.add(obj);
   const st = Math.sin(t * (moving ? 6 : 3.2)), sw = me && CLN.tact ? Math.sin(t * 9) : 0;   // 밀고 당기기 · 테이블 위는 좌우로
@@ -9615,6 +9623,48 @@ function poseVacuum(c, m, obj, t, moving) {
   // 주름 호스: 몸통 앞 → 바닥으로 처졌다가 → 봉 손잡이
   U.port.getWorldPosition(_vB); m.worldToLocal(_vB); const p0 = _vB.clone(), p3 = _vA.clone().addScaledVector(d, -0.04), mid = p0.clone().lerp(p3, 0.45); mid.y = Math.max(0.06, Math.min(p0.y, p3.y) - 0.25); const m2 = p0.clone().lerp(p3, 0.8); m2.y -= 0.12;
   const cv = new THREE.CatmullRomCurve3([p0, mid, m2, p3]); const ng = new THREE.TubeGeometry(cv, 18, 0.024, 6, false); U.hose.geometry.dispose(); U.hose.geometry = ng; }
+/* v272: 🤲 손으로 꽉 쥐기 — 두 손이 봉 위 실제 점에 닿도록 팔을 겨누고, 손가락이 봉을 감싸는 주먹 · 엄지 */
+const _gS = new THREE.Vector3(), _gP = new THREE.Vector3(), _gD = new THREE.Vector3(), _gQ = new THREE.Quaternion(), _gZ = new THREE.Vector3(0, 0, 1);
+function handMesh(c, i) { c._hm ||= c.arms.map(a => a.children.find(o => o.isMesh && o.geometry?.type === 'SphereGeometry')); return c._hm[i]; }
+function mkFist(skin) { const g = new THREE.Group(); const f = new THREE.Mesh(cGeo('fistT', () => new THREE.TorusGeometry(0.03, 0.017, 8, 14, Math.PI * 1.55)), skin); f.rotation.z = -0.6; g.add(f);
+  for (let i = 0; i < 3; i++) { const k = new THREE.Mesh(cGeo('fistK', () => new THREE.SphereGeometry(0.014, 8, 6)), skin); const a = -0.6 + 0.5 + i * 0.55; k.position.set(Math.cos(a) * 0.035, Math.sin(a) * 0.035, -0.015 + i * 0.015); g.add(k); }   // 손가락 마디
+  const th = new THREE.Mesh(cGeo('fistTh', () => new THREE.CapsuleGeometry(0.012, 0.03, 3, 8)), skin); th.position.set(-0.03, 0.022, 0.02); th.rotation.x = Math.PI / 2; g.add(th);   // 엄지
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.cln = 1; } }); return g; }
+/* 팔 하나를 m-로컬 점 T로 겨누고, 닿을 만큼 팔을 살짝 늘이기 (팔 길이 0.21 · 아래가 -y) */
+function aimArm(c, m, arm, T) { arm.updateWorldMatrix(true, false); _gP.copy(T); m.localToWorld(_gP); arm.parent.worldToLocal(_gP); _gD.subVectors(_gP, arm.position); const d = _gD.length(); _gD.divideScalar(d || 1);
+  arm.rotation.set(Math.atan2(-_gD.z, -_gD.y), 0, Math.asin(clamp(_gD.x, -1, 1))); arm.scale.set(1, clamp(d / 0.21, 0.75, 1.7), 1); c._gs = 1; }
+/* 봉(P0 위 → P1 아래)에서 높이 hR · hL 인 점을 두 손이 꽉 쥐기 */
+function gripPole(c, m, obj, P0, P1, hR, hL) { const U = obj.userData;
+  if (!U.fists) { const sk = handMesh(c, 0)?.material || chibiM('#f2c9a0'); U.fists = [mkFist(sk), mkFist(sk)]; obj.add(U.fists[0], U.fists[1]); U.fskin = sk; }
+  else if (handMesh(c, 0) && U.fskin !== handMesh(c, 0).material) { const sk = handMesh(c, 0).material; U.fskin = sk; for (const f of U.fists) f.traverse(o => { if (o.isMesh) o.material = sk; }); }
+  _gD.subVectors(P1, P0); const dir = _gD.clone().normalize(); _gQ.setFromUnitVectors(_gZ, dir); const dy = P0.y - P1.y;
+  [[1, hR], [0, hL]].forEach(([i, h]) => { const u = clamp(dy > 0.01 ? (P0.y - h) / dy : 0.2, 0.02, 0.9), T = P0.clone().lerp(P1, u); T.x += i ? 0.012 : -0.012;
+    aimArm(c, m, c.arms[i], T); const hm = handMesh(c, i); if (hm) hm.scale.setScalar(0.7);
+    const F = U.fists[i]; F.position.copy(T); F.quaternion.copy(_gQ); F.rotateZ(i ? 0.9 : -0.9 + Math.PI); F.visible = true; }); }
+/* v271: 진짜 진공청소기 모델 (첨부 VacuumCleaner01 · 바퀴 달린 통 + 크롬 봉 · 바닥 헤드) — 호스만 몸통 ↔ 봉 끝을 매 프레임 이어 줌 */
+const VAC = { glb: null, p: null, KB: 0.46, KW: 0.43, TOP: new THREE.Vector3(0, 1.215, -1.02), PORT: new THREE.Vector3(0, 0.358, 0.33),
+  load() { return this.p ||= gltfLoader.loadAsync('assets/vacuum.json').then(g => { const o = {}; g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; o[m.name] = m; } }); this.glb = o; return o; }).catch(e => { console.warn('[Moriah] vacuum', e); this.fail = 1; }); },
+  make() { const G = this.glb; if (!G) { this.load(); return null; } const g = new THREE.Group(), body = new THREE.Group(), bm = G.body.clone(); bm.scale.setScalar(this.KB); body.add(bm); g.add(body);
+    const port = new THREE.Object3D(); port.position.copy(this.PORT).multiplyScalar(this.KB); body.add(port);
+    const wandG = new THREE.Group(), wm = G.wand.clone(); wm.position.set(0, 0, -2.696); wandG.add(wm); wandG.scale.setScalar(this.KW); g.add(wandG);
+    const head = new THREE.Object3D(); head.position.set(0, 0.04, 0); wandG.add(head); const cuff = new THREE.Object3D(); cuff.position.copy(this.TOP); wandG.add(cuff);
+    const hose = new THREE.Mesh(new THREE.BufferGeometry(), chibiM('#46525e', 0.55)); hose.castShadow = true; g.add(hose);
+    g.userData = { glb: 1, body, port, wandG, head, cuff, hose }; g.traverse(o => o.userData.cln = 1); return g; } };
+const _vD = new THREE.Vector3(), _vT = new THREE.Vector3();
+function poseVacuumGLB(c, m, obj, t, moving) {
+  const U = obj.userData, me = app.player && c === app.player.chibi, pk = me ? CLN.pk : 0, tY = (me && CLN.tblY != null ? CLN.tblY : 0.74) / (m.scale.y || 1);
+  if (obj.parent !== m) m.add(obj);
+  const st = Math.sin(t * (moving ? 6 : 3.2)), sw = me && CLN.tact ? Math.sin(t * 9) : 0;   // 밀고 당기기 · 테이블 위는 좌우로
+  c.bodyG.rotation.x = 0.1 + pk * 0.14 + st * 0.04;
+  // 봉 끝(손잡이)은 가슴 앞 · 헤드는 바닥(테이블)에 — 봉 길이는 그대로
+  const T = new THREE.Vector3(0.05 + sw * 0.05, 0.62 + pk * 0.16, 0.2 + st * 0.08 + pk * 0.08), Lw = VAC.TOP.length() * VAC.KW, hy = pk ? tY : 0.005, dy = T.y - hy, fw = Math.sqrt(Math.max(0.04, Lw * Lw - dy * dy));
+  _vT.set(T.x + sw * 0.16, hy, T.z + fw); U.wandG.position.copy(_vT); _vD.subVectors(T, _vT).normalize(); U.wandG.quaternion.setFromUnitVectors(_vC.copy(VAC.TOP).normalize(), _vD);
+  // 두 손: 오른손은 손잡이 바로 아래 · 왼손은 조금 더 아래를 꽉
+  gripPole(c, m, obj, T, _vT.clone(), 0.6, 0.44);
+  U.body.position.set(-0.34, 0, -0.5); U.body.rotation.set(0, 0.3 + Math.sin(t * 1.3) * 0.04, 0);
+  U.port.getWorldPosition(_vB); m.worldToLocal(_vB); U.cuff.getWorldPosition(_vC); m.worldToLocal(_vC);
+  const p0 = _vB.clone(), p3 = _vC.clone(), mid = p0.clone().lerp(p3, 0.4); mid.y = Math.max(0.05, Math.min(p0.y, p3.y) - 0.22); const m2 = p0.clone().lerp(p3, 0.78); m2.y -= 0.1;
+  const ng = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, mid, m2, p3]), 20, 0.022, 7, false); U.hose.geometry.dispose(); U.hose.geometry = ng; }
 /* ── v268: 🧽 밀대 — 긴 자루 · 파란 극세사 패드 · 좌우로 8자 닦기 · 물기 반짝 · 미끄럼 주의 표지판 ── */
 function makeMop() {
   const g = new THREE.Group(), M = (c, r = 0.6, x) => chibiM(c, r, x);
@@ -9627,16 +9677,73 @@ function makeMop() {
   const neck = new THREE.Object3D(); neck.position.set(0, 0.07, 0); head.add(neck);
   g.userData = { pole, grip, head, neck }; return g; }
 function poseMop(c, m, obj, t, moving) {
-  const U = obj.userData, A0 = c.arms[0], A1 = c.arms[1]; if (obj.parent !== m) m.add(obj);
-  const sw = Math.sin(t * 3.6), cw = Math.cos(t * 3.6);
-  A1.rotation.x = -0.62 - Math.abs(sw) * 0.1; A1.rotation.z = 0.1 + sw * 0.2; A0.rotation.x = -0.48 - Math.abs(sw) * 0.08; A0.rotation.z = -0.12 + sw * 0.2; c.bodyG.rotation.x = 0.1;
-  handLocal(m, A1, _vA); handLocal(m, A0, _vB); _vA.lerp(_vB, 0.4); _vA.y += 0.04;
-  U.head.position.set(sw * 0.34, 0, 0.7 + cw * 0.06); U.head.rotation.y = -sw * 0.55;   // 좌우로 쓸면서 패드 각도도 따라감
-  U.neck.getWorldPosition(_vC); m.worldToLocal(_vC); const d = _vB.subVectors(_vC, _vA).add(_vC.clone().sub(_vA).multiplyScalar(0.25)), L = _vC.distanceTo(_vA) * 1.25;
-  d.normalize(); U.pole.position.copy(_vC).addScaledVector(d, -L / 2); U.pole.scale.set(1, L, 1); U.pole.quaternion.setFromUnitVectors(_vUp, d);
-  U.grip.position.copy(_vC).addScaledVector(d, -L + 0.08); U.grip.quaternion.copy(U.pole.quaternion);
+  const U = obj.userData; if (obj.parent !== m) m.add(obj);
+  const sw = Math.sin(t * 3.6), cw = Math.cos(t * 3.6); c.bodyG.rotation.x = 0.1; c.bodyG.rotation.y = sw * 0.12;   // 허리도 살짝 같이 돌려 좌우로 쓸기
+  U.head.position.set(sw * 0.34, 0, 0.7 + cw * 0.06); U.head.rotation.y = -sw * 0.55;
+  U.neck.updateWorldMatrix(true, false); const N = U.neck.getWorldPosition(new THREE.Vector3()); m.worldToLocal(N);
+  const T = new THREE.Vector3(0.06 + sw * 0.08, 0.62, 0.16), dir = T.clone().sub(N).normalize(), Lp = 1.05, E = N.clone().addScaledVector(dir, Lp);
+  U.pole.position.copy(N).addScaledVector(dir, Lp / 2); U.pole.scale.set(1, Lp, 1); U.pole.quaternion.setFromUnitVectors(_vUp, dir);
+  U.grip.position.copy(E).addScaledVector(dir, -0.08); U.grip.quaternion.copy(U.pole.quaternion);
+  gripPole(c, m, obj, E, N, 0.64, 0.44);   // 오른손 위 · 왼손 아래로 자루를 꽉
   if (c === app.player?.chibi) { const s = Math.sign(sw); if (s !== U.ls) { U.ls = s; CLN.swish(); } } }
+
+/* ── v273: 🧽 손걸레(테이블 닦기) · 🧹 빗자루(앞마당 낙엽 쓸기) ── */
+function makeRag() { const g = new THREE.Group(), tx = canvasTex(64, 64, (c) => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, 64, 64); c.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 64; i += 8) { c.fillRect(i, 0, 3, 64); c.fillRect(0, i, 64, 3); } }), M = new THREE.MeshStandardMaterial({ map: tx, roughness: 1 });
+  const cloth = new THREE.Group(); g.add(cloth); const a = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.025, 0.12), M); cloth.add(a); const f = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.012, 0.1), M); f.position.set(0, -0.045, 0.055); f.rotation.x = 1.1; cloth.add(f);   // 접힌 걸레 + 늘어진 끝
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.cln = 1; } }); g.userData = { cloth, flap: f }; return g; }
+function poseRag(c, m, obj, t) { const U = obj.userData, me = app.player && c === app.player.chibi, A = me && CLN.tact && CLN.tact.rag ? CLN.tact : null; if (obj.parent !== m) m.add(obj);
+  if (A) { const T = A.C, P = new THREE.Vector3(T.x, T.y, T.z); m.worldToLocal(P); const k = smooth(0, 0.3, A.t), r = 0.11 * k; P.x += Math.cos(t * 7.5) * r; P.z += Math.sin(t * 7.5) * r * 0.8;   // 테이블 위를 동글동글
+    c.bodyG.rotation.x = 0.3 * k; aimArm(c, m, c.arms[1], P); c.arms[0].rotation.x = -0.3; c.arms[0].rotation.z = -0.5; c.head.rotation.x = 0.35 * k;
+    handLocal(m, c.arms[1], _hv); U.cloth.position.set(P.x * k + _hv.x * (1 - k), P.y + 0.012, P.z * k + _hv.z * (1 - k)); U.cloth.rotation.set(0, t * 2.5, 0); U.flap.rotation.x = 0.05; U.flap.position.y = 0; }
+  else { c.arms[1].rotation.x = -0.25; c.arms[1].rotation.z = 0.25; handLocal(m, c.arms[1], _hv); U.cloth.position.set(_hv.x + 0.02, _hv.y - 0.035, _hv.z + 0.03); U.cloth.rotation.set(0.25, 0.3, 0); U.flap.rotation.x = 1.1 + Math.sin(t * 3) * 0.08; U.flap.position.y = -0.045; } }
+function makeBroom() { const g = new THREE.Group(), M = (c, r = 0.7) => chibiM(c, r);
+  const pole = pCyl(0.016, 0.016, 1, M('#b08a5a', 0.6), 0, 0, 0, 8); g.add(pole); const grip = pCyl(0.02, 0.02, 0.1, M('#7a3b2e', 0.7), 0, 0, 0, 8); g.add(grip);
+  const head = new THREE.Group(); g.add(head); const bt = canvasTex(64, 64, (c) => { c.fillStyle = '#d9b45a'; c.fillRect(0, 0, 64, 64); for (let i = 0; i < 64; i += 2) { c.fillStyle = i % 4 ? '#c49a3e' : '#e8c878'; c.fillRect(i, 0, 1, 64); } });
+  const sh = new THREE.Shape(); sh.moveTo(-0.05, 0.3); sh.lineTo(0.05, 0.3); sh.lineTo(0.17, 0); sh.lineTo(-0.17, 0); sh.closePath(); const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }); bg.translate(0, 0, -0.02);
+  const fan = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ map: bt, roughness: 0.9 })); head.add(fan); for (const y of [0.2, 0.26]) { const b = pBox(0.1 + (0.3 - y) * 0.6, 0.02, 0.05, M('#9a2a24', 0.6), 0, y, 0); head.add(b); }   // 수수 빗자루 · 빨간 끈
+  const neck = new THREE.Object3D(); neck.position.set(0, 0.3, 0); head.add(neck);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.cln = 1; } }); g.userData = { pole, grip, head, neck }; return g; }
+function poseBroom(c, m, obj, t) { const U = obj.userData; if (obj.parent !== m) m.add(obj);
+  const ph = t * 4.2, sw = Math.sin(ph), cw = Math.cos(ph); c.bodyG.rotation.x = 0.12; c.bodyG.rotation.y = sw * 0.16;   // 쓱— 쓱— 한쪽으로 쓸기
+  U.head.position.set(sw * 0.3, 0, 0.62 + Math.max(0, cw) * 0.05); U.head.rotation.set(-0.45, -sw * 0.35, sw * 0.25);
+  U.neck.updateWorldMatrix(true, false); const N = U.neck.getWorldPosition(new THREE.Vector3()); m.worldToLocal(N);
+  const T = new THREE.Vector3(0.06 + sw * 0.05, 0.62, 0.15), dir = T.clone().sub(N).normalize(), Lp = 0.95, E = N.clone().addScaledVector(dir, Lp);
+  U.pole.position.copy(N).addScaledVector(dir, Lp / 2); U.pole.scale.set(1, Lp, 1); U.pole.quaternion.setFromUnitVectors(_vUp, dir); U.grip.position.copy(E).addScaledVector(dir, -0.05); U.grip.quaternion.copy(U.pole.quaternion);
+  gripPole(c, m, obj, E, N, 0.64, 0.44);
+  if (c === app.player?.chibi) { const s = Math.sign(sw); if (s !== U.ls) { U.ls = s; CLN.swish(2400); } } }
 Object.assign(CLN, {
+  /* v273: 🍂 앞마당 낙엽 쓸기 (빗자루) · 🧽 손걸레 */
+  rg() { const h = app.player.hand; return !!(h && h.t === 'prop' && h.id === 'rg'); }, br() { const h = app.player.hand; return !!(h && h.t === 'prop' && h.id === 'br'); },
+  leaves: [], LYARD: [[-4, 30, 11.4, 15.8, 6], [-36, -26.5, -9, 5, 4]],
+  leafGeo() { return cGeo('leafS', () => { const s = new THREE.Shape(); s.moveTo(0, -0.05); s.quadraticCurveTo(0.035, -0.01, 0, 0.05); s.quadraticCurveTo(-0.035, -0.01, 0, -0.05); return new THREE.ShapeGeometry(s, 4).rotateX(-Math.PI / 2); }); },
+  mkLeaves(r) { const n = 24 + (Math.random() * 12 | 0), im = new THREE.InstancedMesh(this.leafGeo(), this._lm ||= new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, side: THREE.DoubleSide }), n), M4 = new THREE.Matrix4(), col = new THREE.Color(), bits = [], C = ['#d9822b', '#c0392b', '#e6b422', '#8e5a2b', '#b5651d', '#d4a017', '#a0522d'];
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, d = Math.pow(Math.random(), 0.6) * r, s = 0.8 + Math.random() * 0.8, p = new THREE.Vector3(Math.cos(a) * d, 0.004 + Math.random() * 0.02, Math.sin(a) * d), q = new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random() - 0.5) * 0.5, Math.random() * 6.28, (Math.random() - 0.5) * 0.5));
+      bits.push({ p, q, s, v: 1, vel: new THREE.Vector3() }); M4.compose(p, q, new THREE.Vector3(s, s, s)); im.setMatrixAt(i, M4); im.setColorAt(i, col.set(C[Math.random() * C.length | 0])); }
+    im.receiveShadow = true; im.userData.cln = 1; im.userData.bits = bits; return im; },
+  leafSpawn() { const W = app.world, E = app.ext, tot = this.LYARD.reduce((a, s) => a + s[4], 0);
+    for (let tries = 0; tries < 60; tries++) { let r = Math.random() * tot, S = this.LYARD[0]; for (const s of this.LYARD) { if ((r -= s[4]) < 0) { S = s; break; } }
+      const x = S[0] + Math.random() * (S[1] - S[0]), z = S[2] + Math.random() * (S[3] - S[2]);
+      if (W.inside(x, z) || E.colliders.some(c => x > c.x1 - 0.5 && x < c.x2 + 0.5 && z > c.z1 - 0.5 && z < c.z2 + 0.5) || this.leaves.some(i => Math.hypot(i.x - x, i.z - z) < 2.2) || Math.hypot(x - this.st.x, z - this.st.z) < 3) continue;
+      const y = W.groundAt(x, z, -50); if (!isFinite(y) || y < -30) continue; const im = this.mkLeaves(0.42); im.position.set(x, y + 0.01, z); E.group.add(im);
+      const ring = new THREE.Mesh(cGeo('clRing3', () => new THREE.RingGeometry(0.5, 0.56, 28).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.4, depthWrite: false })); ring.position.set(x, y + 0.03, z); E.group.add(ring);
+      this.leaves.push({ im, ring, x, y, z }); return 1; } },
+  startLeaves() { if (!this.built) this.build(); if (!this.built) return; this.on = true; this.lmode = 1; this.bag ||= []; this.earned ||= 0; app.player.setHand({ t: 'prop', id: 'br' }); this.snd('clk');
+    this.clearLeaves(); for (let i = 0; i < 10; i++) this.leafSpawn(); ui.toast('🍂 앞마당 낙엽 쓸기 시작! 모리아홀 앞 · 교회 마당의 낙엽 더미를 빗자루로 쓱쓱 · 다 쓸면 보너스'); },
+  clearLeaves() { for (const L of this.leaves) { L.im.parent?.remove(L.im); L.im.dispose(); L.ring.parent?.remove(L.ring); L.ring.material.dispose(); } this.leaves = []; },
+  leafTick(dt) { if (!this.leaves.length) return; const t = performance.now() / 1000; for (const L of this.leaves) L.ring.material.opacity = 0.25 + 0.2 * Math.sin(t * 3 + L.x);
+    const kit = app.player.handObj; if (!this.br() || !kit?.userData.head) { this._bh = null; return; } const H = kit.userData.head.getWorldPosition(new THREE.Vector3()), lp = this._bh, mv = lp ? new THREE.Vector3(H.x - lp.x, 0, H.z - lp.z) : new THREE.Vector3(); this._bh = H.clone();
+    const M4 = new THREE.Matrix4(), S = new THREE.Vector3(); let any = false;
+    for (const L of this.leaves) { if (Math.hypot(H.x - L.x, H.z - L.z) > 0.8 || Math.abs(H.y - L.y) > 0.6) continue; const im = L.im, B = im.userData.bits, loc = im.worldToLocal(H.clone()); let left = 0;
+      B.forEach((b, i) => { if (b.v <= 0) return; if (Math.hypot(loc.x - b.p.x, loc.z - b.p.z) < 0.4 || b.v < 1) { if (b.v >= 1) { b.vel.set(mv.x / Math.max(dt, 1e-3) * 0.6 + (Math.random() - 0.5) * 0.4, 0.6 + Math.random() * 0.6, mv.z / Math.max(dt, 1e-3) * 0.6 + (Math.random() - 0.5) * 0.4); any = true; } b.v -= dt * 1.3; }
+        if (b.v < 1) { b.p.addScaledVector(b.vel, dt); b.vel.y -= dt * 2.4; b.vel.multiplyScalar(1 - dt * 1.5); if (b.p.y < 0.004) { b.p.y = 0.004; b.vel.y = 0; } b.q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dt * 6, dt * 3, 0))); }
+        if (b.v > 0) left++; S.setScalar(Math.max(0, Math.min(1, b.v * 1.4)) * b.s); M4.compose(b.p, b.q, S); im.setMatrixAt(i, M4); }); im.instanceMatrix.needsUpdate = true;
+      if (!left) { im.parent?.remove(im); im.dispose(); L.ring.parent?.remove(L.ring); L.ring.material.dispose(); L.done = 1; WAL.act('cl', 3, 400, '🍂 앞마당 낙엽 쓸기'); this.earned += 3; this.snd('ok'); this.puff(new THREE.Vector3(L.x, L.y + 0.1, L.z), 8, '#fff3a8', 0.2, 0.16, 0.7, true);
+        this.leaves = this.leaves.filter(q => !q.done); if (!this.leaves.length) { WAL.act('cl', 12, 400, '✨ 앞마당 낙엽 깨끗이!'); this.earned += 12; ui.toast('✨ 앞마당이 깨끗해졌어요! 보너스 12 달란트 · 분리수거장에서 빗자루를 반납해요'); }
+        else setTimeout(() => this.on && this.lmode && this.leaves.length < 10 && this.leafSpawn(), 60000 + Math.random() * 60000); break; } }
+    if (any && Math.random() < dt * 4) this.puff(H.clone().setY(H.y + 0.05), 2, '#c9a77a', 0.3, 0.12, 0.6); },
+  jobPanel() { const P = $('clnPanel'); if (!P) return; this.open = true;
+    P.innerHTML = `<b>♻ 분리수거장 · 모리아 청소단</b><small>어떤 알바를 할까요?</small><div class="tools"><button data-j="plog">🚶 쓰레기 플로깅<small>집게로 줍고 분리수거</small></button><button data-j="leaf">🍂 앞마당 낙엽 쓸기<small>빗자루로 쓱쓱</small></button></div><div class="row"><button data-c="1">닫기</button></div>`;
+    P.classList.add('show'); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.open = false; P.classList.remove('show'); if (b.dataset.j === 'plog') this.start(); else if (b.dataset.j === 'leaf') this.startLeaves(); }; },
   vcHum(on) { try { if (on && !this.hum) { const ac = this.ac ||= new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
         o.type = 'sawtooth'; o.frequency.value = 118; o2.type = 'triangle'; o2.frequency.value = 236; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(ac.destination); o.start(); o2.start(); g.gain.setTargetAtTime(0.022, ac.currentTime, 0.3); this.hum = { o, o2, f, g }; }
       if (!on && this.hum) { const H = this.hum, ac = this.ac; H.g.gain.setTargetAtTime(0, ac.currentTime, 0.15); setTimeout(() => { try { H.o.stop(); H.o2.stop(); } catch (_) {} }, 600); this.hum = null; } } catch (_) {} },
@@ -9649,23 +9756,23 @@ Object.assign(CLN, {
     im.castShadow = false; im.receiveShadow = true; im.userData.cln = 1; im.userData.bits = bits; return im; },
   inSpot(ctx, x, z, m = 0.45) { return ctx.colliders.some(b => (b.y1 === undefined || b.y1 < 0.5) && x > b.x1 - m && x < b.x2 + m && z > b.z1 - m && z < b.z2 + m); },
   /* v268: 층별 실내 청소 — 1층 카페(빵 부스러기 · 테이블 · 발자국 · 커피) · 3층 모리아홀 객석(먼지 뭉치 · 발자국) */
-  FL: { 1: { nm: '1층 카페', box: [-2, 10.5, -17.5, 3], k: { crumb: 6, tcrumb: 2, foot: 2, coffee: 1 } }, 3: { nm: '3층 모리아홀', box: [-3, 8.5, -7.5, 6.5], k: { dust: 7, foot: 3 } } },
+  FL: { 1: { nm: '1층 카페', box: [-2, 10.5, -17.5, 3], k: { crumb: 6, tcrumb: 2, foot: 2, coffee: 1 }, box2: [-14, 14, -18, 10], k2: { crumb: 3, foot: 2, coffee: 1 } }, /* v273: k2 = 카페 2층 */ 3: { nm: '3층 모리아홀', box: [-3, 8.5, -7.5, 6.5], k: { dust: 7, foot: 3 } } },
   fl: {}, mp() { const h = app.player.hand; return !!(h && h.t === 'prop' && h.id === 'mp'); },
   cur() { const F = this.fl[app.bld.current]; return F && F.ctx === app.bld.ctx ? F : null; },
-  swish() { try { const ac = this.ac; if (!ac) return; const n = ac.sampleRate * 0.2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n) * 0.25;
-      const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 600; s.buffer = b; s.connect(f); f.connect(ac.destination); s.start(); } catch (_) {} },
+  swish(fq = 600) { try { const ac = this.ac; if (!ac) return; const n = ac.sampleRate * 0.2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n) * 0.25;
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; s.buffer = b; s.connect(f); f.connect(ac.destination); s.start(); } catch (_) {} },
   stainTex(k) { this._stx ||= {}; return this._stx[k] ||= canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h);
       if (k === 'coffee') { const blob = (x, y, r, a) => { c.fillStyle = `rgba(92,56,26,${a})`; c.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24 * Math.PI * 2, rr = r * (0.82 + 0.18 * Math.sin(t * 5 + r)); c.lineTo(x + Math.cos(t) * rr, y + Math.sin(t) * rr); } c.fill(); };
         blob(128, 124, 74, 0.55); blob(118, 132, 52, 0.25); c.strokeStyle = 'rgba(70,40,18,.55)'; c.lineWidth = 5; c.beginPath(); c.arc(128, 124, 70, 0, 6.28); c.stroke(); for (const [x, y, r] of [[210, 70, 12], [222, 98, 7], [52, 200, 10], [196, 205, 8], [40, 92, 6]]) blob(x, y, r, 0.6); }
       else { c.translate(128, 128); for (let i = 0; i < 6; i++) { c.save(); const L = i % 2 ? 1 : -1; c.translate(-90 + i * 36, L * 26); c.rotate(0.15 * L - 0.1); c.fillStyle = 'rgba(64,52,40,.6)';
           c.beginPath(); c.ellipse(0, 0, 22, 11, 0, 0, 6.28); c.fill(); c.beginPath(); c.ellipse(-30, 0, 11, 9, 0, 0, 6.28); c.fill();   // 앞꿈치 · 뒤꿈치
           c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.7)'; for (let j = -16; j <= 16; j += 7) c.fillRect(j, -9, 2.5, 18); c.restore(); } } }); },
-  mkDirt(F, kind) { const W = app.world, ctx = F.ctx, L = F.dirt, B = this.FL[F.lv].box, y0 = levelY(F.lv);
+  mkDirt(F, kind, up) { const W = app.world, ctx = F.ctx, L = F.dirt, B = up ? this.FL[F.lv].box2 : this.FL[F.lv].box, y0 = levelY(F.lv) + (up ? FH : 0);
     if (kind === 'tcrumb') { const free = this.tbls.filter(T => !L.some(c => c.tbl === T)); if (!free.length) return; const T = free[Math.random() * free.length | 0], im = this.mkCrumbs(0.16), a = Math.random() * 6.28;
       const wx = T[0] + Math.cos(a) * 0.08, wy = y0 + 0.737, wz = T[1] + Math.sin(a) * 0.08; ctx.g.add(im); im.position.copy(ctx.g.worldToLocal(new THREE.Vector3(wx, wy, wz))); L.push({ kind, im, x: wx, y: wy, z: wz, tbl: T }); return 1; }
     for (let k = 0; k < 50; k++) { const x = B[0] + Math.random() * (B[1] - B[0]), z = B[2] + Math.random() * (B[3] - B[2]), y = W.groundAt(x, z, y0 + 0.5);
       if (Math.abs(y - y0) > 0.08 || this.inSpot(ctx, x, z, kind === 'dust' ? 0.12 : 0.45) || L.some(c => Math.hypot(c.x - x, c.z - z) < 1.4) || (F.lv === 1 && Math.hypot(x - this.cart.x, z - this.cart.z) < 1.6)) continue;
-      const D = { kind, x, y, z }; const ring = new THREE.Mesh(cGeo('clRing2', () => new THREE.RingGeometry(0.34, 0.4, 28).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: kind === 'foot' || kind === 'coffee' ? '#8fd0ff' : '#7dffb0', transparent: true, opacity: 0, depthWrite: false })); const LP = (yy) => ctx.g.worldToLocal(new THREE.Vector3(x, yy, z)); ring.position.copy(LP(y + 0.025)); ctx.g.add(ring); D.ring = ring;
+      const D = { kind, x, y, z, up: !!up }; const ring = new THREE.Mesh(cGeo('clRing2', () => new THREE.RingGeometry(0.34, 0.4, 28).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: kind === 'foot' || kind === 'coffee' ? '#8fd0ff' : '#7dffb0', transparent: true, opacity: 0, depthWrite: false })); const LP = (yy) => ctx.g.worldToLocal(new THREE.Vector3(x, yy, z)); ring.position.copy(LP(y + 0.025)); ctx.g.add(ring); D.ring = ring;
       if (kind === 'crumb') { D.im = this.mkCrumbs(0.26); D.im.position.copy(LP(y + 0.014)); ctx.g.add(D.im); }
       else if (kind === 'dust') { D.im = this.mkCrumbs(0.15, ['#bdb8b0', '#a8a39b', '#d2cdc4', '#9a958d', '#c9c2b5'], 2.2, 22 + (Math.random() * 8 | 0), 'dust'); D.im.position.copy(LP(y + 0.02)); ctx.g.add(D.im); }   // 먼지 뭉치
       else { const S = kind === 'coffee' ? 0.62 : 1.05, mt = new THREE.MeshStandardMaterial({ map: this.stainTex(kind), transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }), pl = new THREE.Mesh(new THREE.PlaneGeometry(S, S).rotateX(-Math.PI / 2), mt);
@@ -9673,20 +9780,21 @@ Object.assign(CLN, {
       L.push(D); return 1; } },
   indoor(ctx) { const lv = app.bld.current; if (!this.FL[lv] || ctx._cln) return; ctx._cln = 1; const F = this.fl[lv] = { lv, ctx, dirt: [], done: 0, tot: 0, perfect: false, respT: 40 };
     if (lv === 1) { this.tbls = [[0.6, -12.6], [5.0, -11.8], [4.2, -15.0], [1.2, -10.4]]; this.buildCart(ctx); }
-    for (const [k, n] of Object.entries(this.FL[lv].k)) for (let i = 0; i < n; i++) F.tot += this.mkDirt(F, k) || 0; },
-  buildCart(ctx) { const g = ctx.g, M = (c, r = 0.6, x) => chibiM(c, r, x), X = 10.3, Z = -12.2; this.cart = { x: X, z: Z, ctx };
-    const cg = new THREE.Group(); cg.position.set(X, 0.02, Z); cg.rotation.y = -Math.PI / 2; g.add(cg); const fr = M('#5d646b', 0.4, { metalness: 0.5 });
-    for (const [x, z] of [[-0.45, -0.25], [0.45, -0.25], [-0.45, 0.25], [0.45, 0.25]]) { cg.add(pBox(0.04, 0.95, 0.04, fr, x, 0.5, z)); cg.add(pCyl(0.045, 0.045, 0.03, M('#1f1f1f', 0.8), x, 0.045, z, 10)).rotation.z = Math.PI / 2; }
+    for (const [k, n] of Object.entries(this.FL[lv].k)) for (let i = 0; i < n; i++) F.tot += this.mkDirt(F, k) || 0;
+    for (const [k, n] of Object.entries(this.FL[lv].k2 || {})) for (let i = 0; i < n; i++) F.tot += this.mkDirt(F, k, true) || 0; },
+  buildCart(ctx) { const g = ctx.g, M = (c, r = 0.6, x) => chibiM(c, r, x), X = 9.2, Z = 6.66; this.cart = { x: X, z: Z - 0.9, ctx };   // v272: 1층 화장실(여자) 문 옆 벽에 붙여 둠
+    const cg = new THREE.Group(); cg.position.set(X, 0.02, Z); cg.rotation.y = Math.PI; g.add(cg); const fr = M('#5d646b', 0.4, { metalness: 0.5 });
+    for (const [x, z] of [[-0.45, -0.25], [0.45, -0.25], [-0.45, 0.25], [0.45, 0.25]]) { cg.add(pBox(0.04, 0.95, 0.04, fr, x, 0.5, z)); const wh = pCyl(0.045, 0.045, 0.03, M('#1f1f1f', 0.8), x, 0.045, z, 10); wh.rotation.z = Math.PI / 2; cg.add(wh); }   // v271: 바퀴만 눕히기 (예전엔 카트 전체가 넘어져 있었음)
     for (const y of [0.12, 0.55, 0.95]) cg.add(pBox(0.96, 0.03, 0.56, M('#9aa3ab', 0.5), 0, y, 0));
     cg.add(pBox(0.9, 0.04, 0.04, M('#2a2a2a', 0.5), 0, 1.0, 0.3));
     cg.add(pCyl(0.17, 0.15, 0.3, M('#f2c230', 0.45), -0.22, 0.29, 0, 16)); cg.add(pCyl(0.15, 0.15, 0.01, M('#8ab8c8', 0.15, { transparent: true, opacity: 0.8 }), -0.22, 0.42, 0, 16));   // 물 담긴 노란 양동이
-    const pm = makeMop(), U = pm.userData; U.pole.position.set(0, 0.75, 0); U.pole.scale.set(1, 1.45, 1); U.grip.position.set(0, 1.4, 0); U.head.position.set(0, 0.03, 0); pm.position.set(-0.22, 0.3, 0.05); pm.rotation.z = 0.18; cg.add(pm); this.cartMop = pm; pm.traverse(o => o.userData.cln = 1);   // 양동이에 꽂힌 밀대
+    const pm = makeMop(), U = pm.userData; U.pole.position.set(0, 0.75, 0); U.pole.scale.set(1, 1.45, 1); U.grip.position.set(0, 1.4, 0); U.head.position.set(0, 0.02, 0); U.head.scale.setScalar(0.62); U.head.rotation.y = 0.6; pm.position.set(-0.22, 0.17, 0.0); pm.rotation.z = 0.12; cg.add(pm); this.cartMop = pm; pm.traverse(o => o.userData.cln = 1);   // 양동이에 꽂힌 밀대
     for (let i = 0; i < 3; i++) cg.add(pBox(0.14, 0.2, 0.1, M(['#2f7fd8', '#e8742a', '#3f9a4f'][i], 0.5), 0.12 + i * 0.15, 0.68, -0.1));
     cg.add(pBox(0.25, 0.04, 0.18, M('#eaf1f5', 0.5), 0.3, 0.98, 0));
-    const pv = makeVacuum(); pv.userData.hose.visible = false; pv.userData.wand.visible = false; pv.userData.grip.visible = false; pv.userData.head.visible = false; pv.position.set(0.25, 0.15, 0); pv.rotation.y = 0.4; cg.add(pv); this.cartVac = pv; pv.traverse(o => o.userData.cln = 1);
+    const pv = makeVacuum(); if (pv.userData.glb) { pv.userData.hose.visible = false; pv.userData.wandG.position.set(0.32, 0, 0.1); pv.userData.wandG.rotation.set(0, -1.2, 0); pv.userData.body.position.set(0, 0, 0); pv.position.set(0.8, -0.02, 0.05); pv.rotation.y = -Math.PI / 2; } else { pv.userData.hose.visible = false; pv.userData.wand.visible = false; pv.userData.grip.visible = false; pv.userData.head.visible = false; pv.position.set(0.25, 0.15, 0); pv.rotation.y = 0.4; } cg.add(pv); this.cartVac = pv; pv.traverse(o => o.userData.cln = 1);
     const sg = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#2f7a5a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '900 54px "Noto Sans KR"'; c.fillText('🧹 모리아 청소단', w / 2, 92); c.font = '700 32px "Noto Sans KR"'; c.fillStyle = '#d6f3e4'; c.fillText('청소기 · 밀대 빌려 가기', w / 2, 158); c.fillText('1층 카페 · 3층 모리아홀', w / 2, 210); });
-    cg.add(pBox(0.04, 0.5, 0.36, M('#2a2a2a', 0.5), 0, 1.35, 0.28)); plane(cg, 0.6, 0.3, new THREE.MeshStandardMaterial({ map: sg, roughness: 0.6 }), 0, 1.33, 0.305, 0);
-    ctx.colBox(X, Z, 0.7, 1.1); },
+    cg.add(pBox(0.03, 0.36, 0.03, M('#2a2a2a', 0.5), 0.3, 1.16, 0.27)); cg.add(pBox(0.66, 0.36, 0.02, M('#2a2a2a', 0.5), 0.3, 1.36, 0.27)); plane(cg, 0.6, 0.3, new THREE.MeshStandardMaterial({ map: sg, roughness: 0.6 }), 0.3, 1.36, 0.285, 0);   // 안내판 (뒤판 위에 평평하게)
+    ctx.colBox(X, Z, 1.1, 0.7); },
   /* 다 치운 한 곳 → 급여 · 반짝 · 청결도 */
   clean(F, D) { D.done = 1; if (D.im) { D.im.parent?.remove(D.im); D.im.dispose(); } if (D.ring) { D.ring.parent?.remove(D.ring); D.ring.material.dispose(); } if (D.pl) { D.pl.parent?.remove(D.pl); D.pl.material.dispose(); D.pl.geometry.dispose(); }
     const pay = D.kind === 'tcrumb' || D.kind === 'coffee' ? 4 : 3; WAL.act('cl', pay, 400, D.kind === 'dust' ? '🧹 모리아홀 객석 먼지' : D.kind === 'foot' || D.kind === 'coffee' ? '🧽 밀대 닦기' : '🧹 빵 부스러기'); this.earned += pay; this.snd('ok'); this.cleaned = (this.cleaned || 0) + 1; F.done++;
@@ -9694,7 +9802,7 @@ Object.assign(CLN, {
     F.dirt = F.dirt.filter(c => !c.done); if (!F.dirt.length && !F.perfect) { F.perfect = true; WAL.act('cl', 15, 400, `✨ ${this.FL[F.lv].nm} 완벽 청소!`); this.earned += 15; ui.toast(`✨ ${this.FL[F.lv].nm} 청결도 100%! 보너스 15 달란트`); this.puff(app.player.pos.clone().setY(app.player.pos.y + 1.6), 18, '#fff3a8', 0.6, 0.22, 1.1, true); F.respT = 90; } },
   /* 빨아들이기 (청소기): 부스러기 · 먼지 */
   suck(dt, H, F) { const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(); let any = false;
-    for (const C of F.dirt) { if (C.done || !C.im) continue; const tb = C.kind === 'tcrumb'; const dxz = Math.hypot(H.x - C.x, H.z - C.z), dy = Math.abs(H.y - C.y); const R = tb ? (this.tact ? 0.45 : -1) : 0.48; if (dxz > R + 0.25 || dy > 0.2) continue;
+    for (const C of F.dirt) { if (C.done || !C.im) continue; const tb = C.kind === 'tcrumb'; if (tb && !this.rg()) continue; const dxz = Math.hypot(H.x - C.x, H.z - C.z), dy = Math.abs(H.y - C.y); const R = tb ? (this.tact ? 0.45 : -1) : 0.48; if (dxz > R + 0.25 || dy > 0.2) continue;
       const im = C.im, bits = im.userData.bits, loc = im.worldToLocal(P.copy(H)).clone(); let left = 0;
       bits.forEach((b, i) => { if (b.v <= 0) return; if (Math.hypot(H.x - C.x - b.p.x, H.z - C.z - b.p.z) < 0.33 || b.v < 1) { b.p.lerp(loc, Math.min(1, dt * 9)); b.v -= dt * (C.kind === 'dust' ? 2.0 : 2.6); any = true; if (Math.random() < dt * 6) this.suckFx(im.localToWorld(P.copy(b.p)), H); }
         if (b.v > 0) left++; S.setScalar(Math.max(0, b.v) * b.s); M4.compose(b.p, Q, S); im.setMatrixAt(i, M4); }); im.instanceMatrix.needsUpdate = true;
@@ -9719,23 +9827,26 @@ Object.assign(CLN, {
     this.signs = this.signs.filter(s => { s.userData.t += dt; if (s.userData.t > 14) { s.parent?.remove(s); return false; } return true; }); },
   suckFx(from, to) { const ext = app.ext; if (!ext || this.fx.length > 70) return; const m = new THREE.SpriteMaterial({ map: this.tex(), color: '#c9b99a', transparent: true, opacity: 0.7, depthWrite: false }), s = new THREE.Sprite(m); s.position.copy(from);
     s.userData = { v: to.clone().sub(from).multiplyScalar(3.2), t: 0, life: 0.32, s0: 0.07 + Math.random() * 0.06, star: false, suck: 1 }; s.scale.setScalar(s.userData.s0); scene.add(s); this.fx.push(s); },
-  indoorTick(dt) { this.wetTick(dt); const ctx = app.bld.ctx; if (!ctx || !this.FL[app.bld.current]) { if (this.hum) this.vcHum(false); return; } this.indoor(ctx); const F = this.cur(); if (!F) return;
-    F.respT -= dt; if (F.respT < 0) { F.respT = 35 + Math.random() * 40; const K = this.FL[F.lv].k; for (const [k, n] of Object.entries(K)) if (F.dirt.filter(c => c.kind === k).length < n && Math.random() < 0.6) { if (this.mkDirt(F, k)) { F.tot++; F.perfect = false; } } if (F.perfect && F.dirt.length) F.perfect = false; }
+  indoorTick(dt) { this.wetTick(dt); const ctx = app.bld.ctx; if (!ctx || !this.FL[app.bld.current]) { if (this.hum) this.vcHum(false); return; }
+    if (!ctx._cln && !VAC.glb && !VAC.fail && (this._vw = (this._vw || 0) + dt) < 15) { VAC.load(); return; }   // v272: 카트에 진짜 청소기를 세워 두려고 모델을 먼저 불러와요
+    this.indoor(ctx); const F = this.cur(); if (!F) return;
+    F.respT -= dt; if (F.respT < 0) { F.respT = 35 + Math.random() * 40; for (const up of [false, true]) { const K = (up ? this.FL[F.lv].k2 : this.FL[F.lv].k) || {}; for (const [k, n] of Object.entries(K)) if (F.dirt.filter(c => c.kind === k && c.up === up).length < n && Math.random() < 0.6) { if (this.mkDirt(F, k, up)) { F.tot++; F.perfect = false; } } } if (F.perfect && F.dirt.length) F.perfect = false; }
     const t = performance.now() / 1000; for (const C of F.dirt) if (C.ring) C.ring.material.opacity = this.on ? 0.22 + 0.18 * Math.sin(t * 3 + C.x) : 0;
     const kit = app.player.handObj; if (this.vc() && kit?.userData.head) { if (!this.hum) this.vcHum(true); this.suck(dt, kit.userData.head.getWorldPosition(new THREE.Vector3()), F); } else if (this.hum) this.vcHum(false);
+    if (this.rg() && this.tact && kit?.userData.cloth) this.suck(dt, kit.userData.cloth.getWorldPosition(new THREE.Vector3()), F);   // v273: 손걸레로 테이블 닦기
     if (this.mp() && kit?.userData.head) this.wipe(dt, kit.userData.head.getWorldPosition(new THREE.Vector3()), F); else { this._lh = null; this.mopping = false; }
-    if (this.tact) { const A = this.tact; A.t += dt; this.pk = A.t < 0.3 ? smooth(0, 0.3, A.t) : 1 - smooth(1.7, 2.0, A.t); if (A.t > 2.0) { this.tact = null; this.pk = 0; if (app.state === 'play') app.input.enabled = true; } } },
+    if (this.tact) { const A = this.tact, du = A.rag ? 2.8 : 2.0; A.t += dt; this.pk = A.t < 0.3 ? smooth(0, 0.3, A.t) : 1 - smooth(du - 0.3, du, A.t); if (A.t > du) { this.tact = null; this.pk = 0; if (app.state === 'play') app.input.enabled = true; } } },
   pct(F) { if (!F) return null; const rem = F.dirt.length; return Math.round(100 * F.done / Math.max(1, F.done + rem)); },
   /* 청소 카트: 도구 고르기 */
   cartPanel() { const P = $('clnPanel'); if (!P) return; this.open = true; const h = app.player.hand, cur = h && h.t === 'prop' ? h.id : '', pc = lv => { const F = this.fl[lv]; return F ? `${this.FL[lv].nm} 청결도 <b>${this.pct(F)}%</b>` : `${this.FL[lv].nm} 아직 안 가 봤어요`; };
-    P.innerHTML = `<b>🧹 모리아 청소단 카트</b><small>${pc(1)} · ${pc(3)}</small><div class="tools"><button data-t="vc" class="${cur === 'vc' ? 'on' : ''}">🧹 청소기<small>빵 부스러기 · 객석 먼지</small></button><button data-t="mp" class="${cur === 'mp' ? 'on' : ''}">🧽 밀대<small>발자국 · 커피 얼룩</small></button></div><div class="row"><button data-t="none">반납하고 끝내기</button><button data-c="1">닫기</button></div>`;
+    P.innerHTML = `<b>🧹 모리아 청소단 카트</b><small>${pc(1)} · ${pc(3)}</small><div class="tools"><button data-t="vc" class="${cur === 'vc' ? 'on' : ''}">🧹 청소기<small>빵 부스러기 · 객석 먼지</small></button><button data-t="mp" class="${cur === 'mp' ? 'on' : ''}">🧽 밀대<small>발자국 · 커피 얼룩</small></button><button data-t="rg" class="${cur === 'rg' ? 'on' : ''}">🧻 손걸레<small>테이블 위 부스러기</small></button></div><div class="row"><button data-t="none">반납하고 끝내기</button><button data-c="1">닫기</button></div>`;
     P.classList.add('show'); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) { this.tool(b.dataset.t); this.open = false; P.classList.remove('show'); } else { this.open = false; P.classList.remove('show'); } }; },
   tool(id) { const pl = app.player; this.snd('clk'); if (this.cartVac) this.cartVac.visible = id !== 'vc'; if (this.cartMop) this.cartMop.visible = id !== 'mp';
     if (id === 'none') { this.vcHum(false); pl.setHand(null); if (this.items.length) { this.kit(); return ui.toast('도구를 반납했어요 · 집게와 봉투를 다시 들었어요'); } return this.stop(); }
     if (!this.on) { this.on = true; this.bag ||= []; this.earned ||= 0; } pl.setHand({ t: 'prop', id });
-    ui.toast(id === 'vc' ? '🧹 청소기 ON! 헤드를 부스러기 · 먼지에 대고 지나가면 쏙 · 테이블 위는 테이블 옆에서 E · 3층 모리아홀 객석 먼지도 부탁해요' : '🧽 밀대 들었어요! 발자국 · 커피 얼룩 위를 왔다 갔다 하면 닦여요 · 3층 모리아홀 통로 발자국도 있어요'); },
+    ui.toast(id === 'rg' ? '🧻 손걸레 들었어요! 부스러기 있는 테이블 옆에서 E · 동글동글 닦아요' : id === 'vc' ? '🧹 청소기 ON! 헤드를 부스러기 · 먼지에 대고 지나가면 쏙 · 카페 2층과 3층 모리아홀 객석 먼지도 부탁해요' : '🧽 밀대 들었어요! 발자국 · 커피 얼룩 위를 왔다 갔다 하면 닦여요 · 3층 모리아홀 통로 발자국도 있어요'); },
   vacTake() { this.tool(this.vc() ? 'none' : 'vc'); },
-  tableGo(C) { const pl = app.player, dx = C.x - pl.pos.x, dz = C.z - pl.pos.z; pl.root.rotation.y = Math.atan2(dx, dz); pl.vel?.set(0, 0, 0); app.input.enabled = false; this.tblY = C.y - pl.pos.y + 0.02; this.tact = { t: 0, C }; }
+  tableGo(C) { const pl = app.player, dx = C.x - pl.pos.x, dz = C.z - pl.pos.z; pl.root.rotation.y = Math.atan2(dx, dz); pl.vel?.set(0, 0, 0); app.input.enabled = false; this.tblY = C.y - pl.pos.y + 0.02; this.tact = { t: 0, C, rag: this.rg() }; }
 });
 
 const FEED = { L: [], seen: 0, q: [], cool: {}, pend: {}, react: {}, started: false,
@@ -11604,6 +11715,7 @@ function makeProp(id) {
   if (/^cl\d$/.test(id)) return makeCleanKit(+id.slice(2));   // v266: 청소 집게 + 봉투
   if (id === 'vc') return makeVacuum();   // v267: 진공청소기
   if (id === 'mp') return makeMop();   // v268: 밀대
+  if (id === 'rg') return makeRag(); if (id === 'br') return makeBroom();   // v273: 손걸레 · 빗자루
   const g = new THREE.Group(), M = (c, r = 0.6) => chibiM(c, r);
   if (id === 'bibR') { const b = NP.book('#1b1816'); b.add(pBox(0.012, 0.002, 0.05, M('#d8b04a', 0.3), -0.09, 0.001, 0.02)); b.add(pBox(0.004, 0.003, 0.09, M('#b8322a', 0.6), 0.01, 0.014, -0.06)); return b; }
   if (id === 'mug') { const m = NP.mug('#2f5a46'); m.userData.coffee.material = M('#5a3a22', 0.4); return m; }
@@ -13414,7 +13526,7 @@ async function boot() {
   $('loader').classList.remove('err');
   performance.mark('moriah-boot-start');
   try {
-    buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI(); CLN.bind(); PHARM.bind();
+    buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI(); CLN.bind(); PHARM.bind(); setTimeout(() => VAC.load(), 8000);
     ui.progress(0.05, '글꼴 불러오는 중');
     try { await Promise.race([Promise.all([document.fonts.load('700 64px "Noto Sans KR"'), document.fonts.load('900 64px "Noto Sans KR"'), document.fonts.load('700 64px "Space Grotesk"')]), wait(2500)]); } catch (_) {}
     initMaterials();
