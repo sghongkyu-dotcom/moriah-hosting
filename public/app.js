@@ -3030,9 +3030,16 @@ class Exterior {
       this.colliders.push({ x1: 84.4, z1: 14.8, x2: 85.0, z2: 16.5 }); }
     // ── 옆길 건너편: 베이지 4층 가게 건물 (x 96~103 · v239 길을 넓히며 좁힘) ──
     { const x0 = 96.0, x1 = 103, H = 13.6, beige = tm(tiles([214, 196, 168], '#b8a58a', 32, 16, 11), 1.2);
-      bx(g, x1 - x0, H, FZ - BZ, beige, (x0 + x1) / 2, H / 2, (FZ + BZ) / 2); for (let f = 1; f < 4; f++) winRow(x0 + 0.6, x1 - 0.6, f * 3.3 + 1.8, 1.6, FZ + 0.02, 4);
+      /* v270: 💊 모리아 약국 — 1층 왼쪽 두 칸을 실제로 들어갈 수 있는 약국으로 (x 96 ~ 100.67 · 깊이 5.5m · 높이 3.1m) */
+      const PX = PHARM.x2, PZ = PHARM.z1, PY = PHARM.h;
+      bx(g, x1 - x0, H, PZ - BZ, beige, (x0 + x1) / 2, H / 2, (PZ + BZ) / 2);                   // 뒤쪽 본체
+      bx(g, x1 - PX, H, FZ - PZ, beige, (PX + x1) / 2, H / 2, (FZ + PZ) / 2);                    // 오른쪽 앞 (분식)
+      bx(g, PX - x0, H - PY, FZ - PZ, beige, (x0 + PX) / 2, (H + PY) / 2, (FZ + PZ) / 2);        // 약국 위층
+      bx(g, 0.12, PY, FZ - PZ, beige, x0 + 0.06, PY / 2, (FZ + PZ) / 2);                         // 약국 왼쪽 벽
+      for (let f = 1; f < 4; f++) winRow(x0 + 0.6, x1 - 0.6, f * 3.3 + 1.8, 1.6, FZ + 0.02, 4);
       for (let z = BZ + 2; z < FZ - 1; z += 3) for (let f = 1; f < 4; f++) bx(g, 0.08, 1.5, 1.6, winD, x0 - 0.03, f * 3.3 + 1.8, z, E);
-      const shops = [['약국', '#2f7a46'], ['부동산', '#1f4fa3'], ['분식', '#c43b2f']]; shops.forEach(([t, c], i) => { const w = (x1 - x0) / 3, x = x0 + w * (i + 0.5); bx(g, w - 0.4, 2.4, 0.1, warm, x, 1.3, FZ + 0.03, E); front(new THREE.PlaneGeometry(w - 0.6, 0.6), sign(t, c, '#ffffff', w - 0.6, 0.6), x, 2.9, FZ + 0.08); const aw = bx(g, w - 0.4, 0.06, 0.9, mat('ebAwn' + i, { color: c, roughness: 0.7 }), x, 2.45, FZ + 0.45, E); aw.rotation.x = 0.3; });
+      { const w = (x1 - x0) / 3, x = x0 + w * 2.5; bx(g, w - 0.4, 2.4, 0.1, warm, x, 1.3, FZ + 0.03, E); front(new THREE.PlaneGeometry(w - 0.6, 0.6), sign('분식', '#c43b2f', '#ffffff', w - 0.6, 0.6), x, 2.9, FZ + 0.08); const aw = bx(g, w - 0.4, 0.06, 0.9, mat('ebAwn2', { color: '#c43b2f', roughness: 0.7 }), x, 2.45, FZ + 0.45, E); aw.rotation.x = 0.3; }
+      PHARM.build(g, { bx, front, sign, mat, FZ, x0, white, black, frame, ext: this });
       roofTop(x0, x1, H, { cap: beige, ac: 2, tank: true }); }
     // ── 건물 앞 주차 마당 (아스팔트 · 노란 칸) + 머리부터 댄 차 ──
     { const am = mat('ebApron', { color: '#45474b', roughness: 0.92 }); const ap = new THREE.Mesh(new THREE.PlaneGeometry(104 - 24, ROAD0 - FZ - 1.2), am); ap.rotation.x = -Math.PI / 2; ap.position.set((24 + 104) / 2, 0.012, (FZ + ROAD0 - 1.2) / 2); ap.receiveShadow = true; g.add(ap);
@@ -4303,6 +4310,7 @@ function makeChibi(o) {
   const spark = [];
   if (o.sparkle) for (const [x, y, z, k] of [[0.36, 1.1, 0.04, 1], [-0.37, 0.62, 0.08, 0.6]]) { const st = add(head, cGeo('star', () => { const sh = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = i % 2 ? 0.022 : 0.075; i ? sh.lineTo(Math.sin(a) * r, Math.cos(a) * r) : sh.moveTo(0, r); } return new THREE.ShapeGeometry(sh); }), chibiM('#ffd34d', 0.4, { side: THREE.DoubleSide, emissive: '#ffb800', emissiveIntensity: 0.6 }), x, hy(y), z, k, k, k); st.userData.k = k; spark.push(st); }
   // 얼굴
+  const f0 = head.children.length;   // v270: 얼굴 메시 범위 (아플 때 표정 바꾸기)
   const fz = animal ? 0.255 : 0.262, ey = hy(0.8), eyes = [];
   if (o.happy) for (const s of [-1, 1]) add(head, tor(0.03, 0.009, Math.PI), dark, s * 0.09, ey - 0.01, fz);
   else if (o.eyes === 'dot') for (const s of [-1, 1]) add(head, S(0.027, 14, 10), dark, s * 0.088, ey, fz - 0.006, 0.9, 1.15, 0.5);
@@ -4318,8 +4326,9 @@ function makeChibi(o) {
   else if (o.mouth === 'teeth') { add(head, cGeo('mtb', () => new THREE.BoxGeometry(0.08, 0.032, 0.01)), mc, 0, my, fz - 0.002); add(head, cGeo('mtw', () => new THREE.BoxGeometry(0.068, 0.02, 0.01)), M('#fbf7ef'), 0, my, fz + 0.002); for (const s of [-1, 1]) add(head, cGeo('mtt', () => new THREE.BoxGeometry(0.005, 0.02, 0.01)), mc, s * 0.017, my, fz + 0.004); }
   else add(head, tor(0.03, 0.008, Math.PI), mc, 0, my, fz - 0.004, 1, 1, 1, 0, 0, Math.PI);
   if (!o.noBlush) for (const s of [-1, 1]) add(head, S(0.04, 12, 8), M('#ff8f9a', 0.9, { transparent: true, opacity: 0.7 }), s * (o.puff ? 0.14 : 0.16), o.puff ? hy(0.705) : hy(0.73), o.puff ? 0.262 : fz - 0.035, 1.2, 0.75, 0.3, 0, s * 0.5);
+  const faceM = head.children.slice(f0), faceP = { ey, my, fz, nose: hy(0.755), top: hy(1.05) };
   root.scale.setScalar(o.scale || 1.35);                                       // 키 약 1.5m (카운터 · 의자와 맞춤)
-  root.userData.chibi = { opt: o, bodyG, head, legs, arms, t: Math.random() * 10, ph: 0, cupArm: !!o.cup, spark, puffM, eyes, hug: !!o.bible };
+  root.userData.chibi = { opt: o, bodyG, head, legs, arms, t: Math.random() * 10, ph: 0, cupArm: !!o.cup, spark, puffM, eyes, hug: !!o.bible, faceM, faceP, animal };
   return root;
 }
 // 동작: idle · walk · run · sit · wave · jump · serve(주문 받기) · hold(컵 들기)
@@ -4459,7 +4468,7 @@ const toLocal = (m, sp, fwd, side, y) => new THREE.Vector3((side) / 1.35, (y - s
 
 function spawnCafeGuest(ctx, par, sp) {
   const m = makeChibi(sp.o); m.position.set(sp.x, sp.y, sp.z); m.rotation.y = sp.ry; par.add(m);
-  const c = m.userData.chibi, a = { m, c, sp, ph: sp.ph ?? Math.random() * 20, look: 0, greet: -1, cool: 0, sipN: 0 };
+  const c = m.userData.chibi, a = { m, c, sp, ph: sp.ph ?? Math.random() * 20, look: 0, greet: -1, cool: 0, sipN: 0 }; (ctx.guests ||= []).push(a);   // v270: 아픈 손님 고르기용
   ctx.colliders.push({ x1: sp.x - 0.3, z1: sp.z - 0.3, x2: sp.x + 0.3, z2: sp.z + 0.3, y1: sp.y - 0.9, y2: sp.y + 0.7 });   // 통과 불가
   if (sp.pose === 'cross') for (const [i, L] of c.legs.entries()) { L.rotation.order = 'YXZ'; L.rotation.y = i ? -0.85 : 0.85; }
   const onTable = sp.tableY !== undefined;
@@ -9758,11 +9767,14 @@ const FEED = { L: [], seen: 0, q: [], cool: {}, pend: {}, react: {}, started: fa
   open() { if (app.state !== 'play') return; TAL.close(); GAMES.close?.(); setPanel(false); this.seen = 0; this.dot(); app.menuOpen = true; this.render(); $('feedP').classList.add('show'); },
   close() { $('feedP').classList.remove('show'); app.menuOpen = false; },
   render() { const L = this.L.filter(v => v.uid === net.uid || this.ok(v)); $('fdList').innerHTML = L.length ? L.map(v => { const me = v.uid === net.uid, r = this.react[v.id];
-      return `<div class="fdI${me ? ' me' : ''}"><div class="fdE">${{ job: '💼', pray: '🙏', badge: '🏅', att: '🔥', new: '🎉', serve: '🙌', game: '🎮', rank: '🏆' }[v.k] || '📣'}</div><div class="fdT"><b>${this.esc(v.n)}</b>님이 ${this.safe(v.x)}<small>${this.ago(v.t)}${me ? ' · 내 소식' : ''}</small></div>${me ? '' : `<div class="fdR"><button data-r="👏" data-id="${v.id}" ${r ? 'disabled' : ''}>👏</button><button data-r="🙏" data-id="${v.id}" ${r ? 'disabled' : ''}>🙏</button></div>`}</div>`; }).join('') : '<p class="fdNo">아직 오늘 소식이 없어요</p>';
+      return `<div class="fdI${me ? ' me' : ''}"><div class="fdE">${{ job: '💼', pray: '🙏', badge: '🏅', att: '🔥', new: '🎉', serve: '🙌', game: '🎮', rank: '🏆' }[v.k] || '📣'}</div><div class="fdT"><b class="${me ? '' : 'fdU'}" data-u="${me ? '' : v.uid}" data-id="${v.id}">${this.esc(v.n)}</b>${!me && FRIEND.map[v.uid] ? ' 💛' : ''}님이 ${this.safe(v.x)}<small>${this.ago(v.t)}${me ? ' · 내 소식' : ''}</small></div>${me ? '' : `<div class="fdR">${FRIEND.map[v.uid] ? '' : `<button class="fr${FRIEND.sent[v.uid] ? ' sent' : ''}" data-f="${v.uid}" data-id="${v.id}" title="친구 신청">${FRIEND.incoming[v.uid] ? '🤝 수락' : FRIEND.sent[v.uid] ? '✓ 신청함' : '🤝 친구'}</button>`}<button data-r="👏" data-id="${v.id}" ${r ? 'disabled' : ''}>👏</button><button data-r="🙏" data-id="${v.id}" ${r ? 'disabled' : ''}>🙏</button></div>`}</div>`; }).join('') : '<p class="fdNo">아직 오늘 소식이 없어요</p>';
     const C = this.cfg; for (const b of document.querySelectorAll('#fdCfg [data-c]')) { const [k, v] = b.dataset.c.split(':'); b.classList.toggle('on', String(C[k]) === v); } },
   cheer(id, e) { const v = this.L.find(x => x.id === id); if (!v || this.react[id]) return; this.react[id] = e; net.D.push(net.D.ref(net.db, 'pokes/' + v.uid), { n: net.name, t: net.D.serverTimestamp(), e, m: e === '🙏' ? '함께 기도한다고 응원했어요' : '소식에 박수를 보냈어요' }).catch(() => {}); ui.toast(`${e} ${v.n}님에게 응원을 보냈어요`); this.render(); },
   init() { $('feedBtn').onclick = () => $('feedP').classList.contains('show') ? this.close() : this.open(); $('fdX').onclick = () => this.close(); $('fdRank').onclick = () => { this.close(); TAL.open(); };
-    $('fdList').onclick = e => { const b = e.target.closest('[data-r]'); if (b) this.cheer(b.dataset.id, b.dataset.r); };
+    $('fdList').onclick = async e => { const hint = id => { const v = this.L.find(x => x.id === id); if (v && v.uid !== net.uid && !SOC.roster[v.uid]) FRIEND.hint[v.uid] = { n: v.n || '', c: v.c || '' }; return v; };   // v269: 이름 → 프로필 카드 · 🤝 → 바로 친구 신청
+      const u = e.target.closest('[data-u]'); if (u && u.dataset.u) { hint(u.dataset.id); return showCard(u.dataset.u); }
+      const f = e.target.closest('[data-f]'); if (f) { hint(f.dataset.id); await FRIEND.act(f.dataset.f); return this.render(); }
+      const b = e.target.closest('[data-r]'); if (b) this.cheer(b.dataset.id, b.dataset.r); };
     $('fdCfg').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const [k, v] = b.dataset.c.split(':'); this.cfg[k] = v === 'true' ? true : v === 'false' ? false : v; this.saveCfg(); this.render(); TAL.pub(); };
     addEventListener('keydown', e => { if (e.code === 'Escape') { if ($('feedP').classList.contains('show')) this.close(); if ($('talP').classList.contains('show')) TAL.close(); } }); },
 };
@@ -10146,7 +10158,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
     if (!best && this.bt && Math.hypot(pl.pos.x - EV.BX, pl.pos.z - (EV.BZ + 1.1)) < 2.4) best = this.boothW ||= { booth: 1 };
     /* v202: 나를 보고 멈추는 건 가장 가까운 한 사람만 · 서로 겹치지 않게 비켜 걷기 · 각자 할 일 */
     for (const w of this.W) { if (w.coolT > 0) w.coolT -= dt; if (w.hold && !(this.open === w.p.id || (this.talk && this.talk.w === w))) { w.holdT = (w.holdT || 0) + dt; if (w.holdT > 7) { w.hold = false; w.holdT = 0; w.coolT = 35; w.said = 0; w.bub.say('그럼… 좋은 하루 되세요!'); } } else if (!w.hold) w.holdT = 0; }
-    let cand = this.W.find(w => w.hold && Math.hypot(pl.pos.x - w.m.position.x, pl.pos.z - w.m.position.z) < 3) || null, cd = 2.3; for (const w of this.W) w.hold = w === cand; if (!cand) for (const w of this.W) { if (w.inside || w.task || w.coolT > 0) continue; const d = Math.hypot(pl.pos.x - w.m.position.x, pl.pos.z - w.m.position.z); if (d < cd) { cd = d; cand = w; } }
+    let cand = this.W.find(w => w.hold && Math.hypot(pl.pos.x - w.m.position.x, pl.pos.z - w.m.position.z) < 3) || null, cd = 2.3; for (const w of this.W) w.hold = w === cand; if (!cand) for (const w of this.W) { if (w.inside || w.task || w.coolT > 0 || w.sick) continue; const d = Math.hypot(pl.pos.x - w.m.position.x, pl.pos.z - w.m.position.z); if (d < cd) { cd = d; cand = w; } }
     if (cand) cand.hold = true; if (!best) best = cand;
     /* v205: 각자 할 일 — 길 지나가기 · 카페 들어가기 · 모리아홀 구경 · 교회 마당 둘러보기 · (성탄) 호데이 구경
        목표 지점을 향해 걷고, 나와 다른 이웃은 둥글게 비켜 가요 (멈춰 서서 기다리며 모여들지 않게) */
@@ -10154,6 +10166,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
       if (w.inside) { w.tag.visible = false; w.inside -= dt; if (w.inside <= 0) { w.inside = 0; m.visible = true; if (w.kid) w.kid.m.visible = true; w.bub.say('(커피를 들고 나와요 ☕)'); } continue; }
       w.stop = (this.talk && this.talk.w === w) || (w === cand && d < 2.3 && !w.task) || (this.open === w.p.id && d < 4);
       if (w.stop) { m.rotation.y = Math.atan2(dx, dz); if (d < 1.25 && d > 1e-4 && !this.talk) { const k = Math.min(0.7 * dt, 1.25 - d) / d; p.x -= dx * k; p.z -= dz * k; animChibi(w.c, dt, 'walk', 0.5); } else animChibi(w.c, dt, 'idle'); if (!w.said && !this.talk) { w.said = 1; w.bub.say(w.p.L[this.band(this.temp(w.p.id))].replace(/[()]/g, '')); } }
+      else if (w.sick && w.sick.hold) { animChibi(w.c, dt, 'idle'); if (d < 5) { const a = Math.atan2(dx, dz); m.rotation.y += Math.atan2(Math.sin(a - m.rotation.y), Math.cos(a - m.rotation.y)) * Math.min(1, dt * 4); } }   // v270: 아파서 멈춰 선 이웃
       else if (w.task) { const T = w.task; T.t -= dt; m.rotation.y = T.ry ?? m.rotation.y; animChibi(w.c, dt, T.m || 'idle'); if (T.look) w.c.head.rotation.x = -0.35;
         if (T.t <= 0) { w.task = null; w.c.head.rotation.x = 0; if (T.enter) { w.inside = 20 + Math.random() * 25; m.visible = false; if (w.kid) w.kid.m.visible = false; } } }
       else { const g = w.path[0]; if (!g) { w.gone = 1; continue; }
@@ -10696,7 +10709,7 @@ const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
     const dir = Math.abs(a) < 0.5 ? '앞쪽' : Math.abs(a) > 2.6 ? '뒤쪽' : a > 0 ? (Math.abs(a) < 1.6 ? '왼쪽 앞' : '왼쪽 뒤') : (Math.abs(a) < 1.6 ? '오른쪽 앞' : '오른쪽 뒤');
     ui.toast(`📍 ${v.n}님은 ${dir} ${dist.toFixed(0)}m 거리에 있어요`); r.tagEl.classList.remove('find'); void r.tagEl.offsetWidth; r.tagEl.classList.add('find'); setTimeout(() => r.tagEl.classList.remove('find'), 5000);
     findArrow(r); } };
-const FRIEND = { map: {}, incoming: {}, q: [], busy: false, started: false,
+const FRIEND = { map: {}, incoming: {}, hint: {}, q: [], busy: false, started: false,   // v269: hint = 오늘의 소식 · 순위에서 본 사람(접속 안 해도 친구 신청)
   start() { if (this.started || !net.joined) return; this.started = true; const D = net.D, db = net.db;
     D.onValue(D.ref(db, 'fav/' + net.uid), s => { this.fav = s.val() || {}; this.renderMe(); }, () => {});
     D.onChildAdded(D.ref(db, 'mail/' + net.uid), s => this.gotMail(s.key, s.val()), () => {});
@@ -10718,7 +10731,7 @@ const FRIEND = { map: {}, incoming: {}, q: [], busy: false, started: false,
     let sent = false; try { sent = (await net.D.get(net.D.ref(net.db, `friendReq/${id}/${net.uid}`))).exists(); } catch (_) {}
     if (sent) { if (!(await ask('보낸 친구 신청을 취소할까요?', { ok: '신청 취소', no: '유지' }))) return;
       try { await net.D.remove(net.D.ref(net.db, `friendReq/${id}/${net.uid}`)); delete this.sent[id]; this.saveSent(); this.renderMe(); ui.toast('친구 신청을 취소했어요'); } catch (_) { ui.toast('친구 신청을 취소하지 못했어요'); } this.syncButton(id); return; }
-    const v = SOC.roster[id]; if (!v) { ui.toast('지금 접속 중인 사람에게만 신청할 수 있어요'); return; }
+    const v = SOC.roster[id] || this.hint[id]; if (!v) { ui.toast('이 분의 정보를 찾지 못했어요 · 오늘의 소식이나 접속자 목록에서 다시 눌러 주세요'); return; }
     if (Object.keys(this.map).length >= 100) { ui.toast('친구는 100명까지 맺을 수 있어요'); return; }
     b.disabled = true; try { await net.D.set(net.D.ref(net.db, `friendReq/${id}/${net.uid}`), { n: net.name, c: net.char, t: net.D.serverTimestamp() }); this.sent[id] = { n: v.n || '', c: v.c || '', t: Date.now() }; this.saveSent(); this.renderMe(); ui.toast(`${v.n}님에게 친구 신청을 보냈어요`); }
     catch (_) { ui.toast('친구 신청을 보내지 못했어요'); } this.syncButton(id);
@@ -11298,7 +11311,7 @@ function buildInv() {   // v90
   $('gaBtn').onclick = async () => { const id = $('gaSel').value, f = itemInfo(id); const msg = await ask(`모든 사람에게 ${f.em} ${f.name}을(를) 선물해요. 함께 보낼 말 (선택)`, { input: '', ph: '예: 성탄 축하해요!', ok: '선물 보내기' }); if (msg === null) return;
     net.D.push(net.D.ref(net.db, 'giftAll'), { id, msg: msg.slice(0, 40), t: net.D.serverTimestamp() }).then(() => ui.toast('🎁 모두에게 선물을 보냈어요')).catch(() => ui.toast('보내지 못했어요 (운영자 권한 확인)')); };
   for (const id of ['shop']) { const el = $(id); el.addEventListener('keydown', e => e.stopPropagation()); el.addEventListener('keyup', e => e.stopPropagation()); }
-  INV.load(); $('autoEat').checked = !!INV.d.aut; VIT.load(); $('vitBar').onclick = () => VIT.info();
+  INV.load(); $('autoEat').checked = !!INV.d.aut; VIT.load(); $('vitBar').onclick = () => (VIT.cond() || Object.values(VIT.d.kit || {}).some(n => n > 0) ? PHARM.show('self') : VIT.info());
 }
 function setPanel(on) { $('settings').classList.toggle('open', on); }
 function buildSocial() {
@@ -11846,7 +11859,7 @@ const VIT = { d: { en: 80, md: 60, day: '', gain: 0, nb: 0, b: {} }, sayT: 20, l
   save() { try { localStorage.setItem('moriahVit', JSON.stringify(this.d)); } catch (_) {} },
   day() { if (this.d.day !== dayKey()) Object.assign(this.d, { day: dayKey(), gain: 0, nb: 0 }); },
   on(k) { return (this.d.b[k] || 0) > Date.now(); },
-  speedK() { if (RACE.on) return 1; return (this.on('caf') ? 1.1 : 1) * (this.d.en < 15 ? 0.9 : 1); },   // 계단 레이스는 공정하게 부스트 없음
+  speedK() { if (RACE.on) return 1; return (this.on('caf') ? 1.1 : 1) * (this.d.en < 15 ? 0.9 : 1) * this.condSpeed(); },   // 계단 레이스는 공정하게 부스트 없음
   add(en, md, why) { this.day(); const room = Math.max(0, 400 - this.d.gain), e = Math.min(en, room); if (e > 0) this.d.gain += e;
     this.d.en = clamp(this.d.en + e, 0, 100); this.d.md = clamp(this.d.md + md, 0, 100); this.flash(`${e >= 0.5 ? '⚡+' + Math.round(e) : ''}${md >= 0.5 ? ' 😊+' + Math.round(md) : ''}`); this.ui(); this.save(); },
   boost(k) { if (this.d.nb >= 12 && !this.on(k)) return; const B = this.BOOST[k]; if (!this.on(k)) { this.d.nb++; ui.toast(`${B.em} ${B.name} (${Math.round(B.s / 60)}분)`); } this.d.b[k] = Date.now() + B.s * 1000; this.save(); this.ui(); },
@@ -11858,20 +11871,204 @@ const VIT = { d: { en: 80, md: 60, day: '', gain: 0, nb: 0, b: {} }, sayT: 20, l
     this.d.en = clamp(this.d.en + M[0], 0, 100); this.d.md = clamp(this.d.md + M[1], 0, 100); this.ui(); },
   tick(dt) { const pl = app.player; if (!pl || app.state === 'lobby') return; const v = pl.vel, sp = Math.hypot(v.x, v.z), outside = !app.world.inside(pl.pos.x, pl.pos.z) && app.bld.current === 1;
     let drain = sp > 6 ? 0.12 : sp > 0.5 ? 0.03 : 0; if (app.inShaft && sp > 0.5) drain += 0.15;
-    const wet = WX.on && WX.ok && ['rain', 'storm', 'snow'].includes(WX.kind) && outside; if (wet) drain *= this.on('warm') ? 0.5 : 1.3; if (this.on('full')) drain *= 0.5;
+    const wet = WX.on && WX.ok && ['rain', 'storm', 'snow'].includes(WX.kind) && outside; if (wet) drain *= this.on('warm') ? 0.5 : 1.3; if (this.on('full')) drain *= 0.5; if (this.on('vit')) drain *= 0.6;
     this.d.en = clamp(this.d.en - drain * dt + (pl.seat ? 0.04 * dt : 0), 0, 100);   // 앉아 쉬면 아주 조금 회복
     this.d.md += (60 - this.d.md) * 0.0015 * dt;
     this.sayT -= dt; if (this.sayT <= 0 && app.state === 'play') { this.sayT = 22 + Math.random() * 14;
       if (this.d.md >= 80 || this.on('spk')) pl.bubble?.say(['♪', '💕', '😊', '✨', '♪♪'][Math.random() * 5 | 0]);
       else if (this.d.en < 20) { pl.bubble?.say('하아암~ 😪'); if (!this.lowSaid) { this.lowSaid = true; ui.toast('⚡ 에너지가 부족해요 · 카페 모리아에서 ☕ 한 잔이나 🥐 빵 어때요?'); } } }
     if (this.d.en > 40) this.lowSaid = false;
+    this.condTick(dt);   // v270: 컨디션 (감기 · 근육통 · 어지러움)
     this.saveT -= dt; if (this.saveT <= 0) { this.saveT = 10; this.save(); this.ui(); } },
   ui() { const e = $('vitEn'), m = $('vitMd'); if (!e) return; e.style.width = this.d.en.toFixed(0) + '%'; m.style.width = this.d.md.toFixed(0) + '%'; e.classList.toggle('low', this.d.en < 20);
-    const now = Date.now(); $('vitFx').textContent = Object.keys(this.BOOST).filter(k => this.on(k)).map(k => `${this.BOOST[k].em}${Math.ceil((this.d.b[k] - now) / 60000)}′`).join(' '); },
+    const now = Date.now(), cd = this.cond?.(); $('vitFx').textContent = (cd ? SICK_K[cd.k].em + ' ' : '') + Object.keys(this.BOOST).filter(k => this.on(k)).map(k => `${this.BOOST[k].em}${Math.ceil((this.d.b[k] - now) / 60000)}′`).join(' '); },
   flash(t) { if (!t.trim()) return; const el = document.createElement('div'); el.className = 'vitPop'; el.textContent = t.trim(); $('vitBar').appendChild(el); setTimeout(() => el.remove(), 1400); },
   info() { const now = Date.now(), bs = Object.keys(this.BOOST).filter(k => this.on(k)).map(k => `${this.BOOST[k].em} ${this.BOOST[k].name} (${Math.ceil((this.d.b[k] - now) / 60000)}분)`);
     ui.toast(`⚡ 에너지 ${Math.round(this.d.en)} · 😊 기분 ${Math.round(this.d.md)}${bs.length ? ' · ' + bs.join(' · ') : ' · 카페에서 먹고 마시면 차올라요'}`); } };
 { const _act = WAL.act.bind(WAL); WAL.act = (k, ...a) => { try { VIT.onAct(k); } catch (_) {} return _act(k, ...a); }; }
+/* =========================================================
+   v270: 🤒 컨디션 · 아픈 표정 · 💊 모리아 약국 · 🤝 아픈 이웃 돕기
+   - 너무 많이 일하면 😣 근육통, 비 · 눈을 오래 맞으면 🤧 감기 기운, 에너지가 바닥이면 😵 어지러움
+   - 표정(눈 · 눈썹 · 입 · 코) · 머리 위 표시 · 몸짓(허리 짚기 · 덜덜 떨기 · 비틀) · 에취! — 다른 사람에게도 보여요
+   - 쉬면 천천히 낫고, 약국(동쪽 거리 끝)에서 쌍화차 · 파스 · 드링크를 사면 바로 나아요 · 파우치에 넣어 아픈 이웃에게 드릴 수 있어요
+   ========================================================= */
+const SICK_K = { c: { em: '🤧', n: '감기 기운', say: ['에취!', '으슬으슬하네…', '콜록콜록'] }, s: { em: '😣', n: '근육통', say: ['아이고 허리야…', '어깨가 뻐근해…', '아야야…'] }, d: { em: '😵', n: '어지러움', say: ['어질어질…', '머리가 핑 돌아…', '잠깐 쉬어야겠다…'] } };
+const SICK = {
+  _icon: {}, iconTex(k) { return this._icon[k] ||= canvasTex(128, 128, (c) => { c.font = '96px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(SICK_K[k]?.em || k, 64, 70); }); },
+  /* 표정 덮개 만들기 (머리 기준 좌표) */
+  mkFace(C, k) { const g = new THREE.Group(), P = C.faceP || { ey: 0.25, my: 0.16, fz: 0.262, nose: 0.205, top: 0.5 }, dk = chibiM('#2a2420', 0.6), fz = P.fz, M = (c, r = 0.6, x) => chibiM(c, r, x);
+    const sph = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(cGeo('sk_s' + r, () => new THREE.SphereGeometry(r, 12, 8)), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); g.add(o); return o; };
+    const cap = (w, m, x, y, z, rz) => { const o = new THREE.Mesh(cGeo('sk_c' + w, () => new THREE.CapsuleGeometry(0.007, w, 3, 6)), m); o.position.set(x, y, z); o.rotation.z = rz; g.add(o); return o; };
+    const tor = (r, m, x, y, z, arc = Math.PI * 2, rz = 0, t = 0.006) => { const o = new THREE.Mesh(cGeo('sk_t' + r + arc + t, () => new THREE.TorusGeometry(r, t, 6, 16, arc)), m); o.position.set(x, y, z); o.rotation.z = rz; g.add(o); return o; };
+    for (const s of [-1, 1]) cap(0.04, dk, s * 0.09, P.ey + 0.068, fz - 0.012, s * (Math.PI / 2 - 0.4));   // 걱정 눈썹
+    if (k === 'c') { for (const s of [-1, 1]) sph(0.03, dk, s * 0.09, P.ey - 0.006, fz - 0.006, 1, 0.32, 0.5);   // 졸린 눈
+      sph(0.026, M('#e8504a', 0.5), 0, P.nose, fz + 0.012);   // 빨간 코
+      for (const s of [-1, 1]) sph(0.045, M('#ff5a6a', 0.9, { transparent: true, opacity: 0.75 }), s * 0.15, P.my + 0.02, fz - 0.03, 1.2, 0.8, 0.3);   // 열 나는 볼
+      tor(0.016, M('#9a3a34', 0.6), 0, P.my - 0.006, fz - 0.002, Math.PI * 2, 0, 0.005); }   // 오 입
+    if (k === 's') { for (const s of [-1, 1]) { cap(0.035, dk, s * 0.09, P.ey + 0.012, fz - 0.004, s * 0.55); cap(0.035, dk, s * 0.09, P.ey - 0.012, fz - 0.004, -s * 0.55); }   // > < 질끈 감은 눈
+      const t = new THREE.Mesh(cGeo('sk_teeth', () => new THREE.BoxGeometry(0.07, 0.022, 0.01)), M('#fbf7ef')); t.position.set(0, P.my - 0.004, fz - 0.002); g.add(t); for (const x of [-0.018, 0, 0.018]) { const l = new THREE.Mesh(cGeo('sk_tl', () => new THREE.BoxGeometry(0.003, 0.022, 0.012)), M('#8a8580')); l.position.set(x, P.my - 0.004, fz); g.add(l); }   // 꽉 문 이
+      const sw = sph(0.022, M('#8fd0ff', 0.2, { transparent: true, opacity: 0.85 }), 0.2, P.ey + 0.06, fz - 0.05, 0.8, 1.3, 0.6); sw.userData.sweat = 1; }   // 식은땀
+    if (k === 'd') { for (const s of [-1, 1]) { tor(0.028, dk, s * 0.09, P.ey, fz - 0.004, Math.PI * 1.7, s, 0.005); tor(0.013, dk, s * 0.09, P.ey, fz - 0.002, Math.PI * 1.6, -s, 0.005); }   // 빙글빙글 눈
+      tor(0.02, M('#9a3a34', 0.6), 0, P.my - 0.008, fz - 0.002, Math.PI, Math.PI, 0.006);
+      const st = new THREE.Group(); st.position.set(0, P.top + 0.06, 0); g.add(st); const sm = M('#ffd84a', 0.4, { emissive: '#ffb800', emissiveIntensity: 0.5 });   // 머리 위 도는 별
+      for (let i = 0; i < 3; i++) { const o = new THREE.Mesh(cGeo('sk_star', () => { const sh = new THREE.Shape(); for (let j = 0; j < 10; j++) { const a = j / 10 * Math.PI * 2, r = j % 2 ? 0.018 : 0.045; j ? sh.lineTo(Math.sin(a) * r, Math.cos(a) * r) : sh.moveTo(0, r); } return new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: false }); }), sm); const a = i / 3 * Math.PI * 2; o.position.set(Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2); st.add(o); }
+      g.userData.stars = st; }
+    g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.cln = 1; } }); return g; },
+  /* 아픈 상태 켜고 끄기: 원래 얼굴 숨기기 · 덮개 보이기 · 머리 위 표시 */
+  face(C, k, root) { if (!C || C.animal) return; if ((C._sk || '') === (k || '')) return; C._sk = k || '';
+    if (C._skF) { C._skF.parent?.remove(C._skF); C._skF = null; } if (C._skI) { C._skI.parent?.remove(C._skI); C._skI = null; }
+    for (const m of C.faceM || []) m.visible = !k;
+    if (!k) { C.bodyG.position.x = 0; return; }
+    C._skF = this.mkFace(C, k); C.head.add(C._skF);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.iconTex(k), transparent: true, depthWrite: false })); sp.scale.setScalar(0.2); sp.position.set(0.3, (C.faceP?.top || 0.5) + 0.12, 0); sp.userData.cln = 1; C.head.add(sp); C._skI = sp; },
+  /* 몸짓 (애니메이션 뒤에 덮어쓰기) */
+  pose(C, k, dt, o = {}) { if (!k || !C) return; const t = (C._skT = (C._skT || 0) + dt), A = C.arms;
+    if (C._skI) C._skI.position.y = (C.faceP?.top || 0.5) + 0.12 + Math.sin(t * 3) * 0.02;
+    if (C._snz > 0) { C._snz -= dt; C.head.rotation.x = 0.45 * Math.sin(Math.min(1, (0.45 - C._snz) / 0.45) * Math.PI); }
+    if (k === 'c') { C.bodyG.position.x = Math.sin(t * 46) * 0.006; if (!o.busy && !o.sit) { A[0].rotation.x = -0.55; A[1].rotation.x = -0.55; A[0].rotation.z = 0.55; A[1].rotation.z = -0.55; } }   // 덜덜 · 팔짱 끼듯 감싸기
+    if (k === 's') { if (!o.sit) C.bodyG.rotation.x += 0.28; if (!o.busy && !o.sit) { A[1].rotation.x = 0.85; A[1].rotation.z = -0.35; } C.head.rotation.z = Math.sin(t * 1.3) * 0.05;   // 허리 짚고 구부정
+      const sw = C._skF?.children.find(c => c.userData.sweat); if (sw) sw.position.y = (C.faceP?.ey || 0.25) + 0.06 - ((t * 0.08) % 0.08); }
+    if (k === 'd') { C.head.rotation.z = Math.sin(t * 2.1) * 0.16; C.bodyG.rotation.z = Math.sin(t * 1.6) * 0.07; const st = C._skF?.userData.stars; if (st) st.rotation.y += dt * 3.2; } },
+  sneeze(C, bub, pos) { if (!C) return; C._snz = 0.45; bub?.say(SICK_K.c.say[0]); if (pos && typeof CLN !== 'undefined') CLN.puff(pos, 7, '#ffffff', 0.15, 0.12, 0.6); }
+};
+/* 내 컨디션 (VIT에 붙임) */
+Object.assign(VIT, {
+  cond() { const c = this.d.cond; return c && c.k && c.v > 0 ? c : null; },
+  sick(k, why) { if (this.on('vit') && Math.random() < 0.7) return; const c = this.cond(); if (c && c.k === k) { c.v = Math.min(1, c.v + 0.4); return; } if (c && c.v > 0.5) return;
+    this.d.cond = { k, v: 1 }; this.save(); ui.toast(`${SICK_K[k].em} ${why} · 쉬거나 동쪽 거리 끝 💊 모리아 약국에 들러 봐요`); app.player?.bubble?.say(SICK_K[k].say[1]); this.ui(); },
+  heal(k, amt, quiet) { const c = this.cond(); if (!c || (k && c.k !== k)) return false; c.v -= amt; if (c.v <= 0) { this.d.cond = null; if (!quiet) { ui.toast('😊 몸이 다 나았어요! 개운해요'); try { CLN.puff(app.player.pos.clone().setY(app.player.pos.y + 1.6), 14, '#fff3a8', 0.5, 0.2, 1, true); } catch (_) {} } } this.save(); this.ui(); return true; },
+  condTick(dt) { const pl = app.player; if (!pl) return; const d = this.d, v = pl.vel, sp = Math.hypot(v.x, v.z), outside = !app.world.inside(pl.pos.x, pl.pos.z) && app.bld.current === 1 && !PHARM.inside(pl.pos.x, pl.pos.z);
+    d.work = Math.max(0, (d.work || 0) - dt / 900) + (sp > 6 ? dt / 140 : 0);   // 뛰기 · 일하기가 쌓이면 근육통
+    if (d.work > 14) { d.work = 4; this.sick('s', '너무 많이 움직였더니 온몸이 쑤셔요'); }
+    const wet = WX.on && WX.ok && ['rain', 'storm', 'snow'].includes(WX.kind) && outside && !UMB.loan?.() && !(pl.hand && pl.hand.id === 'umb'), hr = new Date().getHours(), cold = outside && (hr >= 22 || hr < 5) && new Date().getMonth() in { 10: 1, 11: 1, 0: 1, 1: 1 };
+    d.chill = Math.max(0, (d.chill || 0) + (wet ? dt * (this.on('warm') ? 0.4 : 1) : cold ? dt * 0.25 : -dt * 0.5)); if (d.chill > 160) { d.chill = 0; this.sick('c', wet ? '비 · 눈을 오래 맞았더니 으슬으슬해요' : '밤바람이 차서 감기 기운이 있어요'); }
+    d.low = d.en < 5 ? (d.low || 0) + dt : 0; if (d.low > 40) { d.low = 0; this.sick('d', '에너지가 바닥나서 어질어질해요'); }
+    const c = this.cond(); if (c) { c.v -= dt / (pl.seat ? 100 : PHARM.inside(pl.pos.x, pl.pos.z) ? 300 : 700); if (c.v <= 0) this.heal(null, 0.01); }   // 앉아서 쉬면 훨씬 빨리 나아요
+    const k = c ? c.k : ''; SICK.face(pl.chibi, k); if (k) { SICK.pose(pl.chibi, k, dt, { sit: !!pl.seat, busy: !!pl.hand });
+      this._sn = (this._sn ?? 12) - dt; if (this._sn < 0) { this._sn = 14 + Math.random() * 16; const H = pl.chibi.head.getWorldPosition(new THREE.Vector3()); H.addScaledVector(new THREE.Vector3(Math.sin(pl.root.rotation.y), 0, Math.cos(pl.root.rotation.y)), 0.35);
+        if (k === 'c') SICK.sneeze(pl.chibi, pl.bubble, H); else pl.bubble?.say(SICK_K[k].say[Math.random() * 3 | 0]); }
+      if (k === 'c') this.d.md += (40 - this.d.md) * 0.003 * dt; } },
+  netCode() { const c = this.cond(); return c ? '%' + c.k : ''; },
+  condSpeed() { const c = this.cond(); return !c || RACE.on ? 1 : c.k === 's' ? 0.85 : c.k === 'd' ? 0.8 : 0.95; }
+});
+/* 💊 모리아 약국 */
+const PH_ITEMS = [
+  { id: 'tea', em: '🍵', n: '쌍화차', p: 4, fx: '감기 기운이 사라지고 몸이 따뜻해져요', k: 'c' },
+  { id: 'pas', em: '🩹', n: '파스', p: 3, fx: '쑤시던 허리 · 어깨가 시원해져요', k: 's' },
+  { id: 'drk', em: '🧃', n: '피로회복 드링크', p: 4, fx: '에너지 +35 · 어지러움이 가라앉아요', k: 'd' },
+  { id: 'vit', em: '💊', n: '비타민', p: 6, fx: '30분 동안 덜 지치고 잘 안 아파요', k: '' },
+  { id: 'cdy', em: '🍬', n: '목캔디', p: 1, fx: '목이 시원 · 기분 +6', k: '' } ];
+VIT.BOOST.vit = { em: '💊', s: 1800, name: '비타민 · 덜 지치고 잘 안 아파요' };
+const PHARM = { x1: 96.12, x2: 100.67, z1: HZ - 5.5, z2: HZ, h: 3.1, ctr: { x: 98.3, z: 7.2 }, bp: { x: 96.75, z: 7.55 },
+  inside(x, z) { return x > this.x1 && x < this.x2 - 0.03 && z > this.z1 && z < this.z2 - 0.05; },
+  build(g, H) { const { bx, front, sign, FZ, white, frame, ext } = H, M = (c, r = 0.6, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r }, o || {})), x1 = this.x1, x2 = this.x2, z1 = this.z1, PY = this.h, cx = (x1 + x2) / 2, E = { cast: false };
+    const tile = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#c9cfcc'; c.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { c.fillStyle = (i + j) % 2 ? '#f1f3f1' : '#e8ece9'; c.fillRect(i * 32 + 1, j * 32 + 1, 30, 30); } }, { repeat: true }); tile.repeat.set(4.5 / 0.8, 5.5 / 0.8);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, FZ - z1), M('#ffffff', 0.35, { map: tile })); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, 0.016, (FZ + z1) / 2); fl.receiveShadow = true; g.add(fl);
+    const ce = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, FZ - z1), M('#f7f8f6', 0.8)); ce.rotation.x = Math.PI / 2; ce.position.set(cx, PY - 0.02, (FZ + z1) / 2); g.add(ce);
+    const lit = nightGlow(M('#ffffff', 0.3, { emissive: '#ffffff', emissiveIntensity: 1 }), 0.8, 1.6); for (const z of [6, 8.6]) bx(g, 2.6, 0.03, 0.5, lit, cx, PY - 0.04, z, E);
+    const wall = M('#eef4ef', 0.8), band = M('#2f8a55', 0.6);
+    plane(g, FZ - z1, PY, wall, x1 + 0.01, PY / 2, (FZ + z1) / 2, Math.PI / 2); plane(g, FZ - z1, PY, wall, x2 - 0.03, PY / 2, (FZ + z1) / 2, -Math.PI / 2); plane(g, x2 - x1, PY, wall, cx, PY / 2, z1 + 0.02, 0);
+    bx(g, 0.02, 0.12, FZ - z1, band, x1 + 0.03, 1.15, (FZ + z1) / 2, E); bx(g, 0.02, 0.12, FZ - z1, band, x2 - 0.05, 1.15, (FZ + z1) / 2, E);
+    // 유리 가게 앞 · 문 · 초록 간판 · 십자 돌출 간판 · 차양
+    const gl = M('#cfe6ee', 0.05, { metalness: 0.3, transparent: true, opacity: 0.28 }), D = [97.75, 99.05];
+    for (const [a, b] of [[x1 - 0.1, D[0]], [D[1], x2]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(b - a, 2.55, 0.04), gl); m.position.set((a + b) / 2, 1.3, FZ + 0.01); g.add(m); bx(g, b - a, 0.08, 0.1, frame, (a + b) / 2, 0.04, FZ + 0.01, E); }
+    for (const x of [x1 - 0.05, D[0], D[1], x2]) bx(g, 0.08, 2.6, 0.12, frame, x, 1.3, FZ + 0.01, E);
+    bx(g, x2 - x1 + 0.1, 0.5, 0.16, frame, cx, 2.85, FZ + 0.02, E);
+    front(new THREE.PlaneGeometry(x2 - x1 - 0.2, 0.58), sign('✚ 모리아 약국', '#2f8a55', '#ffffff', x2 - x1 - 0.2, 0.58), cx, 3.45, FZ + 0.08);
+    { const cs = canvasTex(128, 128, (c) => { c.fillStyle = '#2f8a55'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#fff'; c.fillRect(48, 16, 32, 96); c.fillRect(16, 48, 96, 32); });
+      const csm = nightGlow(new THREE.MeshStandardMaterial({ map: cs, emissive: '#ffffff', emissiveMap: cs, emissiveIntensity: 0.4, roughness: 0.5 }), 0.3, 1.8); const b = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.7, 0.7), [frame, frame, frame, frame, csm, csm]); b.rotation.y = Math.PI / 2; b.position.set(x1 + 0.2, 4.4, FZ + 0.5); g.add(b); bx(g, 0.06, 0.06, 0.5, frame, x1 + 0.2, 4.4, FZ + 0.15, E); }
+    const aw = bx(g, x2 - x1, 0.06, 0.9, M('#2f8a55', 0.7), cx, 2.45 + 0.75, FZ + 0.45, E); aw.rotation.x = 0.3;
+    bx(g, 1.3, 0.012, 0.8, M('#3d4a44', 0.95), (D[0] + D[1]) / 2, 0.02, FZ - 0.5, E);   // 발매트
+    // 계산대 (흰 상판 · 초록 앞판 · 계산기 · 카드기 · 약봉투)
+    bx(g, 3.3, 0.96, 0.55, M('#f4f6f4', 0.5), 98.3, 0.48, 6.7); bx(g, 3.34, 0.04, 0.62, M('#ffffff', 0.3), 98.3, 0.98, 6.7); bx(g, 3.3, 0.5, 0.02, band, 98.3, 0.5, 6.98, E);
+    front(new THREE.PlaneGeometry(1.1, 0.32), sign('복약 상담', '#2f8a55', '#ffffff', 1.1, 0.32), 98.3, 0.62, 6.995);
+    bx(g, 0.32, 0.12, 0.26, M('#2a2d30', 0.5), 97.3, 1.06, 6.65); bx(g, 0.28, 0.16, 0.02, M('#5fa8d8', 0.2, { emissive: '#2a6a9a', emissiveIntensity: 0.6 }), 97.3, 1.2, 6.55, E); bx(g, 0.1, 0.06, 0.16, M('#3a3d42', 0.5), 99.4, 1.03, 6.75, E);
+    for (let i = 0; i < 4; i++) { const b = bx(g, 0.14, 0.2, 0.06, M('#ffffff', 0.8), 98.6 + i * 0.16, 1.1, 6.62, E); b.rotation.y = 0.15 * i; }
+    // 뒤 선반 (상자 · 병 빼곡) + 조제 서랍장
+    const R = rng(270), C = ['#e85a4a', '#2f8ad8', '#f2c230', '#3fa05a', '#ffffff', '#9b5de5', '#f28a3a', '#5fc8c8'];
+    bx(g, 4.1, 2.4, 0.36, M('#e9ece8', 0.6), 98.35, 1.2, z1 + 0.22);
+    for (let r = 0; r < 4; r++) { const y = 0.5 + r * 0.55; bx(g, 4.1, 0.03, 0.4, M('#d4d8d4', 0.5), 98.35, y, z1 + 0.42, E); let x = 96.4; while (x < 100.2) { const w = 0.1 + R() * 0.16, h = 0.12 + R() * 0.28; if (r === 3 && x > 98.6) { bx(g, 0.2, 0.2, 0.3, M('#f1f1ec', 0.6), x + 0.1, y + 0.12, z1 + 0.42, E); x += 0.22; continue; } bx(g, w, h, 0.16 + R() * 0.1, M(C[R() * C.length | 0], 0.55), x + w / 2, y + h / 2 + 0.015, z1 + 0.48, E); x += w + 0.02; } }
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) bx(g, 0.003, 0.016, 0.01, M('#8a8f8a', 0.4), 98.75 + i * 0.22 + 0.05, 1.3 + r * 0.22, z1 + 0.58, E);
+    // 오른쪽 진열대 (파스 · 마스크 · 비타민)
+    bx(g, 0.4, 1.6, 2.3, M('#e9ece8', 0.6), 100.42, 0.8, 8.1); for (let r = 0; r < 4; r++) { let z = 7.05; while (z < 9.15) { const w = 0.12 + R() * 0.12, h = 0.1 + R() * 0.2; bx(g, 0.14, h, w, M(C[R() * C.length | 0], 0.55), 100.17, 0.32 + r * 0.38 + h / 2, z + w / 2, E); z += w + 0.03; } }
+    // 대기 의자 · 혈압계
+    for (const z of [8.55, 9.25]) { bx(g, 0.45, 0.06, 0.45, M('#2f8a55', 0.6), 96.45, 0.45, z); bx(g, 0.45, 0.45, 0.06, M('#2f8a55', 0.6), 96.24, 0.7, z, E); for (const [dx, dz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) bx(g, 0.03, 0.42, 0.03, frame, 96.45 + dx, 0.21, z + dz, E); }
+    bx(g, 0.6, 0.5, 0.6, M('#f4f6f4', 0.5), 96.55, 0.25, 7.55); bx(g, 0.55, 0.06, 0.5, M('#5a6470', 0.6), 96.55, 0.53, 7.55); bx(g, 0.5, 0.8, 0.18, M('#f4f6f4', 0.5), 96.36, 0.95, 7.55);
+    { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.05, 8, 16), M('#3a6ea8', 0.6)); ring.position.set(96.72, 0.85, 7.25); g.add(ring); bx(g, 0.04, 0.22, 0.3, M('#1d2a33', 0.2, { emissive: '#3aa0ff', emissiveIntensity: 0.5 }), 96.5, 1.25, 7.55, E); }
+    front(new THREE.PlaneGeometry(0.6, 0.18), sign('혈압 · 건강 체크', '#3a6ea8', '#ffffff', 0.6, 0.18), 96.36, 1.48, 7.66);
+    { const l = new THREE.PointLight('#fff8ee', 3, 9, 1.5); l.position.set(cx, PY - 0.4, 7.4); g.add(l); nightFns.push(n => { l.intensity = 3 + n * 6; }); }
+    // 부딪힘
+    const P = (a, b, c, d) => ext.colliders.push({ x1: a, x2: b, z1: c, z2: d });
+    P(96.0, 103.0, BZ_EAST, z1 + 0.05); P(x2, 103.0, z1, FZ); P(95.9, x1 + 0.08, z1, FZ); P(96.0, 99.95, z1, 6.98); P(99.95, x2, z1, 9.25); P(x1 - 0.1, D[0], FZ - 0.05, FZ + 0.06); P(D[1], x2 + 0.05, FZ - 0.05, FZ + 0.06);
+    P(96.15, 96.85, 7.25, 7.85); P(96.15, 96.7, 8.3, 9.5); },
+  /* 약사 (바깥 세계 좌표) */
+  ph: null, near: null, open: false,
+  mkPh() { const ext = app.ext; if (!ext || this.ph) return; const o = Object.assign({}, custLook(2), { cloth: '#f6f6f2', dress: false, tie: null }), m = makeChibi(o), x = 98.3, z = 5.75; m.position.set(x, app.world.groundAt(x, z, -50), z); ext.group.add(m);
+    const C = m.userData.chibi, coat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.36, 14), chibiM('#ffffff', 0.7)); coat.position.y = 0.17; C.bodyG.add(coat);   // 흰 가운
+    const gl = new THREE.Group(); for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.006, 6, 14), chibiM('#2a2a2a', 0.4)); r.position.set(s * 0.09, C.faceP.ey, C.faceP.fz + 0.01); gl.add(r); } C.head.add(gl);   // 안경
+    this.ph = { m, C, bub: makeBubble(m, 1.95), t: 0 }; },
+  advice(k) { return { c: '감기 기운이 있으시네요. 🍵 쌍화차 한 잔 드시고 따뜻하게 푹 쉬세요. 물도 자주 드시고요!', s: '많이 움직이셨나 봐요. 🩹 파스 붙이시고 오늘은 무리하지 마세요. 스트레칭도 도움이 돼요.', d: '에너지가 바닥나셨네요. 🧃 드링크 한 병 드시고 저기 의자에 잠깐 앉아 쉬어 가세요.' }[k] || '건강해 보이시네요! 💊 비타민 챙기시고, 아픈 이웃이 보이면 🍵 쌍화차 한 잔 건네 보세요.'; },
+  tick(dt) { const pl = app.player; if (!pl || app.bld.current !== 1 || !app.ext) { this.near = null; return; } const p = pl.pos, dx = p.x - 98.3, dz = p.z - 7.5, far = dx * dx + dz * dz > 1600;
+    if (!this.ph && !far) this.mkPh(); const P = this.ph; if (P && !far) { P.t += dt; animChibi(P.C, dt, 'idle'); const ins = this.inside(p.x, p.z); if (ins) { const a = Math.atan2(p.x - P.m.position.x, p.z - P.m.position.z); P.m.rotation.y += Math.atan2(Math.sin(a - P.m.rotation.y), Math.cos(a - P.m.rotation.y)) * Math.min(1, dt * 5); if (!this._hi) { this._hi = 1; P.bub.say('어서 오세요~ 모리아 약국이에요 😊'); } } else { this._hi = 0; P.m.rotation.y *= 0.95; } }
+    this.near = null; if (this.inside(p.x, p.z) && app.state === 'play') { if (Math.hypot(p.x - this.ctr.x, p.z - this.ctr.z) < 1.6) this.near = 'ctr'; else if (Math.hypot(p.x - 97.25, p.z - this.bp.z) < 1.1) this.near = 'bp'; if (app.camCtl && app.camCtl.dist > 3) app.camCtl.dist = 3; }
+    const b = $('phBtn'); if (b) { if (!this.near || this.open) b.classList.remove('show'); else { b.innerHTML = this.near === 'ctr' ? '💊 약사와 상담하기 <kbd>E</kbd>' : '🩺 혈압 · 건강 체크 <kbd>E</kbd>'; b.classList.add('show'); } }
+    if (this.open && !this.near && this.mode !== 'self' && this.mode !== 'help') this.close(); },
+  close() { this.open = false; $('phP')?.classList.remove('show'); },
+  kit() { return (VIT.d.kit ||= {}); },
+  pouch() { const K = this.kit(), L = PH_ITEMS.filter(i => K[i.id] > 0).map(i => `${i.em}${K[i.id]}`); return L.length ? L.join(' ') : '비어 있어요'; },
+  condLine() { const c = VIT.cond(); return c ? `${SICK_K[c.k].em} <b>${SICK_K[c.k].n}</b> <span class="phLv">${'●'.repeat(Math.ceil(c.v * 5))}${'○'.repeat(5 - Math.ceil(c.v * 5))}</span>` : '😊 <b>건강해요</b>'; },
+  show(mode) { this.mode = mode; this.open = true; const P = $('phP'), c = VIT.cond(), K = this.kit();
+    if (mode === 'ctr') P.innerHTML = `<b>💊 모리아 약국 · 약사 김온유</b><div class="phC">지금 내 상태: ${this.condLine()}</div><p class="phSay">“${this.advice(c?.k)}”</p>
+      <div class="phL">${PH_ITEMS.map(i => `<div class="phI${c && i.k === c.k ? ' rec' : ''}"><span class="em">${i.em}</span><div><b>${i.n}</b> <i>🪙${i.p}</i>${c && i.k === c.k ? ' <em>추천</em>' : ''}<small>${i.fx}</small></div><button data-u="${i.id}">바로 먹기</button><button data-k="${i.id}" ${(K[i.id] || 0) >= 5 ? 'disabled' : ''}>파우치 +1</button></div>`).join('')}</div>
+      <small class="phF">🎒 내 파우치: ${this.pouch()} · 파우치에 넣어 두면 아파 보이는 이웃에게 드릴 수 있어요<br>※ 게임 속 이야기예요 · 실제로 아프면 꼭 어른께 말하고 병원에 가요</small><div class="row"><button data-x="1">닫기</button></div>`;
+    else if (mode === 'bp') { const e = VIT.d.en, sys = Math.round(112 + (c ? 8 : 0) + (100 - e) * 0.12 + Math.random() * 6), dia = Math.round(72 + (c ? 5 : 0) + Math.random() * 5), pulse = Math.round(68 + (100 - e) * 0.15 + (c?.k === 'c' ? 12 : 0) + Math.random() * 6), tmp = (36.4 + (c?.k === 'c' ? 1.2 * c.v : 0) + Math.random() * 0.3).toFixed(1);
+      P.innerHTML = `<b>🩺 혈압 · 건강 체크</b><div class="phG"><div><small>혈압</small><b>${sys}/${dia}</b></div><div><small>맥박</small><b>${pulse}</b></div><div><small>체온</small><b>${tmp}°</b></div><div><small>⚡ 에너지</small><b>${Math.round(e)}</b></div><div><small>😊 기분</small><b>${Math.round(VIT.d.md)}</b></div></div><div class="phC">컨디션: ${this.condLine()}</div><p class="phSay">“${c ? '조금 무리하셨네요. 약사님께 상담해 보세요.' : '좋아요! 오늘도 건강하게 지내요 💚'}”</p><small class="phF">※ 게임 속 숫자예요</small><div class="row"><button data-x="1">닫기</button></div>`; }
+    else if (mode === 'self') P.innerHTML = `<b>🤒 내 컨디션</b><div class="phC">${this.condLine()}</div><p class="phSay">${c ? `${{ c: '비 · 눈을 오래 맞거나 추운 밤에 밖에 오래 있으면 감기 기운이 생겨요.', s: '알바 · 레이스 · 뛰기를 너무 많이 하면 근육통이 생겨요.', d: '에너지가 바닥인 채로 오래 있으면 어지러워요.' }[c.k]} 의자에 앉아 쉬면 빨리 나아요.` : '건강해요! 무리하지 말고 쉬엄쉬엄 지내요 😊'}</p>
+      <div class="phL">${PH_ITEMS.filter(i => K[i.id] > 0).map(i => `<div class="phI${c && i.k === c.k ? ' rec' : ''}"><span class="em">${i.em}</span><div><b>${i.n}</b> ×${K[i.id]}<small>${i.fx}</small></div><button data-p="${i.id}">꺼내 쓰기</button></div>`).join('') || '<p class="phSay">🎒 파우치가 비었어요 · 동쪽 거리 끝(낙성대역 쪽) 💊 모리아 약국에서 살 수 있어요</p>'}</div><div class="row"><button data-x="1">닫기</button></div>`;
+    P.classList.add('show'); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return this.close(); if (b.dataset.u) return this.buy(b.dataset.u, true); if (b.dataset.k) return this.buy(b.dataset.k, false); if (b.dataset.p) return this.use(b.dataset.p, true); if (b.dataset.h) return HELP.give(b.dataset.h); }; },
+  buy(id, now) { const I = PH_ITEMS.find(i => i.id === id); if (!I) return; if (!now && (this.kit()[id] || 0) >= 5) return; if (!WAL.spend(I.p)) return ui.toast('🪙 달란트가 모자라요 · 알바로 모아 봐요');
+    if (now) this.use(id, false); else { this.kit()[id] = (this.kit()[id] || 0) + 1; VIT.save(); ui.toast(`🎒 ${I.em} ${I.n}을(를) 파우치에 넣었어요`); this.ph?.bub.say('봉투에 담아 드릴게요~'); } if (this.open) this.show(this.mode); },
+  use(id, fromKit) { const I = PH_ITEMS.find(i => i.id === id); if (!I) return; if (fromKit) { if (!(this.kit()[id] > 0)) return; this.kit()[id]--; }
+    if (id === 'tea') { VIT.heal('c', 1.2, true); VIT.boost('warm'); VIT.add(4, 4); } if (id === 'pas') VIT.heal('s', 1.2, true); if (id === 'drk') { VIT.add(35, 2); VIT.heal('d', 0.7, true); } if (id === 'vit') VIT.boost('vit'); if (id === 'cdy') { VIT.add(0, 6); VIT.heal('c', 0.35, true); }
+    VIT.save(); ui.toast(`${I.em} ${I.n} — ${I.fx}`); try { CLN.puff(app.player.pos.clone().setY(app.player.pos.y + 1.5), 10, '#fff3a8', 0.4, 0.18, 0.9, true); CLN.snd('ok'); } catch (_) {} if (!VIT.cond()) SICK.face(app.player.chibi, ''); if (this.open) this.show(this.mode); },
+  tap() { if (this.near) this.show(this.near); }
+};
+const BZ_EAST = -6;
+PHARM.bind = function () { if (this.bound) return; this.bound = 1; const mk = (tag, id) => { const e = document.createElement(tag); e.id = id; document.body.appendChild(e); return e; };
+  mk('button', 'phBtn').onclick = () => this.tap(); mk('button', 'helpBtn').onclick = () => HELP.open(); mk('div', 'phP');
+  addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return; if (e.code === 'Escape' && this.open) return this.close();
+    if (e.code === 'KeyE' && !this.open) { if (this.near) { e.preventDefault(); e.stopPropagation(); this.tap(); } else if (HELP.near && !(typeof NB !== 'undefined' && NB.near) && !RIDE.near) { e.preventDefault(); e.stopPropagation(); HELP.open(); } } }, true); };
+/* 🤝 아파 보이는 이웃 돕기 — 카페 손님 · 거리 이웃 중 가끔 한 사람 */
+const HELP = { t: 25, tg: null, near: null, n: 0,
+  list() { const L = []; const ctx = app.bld.ctx; if (app.bld.current === 1) { for (const a of ctx?.guests || []) if (a.sick) L.push({ kind: 'g', a, C: a.c, m: a.m }); for (const w of NB.W || []) if (w.sick) L.push({ kind: 'w', a: w, C: w.c, m: w.m }); } return L; },
+  pick() { const pl = app.player, ctx = app.bld.ctx; if (app.bld.current !== 1) return; const L = this.list(); if (L.length >= 2) return;
+    const k = ['c', 's', 'c', 'd'][Math.random() * 4 | 0];
+    if (Math.random() < 0.5 && ctx?.guests?.length) { const C = ctx.guests.filter(a => !a.sick); if (!C.length) return; const a = C[Math.random() * C.length | 0]; a.sick = { k: k === 's' ? 'c' : k, t: 0 }; a.bub ||= makeBubble(a.m, 1.95); SICK.face(a.c, a.sick.k); }
+    else { const W = (NB.W || []).filter(w => !w.sick && !w.inside && !w.kid && !w.door && w.m.visible && Math.hypot(w.m.position.x - pl.pos.x, w.m.position.z - pl.pos.z) > 5); if (!W.length) return; const w = W[Math.random() * W.length | 0]; w.sick = { k, t: 0, hold: true }; w.task = null; SICK.face(w.c, k); w.bub.say(SICK_K[k].say[1]); } },
+  tick(dt) { const pl = app.player; if (!pl || app.state !== 'play') return; this.t -= dt; if (this.t < 0) { this.t = 70 + Math.random() * 70; this.pick(); }
+    let best = null, bd = 1.9; const P = pl.pos;
+    for (const T of this.list()) { const S = T.a.sick; S.t += dt; SICK.pose(T.C, S.k, dt, { sit: T.kind === 'g', busy: T.kind === 'g' });
+      S.sn = (S.sn ?? 6 + Math.random() * 8) - dt; if (S.sn < 0) { S.sn = 10 + Math.random() * 12; const H = T.C.head.getWorldPosition(new THREE.Vector3()); if (H.distanceTo(P) < 14) { if (S.k === 'c') SICK.sneeze(T.C, T.a.bub, H); else T.a.bub?.say(SICK_K[S.k].say[Math.random() * 3 | 0]); } }
+      if (T.kind === 'w' && S.t > 150 && !S.ok) { this.cure(T, true); continue; }   // 너무 오래 기다리면 스스로 약국으로
+      const w = T.m.getWorldPosition(new THREE.Vector3()), d = Math.hypot(w.x - P.x, w.z - P.z); if (d < bd && Math.abs(w.y - P.y) < 2.5) { bd = d; best = T; } }
+    this.near = best; const b = $('helpBtn'); if (b) { if (!best || PHARM.open) b.classList.remove('show'); else { b.innerHTML = `${SICK_K[best.a.sick.k].em} 아파 보이는 이웃 · 도와드리기 <kbd>E</kbd>`; b.classList.add('show'); } }
+    if (PHARM.open && PHARM.mode === 'help' && (!best || best !== this.tg) && !(this.tg && this.list().some(T => T.a === this.tg.a))) PHARM.close(); },
+  open() { const T = this.near; if (!T) return; this.tg = T; const k = T.a.sick.k, K = PHARM.kit(), h = app.player.hand, cup = h && (h.t === 'cup' || (h.items || []).length);
+    const best = { c: ['tea', 'cdy'], s: ['pas'], d: ['drk'] }[k], line = { c: '에취… 감기 기운이 있나 봐요. 으슬으슬해요…', s: '아이고, 허리가… 오늘 너무 무리했나 봐요.', d: '머리가 핑 돌아요… 잠깐 어지러워서요.' }[k];
+    const opts = PH_ITEMS.filter(i => K[i.id] > 0).map(i => `<button data-h="${i.id}" class="${best.includes(i.id) ? 'pri' : ''}">${i.em} ${i.n} 드리기 <small>×${K[i.id]}</small></button>`).join('');
+    PHARM.mode = 'help'; PHARM.open = true; const P = $('phP');
+    P.innerHTML = `<b>🤝 아파 보이는 이웃</b><div class="phC">${SICK_K[k].em} ${SICK_K[k].n}</div><p class="phSay">“${line}”</p><div class="phH">${opts}${cup ? '<button data-h="cup">☕ 들고 있는 음료 드리기</button>' : ''}<button data-h="pray">🙏 괜찮아지시라고 기도해 드리기</button>${T.kind === 'w' ? '<button data-h="go">💊 약국 가는 길 알려 드리기</button>' : ''}</div>${opts ? '' : '<small class="phF">🎒 파우치가 비었어요 · 동쪽 거리 끝 💊 모리아 약국에서 쌍화차 · 파스 · 드링크를 사 두면 드릴 수 있어요</small>'}<div class="row"><button data-x="1">닫기</button></div>`;
+    P.classList.add('show'); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return PHARM.close(); if (b.dataset.h) return this.give(b.dataset.h); }; },
+  give(id) { const T = this.tg; if (!T || !T.a.sick) return PHARM.close(); const k = T.a.sick.k, K = PHARM.kit(), best = { c: ['tea', 'cdy', 'cup', 'drk'], s: ['pas'], d: ['drk', 'cup', 'cdy'] }[k];
+    if (id === 'pray') { T.a.bub?.say('기도해 주셔서 고마워요… 마음이 따뜻해져요 🙏'); VIT.add(0, 5); try { VIT.onAct('pr'); } catch (_) {} if (T.kind === 'w') { T.a.sick.pray = 1; } PHARM.close(); ui.toast('🙏 함께 기도했어요 · 약국에서 약을 사다 드리면 더 빨리 나을 거예요'); return; }
+    if (id === 'go') { T.a.bub?.say('동쪽 끝에 약국이 있군요! 가 볼게요, 고마워요 😊'); this.cure(T, true); PHARM.close(); WAL.act('ev', 2, 160, '아픈 이웃에게 약국 길 안내'); return; }
+    if (!best.includes(id)) { T.a.bub?.say({ pas: '마음은 고마운데… 지금은 그게 아닌 것 같아요 😅', tea: '고맙지만… 차보다는 다른 게 필요할 것 같아요', vit: '비타민은 나중에 먹을게요, 고마워요!' }[id] || '고마워요… 그런데 지금은 다른 게 필요할 것 같아요'); return; }
+    if (id === 'cup') { app.player.setHand(null); } else { if (!(K[id] > 0)) return; K[id]--; VIT.save(); }
+    T.a.bub?.say(['고마워요! 한결 나아졌어요 😊', '정말 고마워요! 덕분에 살았어요 💕', '이렇게 챙겨 주시다니… 복 받으실 거예요 🙏'][Math.random() * 3 | 0]); this.cure(T, false);
+    WAL.act('ev', 6, 160, '🤝 아픈 이웃 돕기'); VIT.add(0, 8); VIT.boost('spk'); this.n++; PHARM.close(); ui.toast('💚 아픈 이웃을 도와 드렸어요! 마음이 따뜻해져요'); },
+  cure(T, toPharm) { const a = T.a; SICK.face(T.C, ''); T.C.bodyG.rotation.z = 0; T.C.head.rotation.z = 0; const H = T.C.head.getWorldPosition(new THREE.Vector3()); try { CLN.puff(H.setY(H.y + 0.3), toPharm ? 6 : 14, toPharm ? '#cfeaff' : '#ff8fb0', 0.5, 0.2, 1, true); if (!toPharm) CLN.snd('ok'); } catch (_) {}
+    a.sick = null; if (T.kind === 'w') { a.coolT = 40; if (toPharm) { a.path = [{ x: 98.4, z: 11.0, lane: 1, task: { t: [1.2, 1.6], ry: Math.PI, say: ['(약국으로 들어가요 💊)'], enter: 1 } }, { x: NB.EX1, z: NB.laneZ(1, NB.EX1), lane: 1 }]; } } }
+};
 /* =========================================================
    v91: 👤 내 정보 — 프로필(소속 · 직분 · 소개) · 캐릭터 · 꾸미기 · 가방 · 다른 사람 프로필 카드
    ========================================================= */
@@ -11928,14 +12125,14 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
   pvBuild() { const pv = this.pv; if (!pv) return; if (pv.m) pv.sc.remove(pv.m); const o = CHIBI_BY_ID[net.char || CHARACTERS[0][0]]; if (!o) { pv.m = null; return; } pv.m = makeChibi(o); pv.m.scale.setScalar(1); applyEquip(pv.m.userData.chibi, INV.d.eq); pv.sc.add(pv.m); },
   pvStop() { if (this.pv) cancelAnimationFrame(this.pv.raf); } };
 // 다른 사람 프로필 카드
-function showCard(id) { makeCharThumbs(); const v = SOC.roster[id] || FRIEND.map[id] || {}; const ci = CHARACTERS.findIndex(c => c[0] === v.c), th = CHAR_THUMBS[ci];
+function showCard(id) { makeCharThumbs(); const v = SOC.roster[id] || FRIEND.map[id] || FRIEND.hint[id] || {}; const ci = CHARACTERS.findIndex(c => c[0] === v.c), th = CHAR_THUMBS[ci];
   $('pcAv').innerHTML = th ? `<img src="${th}">` : ''; $('pcNm').textContent = `${FRIEND.map[id] ? '💛 ' : ''}${v.b ? v.b + ' ' : ''}${v.n || ''}`;
   $('pcMeta').textContent = SOC.live(id) ? `${lvLabel(v.f)} · ${ST_TXT[v.s] || ST_TXT['']}` : '지금은 접속하지 않았어요';
   const row = (l, t) => `<div class="pciR"><span>${l}</span><b class="${t ? '' : 'no'}">${t ? esc(t) : '아직 적지 않았어요'}</b></div>`;
   const fill = p => { const bd = (p.bday || '').split('-'); $('pcInfo').innerHTML = row('소속', p.dept) + row('직분', p.role) + row('한 줄 소개', p.intro) + row('생일', bd.length === 2 && bd[0] && bd[1] ? `${+bd[0]}월 ${+bd[1]}일` : '')
     + (p.bc || p.since ? row('기록', [p.bc ? `🏅 배지 ${p.bc}개` : '', p.since ? `🌱 함께한 지 ${Math.max(1, Math.round((Date.now() - p.since) / 864e5))}일째` : ''].filter(Boolean).join(' · ')) : ''); };
   fill({}); $('pcInfo').style.opacity = .5;
-  $('pcard').classList.add('show'); $('pcard').dataset.id = id; FRIEND.syncButton(id); $('pcG').disabled = false; $('pcW').disabled = !SOC.live(id);
+  $('pcard').classList.add('show'); $('pcard').dataset.id = id; FRIEND.syncButton(id); $('pcG').disabled = !(SOC.roster[id] || FRIEND.map[id]); $('pcW').disabled = !SOC.live(id);
   if (net.joined) net.D.get(net.D.ref(net.db, 'profile/' + id)).then(s => { if ($('pcard').dataset.id !== id) return; fill(s.val() || {}); $('pcInfo').style.opacity = 1; }).catch(() => { $('pcInfo').style.opacity = 1; }); }
 function bindRemoteCardTap() { const rc = new THREE.Raycaster(), pt = new THREE.Vector2(); let down = null;
   canvas.addEventListener('pointerdown', e => { if (e.button != null && e.button !== 0) return; down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -13217,7 +13414,7 @@ async function boot() {
   $('loader').classList.remove('err');
   performance.mark('moriah-boot-start');
   try {
-    buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI(); CLN.bind();
+    buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI(); CLN.bind(); PHARM.bind();
     ui.progress(0.05, '글꼴 불러오는 중');
     try { await Promise.race([Promise.all([document.fonts.load('700 64px "Noto Sans KR"'), document.fonts.load('900 64px "Noto Sans KR"'), document.fonts.load('700 64px "Space Grotesk"')]), wait(2500)]); } catch (_) {}
     initMaterials();
@@ -13346,7 +13543,7 @@ class Remote {
     this.set(d);
   }
   set(d) {
-    if (d && typeof d.anim === 'string') { const m = /^#([kbscv])/.exec(d.anim); this.rd = m ? m[1] : ''; d = { ...d, anim: d.anim.replace(/^#[kbscv]/, '') }; }   // v234: 탈것 코드
+    if (d && typeof d.anim === 'string') { const m = /^#([kbscv])/.exec(d.anim), sk = /%([csd])/.exec(d.anim); this.rd = m ? m[1] : ''; this.sk = sk ? sk[1] : ''; d = { ...d, anim: d.anim.replace(/^#[kbscv]/, '').replace(/%[csd]/, '') }; }   // v270: 아픈 상태 코드   // v234: 탈것 코드
     this.d = Object.assign(this.d || {}, d); d = this.d; this.tagEl.textContent = (RK.king && this.id === RK.king ? '👑 ' : '') + (TAL.king && this.id === TAL.king ? '🥇 ' : '') + (FRIEND.map[this.id] ? '💛 ' : '') + (d.name || '') + (this.rd === 'c' ? ' 🚗 운전중' : this.rd === 'v' ? ' 🚐 셔틀 운행중' : ''); this.tagEl.classList.toggle('drvTag', this.rd === 'c' || this.rd === 'v');
     if (d.char && d.char !== this.char) { if (this.model) this.root.remove(this.model); this.char = d.char; this.model = null; this.held = null; this.heldCode = null; this.rentalUmb = null; this._eqS = null; if (this.simple) { this.root.remove(this.simple); this.simple = null; } }
     this.to.set(d.x, d.y, d.z); if (this.root.position.distanceTo(this.to) > 4) this.root.position.copy(this.to);
@@ -13370,6 +13567,7 @@ class Remote {
       if (m0 === 'sitx') { this.chibi.legs[0].rotation.x = this.chibi.legs[1].rotation.x = -1.5; this.chibi.bodyG.position.y -= 0.02; }
       if ((hid || '') !== (this.heldCode || '')) { if (this.held) this.held.parent && this.held.parent.remove(this.held); this.heldCode = hid || ''; this.hand = handFromCode(hid); this.held = buildHandObj(this.hand); }
       if (this.held) poseHand(this.chibi, this.model, this.hand, this.held, this.chibi.t, m === 'sit', false);
+      SICK.face(this.chibi, this.sk || ''); if (this.sk) SICK.pose(this.chibi, this.sk, dt, { sit: m === 'sit', busy: !!this.held });   // v270
       if ((this.d.anim || '').includes('@') && this.hand?.id !== 'umb') { this.rentalUmb ??= makeProp('umb'); poseRentalUmbrella(this.chibi, this.model, this.rentalUmb, umbrellaOpen, m === 'sit'); }
       else if (this.rentalUmb) { this.rentalUmb.parent?.remove(this.rentalUmb); this.rentalUmb = null; }
       const eq = (SOC.roster[this.id] && SOC.roster[this.id].e) || ''; if (eq !== this._eqS) { this._eqS = eq; applyEquip(this.chibi, eq ? eq.split(',') : []); } }
@@ -13413,7 +13611,7 @@ function netWatchFloor(lv) {
 function netSend(force) {
   if (RACE.on && !force) return;   // v93: 레이스 중엔 건물 속 위치는 그대로 두기
   if (!net.joined || !net.conn) return;
-  const p = app.player.pos, ry = app.player.root.rotation.y, lv = app.bld.current, anim = ((RIDE.k ? '#' + { kick: 'k', bike: 'b', scoot: 's', car: 'c', van: 'v' }[RIDE.k] : '') + (app.player.mode || 'idle') + (app.player.seatAct === 'pray' && app.player.seat ? '!' : '') + ((app.player.gfxT || 0) > 0 ? '^' : '') + (UMB.loan() ? '@' : '') + (app.player.hand ? '~' + handCode(app.player.hand) : '')).slice(0, 24);
+  const p = app.player.pos, ry = app.player.root.rotation.y, lv = app.bld.current, anim = ((RIDE.k ? '#' + { kick: 'k', bike: 'b', scoot: 's', car: 'c', van: 'v' }[RIDE.k] : '') + (app.player.mode || 'idle') + (app.player.seatAct === 'pray' && app.player.seat ? '!' : '') + ((app.player.gfxT || 0) > 0 ? '^' : '') + (UMB.loan() ? '@' : '') + VIT.netCode() + (app.player.hand ? '~' + handCode(app.player.hand) : '')).slice(0, 24);
   const L = net.last, q = v => Math.round(v * 20) / 20;
   if (!force && L && L.floor === lv && L.anim === anim && Math.abs(L.x - p.x) < 0.06 && Math.abs(L.y - p.y) < 0.06 && Math.abs(L.z - p.z) < 0.06 && Math.abs(L.ry - ry) < 0.08) return;
   const now = performance.now(); if (!force && L && now - L.at < 240) return;
@@ -13800,7 +13998,7 @@ function loop() {
       camera.lookAt(S.look.clone().lerp(tp, Math.min(1, e * 1.3))); if (k >= 1) { TT.swoop = null; app.input.enabled = true; } }
     XMAS.camTick(); WSH.camTick(dt); WSH.frame();
     updateCompass(app.camCtl.yaw);
-    app.player.rig.visible = !app.camCtl.close; NB.camTick(dt); VEST.tick(); PED.tick(dt); VSIG.tick(dt); HL.tick(dt); CLN.tick(dt);
+    app.player.rig.visible = !app.camCtl.close; NB.camTick(dt); VEST.tick(); PED.tick(dt); VSIG.tick(dt); HL.tick(dt); CLN.tick(dt); PHARM.tick(dt); HELP.tick(dt);
     if (app.bld.ctx) for (const u of app.bld.ctx.updaters) u(dt, app.player);
     if (app.state === 'play' && app.player.onGround) { stairTick(); rampTick(); }
     PRE.tick(); ELV.tick(dt);
