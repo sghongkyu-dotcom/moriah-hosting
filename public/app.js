@@ -85,6 +85,8 @@ function mat(key, params, physical = false) {
   }
   return MAT[key];
 }
+const LIVE_ALL = /[?&]live=1/.test(location.search);   // v263: 예전처럼 처음에 전부 짓기 (비교용)
+const idleFrame = () => new Promise(r => requestAnimationFrame(() => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 120 }) : setTimeout(r, 0))));
 const nightMats = [];   // 밤이 되면 밝아지는 발광 재질 목록 {m, day, night}
 const nightFns = [];
 /* ── v168: 성탄 시즌 (12/1 ~ 1/6) — 시냇가푸른나무교회 앞 LED 트리 포토존 (주소에 ?xmas=1 을 붙이면 시즌 밖에도 보여요) ── */
@@ -806,17 +808,27 @@ const RIDE = {
     if (!near) this.closePanel(); }
 };
 /* ── v235: ⚡ 성능 — 조명 예산(가까운 조명만 켜기) · 정적 메시 합치기(드로우콜 줄이기) ── */
-const LB = { t: 0, on: !/[?&]nolb=1/.test(location.search), _v: new THREE.Vector3(), _f: new THREE.Vector3(),
-  cap() { const q = app.quality; return q === 'high' ? [16, 6] : q === 'medium' ? [12, 5] : [8, 4]; },
-  tick(dt) { if (!this.on) return; this.t -= dt; if (this.t > 0) return; this.t = 0.3;
-    const pts = [], sps = [], P = app.player?.pos, C = camera.position, F = this._f;
-    camera.getWorldDirection(F); const ox = P ? (P.x + C.x) / 2 : C.x, oy = P ? (P.y + C.y) / 2 : C.y, oz = P ? (P.z + C.z) / 2 : C.z;
-    scene.traverseVisible(o => { if (!(o.isPointLight || o.isSpotLight)) return; if (o.userData.lbMask === undefined) o.userData.lbMask = o.layers.mask;
+const LB = { t: 0, on: !/[?&]nolb=1/.test(location.search), _v: new THREE.Vector3(), _f: new THREE.Vector3(), L: [], pts: [], sps: [],
+  cap() { return app.quality === 'low' ? [8, 4] : [12, 5]; },   // v263: 높음/보통 같은 개수 → 화질 자동 조정 때 셰이더를 다시 만들지 않음
+  /* v263: 켜진 조명 수가 프레임마다 똑같도록 — 0.3초마다 순위만 다시 매기고, 매 프레임 보이는 것 중 앞에서부터 정확히 n개만 켬
+     (조명 수가 바뀌면 three.js가 모든 재질의 셰이더를 다시 만들어서 몇 초씩 멈춤) */
+  vis(o) { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; },
+  rank() { const P = app.player?.pos, C = camera.position, F = this._f; camera.getWorldDirection(F);
+    const ox = P ? (P.x + C.x) / 2 : C.x, oy = P ? (P.y + C.y) / 2 : C.y, oz = P ? (P.z + C.z) / 2 : C.z, pts = [], sps = [];
+    scene.traverse(o => { if (!(o.isPointLight || o.isSpotLight)) return; if (o.userData.lbMask === undefined) o.userData.lbMask = o.layers.mask; if (!o.userData.lbMask) return;
       const w = o.getWorldPosition(this._v), dx = w.x - ox, dy = w.y - oy, dz = w.z - oz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), R = o.distance || 40;
       let s = d / R; if (o.intensity <= 0) s += 100; else if (d > R + 4) s += 10; else if (dx * F.x + dz * F.z < -R * 0.6) s += 0.6;   // 뒤쪽 · 꺼진 조명은 뒤로
       if (o.userData.lbKeep) s -= 50; (o.isSpotLight ? sps : pts).push([s, o]); });
-    const [np, ns] = this.cap(), put = (L, n) => { L.sort((a, b) => a[0] - b[0]); L.forEach(([, o], i) => { const m = i < n ? o.userData.lbMask : 0; if (o.layers.mask !== m) o.layers.mask = m; }); };
-    put(pts, np); put(sps, ns); } };
+    pts.sort((a, b) => a[0] - b[0]); sps.sort((a, b) => a[0] - b[0]); this.pts = pts.map(e => e[1]); this.sps = sps.map(e => e[1]); },
+  put(L, n) { let k = 0; for (const o of L) { const m = k < n && this.vis(o) ? o.userData.lbMask : 0; if (m) k++; if (o.layers.mask !== m) o.layers.mask = m; } },
+  tick(dt) { if (!this.on) return; this.t -= dt; if (this.t <= 0) { this.t = 0.3; this.rank(); } const [np, ns] = this.cap(); this.put(this.pts, np); this.put(this.sps, ns); },
+  now() { this.t = 0; this.tick(0); } };
+{ const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { for (const o of a) if (o && (o.isPointLight || o.isSpotLight)) LB.dirty = 1; return add.apply(this, a); };   // v263: 새 조명이 생기면 그리기 직전에 순위 다시
+  const rd = renderer.render; renderer.render = function (sc, cam) { if (LB.dirty && sc === scene) { LB.dirty = 0; try { LB.now(); } catch (_) {} } return rd.call(this, sc, cam); }; }
+for (const k of ['compile', 'compileAsync']) { const f = renderer[k]; if (f) renderer[k] = function (...a) { try { LB.now(); } catch (_) {}
+  /* v264: 후처리(composer)를 쓸 땐 실제로 그리는 곳(중간 버퍼)에 맞춰 컴파일 — 화면용으로 컴파일하면 톤매핑 설정이 달라서 첫 화면에서 전부 다시 만듦 */
+  const P = typeof app !== 'undefined' && app.usePost && app.post && !this.getRenderTarget() ? app.post.composer.readBuffer : null; if (P) this.setRenderTarget(P);
+  try { return f.apply(this, a); } finally { if (P) this.setRenderTarget(null); } }; }   // v263: 컴파일 직전에도 조명 수 맞추기
 class Baker { constructor() { this.root = null; this.items = []; this.buckets = new Map(); this.st = 0; this.snap = null; this.n = 0; }
   start(root) { if (this.root || /[?&]nobake=1/.test(location.search)) return; this.root = root; this.st = 1; this.at = performance.now() / 1000 + 2.5; this.snap = this.scan(); }
   ok(o) { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || Array.isArray(o.material) || !o.material || !o.geometry) return false;
@@ -851,7 +863,7 @@ class Baker { constructor() { this.root = null; this.items = []; this.buckets = 
   tick() { if (!this.st) return; const now = performance.now() / 1000; if (now < this.at) return;
     if (this.st === 1) { this.go(); this.at = now + 0.25; return; } this.at = now + 0.25; this.check(); } }
 const BAKE = { ext: new Baker(), fl: new Map(), get n() { let n = this.ext.n; for (const b of this.fl.values()) n += b.n; return n; },
-  tick() { const A = app; if (A.ext) { this.ext.start(A.ext.group); this.ext.tick(); } const g = A.bld && A.bld.group; if (g) { let b = this.fl.get(g); if (!b) { b = new Baker(); this.fl.set(g, b); b.start(g); } b.tick(); } } };
+  tick() { const A = app; if (A.ext && (A.ext.zonesDone || LIVE_ALL)) { this.ext.start(A.ext.group); this.ext.tick(); } const g = A.bld && A.bld.group; if (g) { let b = this.fl.get(g); if (!b) { b = new Baker(); this.fl.set(g, b); b.start(g); } b.tick(); } } };
 /* ── v234: 💡 3층 모리아홀 조명 콘솔 — 방송실 부스에서 홀 안 누구나 · 모두에게 같은 조명 (서버 hallLight) ──
    프리셋(예배 · 기도 · 찬양 · 말씀 · 공연 · 다락방 · 성탄) · 세부 조절(객석 · 무대 워시 색/밝기 · 핀 조명 · LED · 연기 · 박자 · 무빙) · 페이드 · 일정 자동 전환 · 큐 목록 · 응원봉 */
 const HL_P = {
@@ -976,15 +988,23 @@ class Exterior {
     this.site.matrixAutoUpdate = false; this.site.matrix.set(1, 0, 0, 0, -SLOPE_S, 1, 0, SITE_Y + SLOPE_S * DOOR_X, 0, 0, 1, 0, 0, 0, 0, 1); this.site.matrixWorldNeedsUpdate = true;   // v140: 오르막 (y += dyX(x))
     this.group = this.site; this.buildGround(); this.group = main;
     this.buildTower();
-    this.group = this.site; this.buildBrick(); this.buildChurchLot(); this.buildCity(); this.buildEastBlock(); this.buildSouthBlock(); this.buildEcoBridge(); this.buildSouthWest(); this.buildNorthRow(); this.buildEastRow(); this.buildInheonW(); this.buildAlley(); this.buildStreet(); this.buildHills(); this.buildMountains(); this.group = main;
+    this.group = this.site; this.buildBrick(); this.buildChurchLot(); this.buildCity(); this.buildEastBlock(); if (LIVE_ALL) { this.buildSouthBlock(); this.buildEcoBridge(); this.buildSouthWest(); this.buildNorthRow(); this.buildEastRow(); this.buildInheonW(); this.buildAlley(); } this.buildStreet(); this.buildHills(); this.buildMountains(); this.group = main;
     this.buildNorthTunnel();
   }
 
+  /* v263: 빠른 시작 — 먼 구역(교회 뒤 · 남서쪽 · 생태다리 · 북쪽 줄 · 동쪽 상가 · 골목)은 타이틀이 뜬 뒤에 한 구역씩 짓기 */
+  async buildLater() { if (this.zonesDone || this._zl) return; this._zl = 1; const main = this.group;
+    const Z = [() => this.buildChurchNorth(this._chnH), () => this.buildSouthBlock(), () => this.buildAlley(), () => this.buildEastRow(), () => this.buildInheonW(), () => this.buildSouthWest(), () => this.buildNorthRow(), () => this.buildEcoBridge()];
+    for (const f of Z) { await idleFrame(); const zg = new THREE.Group(); this.site.add(zg); this.group = zg;
+      try { f(); } catch (e) { console.warn('[Moriah] zone', e); } this.group = main; LB.now();
+      if (app.atmo) for (const n of nightMats) n.m.emissiveIntensity = lerp(n.day, n.night, app.atmo.night);
+      try { if (renderer.compileAsync) await renderer.compileAsync(zg, camera, scene); } catch (_) {} }
+    this.zonesDone = true; }
   buildGround() {
     const g = this.group;
     { const am = mat('asphaltFar', { color: '#3a3c40', roughness: 0.95 }), P = (xa, xb, za, zb) => plane(g, xb - xa, zb - za, am, (xa + xb) / 2, -0.15, (za + zb) / 2, 0, -Math.PI / 2);   // v65: 경사로 구멍
       const Z1 = SR1 + 1.85, Z2 = BW1 + 6.45;   // v123: 남부순환로 자리는 비워 둠 (조금 낮은 길)
-      P(-1500, CHR.x1, -1500, Z1); P(CHR.x1, LOWN.x1, -1500, CHR.z1); P(CHR.x1, LOWN.x1, CHR.z2, Z1); /* v248: 교회 북쪽 오르막 구멍 */ P(LOWN.x1, LOWN.x2, -1500, LOWN.z1); P(LOWN.sx2, LOWN.st1, LOWN.z2, Z1); P(LOWN.st2, LOWN.x2, LOWN.z2, Z1); P(LOWN.st1, LOWN.st2, LOWN.sz2, Z1); P(LOWN.x1, LOWN.sx2, LOWN.sz2, Z1); /* v136: 북쪽 아랫길 구멍 · v241: 동쪽 골목도 구멍 */ { const sh = new THREE.Shape(), A = ALY; sh.moveTo(LOWN.x2, 1500); sh.lineTo(1500, 1500); sh.lineTo(1500, -Z1); sh.lineTo(RMP.x2, -Z1); sh.lineTo(RMP.x2, -RMP.zE); sh.lineTo(LOWN.x2, -RMP.zE);
+      P(-1500, CHR.x1, -1500, Z1); P(CHR.x1, LOWN.x1, -1500, CHR.z1); P(CHR.x1, LOWN.x1, CHR.z2, Z1); /* v248: 교회 북쪽 오르막 구멍 */ P(LOWN.x1, LOWN.x2, -1500, LOWN.z1); P(LOWN.sx2, LOWN.st1, LOWN.z2, Z1); P(LOWN.st2, -HX - 0.2, LOWN.z2, Z1); P(-HX - 0.2, LOWN.x2, LOWN.z2, -HZ); P(-HX - 0.2, LOWN.x2, HZ + 2.5, Z1);   /* v265: 지하 진입 경사로 위를 덮던 바닥 조각 없앰 */ P(LOWN.st1, LOWN.st2, LOWN.sz2, Z1); P(LOWN.x1, LOWN.sx2, LOWN.sz2, Z1); /* v136: 북쪽 아랫길 구멍 · v241: 동쪽 골목도 구멍 */ { const sh = new THREE.Shape(), A = ALY; sh.moveTo(LOWN.x2, 1500); sh.lineTo(1500, 1500); sh.lineTo(1500, -Z1); sh.lineTo(RMP.x2, -Z1); sh.lineTo(RMP.x2, -RMP.zE); sh.lineTo(LOWN.x2, -RMP.zE);
         const XS = A.xs(A.X0, A.XE + 1.3); for (const x of XS) sh.lineTo(x, -A.zHA(Math.min(x, A.XE))); for (const x of XS.slice().reverse()) sh.lineTo(x, -A.zHB(Math.min(x, A.XE))); sh.lineTo(LOWN.x2, 1500);
         const ge = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2); const me = new THREE.Mesh(ge, am); me.position.y = -0.15; me.receiveShadow = true; g.add(me); }   /* v153: 북쪽 아랫길 위로 겹치던 윗길 조각 제거 */ P(RMP.x1, RMP.x2, RMP.zTop, Z1); P(-1500, 1500, Z2, 1500); }
     // 광장 보도
@@ -998,7 +1018,7 @@ class Exterior {
     const zA = -60, zB = ROAD0, sideM = new THREE.MeshStandardMaterial({ map: tile, roughness: 0.75 }), tU = 160 / 30, tV = (zB - zA) / 16;
     const sidePiece = (xa, xb, za, zb) => { const geo = new THREE.PlaneGeometry(xb - xa, zb - za); geo.rotateX(-Math.PI / 2); geo.translate((xa + xb) / 2, 0, (za + zb) / 2);
       const P = geo.attributes.position, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / tU, -P.getZ(i) / tV); const m = new THREE.Mesh(geo, sideM); m.receiveShadow = true; g.add(m); };
-    sidePiece(-80, -78.5, zA, CHR.z1); sidePiece(-72.6, LOWN.x1, zA, CHR.z1); sidePiece(-76, LOWN.x1, CHR.z2, zB);   /* v249: 북쪽 골목 · 서쪽 옆길 */ sidePiece(LOWN.sx2, LOWN.st1, LOWN.z2, zB); sidePiece(LOWN.st2, LOWN.x2, LOWN.z2, zB); sidePiece(LOWN.st1, LOWN.st2, LOWN.sz2, zB); sidePiece(LOWN.x1, LOWN.sx2, LOWN.sz2, zB); { const A = ALY, poly = (pts) => { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), geo = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), P = geo.attributes.position, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / tU, -P.getZ(i) / tV); const m = new THREE.Mesh(geo, sideM); m.receiveShadow = true; g.add(m); };   // v241: 골목 자리는 비움
+    sidePiece(-80, -78.5, zA, CHR.z1); sidePiece(-72.6, LOWN.x1, zA, CHR.z1); sidePiece(-76, LOWN.x1, CHR.z2, zB);   /* v249: 북쪽 골목 · 서쪽 옆길 */ sidePiece(LOWN.sx2, LOWN.st1, LOWN.z2, zB); sidePiece(LOWN.st2, -HX - 0.2, LOWN.z2, zB); sidePiece(-HX - 0.2, LOWN.x2, LOWN.z2, -HZ); sidePiece(-HX - 0.2, LOWN.x2, HZ + 2.5, zB);   /* v265: 경사로 위 네모 턱 제거 */ sidePiece(LOWN.st1, LOWN.st2, LOWN.sz2, zB); sidePiece(LOWN.x1, LOWN.sx2, LOWN.sz2, zB); { const A = ALY, poly = (pts) => { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), geo = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), P = geo.attributes.position, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / tU, -P.getZ(i) / tV); const m = new THREE.Mesh(geo, sideM); m.receiveShadow = true; g.add(m); };   // v241: 골목 자리는 비움
         const xs = A.xs(A.X0, 80);
         poly([[A.X0, zA], [80, zA], ...xs.slice().reverse().map(x => [x, A.zHB(x)])]);
         poly([...xs.map(x => [x, A.zHA(x)]), [80, zB], [RMP.x2, zB], [RMP.x2, RMP.zE], [LOWN.x2, RMP.zE]]); } sidePiece(RMP.x1, RMP.x2, RMP.zTop, zB);   // 경사로 구멍
@@ -2492,7 +2512,7 @@ class Exterior {
           bx(g, 0.035, HR, 0.035, ss2, x, Y0 + HR / 2, Z2 - 0.3, E); bx(g, 0.035, HR, 0.035, ss2, x, SITE_Y - SITE_Y + HR / 2 + Y0 + LOWN.D, SZ2 + 0.25, E); }
         this.colliders.push({ x1: SX2, z1: Z2, x2: BX1, z2: SZ2 }); }
       // 서쪽: 교회 벽돌 별관 (계단 옆 · 아랫길까지) + 계단 위 옆문
-      { const wx1 = -52, wx2 = X1, wz1 = -60, wz2 = -42.1, H = 9.2;   /* v248: 길을 막던 별관은 없앰 → 본관 북쪽 면 (buildChurchNorth) */ this.buildChurchNorth({ dBrick, tile, archP, mull });
+      { const wx1 = -52, wx2 = X1, wz1 = -60, wz2 = -42.1, H = 9.2;   /* v248: 길을 막던 별관은 없앰 → 본관 북쪽 면 (buildChurchNorth) */ this._chnH = { dBrick, tile, archP, mull }; if (LIVE_ALL) this.buildChurchNorth(this._chnH);
         for (const [z, y] of [[-46.5, 4.2], [-46.5, 1.0]]) bx(g, 0.06, 1.2, 0.9, warmM, wx2 + 0.02, y + 0.6, z, E);
         const dz = -42.6;
         // v139: 본당 북쪽 증축 벽돌 매스 (정문이 계단 위로 이어짐) — 동쪽 면 = 정문 유리문 면
@@ -8056,7 +8076,7 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
   show() { $('talBal').textContent = fmtT(this.d.bal); },
   add(n, why) { if (!n) return; this.d.bal += n; if (n > 0) TAL.earn(n); this.save(); this.show(); talFx(`+${fmtT(n)}`, why); },
   spend(n) { if (this.d.bal < n) return false; this.d.bal -= n; this.save(); this.show(); talFx(`−${fmtT(n)}`, '', true); return true; },
-  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
+  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
   stamped() { return this.d.last === dayKey(); },
   reward(st) { return 100 + (st % 7 === 0 ? 350 : 0) + (st % 30 === 0 ? 1500 : 0); },
   nextStreak() { return this.d.last === dayKey(-1) ? this.d.streak + 1 : 1; },
@@ -8133,6 +8153,9 @@ function poseRentalUmbrella(c, m, obj, open, seated) {
 }
 function poseHand(c, m, h, obj, t, seated, buzz, eat = null) {   // 매 프레임 손 · 소품 위치
   if (!h || !obj) return; const A0 = c.arms[0], A1 = c.arms[1];
+  if (h.t === 'prop' && /^cl\d$/.test(h.id)) return poseCleanKit(c, m, obj, t);   // v266
+  if (h.t === 'prop' && h.id === 'vc') { const mv = c.ph !== obj.userData.lp; obj.userData.lp = c.ph; return poseVacuum(c, m, obj, t, mv); }   // v267
+  if (h.t === 'prop' && h.id === 'mp') return poseMop(c, m, obj, t);   // v268
   if (h.t === 'prop') { if (obj.parent !== m) m.add(obj);
     if (h.id === 'umb') { const op = !(ELV.on && c === app.player.chibi) && UMB.openAt(m.getWorldPosition(_umbV));   /* 실내 · 엘리베이터에선 접어서 아래로 */
       obj.userData.open.visible = op; obj.userData.folded.visible = !op; obj.userData.canopy.position.x = 0.08; A0.rotation.x = op ? -2.55 : -0.35; A0.rotation.z = op ? -1.32 : -1.22; handLocal(m, A0, _hv); obj.position.copy(_hv); obj.position.z += 0.015; obj.rotation.set(0, 0, 0); return; }
@@ -9403,7 +9426,309 @@ const GW = { on: false, st: 'idle', q: [], t: 0,
   render() { VW.render(); },
 };
 /* ── v191: 📰 활동 소식 · 🏆 달란트 순위 ── */
-const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스' };
+const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스', cl: '🧹 청소 · 플로깅 알바' };
+/* ── v266: 🧹 청소 알바 1단계 — 교회 · 모리아홀 주변 쓰레기 줍기 → 모리아홀 앞 분리수거장에서 종류별로 넣기 ──
+   집게(오른손) + 봉투(왼손 · 담을수록 불룩) · 줍는 동작(허리 숙이기 · 집게 오므리기) · 먼지 풀풀 · 봉투로 휙 · 통 뚜껑 덜컥 · 반짝 */
+const CLN_BINS = [{ n: '플라스틱', c: '#2f7fd8', em: '🧴' }, { n: '캔 · 고철', c: '#d84a3a', em: '🥫' }, { n: '종이', c: '#3f9a4f', em: '📦' }, { n: '비닐', c: '#e6b81e', em: '🛍', ic: '♻' }, { n: '일반쓰레기', c: '#6f747a', em: '🗑', ic: '✕' }];
+const CLN_T = {
+  pet: { n: '페트병', em: '🧴', b: 0, tip: '내용물을 비우고 라벨을 떼서 납작하게!' }, can: { n: '음료 캔', em: '🥫', b: 1, tip: '캔은 캔 · 고철로 · 살짝 찌그러뜨리면 좋아요' },
+  cup: { n: '종이컵', em: '🥤', b: 2, tip: '깨끗이 비운 종이컵은 종이류로' }, paper: { n: '전단지', em: '📄', b: 2, tip: '종이는 펴서 종이류로' }, box: { n: '과자 상자', em: '📦', b: 2, tip: '상자는 접어서 종이류로' },
+  snack: { n: '과자 봉지', em: '🍿', b: 3, tip: '과자 봉지 · 비닐 포장은 비닐류로' }, wrap: { n: '비닐 포장지', em: '🛍', b: 3, tip: '깨끗한 비닐은 비닐류로' },
+  tissue: { n: '휴지 뭉치', em: '🧻', b: 4, tip: '휴지는 재활용이 안 돼요 · 일반쓰레기로' }, stick: { n: '아이스크림 막대', em: '🍡', b: 4, tip: '나무 막대는 일반쓰레기로' } };
+const CLN_KEYS = Object.keys(CLN_T), CLN_MAX = 8, CLN_N = 16;
+function makeCleanKit(n) {
+  const g = new THREE.Group(), M = (c, r = 0.6, x) => chibiM(c, r, x), tg = new THREE.Group(); g.add(tg);
+  tg.add(pCyl(0.021, 0.021, 0.12, M('#e8742a', 0.5), 0, -0.02, 0, 10)); tg.add(pBox(0.016, 0.055, 0.03, M('#2a2a2a', 0.5), 0, -0.045, 0.026));   // 주황 손잡이 · 방아쇠
+  const rodM = M('#c9cdd2', 0.28, { metalness: 0.8 }), L = 0.68, jaws = [];
+  for (const s of [-1, 1]) { const r = new THREE.Group(); r.position.set(s * 0.009, -0.08, 0); tg.add(r); r.add(pCyl(0.0065, 0.0065, L, rodM, 0, -L / 2, 0, 6)); r.add(pBox(0.012, 0.055, 0.032, M('#e8742a', 0.6), s * 0.004, -L - 0.012, 0)); jaws.push([r, s]); }
+  const tip = new THREE.Object3D(); tip.position.set(0, -0.08 - L - 0.03, 0); tg.add(tip);
+  const bag = new THREE.Group(); g.add(bag); const k = 0.55 + Math.min(n, CLN_MAX) * 0.075, bm = M('#eaf1f5', 0.42, { transparent: true, opacity: 0.8 });
+  const body = new THREE.Mesh(cGeo('clBag', () => new THREE.IcosahedronGeometry(0.15, 2)), bm); body.scale.set(k, k * 1.18, k * 0.9); body.position.y = -0.07 - 0.17 * k; bag.add(body);
+  bag.add(pCyl(0.018, 0.034, 0.05, bm, 0, -0.045, 0, 8)); for (const s of [-1, 1]) { const e = pBox(0.012, 0.06, 0.006, bm, s * 0.022, -0.012, 0); e.rotation.z = s * 0.35; bag.add(e); }   // 묶은 매듭 · 손잡이 귀
+  const R = rng(7 + n); for (let i = 0; i < Math.min(n, CLN_MAX); i++) { const c = ['#2f7fd8', '#d84a3a', '#f4f0e6', '#e6b81e', '#d9d9d9'][i % 5]; const b = pBox(0.05, 0.035, 0.04, M(c, 0.5), (R() - 0.5) * 0.12 * k, body.position.y - 0.05 * k + R() * 0.08 * k, (R() - 0.5) * 0.08 * k); b.rotation.set(R() * 3, R() * 3, 0); bag.add(b); }
+  g.userData = { tg, jaws, tip, bag, body }; return g; }
+function poseCleanKit(c, m, obj, t) {
+  const U = obj.userData, A0 = c.arms[0], A1 = c.arms[1], me = app.player && c === app.player.chibi, pk = me ? CLN.pk : 0, grip = me ? CLN.grip : 0;
+  if (obj.parent !== m) m.add(obj);
+  c.bodyG.rotation.x = pk * 0.55; c.head.rotation.x = 0.12 + pk * 0.3;   // 허리 숙여 내려다보기
+  A1.rotation.x = -0.5 - pk * 0.7 + Math.sin(t * 2.2) * 0.03; A1.rotation.z = 0.16;
+  A0.rotation.x = -0.1 + Math.sin(t * 3) * 0.05; A0.rotation.z = -0.32;
+  handLocal(m, A1, _hv); U.tg.position.copy(_hv); U.tg.rotation.set(-0.5 - pk * 0.5, 0, 0.06);
+  for (const [r, s] of U.jaws) r.rotation.z = s * (0.07 - grip * 0.07);
+  handLocal(m, A0, _hv); U.bag.position.copy(_hv); U.bag.rotation.set(Math.sin(t * 2.6) * 0.07, 0, Math.sin(t * 3.1) * 0.12 - pk * 0.2); }
+const CLN = { on: false, built: false, items: [], bag: [], near: null, pk: 0, grip: 0, act: null, fx: [], flies: [], lids: [], st: null, earned: 0, open: false,
+  tex() { return this._tx ||= canvasTex(64, 64, (c, w, h) => { const G = c.createRadialGradient(32, 32, 2, 32, 32, 31); G.addColorStop(0, 'rgba(255,255,255,1)'); G.addColorStop(0.45, 'rgba(255,255,255,.55)'); G.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = G; c.fillRect(0, 0, w, h); }); },
+  star() { return this._st ||= canvasTex(64, 64, (c) => { c.translate(32, 32); c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 7 : 30; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill(); }); },
+  snd(kind) { try { const ac = this.ac ||= new (window.AudioContext || window.webkitAudioContext)(), t = ac.currentTime, tone = (f, s, d, v = 0.06, ty = 'sine', f2) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t + s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + s + d); g.gain.setValueAtTime(v, t + s); g.gain.exponentialRampToValueAtTime(0.001, t + s + d); o.connect(g); g.connect(ac.destination); o.start(t + s); o.stop(t + s + d + 0.02); };
+      if (kind === 'clk') { tone(1800, 0, 0.04, 0.05, 'square'); tone(900, 0.03, 0.05, 0.04, 'square'); }
+      if (kind === 'rus') { const n = ac.sampleRate * 0.25, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) * 0.35; const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; s.buffer = b; s.connect(f); f.connect(ac.destination); s.start(t); }
+      if (kind === 'ok') { tone(660, 0, 0.12, 0.07); tone(990, 0.09, 0.2, 0.07); }
+      if (kind === 'no') { tone(220, 0, 0.18, 0.07, 'triangle', 160); }
+      if (kind === 'lid') tone(140, 0, 0.09, 0.08, 'triangle', 90); } catch (_) {} },
+  /* 효과: 먼지 · 반짝이 (작은 스프라이트) */
+  puff(p, n = 10, col = '#b9ab95', up = 0.5, size = 0.22, life = 0.8, star = false) { const ext = app.ext; if (!ext) return;
+    for (let i = 0; i < n; i++) { const m = new THREE.SpriteMaterial({ map: star ? this.star() : this.tex(), color: col, transparent: true, opacity: 0.75, depthWrite: false }), s = new THREE.Sprite(m); s.position.copy(p); s.position.y += 0.04 + Math.random() * 0.06;
+      const a = Math.random() * Math.PI * 2, v = 0.35 + Math.random() * 0.55; s.userData = { v: new THREE.Vector3(Math.cos(a) * v, up * (0.4 + Math.random()), Math.sin(a) * v), t: 0, life: life * (0.7 + Math.random() * 0.5), s0: size * (0.5 + Math.random() * 0.6), star };
+      s.scale.setScalar(s.userData.s0 * 0.4); ext.group.add(s); this.fx.push(s); } },
+  fxTick(dt) { this.fx = this.fx.filter(s => { const U = s.userData; U.t += dt; const k = U.t / U.life; if (k >= 1) { s.parent?.remove(s); s.material.dispose(); return false; }
+      if (U.suck) { s.position.addScaledVector(U.v, dt); s.scale.setScalar(U.s0 * (1 - k * 0.8)); s.material.opacity = 0.7 * Math.min(1, k * 5); return true; }
+      s.position.addScaledVector(U.v, dt); U.v.multiplyScalar(1 - dt * 2.4); if (!U.star) U.v.y += dt * 0.15; else U.v.y -= dt * 0.8; s.scale.setScalar(U.s0 * (U.star ? 1 - k * 0.6 : 0.4 + k * 1.4)); s.material.opacity = (U.star ? 1 : 0.85) * (1 - k) * Math.min(1, k * 6); s.material.rotation += dt * (U.star ? 4 : 0.6); return true; }); },
+  /* 쓰레기 모양 */
+  mkItem(k) { const g = new THREE.Group(), M = (c, r = 0.6, x) => chibiM(c, r, x), R = Math.random, mk = (o) => { o.userData.cln = 1; g.add(o); return o; };
+    if (k === 'pet') { const b = mk(pCyl(0.034, 0.034, 0.2, M('#cfe8f2', 0.1, { transparent: true, opacity: 0.6 }), 0, 0, 0, 10)); b.rotation.z = Math.PI / 2; const c = mk(pCyl(0.014, 0.014, 0.025, M('#2f7fd8', 0.4), 0.112, 0, 0, 8)); c.rotation.z = Math.PI / 2; const l = mk(pCyl(0.036, 0.036, 0.06, M(['#3fa05a', '#e2543a', '#f2c230'][R() * 3 | 0], 0.5), 0.01, 0, 0, 10)); l.rotation.z = Math.PI / 2; g.position.y = 0.034; }
+    else if (k === 'can') { const b = mk(pCyl(0.033, 0.033, 0.12, M(['#d8362a', '#2a6ad8', '#e8c22a', '#1e9a5a'][R() * 4 | 0], 0.35, { metalness: 0.5 }), 0, 0, 0, 12)); b.rotation.z = Math.PI / 2; b.scale.set(1, 1, 0.72); for (const x of [-0.061, 0.061]) { const e = mk(pCyl(0.031, 0.031, 0.004, M('#c9cdd2', 0.3, { metalness: 0.8 }), x, 0, 0, 12)); e.rotation.z = Math.PI / 2; e.scale.set(1, 1, 0.72); } g.position.y = 0.024; }
+    else if (k === 'cup') { const b = mk(pCyl(0.042, 0.03, 0.09, M('#f6f2ea', 0.8), 0, 0, 0, 12)); b.rotation.z = Math.PI / 2; const s = mk(pCyl(0.043, 0.04, 0.025, M('#c58a4a', 0.7), 0.025, 0, 0, 12)); s.rotation.z = Math.PI / 2; g.position.y = 0.036; }
+    else if (k === 'paper') { const p = mk(pBox(0.21, 0.004, 0.29, M(['#f4efe2', '#ffe0e8', '#e2f0ff'][R() * 3 | 0], 0.9))); p.rotation.set((R() - 0.5) * 0.25, 0, (R() - 0.5) * 0.25); const s = mk(pBox(0.16, 0.005, 0.07, M('#d84a3a', 0.8), 0, 0.002, -0.06)); s.rotation.copy(p.rotation); g.position.y = 0.01; }
+    else if (k === 'box') { mk(pBox(0.16, 0.05, 0.1, M(['#f0902a', '#d8362a', '#2a8ad8'][R() * 3 | 0], 0.7))); mk(pBox(0.1, 0.051, 0.04, M('#fff1c8', 0.8), 0.02, 0.0005, 0)); g.rotation.z = 0.08; g.position.y = 0.025; }
+    else if (k === 'snack' || k === 'wrap') { const b = mk(new THREE.Mesh(cGeo('clSnack', () => new THREE.IcosahedronGeometry(0.07, 0)), k === 'snack' ? M(['#e8342a', '#f2c230', '#2a9ad8', '#8a3ad8'][R() * 4 | 0], 0.25, { metalness: 0.35 }) : M('#eef4f8', 0.3, { transparent: true, opacity: 0.7 }))); b.castShadow = true; b.scale.set(1.5, 0.35, 1); b.rotation.y = R() * 3; g.position.y = 0.022; }
+    else if (k === 'tissue') { const b = mk(new THREE.Mesh(cGeo('clTis', () => new THREE.IcosahedronGeometry(0.045, 1)), M('#fbfbf8', 1))); b.castShadow = true; b.scale.set(1.1, 0.8, 1); g.position.y = 0.035; }
+    else { const b = mk(pBox(0.012, 0.004, 0.11, M('#d9b88a', 0.9))); b.rotation.y = R(); g.position.y = 0.003; }
+    const ring = new THREE.Mesh(cGeo('clRing', () => new THREE.RingGeometry(0.17, 0.22, 24).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#7dffb0', transparent: true, opacity: 0, depthWrite: false })); ring.userData.cln = 1; ring.position.y = 0.012; g.userData.ring = ring; g.add(ring);
+    return g; },
+  spots: [[-4, 30, 11.4, 15.7, 5], [-78, -43, -57.6, -50.8, 5], [-80.4, -76.7, -46, 5, 3], [-100, -83.5, -57.4, -52.3, 3]],
+  spawn() { const W = app.world, E = app.ext, tot = this.spots.reduce((a, s) => a + s[4], 0);
+    for (let tries = 0; tries < 60; tries++) { let r = Math.random() * tot, S = this.spots[0]; for (const s of this.spots) { if ((r -= s[4]) < 0) { S = s; break; } }
+      const x = S[0] + Math.random() * (S[1] - S[0]), z = S[2] + Math.random() * (S[3] - S[2]);
+      if (W.inside(x, z) || E.colliders.some(c => x > c.x1 - 0.35 && x < c.x2 + 0.35 && z > c.z1 - 0.35 && z < c.z2 + 0.35) || this.items.some(i => Math.hypot(i.x - x, i.z - z) < 2.5) || Math.hypot(x - this.st.x, z - this.st.z) < 4) continue;
+      const y = W.groundAt(x, z, -50); if (!isFinite(y) || y < -30) continue;
+      const k = CLN_KEYS[Math.random() * CLN_KEYS.length | 0], g = this.mkItem(k); g.scale.setScalar(1.5); g.position.set(x, y + g.position.y * 1.5, z); g.rotation.y = Math.random() * Math.PI * 2; E.group.add(g);
+      this.items.push({ k, g, x, y, z }); return; } },
+  /* 분리수거장 (모리아홀 앞 동쪽 인도) */
+  build() { if (this.built || !app.ext || !app.ext.zonesDone || !app.world) return; this.built = true; const W = app.world, E = app.ext, g = new THREE.Group(); E.group.add(g);
+    /* v267: 고물상 마당 입구를 막지 않게 → 인도 바깥쪽(차도 쪽)에 등을 대고 건물 쪽을 바라보게 */
+    const CX = 21.45, CZ = 15.2; g.position.set(CX, 0, CZ); g.rotation.y = Math.PI;
+    const X0 = -2.7, Z0 = -0.6, gy = x => W.groundAt(CX - x, CZ - (Z0 + 0.6), -50), M = (c, r = 0.6, x) => chibiM(c, r, x); this.st = { x: CX - (X0 + 2.5), z: CZ - (Z0 + 1.9) };
+    const post = M('#5d646b', 0.4, { metalness: 0.5 }), roofY = gy(X0) + 2.25;
+    for (const [x, z] of [[X0 - 0.1, Z0], [X0 + 5.5, Z0], [X0 - 0.1, Z0 + 1.25], [X0 + 5.5, Z0 + 1.25]]) g.add(pBox(0.07, roofY - gy(x) + 0.05, 0.07, post, x, (roofY + gy(x)) / 2, z));
+    const roof = pBox(5.9, 0.06, 1.7, M('#2f7a5a', 0.5), X0 + 2.7, roofY + 0.04, Z0 + 0.62); roof.rotation.x = -0.08; g.add(roof);
+    const sg = canvasTex(1024, 160, (c, w, h) => { c.fillStyle = '#2f7a5a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 78px "Noto Sans KR"'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('♻ 분리수거장 · 🧹 청소 알바', w / 2, h / 2 - 6); c.font = '500 26px "Noto Sans KR"'; c.fillStyle = '#d6f3e4'; c.fillText('집게로 줍고 · 종류별로 넣어 주세요 · 모리아 청소단', w / 2, h - 20); });
+    plane(g, 5.5, 0.58, new THREE.MeshStandardMaterial({ map: sg, roughness: 0.6 }), X0 + 2.7, roofY - 0.32, Z0 + 1.32, 0);
+    const back = M('#e8ece8', 0.8); g.add(pBox(5.6, 1.3, 0.05, back, X0 + 2.7, gy(X0 + 2.7) + 0.65, Z0 - 0.02));
+    // 통 5개 (몸통 · 앞 라벨 · 투입구 · 여닫이 뚜껑)
+    this.bins = CLN_BINS.map((B, i) => { const x = X0 + 0.5 + i * 1.0, y0 = gy(x), bm = M(B.c, 0.45), bg = new THREE.Group(); bg.position.set(x, y0, Z0 + 0.45); g.add(bg);
+      bg.add(pBox(0.8, 0.92, 0.72, bm, 0, 0.46, 0)); bg.add(pBox(0.84, 0.06, 0.76, M('#2c3136', 0.5), 0, 0.03, 0));
+      for (const sx of [-0.3, 0.3]) { const w = pCyl(0.05, 0.05, 0.04, M('#1c1c1c', 0.8), sx, 0.05, -0.3, 10); w.rotation.z = Math.PI / 2; bg.add(w); }
+      const lab = canvasTex(256, 200, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = B.c; c.fillRect(0, 0, w, 64); c.font = '900 40px "Noto Sans KR"'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(B.n, w / 2, 34); if (B.ic) { c.font = '900 92px "Noto Sans KR", sans-serif'; c.fillStyle = B.c; c.fillText(B.ic, w / 2, 135); } else { c.font = '90px sans-serif'; c.fillText(B.em, w / 2, 135); } c.font = '900 30px "Noto Sans KR"'; c.fillStyle = '#222'; c.fillText(String(i + 1), 24, 180); });
+      plane(bg, 0.6, 0.47, new THREE.MeshStandardMaterial({ map: lab, roughness: 0.6 }), 0, 0.5, 0.362, 0);
+      const lid = new THREE.Group(); lid.position.set(0, 0.93, -0.36); bg.add(lid); const lt = pBox(0.84, 0.06, 0.76, bm, 0, 0.03, 0.38); lt.userData.cln = 1; lid.add(lt); const hd = pBox(0.3, 0.035, 0.05, M('#2c3136', 0.5), 0, 0.075, 0.68); hd.userData.cln = 1; lid.add(hd);
+      return { B, bg, lid, x, y0, a: 0, open: 0, shake: 0 }; });
+    // 도구함 (집게 · 봉투 묶음)
+    { const tx = X0 + 5.25, ty = gy(tx); g.add(pBox(0.5, 1.2, 0.35, M('#8a6a44', 0.8), tx, ty + 0.6, Z0 + 0.25)); for (const dx of [-0.12, 0, 0.12]) { const kt = makeCleanKit(0); kt.userData.bag.visible = false; kt.userData.tg.position.set(tx + dx, ty + 1.15, Z0 + 0.45); kt.userData.tg.rotation.z = 0.05; kt.traverse(o => o.userData.cln = 1); g.add(kt); }
+      for (let i = 0; i < 4; i++) g.add(pBox(0.3, 0.03, 0.2, M('#eaf1f5', 0.5), tx, ty + 0.05 + i * 0.035, Z0 + 0.62)); }
+    E.colliders.push({ x1: CX - (X0 + 5.55), x2: CX - (X0 - 0.2), z1: CZ - (Z0 + 0.85), z2: CZ - (Z0 - 0.1) }); },
+  /* 손에 든 도구 = 봉투 개수 (다른 사람에게도 보여요) */
+  kit() { app.player.setHand({ t: 'prop', id: 'cl' + Math.min(this.bag.length, CLN_MAX) }); },
+  start() { if (!this.built) this.build(); if (!this.built) return ui.toast('조금 뒤에 다시 해 주세요'); this.on = true; this.bag = []; this.earned = 0; this.kit(); this.snd('clk'); ui.toast('🚶 쓰레기 플로깅 시작! 교회 · 모리아홀 주변 길에 떨어진 쓰레기를 E로 줍고 · 봉투가 차면 분리수거장으로');
+    for (const it of this.items) it.g.parent?.remove(it.g); this.items = []; for (let i = 0; i < CLN_N; i++) this.spawn();
+    for (const it of this.items) it.g.userData.ring.material.opacity = 0.5; },
+  stop(lost) { this.on = false; this.open = false; $('clnPanel')?.classList.remove('show'); this.vcHum(false); if (this.cartVac) this.cartVac.visible = true; if (this.cartMop) this.cartMop.visible = true; this.tact = null; if (app.player.hand?.t === 'prop' && (/^cl/.test(app.player.hand.id) || app.player.hand.id === 'vc' || app.player.hand.id === 'mp')) app.player.setHand(null);
+    if (this.pk || this.act) { this.act = null; this.pk = 0; this.grip = 0; if (app.input) app.input.enabled = app.state === 'play'; }
+    for (const it of this.items) it.g.parent?.remove(it.g); this.items = []; this.bag = [];   // v267: 플로깅이 끝나면 길 위 쓰레기도 사라짐
+    if (!lost) ui.toast(this.earned ? `🧹 수고했어요! 오늘 청소 알바로 ${this.earned} 달란트` : '🧹 청소 알바를 마쳤어요'); },
+  pick(it) { if (this.act) return; if (this.bag.length >= CLN_MAX) { this.snd('no'); return ui.toast('봉투가 가득 찼어요 · 모리아홀 앞 분리수거장으로 가져가요'); }
+    const pl = app.player, dx = it.x - pl.pos.x, dz = it.z - pl.pos.z; pl.root.rotation.y = Math.atan2(dx, dz); pl.vel?.set(0, 0, 0); app.input.enabled = false;
+    this.items.splice(this.items.indexOf(it), 1); this.act = { it, t: 0, got: false }; },
+  actTick(dt) { const A = this.act; if (!A) return; A.t += dt; const t = A.t, it = A.it, kit = app.player.handObj;
+    this.pk = t < 0.32 ? smooth(0, 0.32, t) : 1 - smooth(0.5, 0.85, t); this.grip = t > 0.3 ? 1 : 0;
+    if (!A.dust && t > 0.26) { A.dust = 1; this.puff(new THREE.Vector3(it.x, it.y, it.z), 18, '#a08d70', 0.75, 0.42, 1.1); this.snd('clk'); }
+    if (t > 0.32 && kit) { const tip = kit.userData.tip.getWorldPosition(_hv2); if (t < 0.55) it.g.position.lerp(tip, Math.min(1, dt * 18)); else { const bp = kit.userData.body.getWorldPosition(new THREE.Vector3()), k = smooth(0.55, 0.85, t); it.g.position.lerpVectors(tip, bp, k); it.g.position.y += Math.sin(k * Math.PI) * 0.35; it.g.scale.setScalar(1.5 * (1 - k * 0.7)); it.g.rotation.x += dt * 9; } }
+    if (!A.got && t > 0.85) { A.got = true; it.g.parent?.remove(it.g); this.bag.push(it.k); this.kit(); this.snd('rus'); const kb = app.player.handObj?.userData.body; if (kb) this.puff(kb.getWorldPosition(new THREE.Vector3()), 5, '#dfe7ea', 0.3, 0.12, 0.5);
+      const T = CLN_T[it.k]; ui.toast(`${T.em} ${T.n} 주웠어요 · 봉투 ${this.bag.length}/${CLN_MAX}`); setTimeout(() => this.on && this.items.length < CLN_N && this.spawn(), 45000 + Math.random() * 60000); }
+    if (t > 0.95) { this.act = null; this.pk = 0; this.grip = 0; if (app.state === 'play') app.input.enabled = true; } },
+  /* 분리수거 창 */
+  panel() { const P = $('clnPanel'); if (!P) return; this.open = true; const k = this.bag[0];
+    if (!k) { P.innerHTML = `<b>♻ 분리수거장</b><small>봉투가 비었어요 · ${this.earned ? `오늘 청소 알바 ${this.earned} 달란트` : '쓰레기를 주워 오세요'}</small><div class="row"><button data-c="1">🧹 계속 줍기</button><button data-x="1">알바 끝내기</button></div>`; }
+    else { const T = CLN_T[k]; P.innerHTML = `<b>♻ 분리수거 · 남은 ${this.bag.length}개</b><div class="itm"><span>${T.em}</span><div><b>${T.n}</b><small>어느 통에 넣을까요?</small></div></div><div class="bins">${CLN_BINS.map((B, i) => `<button data-b="${i}" style="background:${B.c}"><i>${i + 1}</i>${B.em}<br>${B.n}</button>`).join('')}</div><div class="row"><button data-c="1">나중에 할게요</button></div>`; }
+    P.classList.add('show'); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b) this.sort(+b.dataset.b); else if (b.dataset.x) this.stop(); else { this.open = false; P.classList.remove('show'); } }; },
+  sort(i) { const k = this.bag[0]; if (!k || this.flies.length > 2) return; const T = CLN_T[k], bin = this.bins[i];
+    if (T.b !== i) { bin.shake = 0.5; this.snd('no'); this.wrong = (this.wrong || 0) + 1; ui.toast(`🤔 ${CLN_BINS[i].n}이 아니에요 · ${T.tip}`); return; }
+    this.bag.shift(); this.kit(); bin.open = 1; this.snd('lid');
+    const g = this.mkItem(k); g.userData.ring.visible = false; const kb = app.player.handObj?.userData.body, from = kb ? kb.getWorldPosition(new THREE.Vector3()) : app.player.pos.clone().setY(app.player.pos.y + 0.6);
+    g.position.copy(from); app.ext.group.add(g); bin.bg.updateWorldMatrix(true, false); this.flies.push({ g, from, to: bin.bg.localToWorld(new THREE.Vector3(0, 1.05, 0)), t: 0, bin });
+    const pay = 4; this.sess = (this.sess || 0) + pay; this.sessN = (this.sessN || 0) + 1;
+    if (!this.bag.length) { const bonus = this.sessN >= 6 && !this.wrong ? 10 : 0, tot = this.sess + bonus; WAL.act('cl', tot, 400, bonus ? '🧹 청소 알바 · 완벽한 분리수거!' : '🧹 청소 알바 · 분리수거'); this.earned += tot; this.sess = 0; this.sessN = 0; this.wrong = 0; try { VIT.onAct && VIT.onAct('tg'); } catch (_) {} }
+    setTimeout(() => this.open && this.panel(), 420); },
+  flyTick(dt) { this.flies = this.flies.filter(F => { F.t += dt / 0.5; const k = Math.min(1, F.t); F.g.position.lerpVectors(F.from, F.to, k); F.g.position.y += Math.sin(k * Math.PI) * 0.6; F.g.rotation.x += dt * 8; F.g.rotation.z += dt * 5;
+      if (k >= 1) { F.g.parent?.remove(F.g); this.puff(F.to.clone().setY(F.to.y + 0.05), 9, '#fff3a8', -0.2, 0.16, 0.7, true); this.puff(F.to, 6, '#b8ad98', 0.5, 0.3, 0.8); this.snd('ok'); F.bin.open = 0; return false; } return true; });
+    for (const b of this.bins || []) { b.a += ((b.open ? -1.25 : 0) - b.a) * Math.min(1, dt * (b.open ? 14 : 7)); b.shake = Math.max(0, b.shake - dt); b.lid.rotation.x = b.a + (b.shake ? Math.sin(b.shake * 60) * 0.12 : 0); b.bg.rotation.z = b.shake ? Math.sin(b.shake * 50) * 0.03 : 0; } },
+  tick(dt) { if (!this.built) { this.build(); if (!this.built) return; }
+    this.fxTick(dt); this.flyTick(dt); this.actTick(dt); this.indoorTick(dt);
+    const pl = app.player, p = pl.pos, ok = app.state === 'play' && app.bld.current === 1 && !RIDE.k;
+    if (this.on && !this.act && !(pl.hand && pl.hand.t === 'prop' && (/^cl/.test(pl.hand.id) || pl.hand.id === 'vc' || pl.hand.id === 'mp'))) this.stop(true);   // 다른 걸 들면 알바 끝
+    const t = performance.now() / 1000; if (this.on) for (const it of this.items) { const r = it.g.userData.ring; r.material.opacity = 0.3 + 0.25 * Math.sin(t * 3 + it.x); r.scale.setScalar(1 + 0.12 * Math.sin(t * 3 + it.x)); }
+    let near = null; if (ok && !this.act && !this.tact) { const ds = Math.hypot(p.x - this.st.x, p.z - this.st.z); if (ds < 2.6) near = { st: 1 };
+      else if (this.cart && this.cart.ctx === app.bld.ctx && Math.hypot(p.x - this.cart.x, p.z - this.cart.z) < 1.7 && p.y < 1.2) near = { cart: 1 };
+      else if (this.vc()) { let best = 1.35; for (const C of this.cur()?.dirt || []) if (C.tbl) { const d = Math.hypot(p.x - C.x, p.z - C.z); if (d < best && p.y < 1.2) { best = d; near = { tbl: C }; } } }
+      else if (this.on) { let best = 1.5; for (const it of this.items) { const d = Math.hypot(p.x - it.x, p.z - it.z); if (d < best && Math.abs(p.y - it.y) < 1.2) { best = d; near = { it }; } } } }
+    this.near = near; if (!near && this.open) { this.open = false; $('clnPanel')?.classList.remove('show'); }
+    const b = $('clnBtn'); if (b) { if (!near || this.open || RIDE.near) b.classList.remove('show'); else { b.innerHTML = near.cart ? '🧹 청소 카트 · 청소기 / 밀대 고르기 <kbd>E</kbd>' : near.tbl ? '🧽 테이블 위 부스러기 청소 <kbd>E</kbd>' : near.it ? `🗑 ${CLN_T[near.it.k].n} 줍기 <kbd>E</kbd>` : !this.on ? '🚶 쓰레기 플로깅 알바 시작 <kbd>E</kbd>' : this.bag.length ? `♻ 분리수거하기 (${this.bag.length}개) <kbd>E</kbd>` : '♻ 분리수거장 <kbd>E</kbd>'; b.classList.add('show'); } }
+    const h = $('clnHud'); if (h) { h.classList.toggle('show', this.on); const F = this.cur(), pc = F ? ` · ${this.FL[F.lv].nm} 청결도 ${this.pct(F)}%` : ''; if (this.on) h.textContent = this.vc() ? `🧹 청소기 ${this.sucking ? '슈우웅~' : 'ON'}${pc}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}` : this.mp() ? `🧽 밀대 ${this.mopping ? '싹싹~' : ''}${pc}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}` : `🚶 플로깅 알바 · 봉투 ${this.bag.length}/${CLN_MAX}${this.earned ? ` · 오늘 ${this.earned} 달란트` : ''}`; } },
+  tap() { const n = this.near; if (!n) return; if (n.cart) return this.cartPanel(); if (n.tbl) return this.tableGo(n.tbl); if (n.it) return this.pick(n.it); if (!this.on) return this.start(); this.panel(); },
+  bind() { if (this.bound) return; this.bound = 1; const mk = (tag, id) => { const e = document.createElement(tag); e.id = id; document.body.appendChild(e); return e; };
+    mk('button', 'clnBtn').onclick = () => this.tap(); mk('div', 'clnHud'); mk('div', 'clnPanel');
+    addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return;
+      if (this.open && this.near?.st && /^Digit[1-5]$/.test(e.code) && this.bag.length) { e.preventDefault(); e.stopPropagation(); return this.sort(+e.code[5] - 1); }
+      if (this.open && e.code === 'Escape') { this.open = false; $('clnPanel').classList.remove('show'); return; }
+      if (e.code === 'KeyE' && this.near && !(typeof NB !== 'undefined' && NB.near) && !RIDE.near && !RIDE.k && !this.open) { e.preventDefault(); e.stopPropagation(); this.tap(); } }, true); } };
+/* ── v267: 🧹 청소 알바 2단계 — 1층 카페 모리아 빵 부스러기 + 진공청소기 ──
+   통 청소기(바퀴 달린 몸통 · 먼지통) 를 끌고 다니며 · 주름 호스 · 크롬 봉 · 바닥 헤드(LED) · 밀고 당기는 동작 · 부스러기가 빨려 들어가는 효과 · 윙~ 소리 */
+function makeVacuum() {
+  const g = new THREE.Group(), M = (c, r = 0.6, x) => chibiM(c, r, x);
+  const body = new THREE.Group(); g.add(body);
+  const shell = new THREE.Mesh(cGeo('vcBody', () => new THREE.CapsuleGeometry(0.12, 0.2, 6, 14).rotateX(Math.PI / 2)), M('#d8362a', 0.35)); shell.castShadow = true; shell.position.y = 0.14; body.add(shell);
+  const top = new THREE.Mesh(cGeo('vcTop', () => new THREE.SphereGeometry(0.115, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1.7)), M('#3a3f45', 0.4)); top.position.set(0, 0.2, 0); body.add(top);
+  body.add(pCyl(0.075, 0.075, 0.13, M('#cfe8f2', 0.1, { transparent: true, opacity: 0.55 }), 0, 0.27, -0.1, 14)); const dust = pCyl(0.062, 0.062, 0.06, M('#8f8a82', 1), 0, 0.235, -0.1, 12); body.add(dust);   // 투명 먼지통
+  body.add(pBox(0.05, 0.03, 0.12, M('#2a2a2a', 0.5), 0, 0.3, 0.05));   // 손잡이
+  for (const sx of [-1, 1]) { const w = pCyl(0.06, 0.06, 0.035, M('#1f1f1f', 0.8), sx * 0.12, 0.06, -0.12, 14); w.rotation.z = Math.PI / 2; body.add(w); const hb = pCyl(0.025, 0.025, 0.04, M('#c9cdd2', 0.3, { metalness: 0.7 }), sx * 0.125, 0.06, -0.12, 10); hb.rotation.z = Math.PI / 2; body.add(hb); }
+  body.add(pCyl(0.03, 0.03, 0.03, M('#1f1f1f', 0.8), 0, 0.03, 0.16, 8));   // 앞 바퀴
+  const port = new THREE.Object3D(); port.position.set(0, 0.17, 0.23); body.add(port);
+  const hoseM = M('#41474e', 0.55), hose = new THREE.Mesh(new THREE.BufferGeometry(), hoseM); hose.castShadow = true; g.add(hose);
+  const wand = pCyl(0.017, 0.017, 1, M('#d9dde2', 0.2, { metalness: 0.85 }), 0, 0, 0, 10); g.add(wand);
+  const grip = pCyl(0.025, 0.025, 0.12, M('#2a2a2a', 0.6), 0, 0, 0, 10); g.add(grip);
+  const head = new THREE.Group(); g.add(head);
+  head.add(pBox(0.3, 0.035, 0.09, M('#3a3f45', 0.45), 0, 0.02, 0)); head.add(pBox(0.29, 0.012, 0.02, M('#2f7fd8', 0.8), 0, 0.004, 0.03)); head.add(pBox(0.12, 0.03, 0.06, M('#d8362a', 0.4), 0, 0.045, -0.02));
+  const led = new THREE.Mesh(cGeo('vcLed', () => new THREE.BoxGeometry(0.22, 0.008, 0.006)), new THREE.MeshBasicMaterial({ color: '#bff6ff' })); led.position.set(0, 0.03, 0.047); head.add(led);
+  const neck = new THREE.Object3D(); neck.position.set(0, 0.06, -0.03); head.add(neck);
+  g.userData = { body, port, hose, wand, grip, head, neck, dust, tub: null };
+  return g; }
+const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vC = new THREE.Vector3(), _vUp = new THREE.Vector3(0, 1, 0);
+function poseVacuum(c, m, obj, t, moving) {
+  const U = obj.userData, A0 = c.arms[0], A1 = c.arms[1], me = app.player && c === app.player.chibi, pk = me ? CLN.pk : 0, tY = (me && CLN.tblY != null ? CLN.tblY : 0.74) / (m.scale.y || 1);
+  if (obj.parent !== m) m.add(obj);
+  const st = Math.sin(t * (moving ? 6 : 3.2)), sw = me && CLN.tact ? Math.sin(t * 9) : 0;   // 밀고 당기기 · 테이블 위는 좌우로
+  A1.rotation.x = -0.75 - pk * 0.45 - st * 0.12; A1.rotation.z = 0.12; A0.rotation.x = -0.55 - pk * 0.4 - st * 0.1; A0.rotation.z = -0.15; c.bodyG.rotation.x = 0.08 + pk * 0.12 + st * 0.03;
+  handLocal(m, A1, _vA); handLocal(m, A0, _vB); _vA.lerp(_vB, 0.35);   // 두 손으로 봉을 잡은 위치
+  U.head.position.set(sw * 0.2, (1 - pk) * 0.0 + pk * (tY - 0.01), 0.62 + st * 0.13 + pk * 0.05); U.head.rotation.y = sw * 0.25;
+  U.neck.getWorldPosition(_vC); m.worldToLocal(_vC);
+  const d = _vB.subVectors(_vC, _vA), L = d.length(); U.wand.position.copy(_vA).addScaledVector(d, 0.5); U.wand.scale.set(1, L, 1); U.wand.quaternion.setFromUnitVectors(_vUp, d.normalize());
+  U.grip.position.copy(_vA); U.grip.quaternion.copy(U.wand.quaternion);
+  U.body.position.set(-0.32, 0, -0.45); U.body.rotation.set(0, 0.25 + Math.sin(t * 1.3) * 0.05, 0);
+  // 주름 호스: 몸통 앞 → 바닥으로 처졌다가 → 봉 손잡이
+  U.port.getWorldPosition(_vB); m.worldToLocal(_vB); const p0 = _vB.clone(), p3 = _vA.clone().addScaledVector(d, -0.04), mid = p0.clone().lerp(p3, 0.45); mid.y = Math.max(0.06, Math.min(p0.y, p3.y) - 0.25); const m2 = p0.clone().lerp(p3, 0.8); m2.y -= 0.12;
+  const cv = new THREE.CatmullRomCurve3([p0, mid, m2, p3]); const ng = new THREE.TubeGeometry(cv, 18, 0.024, 6, false); U.hose.geometry.dispose(); U.hose.geometry = ng; }
+/* ── v268: 🧽 밀대 — 긴 자루 · 파란 극세사 패드 · 좌우로 8자 닦기 · 물기 반짝 · 미끄럼 주의 표지판 ── */
+function makeMop() {
+  const g = new THREE.Group(), M = (c, r = 0.6, x) => chibiM(c, r, x);
+  const pole = pCyl(0.015, 0.015, 1, M('#d9dde2', 0.25, { metalness: 0.8 }), 0, 0, 0, 10); g.add(pole);
+  const grip = pCyl(0.022, 0.022, 0.16, M('#2f7fd8', 0.6), 0, 0, 0, 10); g.add(grip);
+  const head = new THREE.Group(); g.add(head);
+  head.add(pBox(0.46, 0.026, 0.13, M('#4f9cf0', 0.9, { emissive: '#12305a', emissiveIntensity: 0.4 }), 0, 0.014, 0));   // 극세사 패드
+  for (let i = 0; i < 14; i++) head.add(pBox(0.028, 0.014, 0.02, M(i % 2 ? '#5a97e0' : '#2f6cc0', 1), -0.21 + i * 0.032, 0.006, 0.073));   // 앞쪽 술
+  head.add(pBox(0.3, 0.016, 0.04, M('#8a9097', 0.4, { metalness: 0.5 }), 0, 0.03, -0.02)); head.add(pCyl(0.02, 0.02, 0.05, M('#2a2a2a', 0.5), 0, 0.05, 0, 8));   // 프레임 · 관절
+  const neck = new THREE.Object3D(); neck.position.set(0, 0.07, 0); head.add(neck);
+  g.userData = { pole, grip, head, neck }; return g; }
+function poseMop(c, m, obj, t, moving) {
+  const U = obj.userData, A0 = c.arms[0], A1 = c.arms[1]; if (obj.parent !== m) m.add(obj);
+  const sw = Math.sin(t * 3.6), cw = Math.cos(t * 3.6);
+  A1.rotation.x = -0.62 - Math.abs(sw) * 0.1; A1.rotation.z = 0.1 + sw * 0.2; A0.rotation.x = -0.48 - Math.abs(sw) * 0.08; A0.rotation.z = -0.12 + sw * 0.2; c.bodyG.rotation.x = 0.1;
+  handLocal(m, A1, _vA); handLocal(m, A0, _vB); _vA.lerp(_vB, 0.4); _vA.y += 0.04;
+  U.head.position.set(sw * 0.34, 0, 0.7 + cw * 0.06); U.head.rotation.y = -sw * 0.55;   // 좌우로 쓸면서 패드 각도도 따라감
+  U.neck.getWorldPosition(_vC); m.worldToLocal(_vC); const d = _vB.subVectors(_vC, _vA).add(_vC.clone().sub(_vA).multiplyScalar(0.25)), L = _vC.distanceTo(_vA) * 1.25;
+  d.normalize(); U.pole.position.copy(_vC).addScaledVector(d, -L / 2); U.pole.scale.set(1, L, 1); U.pole.quaternion.setFromUnitVectors(_vUp, d);
+  U.grip.position.copy(_vC).addScaledVector(d, -L + 0.08); U.grip.quaternion.copy(U.pole.quaternion);
+  if (c === app.player?.chibi) { const s = Math.sign(sw); if (s !== U.ls) { U.ls = s; CLN.swish(); } } }
+Object.assign(CLN, {
+  vcHum(on) { try { if (on && !this.hum) { const ac = this.ac ||= new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+        o.type = 'sawtooth'; o.frequency.value = 118; o2.type = 'triangle'; o2.frequency.value = 236; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(ac.destination); o.start(); o2.start(); g.gain.setTargetAtTime(0.022, ac.currentTime, 0.3); this.hum = { o, o2, f, g }; }
+      if (!on && this.hum) { const H = this.hum, ac = this.ac; H.g.gain.setTargetAtTime(0, ac.currentTime, 0.15); setTimeout(() => { try { H.o.stop(); H.o2.stop(); } catch (_) {} }, 600); this.hum = null; } } catch (_) {} },
+  vc() { const h = app.player.hand; return !!(h && h.t === 'prop' && h.id === 'vc'); },
+  /* 빵 부스러기 한 무더기 (작은 조각 30개 · 슈가 파우더) */
+  mkCrumbs(r, pal, sz = 1, nn, kind) { const n = nn || 26 + (Math.random() * 10 | 0), geo = kind === 'dust' ? cGeo('dustB', () => new THREE.IcosahedronGeometry(0.011, 1)) : cGeo('crumb', () => new THREE.DodecahedronGeometry(0.011, 0)), im = new THREE.InstancedMesh(geo, chibiM('#ffffff', 0.85), n), M4 = new THREE.Matrix4(), col = new THREE.Color(), bits = [];
+    const C = pal || ['#c8913f', '#e3b56a', '#a8692c', '#f2dcae', '#7a4a22', '#f6efe2'];
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, d = Math.pow(Math.random(), 0.7) * r, s = (0.6 + Math.random() * 1.6) * sz, p = new THREE.Vector3(Math.cos(a) * d, 0.006 * s, Math.sin(a) * d); bits.push({ p, s, v: 1 });
+      M4.compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, 0)), new THREE.Vector3(s, s * 0.7, s)); im.setMatrixAt(i, M4); im.setColorAt(i, col.set(C[Math.random() * C.length | 0])); }
+    im.castShadow = false; im.receiveShadow = true; im.userData.cln = 1; im.userData.bits = bits; return im; },
+  inSpot(ctx, x, z, m = 0.45) { return ctx.colliders.some(b => (b.y1 === undefined || b.y1 < 0.5) && x > b.x1 - m && x < b.x2 + m && z > b.z1 - m && z < b.z2 + m); },
+  /* v268: 층별 실내 청소 — 1층 카페(빵 부스러기 · 테이블 · 발자국 · 커피) · 3층 모리아홀 객석(먼지 뭉치 · 발자국) */
+  FL: { 1: { nm: '1층 카페', box: [-2, 10.5, -17.5, 3], k: { crumb: 6, tcrumb: 2, foot: 2, coffee: 1 } }, 3: { nm: '3층 모리아홀', box: [-3, 8.5, -7.5, 6.5], k: { dust: 7, foot: 3 } } },
+  fl: {}, mp() { const h = app.player.hand; return !!(h && h.t === 'prop' && h.id === 'mp'); },
+  cur() { const F = this.fl[app.bld.current]; return F && F.ctx === app.bld.ctx ? F : null; },
+  swish() { try { const ac = this.ac; if (!ac) return; const n = ac.sampleRate * 0.2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n) * 0.25;
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 600; s.buffer = b; s.connect(f); f.connect(ac.destination); s.start(); } catch (_) {} },
+  stainTex(k) { this._stx ||= {}; return this._stx[k] ||= canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h);
+      if (k === 'coffee') { const blob = (x, y, r, a) => { c.fillStyle = `rgba(92,56,26,${a})`; c.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24 * Math.PI * 2, rr = r * (0.82 + 0.18 * Math.sin(t * 5 + r)); c.lineTo(x + Math.cos(t) * rr, y + Math.sin(t) * rr); } c.fill(); };
+        blob(128, 124, 74, 0.55); blob(118, 132, 52, 0.25); c.strokeStyle = 'rgba(70,40,18,.55)'; c.lineWidth = 5; c.beginPath(); c.arc(128, 124, 70, 0, 6.28); c.stroke(); for (const [x, y, r] of [[210, 70, 12], [222, 98, 7], [52, 200, 10], [196, 205, 8], [40, 92, 6]]) blob(x, y, r, 0.6); }
+      else { c.translate(128, 128); for (let i = 0; i < 6; i++) { c.save(); const L = i % 2 ? 1 : -1; c.translate(-90 + i * 36, L * 26); c.rotate(0.15 * L - 0.1); c.fillStyle = 'rgba(64,52,40,.6)';
+          c.beginPath(); c.ellipse(0, 0, 22, 11, 0, 0, 6.28); c.fill(); c.beginPath(); c.ellipse(-30, 0, 11, 9, 0, 0, 6.28); c.fill();   // 앞꿈치 · 뒤꿈치
+          c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.7)'; for (let j = -16; j <= 16; j += 7) c.fillRect(j, -9, 2.5, 18); c.restore(); } } }); },
+  mkDirt(F, kind) { const W = app.world, ctx = F.ctx, L = F.dirt, B = this.FL[F.lv].box, y0 = levelY(F.lv);
+    if (kind === 'tcrumb') { const free = this.tbls.filter(T => !L.some(c => c.tbl === T)); if (!free.length) return; const T = free[Math.random() * free.length | 0], im = this.mkCrumbs(0.16), a = Math.random() * 6.28;
+      const wx = T[0] + Math.cos(a) * 0.08, wy = y0 + 0.737, wz = T[1] + Math.sin(a) * 0.08; ctx.g.add(im); im.position.copy(ctx.g.worldToLocal(new THREE.Vector3(wx, wy, wz))); L.push({ kind, im, x: wx, y: wy, z: wz, tbl: T }); return 1; }
+    for (let k = 0; k < 50; k++) { const x = B[0] + Math.random() * (B[1] - B[0]), z = B[2] + Math.random() * (B[3] - B[2]), y = W.groundAt(x, z, y0 + 0.5);
+      if (Math.abs(y - y0) > 0.08 || this.inSpot(ctx, x, z, kind === 'dust' ? 0.12 : 0.45) || L.some(c => Math.hypot(c.x - x, c.z - z) < 1.4) || (F.lv === 1 && Math.hypot(x - this.cart.x, z - this.cart.z) < 1.6)) continue;
+      const D = { kind, x, y, z }; const ring = new THREE.Mesh(cGeo('clRing2', () => new THREE.RingGeometry(0.34, 0.4, 28).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: kind === 'foot' || kind === 'coffee' ? '#8fd0ff' : '#7dffb0', transparent: true, opacity: 0, depthWrite: false })); const LP = (yy) => ctx.g.worldToLocal(new THREE.Vector3(x, yy, z)); ring.position.copy(LP(y + 0.025)); ctx.g.add(ring); D.ring = ring;
+      if (kind === 'crumb') { D.im = this.mkCrumbs(0.26); D.im.position.copy(LP(y + 0.014)); ctx.g.add(D.im); }
+      else if (kind === 'dust') { D.im = this.mkCrumbs(0.15, ['#bdb8b0', '#a8a39b', '#d2cdc4', '#9a958d', '#c9c2b5'], 2.2, 22 + (Math.random() * 8 | 0), 'dust'); D.im.position.copy(LP(y + 0.02)); ctx.g.add(D.im); }   // 먼지 뭉치
+      else { const S = kind === 'coffee' ? 0.62 : 1.05, mt = new THREE.MeshStandardMaterial({ map: this.stainTex(kind), transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }), pl = new THREE.Mesh(new THREE.PlaneGeometry(S, S).rotateX(-Math.PI / 2), mt);
+        pl.position.copy(LP(y + 0.016)); pl.rotation.y = Math.random() * 6.28; pl.userData.cln = 1; pl.renderOrder = 2; ctx.g.add(pl); D.pl = pl; D.S = S; D.dirt = 1; ring.scale.setScalar(S * 1.3); }
+      L.push(D); return 1; } },
+  indoor(ctx) { const lv = app.bld.current; if (!this.FL[lv] || ctx._cln) return; ctx._cln = 1; const F = this.fl[lv] = { lv, ctx, dirt: [], done: 0, tot: 0, perfect: false, respT: 40 };
+    if (lv === 1) { this.tbls = [[0.6, -12.6], [5.0, -11.8], [4.2, -15.0], [1.2, -10.4]]; this.buildCart(ctx); }
+    for (const [k, n] of Object.entries(this.FL[lv].k)) for (let i = 0; i < n; i++) F.tot += this.mkDirt(F, k) || 0; },
+  buildCart(ctx) { const g = ctx.g, M = (c, r = 0.6, x) => chibiM(c, r, x), X = 10.3, Z = -12.2; this.cart = { x: X, z: Z, ctx };
+    const cg = new THREE.Group(); cg.position.set(X, 0.02, Z); cg.rotation.y = -Math.PI / 2; g.add(cg); const fr = M('#5d646b', 0.4, { metalness: 0.5 });
+    for (const [x, z] of [[-0.45, -0.25], [0.45, -0.25], [-0.45, 0.25], [0.45, 0.25]]) { cg.add(pBox(0.04, 0.95, 0.04, fr, x, 0.5, z)); cg.add(pCyl(0.045, 0.045, 0.03, M('#1f1f1f', 0.8), x, 0.045, z, 10)).rotation.z = Math.PI / 2; }
+    for (const y of [0.12, 0.55, 0.95]) cg.add(pBox(0.96, 0.03, 0.56, M('#9aa3ab', 0.5), 0, y, 0));
+    cg.add(pBox(0.9, 0.04, 0.04, M('#2a2a2a', 0.5), 0, 1.0, 0.3));
+    cg.add(pCyl(0.17, 0.15, 0.3, M('#f2c230', 0.45), -0.22, 0.29, 0, 16)); cg.add(pCyl(0.15, 0.15, 0.01, M('#8ab8c8', 0.15, { transparent: true, opacity: 0.8 }), -0.22, 0.42, 0, 16));   // 물 담긴 노란 양동이
+    const pm = makeMop(), U = pm.userData; U.pole.position.set(0, 0.75, 0); U.pole.scale.set(1, 1.45, 1); U.grip.position.set(0, 1.4, 0); U.head.position.set(0, 0.03, 0); pm.position.set(-0.22, 0.3, 0.05); pm.rotation.z = 0.18; cg.add(pm); this.cartMop = pm; pm.traverse(o => o.userData.cln = 1);   // 양동이에 꽂힌 밀대
+    for (let i = 0; i < 3; i++) cg.add(pBox(0.14, 0.2, 0.1, M(['#2f7fd8', '#e8742a', '#3f9a4f'][i], 0.5), 0.12 + i * 0.15, 0.68, -0.1));
+    cg.add(pBox(0.25, 0.04, 0.18, M('#eaf1f5', 0.5), 0.3, 0.98, 0));
+    const pv = makeVacuum(); pv.userData.hose.visible = false; pv.userData.wand.visible = false; pv.userData.grip.visible = false; pv.userData.head.visible = false; pv.position.set(0.25, 0.15, 0); pv.rotation.y = 0.4; cg.add(pv); this.cartVac = pv; pv.traverse(o => o.userData.cln = 1);
+    const sg = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#2f7a5a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '900 54px "Noto Sans KR"'; c.fillText('🧹 모리아 청소단', w / 2, 92); c.font = '700 32px "Noto Sans KR"'; c.fillStyle = '#d6f3e4'; c.fillText('청소기 · 밀대 빌려 가기', w / 2, 158); c.fillText('1층 카페 · 3층 모리아홀', w / 2, 210); });
+    cg.add(pBox(0.04, 0.5, 0.36, M('#2a2a2a', 0.5), 0, 1.35, 0.28)); plane(cg, 0.6, 0.3, new THREE.MeshStandardMaterial({ map: sg, roughness: 0.6 }), 0, 1.33, 0.305, 0);
+    ctx.colBox(X, Z, 0.7, 1.1); },
+  /* 다 치운 한 곳 → 급여 · 반짝 · 청결도 */
+  clean(F, D) { D.done = 1; if (D.im) { D.im.parent?.remove(D.im); D.im.dispose(); } if (D.ring) { D.ring.parent?.remove(D.ring); D.ring.material.dispose(); } if (D.pl) { D.pl.parent?.remove(D.pl); D.pl.material.dispose(); D.pl.geometry.dispose(); }
+    const pay = D.kind === 'tcrumb' || D.kind === 'coffee' ? 4 : 3; WAL.act('cl', pay, 400, D.kind === 'dust' ? '🧹 모리아홀 객석 먼지' : D.kind === 'foot' || D.kind === 'coffee' ? '🧽 밀대 닦기' : '🧹 빵 부스러기'); this.earned += pay; this.snd('ok'); this.cleaned = (this.cleaned || 0) + 1; F.done++;
+    this.puff(new THREE.Vector3(D.x, D.y + 0.05, D.z), 9, '#fff3a8', 0.2, 0.16, 0.7, true);
+    F.dirt = F.dirt.filter(c => !c.done); if (!F.dirt.length && !F.perfect) { F.perfect = true; WAL.act('cl', 15, 400, `✨ ${this.FL[F.lv].nm} 완벽 청소!`); this.earned += 15; ui.toast(`✨ ${this.FL[F.lv].nm} 청결도 100%! 보너스 15 달란트`); this.puff(app.player.pos.clone().setY(app.player.pos.y + 1.6), 18, '#fff3a8', 0.6, 0.22, 1.1, true); F.respT = 90; } },
+  /* 빨아들이기 (청소기): 부스러기 · 먼지 */
+  suck(dt, H, F) { const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(); let any = false;
+    for (const C of F.dirt) { if (C.done || !C.im) continue; const tb = C.kind === 'tcrumb'; const dxz = Math.hypot(H.x - C.x, H.z - C.z), dy = Math.abs(H.y - C.y); const R = tb ? (this.tact ? 0.45 : -1) : 0.48; if (dxz > R + 0.25 || dy > 0.2) continue;
+      const im = C.im, bits = im.userData.bits, loc = im.worldToLocal(P.copy(H)).clone(); let left = 0;
+      bits.forEach((b, i) => { if (b.v <= 0) return; if (Math.hypot(H.x - C.x - b.p.x, H.z - C.z - b.p.z) < 0.33 || b.v < 1) { b.p.lerp(loc, Math.min(1, dt * 9)); b.v -= dt * (C.kind === 'dust' ? 2.0 : 2.6); any = true; if (Math.random() < dt * 6) this.suckFx(im.localToWorld(P.copy(b.p)), H); }
+        if (b.v > 0) left++; S.setScalar(Math.max(0, b.v) * b.s); M4.compose(b.p, Q, S); im.setMatrixAt(i, M4); }); im.instanceMatrix.needsUpdate = true;
+      if (!left) this.clean(F, C); }
+    this.sucking = any; if (this.hum) this.hum.f.frequency.setTargetAtTime(any ? 1900 : 900, this.ac.currentTime, 0.08); },
+  /* 닦기 (밀대): 발자국 · 커피 얼룩 — 패드가 지나간 길이만큼 옅어지고 물기가 반짝 */
+  wipe(dt, H, F) { const lp = this._lh, mv = lp ? Math.hypot(H.x - lp.x, H.z - lp.z) : 0; this._lh = H.clone(); let any = false;
+    for (const D of F.dirt) { if (D.done || !D.pl) continue; if (Math.hypot(H.x - D.x, H.z - D.z) > D.S * 0.55 + 0.2 || Math.abs(H.y - D.y) > 0.25) continue;
+      any = true; D.dirt -= mv * (D.kind === 'coffee' ? 0.55 : 0.75); D.pl.material.opacity = Math.max(0, D.dirt);
+      if (!D.wet) { D.wet = new THREE.Mesh(new THREE.PlaneGeometry(D.S * 1.25, D.S * 1.25).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#e4f1fa', roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0, depthWrite: false })); D.wet.position.copy(F.ctx.g.worldToLocal(new THREE.Vector3(D.x, D.y + 0.019, D.z))); D.wet.renderOrder = 3; F.ctx.g.add(D.wet); this.wets.push(D.wet); D.wet.userData.t = 0;
+        // 미끄럼 주의 표지판 (한 번)
+        const sgn = this.wetSign(), p = app.player.pos, a = Math.atan2(D.x - p.x, D.z - p.z) + Math.PI / 2; sgn.position.copy(F.ctx.g.worldToLocal(new THREE.Vector3(D.x + Math.sin(a) * (D.S * 0.6 + 0.3), D.y, D.z + Math.cos(a) * (D.S * 0.6 + 0.3)))); sgn.rotation.y = a; F.ctx.g.add(sgn); sgn.userData.t = 0; this.signs.push(sgn); }
+      D.wet.material.opacity = Math.min(0.55, D.wet.material.opacity + mv * 0.8); D.wet.userData.t = 0;
+      if (mv > 0.004 && Math.random() < dt * 14) this.puff(H.clone().setY(H.y + 0.03), 1, '#cfeaff', 0.25, 0.06, 0.45);
+      if (D.dirt <= 0) this.clean(F, D); }
+    this.mopping = any; },
+  wets: [], signs: [],
+  wetSign() { const g = new THREE.Group(), M = chibiM('#f2c230', 0.5), tx = this._ws ||= canvasTex(128, 192, (c, w, h) => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f1f1f'; c.textAlign = 'center'; c.beginPath(); c.moveTo(64, 14); c.lineTo(108, 92); c.lineTo(20, 92); c.closePath(); c.fill(); c.fillStyle = '#f2c230'; c.font = '900 56px sans-serif'; c.fillText('!', 64, 86); c.fillStyle = '#1f1f1f'; c.font = '900 26px "Noto Sans KR"'; c.fillText('미끄럼', 64, 128); c.fillText('주의', 64, 158); c.font = '700 12px sans-serif'; c.fillText('CAUTION WET FLOOR', 64, 180); });
+    for (const s of [-1, 1]) { const p = new THREE.Group(); p.rotation.x = s * 0.22; g.add(p); const b = pBox(0.3, 0.6, 0.012, M, 0, 0.3, s * 0.06); p.add(b); plane(p, 0.28, 0.42, new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 }), 0, 0.33, s * 0.068, s > 0 ? 0 : Math.PI); }
+    g.traverse(o => o.userData.cln = 1); return g; },
+  wetTick(dt) { this.wets = this.wets.filter(w => { w.userData.t += dt; if (w.userData.t > 3) w.material.opacity -= dt * 0.08; if (w.material.opacity <= 0 && w.userData.t > 3) { w.parent?.remove(w); w.geometry.dispose(); w.material.dispose(); return false; } return true; });
+    this.signs = this.signs.filter(s => { s.userData.t += dt; if (s.userData.t > 14) { s.parent?.remove(s); return false; } return true; }); },
+  suckFx(from, to) { const ext = app.ext; if (!ext || this.fx.length > 70) return; const m = new THREE.SpriteMaterial({ map: this.tex(), color: '#c9b99a', transparent: true, opacity: 0.7, depthWrite: false }), s = new THREE.Sprite(m); s.position.copy(from);
+    s.userData = { v: to.clone().sub(from).multiplyScalar(3.2), t: 0, life: 0.32, s0: 0.07 + Math.random() * 0.06, star: false, suck: 1 }; s.scale.setScalar(s.userData.s0); scene.add(s); this.fx.push(s); },
+  indoorTick(dt) { this.wetTick(dt); const ctx = app.bld.ctx; if (!ctx || !this.FL[app.bld.current]) { if (this.hum) this.vcHum(false); return; } this.indoor(ctx); const F = this.cur(); if (!F) return;
+    F.respT -= dt; if (F.respT < 0) { F.respT = 35 + Math.random() * 40; const K = this.FL[F.lv].k; for (const [k, n] of Object.entries(K)) if (F.dirt.filter(c => c.kind === k).length < n && Math.random() < 0.6) { if (this.mkDirt(F, k)) { F.tot++; F.perfect = false; } } if (F.perfect && F.dirt.length) F.perfect = false; }
+    const t = performance.now() / 1000; for (const C of F.dirt) if (C.ring) C.ring.material.opacity = this.on ? 0.22 + 0.18 * Math.sin(t * 3 + C.x) : 0;
+    const kit = app.player.handObj; if (this.vc() && kit?.userData.head) { if (!this.hum) this.vcHum(true); this.suck(dt, kit.userData.head.getWorldPosition(new THREE.Vector3()), F); } else if (this.hum) this.vcHum(false);
+    if (this.mp() && kit?.userData.head) this.wipe(dt, kit.userData.head.getWorldPosition(new THREE.Vector3()), F); else { this._lh = null; this.mopping = false; }
+    if (this.tact) { const A = this.tact; A.t += dt; this.pk = A.t < 0.3 ? smooth(0, 0.3, A.t) : 1 - smooth(1.7, 2.0, A.t); if (A.t > 2.0) { this.tact = null; this.pk = 0; if (app.state === 'play') app.input.enabled = true; } } },
+  pct(F) { if (!F) return null; const rem = F.dirt.length; return Math.round(100 * F.done / Math.max(1, F.done + rem)); },
+  /* 청소 카트: 도구 고르기 */
+  cartPanel() { const P = $('clnPanel'); if (!P) return; this.open = true; const h = app.player.hand, cur = h && h.t === 'prop' ? h.id : '', pc = lv => { const F = this.fl[lv]; return F ? `${this.FL[lv].nm} 청결도 <b>${this.pct(F)}%</b>` : `${this.FL[lv].nm} 아직 안 가 봤어요`; };
+    P.innerHTML = `<b>🧹 모리아 청소단 카트</b><small>${pc(1)} · ${pc(3)}</small><div class="tools"><button data-t="vc" class="${cur === 'vc' ? 'on' : ''}">🧹 청소기<small>빵 부스러기 · 객석 먼지</small></button><button data-t="mp" class="${cur === 'mp' ? 'on' : ''}">🧽 밀대<small>발자국 · 커피 얼룩</small></button></div><div class="row"><button data-t="none">반납하고 끝내기</button><button data-c="1">닫기</button></div>`;
+    P.classList.add('show'); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) { this.tool(b.dataset.t); this.open = false; P.classList.remove('show'); } else { this.open = false; P.classList.remove('show'); } }; },
+  tool(id) { const pl = app.player; this.snd('clk'); if (this.cartVac) this.cartVac.visible = id !== 'vc'; if (this.cartMop) this.cartMop.visible = id !== 'mp';
+    if (id === 'none') { this.vcHum(false); pl.setHand(null); if (this.items.length) { this.kit(); return ui.toast('도구를 반납했어요 · 집게와 봉투를 다시 들었어요'); } return this.stop(); }
+    if (!this.on) { this.on = true; this.bag ||= []; this.earned ||= 0; } pl.setHand({ t: 'prop', id });
+    ui.toast(id === 'vc' ? '🧹 청소기 ON! 헤드를 부스러기 · 먼지에 대고 지나가면 쏙 · 테이블 위는 테이블 옆에서 E · 3층 모리아홀 객석 먼지도 부탁해요' : '🧽 밀대 들었어요! 발자국 · 커피 얼룩 위를 왔다 갔다 하면 닦여요 · 3층 모리아홀 통로 발자국도 있어요'); },
+  vacTake() { this.tool(this.vc() ? 'none' : 'vc'); },
+  tableGo(C) { const pl = app.player, dx = C.x - pl.pos.x, dz = C.z - pl.pos.z; pl.root.rotation.y = Math.atan2(dx, dz); pl.vel?.set(0, 0, 0); app.input.enabled = false; this.tblY = C.y - pl.pos.y + 0.02; this.tact = { t: 0, C }; }
+});
+
 const FEED = { L: [], seen: 0, q: [], cool: {}, pend: {}, react: {}, started: false,
   cfg: (() => { try { return Object.assign({ recv: 'all', share: true, pray: false }, JSON.parse(localStorage.getItem('moriahFeedCfg') || '{}')); } catch (_) { return { recv: 'all', share: true, pray: false }; } })(),
   saveCfg() { try { localStorage.setItem('moriahFeedCfg', JSON.stringify(this.cfg)); } catch (_) {} },
@@ -10077,7 +10402,7 @@ const GAMES = {
   async load() {
     if (this.loaded) return this.loaded;
     if (!this.pending) this.pending = import('./games.js').then(({ createGames }) => {
-      const games = createGames({ $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS });
+      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS });
       games.init(); this.loaded = games; return games;
     }).catch(e => { this.pending = null; console.error(e); ui.toast('목록을 불러오지 못했어요. 다시 눌러 주세요.'); throw e; });
     return this.pending;
@@ -11263,6 +11588,9 @@ function applyEquip(c, list) {
 }
 /* ── 손에 드는 소품 ── */
 function makeProp(id) {
+  if (/^cl\d$/.test(id)) return makeCleanKit(+id.slice(2));   // v266: 청소 집게 + 봉투
+  if (id === 'vc') return makeVacuum();   // v267: 진공청소기
+  if (id === 'mp') return makeMop();   // v268: 밀대
   const g = new THREE.Group(), M = (c, r = 0.6) => chibiM(c, r);
   if (id === 'bibR') { const b = NP.book('#1b1816'); b.add(pBox(0.012, 0.002, 0.05, M('#d8b04a', 0.3), -0.09, 0.001, 0.02)); b.add(pBox(0.004, 0.003, 0.09, M('#b8322a', 0.6), 0.01, 0.014, -0.06)); return b; }
   if (id === 'mug') { const m = NP.mug('#2f5a46'); m.userData.coffee.material = M('#5a3a22', 0.4); return m; }
@@ -12889,7 +13217,7 @@ async function boot() {
   $('loader').classList.remove('err');
   performance.mark('moriah-boot-start');
   try {
-    buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI();
+    buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI(); CLN.bind();
     ui.progress(0.05, '글꼴 불러오는 중');
     try { await Promise.race([Promise.all([document.fonts.load('700 64px "Noto Sans KR"'), document.fonts.load('900 64px "Noto Sans KR"'), document.fonts.load('700 64px "Space Grotesk"')]), wait(2500)]); } catch (_) {}
     initMaterials();
@@ -12909,14 +13237,21 @@ async function boot() {
     applyQuality(app.quality);
     app.atmo.set(30); WX.init();
     ui.progress(0.86, '셰이더 컴파일 중'); await nextFrame();
-    renderer.compile(scene, camera);
-    ui.progress(1, '완료'); await wait(250);
+    LB.now();   // v263: 실제 게임과 같은 조명 수로 컴파일 (예전엔 55개로 컴파일 → 입장할 때 전부 다시)
+    try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (_) { renderer.compile(scene, camera); }
+    /* v264: 첫 화면을 로딩 화면 뒤에서 미리 한 번 그려 두기 — 텍스처 올리기 · 그림자 · 후처리까지 끝난 뒤에 '완료' */
+    ui.progress(0.92, '텍스처 올리는 중'); await nextFrame();
+    { const T = new Set(); scene.traverseVisible(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k in m) { const v = m[k]; if (v && v.isTexture && !v.isRenderTargetTexture) T.add(v); } });
+      let t0 = performance.now(); for (const x of T) { try { renderer.initTexture(x); } catch (_) {} if (performance.now() - t0 > 40) { await nextFrame(); t0 = performance.now(); } } }
+    ui.progress(0.97, '첫 화면 그리는 중'); await nextFrame();
+    try { LB.now(); if (app.usePost) app.post.composer.render(0.016); else renderer.render(scene, camera); } catch (_) {}
+    ui.progress(1, '완료');
     $('loader').style.opacity = 0; setTimeout(() => $('loader').remove(), 650);
     showTitle();
     window.__moriahReady = true;
     $('quality').value = app.quality;
     setTimeout(() => $('nick').focus(), 300);
-    renderer.setAnimationLoop(loop);
+    renderer.setAnimationLoop(loop); if (!LIVE_ALL) app.ext.buildLater();
     performance.mark('moriah-title-ready'); performance.measure('moriah-boot', 'moriah-boot-start', 'moriah-title-ready');
     window.__MORIAH_PERF = { bootMs: Math.round(performance.getEntriesByName('moriah-boot').at(-1)?.duration || 0) };
     console.info(`[Moriah] title ready in ${window.__MORIAH_PERF.bootMs}ms`);
@@ -13465,7 +13800,7 @@ function loop() {
       camera.lookAt(S.look.clone().lerp(tp, Math.min(1, e * 1.3))); if (k >= 1) { TT.swoop = null; app.input.enabled = true; } }
     XMAS.camTick(); WSH.camTick(dt); WSH.frame();
     updateCompass(app.camCtl.yaw);
-    app.player.rig.visible = !app.camCtl.close; NB.camTick(dt); VEST.tick(); PED.tick(dt); VSIG.tick(dt); HL.tick(dt);
+    app.player.rig.visible = !app.camCtl.close; NB.camTick(dt); VEST.tick(); PED.tick(dt); VSIG.tick(dt); HL.tick(dt); CLN.tick(dt);
     if (app.bld.ctx) for (const u of app.bld.ctx.updaters) u(dt, app.player);
     if (app.state === 'play' && app.player.onGround) { stairTick(); rampTick(); }
     PRE.tick(); ELV.tick(dt);
@@ -13533,7 +13868,7 @@ function loop() {
     } else droneTick(dt);   // v74: 시네마틱 드론샷
   }
   netTick(dt);
-  if (app.state === 'play' || app.state === 'moving') { LB.tick(dt); BAKE.tick(); }   // v235
+  LB.tick(dt); if (app.state === 'play' || app.state === 'moving') BAKE.tick();   // v263: 타이틀 · 로비에서도 조명 수를 같게 (들어갈 때 셰이더 다시 만들기 없음)   // v235
   for (const l of app.ext.streetLights) l.intensity = 60 * app.atmo.night;   // v229: 거리 더 밝게
   if (app.state === 'job') { const J = app.jobMod || BAR; if (J.render) J.render(); else renderer.render(J.scene, J.cam); }
   else { const p = app.player?.pos, northParking = app.state === 'play' && p && ((app.bld.current === -1 && p.z < -12 && p.x < -7.5) || (app.bld.current === 1 && TUN.in(p.x, p.z)));
@@ -13548,7 +13883,7 @@ function loop() {
       slowT = fps < 32 ? slowT + fpsAcc : 0;
       if (slowT > 3 && app.quality !== 'low') {
         const nq = app.quality === 'high' ? 'medium' : 'low';
-        applyQuality(nq); $('quality').value = nq; slowT = 0; ui.toast('프레임이 낮아 그래픽 품질을 자동으로 낮췄어요');
+        applyQuality(nq); $('quality').value = nq; slowT = 0;
         if (nq === 'low') app.autoDone = true;
       }
     }
