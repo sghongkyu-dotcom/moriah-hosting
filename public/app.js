@@ -3065,7 +3065,7 @@ class Exterior {
     const cover = { S: [], N: [] };
     const face = (side, w, h, m, x, y, zf, out = 0.04) => plane(g, w, h, m, x, y, zf + (side === 'S' ? -out : out), side === 'S' ? PI : 0);
     const sgn = side => side === 'S' ? -1 : 1;   // 골목 쪽 방향 (z)
-    const gable = (x0, x1, z0, z1, y, h) => { const sh = new THREE.Shape(); sh.moveTo(z0 - 0.4, 0); sh.lineTo((z0 + z1) / 2, h); sh.lineTo(z1 + 0.4, 0); sh.closePath(); const ge = new THREE.ExtrudeGeometry(sh, { depth: x1 - x0 + 0.6, bevelEnabled: false }); ge.rotateY(PI / 2); ge.translate(x0 - 0.3, y, 0);   // (z, y) 단면을 x 방향으로
+    const gable = (x0, x1, z0, z1, y, h) => { const sh = new THREE.Shape(); sh.moveTo(-(z0 - 0.4), 0); sh.lineTo(-(z0 + z1) / 2, h); sh.lineTo(-(z1 + 0.4), 0); sh.closePath(); const ge = new THREE.ExtrudeGeometry(sh, { depth: x1 - x0 + 0.6, bevelEnabled: false }); ge.rotateY(PI / 2);   /* v262: z 부호 바로잡음 (지붕이 남부순환로 위에 떠 있던 문제) */ ge.translate(x0 - 0.3, y, 0);   // (z, y) 단면을 x 방향으로
       const m = new THREE.Mesh(ge, roofM); m.castShadow = true; g.add(m); bx(g, x1 - x0 + 0.6, 0.18, 0.12, frameW, (x0 + x1) / 2, y + 0.05, z0 - 0.4, E); bx(g, x1 - x0 + 0.6, 0.18, 0.12, frameW, (x0 + x1) / 2, y + 0.05, z1 + 0.4, E); };
     const sunroom = (side, x, y, zf, w = 2.2, h = 1.5) => { const s = sgn(side), zc = zf + s * 0.45; bx(g, w, 0.14, 0.95, white, x, y - h / 2 - 0.05, zc, E); bx(g, w, 0.14, 0.95, white, x, y + h / 2 + 0.05, zc, E);
       bx(g, w - 0.1, h, 0.04, glassM, x, y, zf + s * 0.9, E); for (const dx of [-w / 2, -w / 6, w / 6, w / 2]) bx(g, 0.07, h, 0.07, frameW, x + dx, y, zf + s * 0.9, E); for (const dx of [-w / 2 + 0.02, w / 2 - 0.02]) bx(g, 0.04, h, 0.9, glassM, x + dx, y, zc, E); bx(g, w, 0.06, 0.06, frameW, x, y - 0.1, zf + s * 0.92, E); };
