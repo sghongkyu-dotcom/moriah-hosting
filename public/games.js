@@ -1,4 +1,4 @@
-export function createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS }) {
+export function createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS }) {
 /* v183: 🎮 게임 모음 — 계단 레이스 · 바이블 올림피아드 · 잃어버린 양 · 바리스타 알바 · 성탄 포토존 */
 const GAMES = { open_: false, uT: 0, tab: 'game',
   init() { $('gameBtn').onclick = () => this.open_ ? this.close() : this.open(); $('gmX').onclick = () => this.close();
@@ -9,7 +9,7 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
     this.open_ = true; app.menuOpen = true; this.render(); $('gamesP').classList.add('show'); },
   close() { this.open_ = false; $('gamesP').classList.remove('show'); app.menuOpen = false; },
   tick(dt) { this.uT -= dt; if (this.uT > 0) return; this.uT = 1; const live = this.liveCount(); $('gDot').classList.toggle('on', live > 0); if (this.open_) this.render(); },
-  liveCount() { let n = 0; try { const v = RACE.cur; if (v && v.st === 'lobby' && v.go > Date.now() + (net.skew || 0)) n++; } catch (_) {} try { const ph = OLY.phase().ph; if (ph === 'lobby' || ph === 'soon' || ph === 'q' || ph === 'grade' || ph === 'final') n++; } catch (_) {} return n; },
+  liveCount() { let n = 0; try { const v = RACE.cur; if (v && v.st === 'lobby' && v.go > Date.now() + (net.skew || 0)) n++; } catch (_) {} try { const ph = OLY.phase().ph; if (ph === 'lobby' || ph === 'soon' || ph === 'q' || ph === 'grade' || ph === 'final') n++; } catch (_) {} try { const p = HS.ph(); if (p === 'lobby' && HS.members().length) n++; } catch (_) {} return n; },
   today() { const a = (WAL.d && WAL.d.act) || {}; return a.day === dayKey() ? (a.job || 0) + (a.lost || 0) + (a.rcoin || 0) + (a.pt || 0) + (a.vl || 0) + (a.gd || 0) + (a.cl || 0) : 0; },
   sum() { const bd = INV.d.bd || {}, a = (WAL.d && WAL.d.act) || {}, td = a.day === dayKey(), job = this.tab === 'job';
     if (this.tab === 'ev') { const G = [['hoday', '🎅', '호데이 찬양대'], ['hp100', '🥟', '호빵 100개'], ['invite', '💌', '초대장 전달자'], ['polite', '🤝', '정중한 이웃'], ['newfam', '🕊', '새가족의 친구']]; return `<span class="gT">오늘 전도로 🪙 ${td ? a.ev || 0 : 0} / 160</span><span class="gB">${G.map(([id, em, n]) => bd[id] ? `<span title="${n}">${em}</span>` : `<i title="${n} (아직)">${em}</i>`).join('')}</span><span>${G.filter(g => bd[g[0]]).length}/${G.length}</span>`; }
@@ -38,6 +38,14 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
       const best = Object.keys(D).filter(k => B[k]).map(k => `${D[k]} ${B[k].f}마리`).join(' · '), hw = Object.values(R.hide || {}).reduce((a, b) => a + b, 0);
       const s = `앞마당에 몸을 칠해 숨은 어린 양을 1인칭으로 찾아요 · 내가 양이 되어 숨을 수도 있어요${best ? `<br>최고 ${best}` : ''}${hw ? ` · 숨기 성공 ${hw}번` : ''}<br>오늘 받은 달란트 <b>${used}</b>/${LOST_CAP}${this.bar(used, LOST_CAP)}`;
       C.push(this.card({ em: '🐑', gc: '#eaf0f7', n: '잃어버린 양을 찾아라', w: '교회 앞마당 표지판', s, a: [['lost', '🐑 바로 하기', 1]] })); }
+    // v279: 🙈 숨바꼭질 (여럿이 · 바깥 + 1층)
+    { let p = 'none', mem = [], m = null; try { HS.watch(); p = HS.ph(); mem = HS.members(); m = HS.m; } catch (_) {} let live = '', A = [], st = '';
+      if (!net.joined) { st = '<br><span style="color:#8a958d">온라인에 연결되면 함께할 수 있어요</span>'; A.push(['hs', '🙈 열어 보기']); }
+      else if (p === 'lobby') { live = `모집 중 ${mem.length}명`; st = `<br>👑 방장 ${m && m.n ? m.n : ''} · 지금 참여하면 함께 시작해요`; A.push(['hsJoin', mem.includes(net.uid) ? '✓ 참여 중 · 열기' : '🙈 참여하기', 1]); }
+      else if (p === 'hide' || p === 'seek') { live = '진행 중'; st = `<br>남은 사람 ${HS.left().length}명 · 끝나면 새 방을 만들 수 있어요`; A.push(['hs', HS.inGame() ? '🙈 게임 화면' : '👀 보기']); if (!HS.inGame() || HS.ghost()) A.push(['hsWatch', '📺 실시간 중계', 1]); }
+      else { st = '<br>지금 열린 방이 없어요 · 먼저 방을 만들고 친구를 불러 보세요!'; A.push(['hsNew', '🙈 방 만들기', 1], ['hs', '규칙 보기']); }
+      C.unshift(this.card({ em: '🙈', gc: '#f3e6f0', n: '숨바꼭질 (여럿이 함께)', w: '바깥 + 모리아홀 1층 · 어디서든 참여', live, s: `술래 1명 · 60초 숨기 → 5분 찾기 · 🧎 C 웅크리기 · 술래가 가까우면 두근두근 · 📦 비밀 공간 6곳 · 술래 미니맵엔 👣 발소리 · 🤧 재채기 물결 · 2분마다 구역 힌트${st}`, a: A })); }
+      C.splice(1, 0, this.card({ em: '🤖', gc: '#e6eef8', n: '숨바꼭질 · 혼자 (NPC 친구들과)', live: HS.solo && HS.solo() ? '하는 중' : '', w: '바깥 + 모리아홀 1층 · 인터넷 없어도 OK', s: 'NPC 친구 5명과 바로 시작해요 · 👀 술래가 되어 물결 소리를 따라 찾거나, 🙈 숨어서 NPC 술래를 피해요 · 뛰면 멀리서도 들리고, 웅크리면 조용해요 · NPC 술래는 비밀 공간도 열어 봐요!', a: [['hsSoloS', '👀 내가 술래', 1], ['hsSoloH', '🙈 내가 숨기', 1]] }));
     // 바리스타 알바
     { const used = BAR.used(), [rk] = BAR.rank(), J = INV.d.job || {};
       const s = `1인칭으로 원두를 갈고 에스프레소·라떼·핸드드립을 내려요 · <b>${rk}</b>${J.n ? ` · ${J.n}잔 완성 · 최고 ${J.best || 0}점` : ''}<br>오늘 받은 달란트 <b>${used}</b>/${BAR_CAP}${this.bar(used, BAR_CAP)}`;
@@ -61,7 +69,12 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
     $('gmList').innerHTML = (this.tab === 'job' ? JB : this.tab === 'ev' ? EVC : C).join(''); },
   async warpOut(x, z, ry) { if (app.state !== 'play') return false; await goFloor(1, true); if (app.state !== 'play') return false;
     const p = app.player.pos, gy = app.world?.groundAt(x, z, SITE_Y + 1); p.set(x, (gy ?? SITE_Y) + 0.02, z); app.player.vel.set(0, 0, 0); app.player.root.rotation.y = ry; app.camCtl.yaw = ry - Math.PI; app.camCtl.pitch = 0.25; app.camCtl.dist = 5; app.camCtl.want = 5; return true; },
-  async act(k) { this.close(); await nextFrame(); if (EV.on && k !== 'evhd' && k !== 'evst' && k !== 'rank') EV.exit();
+  async act(k) { this.close(); await nextFrame();
+    if (HS.lockActive && HS.lockActive() && !k.startsWith('hs') && k !== 'rank') { HS.blockWarn('⛔ 숨바꼭질 진행 중에는 다른 활동으로 이동할 수 없어요 · 먼저 게임을 마쳐 주세요'); return; }
+    if (EV.on && k !== 'evhd' && k !== 'evst' && k !== 'rank') EV.exit();
+    if (k === 'hsWatch') { if (app.bld.current !== 1) await goFloor(1); HS.watch(); HS.watchLive(); return; }
+    if (k === 'hsSoloS' || k === 'hsSoloH') { await HS.soloStart(k === 'hsSoloS' ? 'seek' : 'hide'); return; }
+    if (k === 'hs' || k === 'hsJoin' || k === 'hsNew') { if (app.bld.current !== 1) await goFloor(1); HS.watch(); HS.open = true; if (k === 'hsNew') await HS.create(); else if (k === 'hsJoin' && !HS.members().includes(net.uid)) await HS.join(); HS.ui(); return; }
     if (k === 'race') RACE.prep('solo'); else if (k === 'raceJoin') RACE.join(); else if (k === 'rank') RK.open();
     else if (k === 'olyJoin' || k === 'oly') { if (app.bld.current !== 3) await goFloor(3); if (k === 'olyJoin') OLY.join(); else ui.toast('🔔 모리아홀로 들어가 보세요'); }
     else if (k === 'bar') BAR.enter();

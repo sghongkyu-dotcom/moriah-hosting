@@ -1,0 +1,5 @@
+Ferrari 458 Italia · vicent091036
+https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6
+Distributed via https://threejs.org/examples/models/gltf/ferrari.glb
+Creative Commons Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
+Changes in this edition: decoded Draco geometry, adapted materials, reflections and scene placement. No endorsement implied.

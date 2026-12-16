@@ -1,0 +1,8 @@
+MORIAH HALL v317 — materials
+Poly Haven CC0 https://polyhaven.com/license
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/pavement_02
+https://polyhaven.com/a/red_brick
+https://polyhaven.com/a/concrete_wall_007
+1K JPG diffuse, OpenGL normal and roughness textures.
+Urban Street 01 HDRI, Poly Haven CC0 https://polyhaven.com/a/urban_street_01
