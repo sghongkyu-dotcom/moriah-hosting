@@ -7970,6 +7970,7 @@ function spawnCafeStaff(ctx, par, sp) {
   return a;
 }
 function staffTick(a, dt, pl) {
+  if (a._talk) { animChibi(a.c, dt, 'idle', 1.1); return; }   // v362: 대화 중에는 멈춰 서기
   const { c, sp, m, ctx } = a, A0 = c.arms[0], A1 = c.arms[1]; let st = sp.steps[a.i];
   let walking = false;
   if (st.walk) { if (!m.visible) { m.visible = true; a.col.y1 = -1; } const [x, z] = st.walk, dx = x - m.position.x, dz = z - m.position.z, d = Math.hypot(dx, dz);
@@ -18152,13 +18153,71 @@ const CAFE358 = { t: 30, cur: null, near: null, open: false, last: '', talkN: {}
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6ee', '#e9c9b4', 2.2)); const dl = new THREE.DirectionalLight('#ffffff', 2.2); dl.position.set(1.5, 3, 3); sc.add(dl);
       const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0.3, 1.0, 2.2); cam.lookAt(0, 0.85, 0); const m = makeChibi(x.a.sp.o); m.rotation.y = -0.35; animChibi(m.userData.chibi, 0.016, 'idle'); sc.add(m); r2.render(sc, cam); x.th = r2.domElement.toDataURL('image/png'); } catch (_) { x.th = ''; } return x.th; },
   card(x) { const p = CS_P[x.nm]; if (!p) return; let C = $('csCard'); if (!C) { C = document.createElement('div'); C.id = 'csCard'; document.body.appendChild(C);
-      C.addEventListener('click', e => { if (e.target === C) return this.closeCard(); const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c, y = this.cardX; if (k === 'x') return this.closeCard(); if (k === 'talk' && y) { this.talk(y); return this.card(y); } if (k === 'help') { this.closeCard(); this.openP(); } }); }
+      C.addEventListener('click', e => { if (e.target === C) return this.closeCard(); const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c, y = this.cardX; if (k === 'x') return this.closeCard(); if (k === 'talk' && y) { this.closeCard(); return this.tkStart(y); } if (k === 'help') { this.closeCard(); this.openP(); } }); }
     this.cardX = x; const hot = this.cur && this.cur.x === x && !this.cur.done, n = this.talkN[x.nm] || 0, staff = x.kind === 's';
     C.innerHTML = `<div class="nbIn"><button class="cX" data-c="x">✕</button><div class="nbPf"><img src="${this.thumb(x)}" alt=""><div><b>${esc(p.n)}</b><span>${p.em} ${esc(p.r)}</span><small>☕ 카페 모리아 ${staff ? '직원' : '손님'}</small><em${n ? '' : ' class="new"'}>${n ? `💬 ${n}번 이야기 나눔` : '처음 만나는 사람'}</em></div></div>
       <div class="nbQ">${esc(p.d)}</div>${hot ? `<div class="csHot">${this.cur.S.em} 지금 <b>${esc(this.cur.S.t)}</b> 상황이에요!</div>` : ''}${p.story ? `<div class="nbNote">💡 자주 이야기를 나누면 들려주는 이야기가 있어요</div>` : ''}
-      <div class="csCA">${hot ? '<button data-c="help" class="pri">🤝 도와드리기</button>' : ''}<button data-c="talk">💬 말 걸기</button></div></div>`;
+      ${x.a.sick ? `<div class="csHot">${SICK_K[x.a.sick.k]?.em || '🤒'} 몸이 안 좋아 보여요. 대화하며 도와드릴 수 있어요</div>` : ''}<div class="csCA">${hot ? '<button data-c="help">🤝 상황 돕기</button>' : ''}<button data-c="talk" class="pri">💬 대화하기</button></div></div>`;
     C.classList.add('show'); },
   closeCard() { $('csCard')?.classList.remove('show'); this.cardX = null; },
+  /* v362: 💬 대화 모드 — 거리 이웃처럼 카메라가 다가가고 대화창으로 이야기 (안부 · 이야기 · 상황 돕기 · 아픈 사람 돕기) */
+  tkStart(x) { const p = CS_P[x.nm]; if (!p || this.tk) return; if (typeof RIDE !== 'undefined' && RIDE.k) return ui.toast('탈것에서 내려야 대화할 수 있어요');
+    if (typeof NB !== 'undefined' && NB.talk) return; const W = x.a.m.getWorldPosition(new THREE.Vector3()), P = app.player.pos;
+    if (Math.hypot(W.x - P.x, W.z - P.z) > 3.6 || Math.abs(W.y - P.y) > 2.6) return ui.toast(`${p.n}에게 조금 더 가까이 가야 대화할 수 있어요`);
+    this.closeCard(); this.closeP(); if (x.kind === 's') x.a._talk = true;
+    this.tk = { x, p, q: [], k: 0, from: camera.position.clone(), look0: (app.camCtl.target || W).clone() }; app.input.enabled = false; app.input.keys?.clear?.(); document.body.classList.add('nbTalking');
+    const B = $('nbTalk'); if (!this.tkBound) { this.tkBound = 1; B.addEventListener('click', e => { if (!this.tk) return; const c = e.target.closest('[data-k]'); if (c) { e.stopPropagation(); if (!c.disabled) this.tkPick(c.dataset.k); return; } this.tkTap(); }); }
+    const hot = this.cur && this.cur.x === x && !this.cur.done, sk = x.a.sick;
+    const first = hot ? this.cur.S.s : sk ? (SICK_K[sk.k]?.say[1] || '으… 몸이 좀 안 좋네요…') : (this.talkN[x.nm] ? p.l[(this.talkN[x.nm]) % p.l.length] : ({ s: '어서 오세요! 무엇을 도와드릴까요? 😊', g: '아, 안녕하세요! 😊' })[x.kind]);
+    this.tk.q.push({ who: `${p.em} ${p.r} ${p.n}`, t: first }); B.classList.add('show'); this.tkNext(); },
+  tkNext() { const T = this.tk; if (!T) return; const L = T.q.shift(); if (!L) return this.tkChoices();
+    $('ntWho').textContent = L.who || ''; $('ntWho').className = L.me ? 'me' : ''; const box = $('ntTxt'); box.className = L.who ? '' : 'nar'; $('ntCh').innerHTML = ''; $('ntGo').style.display = '';
+    if (L.em) this.say(T.x, L.em);
+    clearInterval(T.tw); let i = 0; const t = L.t; box.textContent = ''; T.typing = true; T.tw = setInterval(() => { i += 1; box.textContent = t.slice(0, i); if (i >= t.length) { clearInterval(T.tw); T.typing = false; } }, 26); T.curT = t; },
+  tkTap() { const T = this.tk; if (!T) return; if (T.typing) { clearInterval(T.tw); T.typing = false; $('ntTxt').textContent = T.curT; return; } if ($('ntCh').childElementCount) return; this.tkNext(); },
+  tkChoices() { const T = this.tk, x = T.x; $('ntGo').style.display = 'none'; if (T.end) return this.tkEnd();
+    if (T.menu) { $('ntCh').innerHTML = T.menu; T.menu = null; return; }
+    const hot = this.cur && this.cur.x === x && !this.cur.done, sk = x.a.sick && x.kind === 'g', C = [];
+    if (hot) C.push(`<button data-k="sit" class="pri">${this.cur.S.em} ${esc(this.cur.S.t)} · 도와드리기</button>`);
+    if (sk) C.push(`<button data-k="sick">${SICK_K[x.a.sick.k]?.em || '🤒'} 아파 보여요 · 도와드리기</button>`);
+    C.push('<button data-k="hi">👋 안부 묻기</button>', '<button data-k="story">📖 이야기 듣기</button>');
+    $('ntCh').innerHTML = C.join('') + '<button data-k="bye" class="bye">🙏 축복하며 인사하기</button>'; },
+  tkPick(k) { const T = this.tk; if (!T) return; const x = T.x, p = T.p, who = `${p.em} ${p.r} ${p.n}`, Q = T.q; $('ntCh').innerHTML = '';
+    if (k === 'bye') { Q.push({ who: '나', me: 1, t: '오늘도 좋은 하루 되세요. 축복해요! 🙏' }, { who, t: x.kind === 's' ? '감사합니다! 또 오세요 😊' : '고마워요! 또 봐요 😊', em: '😊' }); T.end = true; return this.tkNext(); }
+    if (k === 'hi') { const n = (this.talkN[x.nm] = (this.talkN[x.nm] || 0) + 1); Q.push({ who: '나', me: 1, t: ['안녕하세요! 오늘 어떠세요?', '요즘 어떻게 지내세요?', '오늘도 반가워요!'][n % 3] }, { who, t: p.l[(n - 1) % p.l.length], em: '😊' }); return this.tkNext(); }
+    if (k === 'story') { const n = (this.talkN[x.nm] = (this.talkN[x.nm] || 0) + 1), S = p.story; Q.push({ who: '나', me: 1, t: '이야기 좀 들려주실래요?' });
+      if (S) { const j = (T.sj = (this.storyN ||= {})[x.nm] = ((this.storyN[x.nm] || 0) + 1)); Q.push({ who: '', t: '(잠시 창밖을 보다가 이야기를 꺼내요)' }, { who: `📖 ${p.n}의 이야기 ${Math.min(j, S.length)}장`, t: S[(j - 1) % S.length], em: '💧' }); }
+      else Q.push({ who, t: p.d.replace(/^(.*)$/, '저요? 저는 $1이에요. ') + p.l[n % p.l.length] }); return this.tkNext(); }
+    if (k === 'sit') { const C = this.cur; if (!C || C.x !== x || C.done) return this.tkChoices(); const S = C.S; C.ord ||= S.c.map((_, i) => i).sort(() => Math.random() - 0.5);
+      Q.push({ who: '', t: this.fill(S.d, p.n) }, { who, t: S.s }); T.menu = C.ord.map(i => `<button data-k="c${i}">${esc(S.c[i][0])}</button>`).join(''); return this.tkNext(); }
+    if (/^c\d+$/.test(k)) { const C = this.cur; if (!C || C.x !== x || C.done) return this.tkChoices(); const S = C.S, i = +k.slice(1), r = this.choose(i); if (!r) return this.tkChoices();
+      Q.push({ who: '나', me: 1, t: S.c[i][0] }, { who: /^\(Mr\. Lee\)/.test(r.rep) ? '👔 점장 Mr. Lee' : who, t: r.rep.replace(/^\(Mr\. Lee\) /, ''), em: r.sc === 2 ? '💖' : r.sc === 0 ? '💢' : '' });
+      Q.push({ who: '', t: (r.sc === 2 ? '💖 슬기롭게 해결했어요! ' : r.sc === 1 ? '🙂 해결은 됐어요. ' : '😢 조금 아쉬웠어요. ') + (r.give ? (r.capped ? `오늘 카페 상황 보상(${CS_CAP})은 다 받았어요.` : `달란트 +${r.give}`) : '벌칙은 없어요.') });
+      Q.push({ who: '👔 점장 Mr. Lee', t: r.lee }); if (r.sc < 2) Q.push({ who: '💡 이렇게 해 봐요', t: S.tip }); Q.push({ who: `📖 ${S.v.r}`, t: S.v.t }); this.cur.dT = 1; return this.tkNext(); }
+    if (k === 'sick') { const K = PHARM.kit(), h = app.player.hand, cup = h && (h.t === 'cup' || (h.items || []).length), sk = x.a.sick;
+      Q.push({ who: '나', me: 1, t: '괜찮으세요? 많이 아파 보여요.' }, { who, t: { c: '에취… 감기 기운이 있나 봐요. 으슬으슬해요…', s: '아이고, 허리가… 오늘 너무 무리했나 봐요.', d: '머리가 핑 돌아요… 잠깐 어지러워서요.' }[sk.k] || '몸이 좀 안 좋네요…' });
+      T.menu = PH_ITEMS.filter(i => K[i.id] > 0).map(i => `<button data-k="h_${i.id}">${i.em} ${i.n} 드리기 ×${K[i.id]}</button>`).join('') + (cup ? '<button data-k="h_cup">☕ 들고 있는 음료 드리기</button>' : '') + '<button data-k="h_pray">🙏 괜찮아지시라고 기도해 드리기</button>' + (Object.values(K).some(v => v > 0) ? '' : '<button data-k="h_none" disabled>🎒 파우치가 비었어요 · 약국에서 살 수 있어요</button>');
+      return this.tkNext(); }
+    if (/^h_/.test(k)) { const id = k.slice(2), a = x.a; if (!a.sick) return this.tkChoices(); HELP.tg = { kind: 'g', a, C: a.c, m: a.m }; const was = a.sick; try { HELP.give(id); } catch (e) { console.warn(e); }
+      const said = (a.bub || a.bubble)?.el?.textContent || ''; Q.push({ who: '나', me: 1, t: id === 'pray' ? '빨리 나으시도록 기도할게요. 🙏' : id === 'cup' ? '따뜻한 음료 좀 드세요.' : `이거 드셔 보세요. ${(PH_ITEMS.find(i => i.id === id) || {}).n || ''}이에요.` });
+      if (!a.sick) Q.push({ who, t: said || '고마워요! 한결 나아졌어요 😊', em: '💖' }, { who: '', t: '💚 아픈 이웃을 도와 드렸어요! 마음이 따뜻해져요' });
+      else if (id === 'pray') Q.push({ who, t: said || '기도해 주셔서 고마워요 🙏', em: '🙏' }, { who: '', t: '약국(동쪽 거리 끝)에서 약을 사다 드리면 더 빨리 나을 거예요' });
+      else { Q.push({ who, t: said || '고마워요… 그런데 지금은 다른 게 필요할 것 같아요' }); T.q.push({ who: '', t: '다른 걸 드려 볼까요?' }); this.tkPick('sick'); return; }
+      return this.tkNext(); } },
+  tkEnd() { const T = this.tk; if (!T) return; clearInterval(T.tw); $('nbTalk').classList.remove('show'); document.body.classList.remove('nbTalking'); app.input.enabled = true; T.x.a._talk = false; for (const o of T.hid || []) o.visible = true;
+    this.tkBack = { from: camera.position.clone(), look: T.x.a.c.head.getWorldPosition(new THREE.Vector3()), t: 0 }; this.tk = null; if (this.cur && this.cur.dT) this.end(true); },
+  camTick(dt) { const T = this.tk;
+    if (T) { const m = T.x.a.m, h = T.x.a.c.head.getWorldPosition(new THREE.Vector3()), pl = app.player.pos, dir = new THREE.Vector3(pl.x - h.x, 0, pl.z - h.z); if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1); dir.normalize();
+      if (!T.want) { const ry = m.getWorldQuaternion(new THREE.Quaternion()), f = new THREE.Vector3(0, 0, 1).applyQuaternion(ry).setY(0).normalize(), best = [];   // 얼굴 앞쪽 비스듬히 (플레이어 쪽) — 같은 테이블 사람 머리에 가리지 않게
+        for (const a of [0.75, -0.75]) { const d = f.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a), w = h.clone().addScaledVector(d, 1.7); w.y += 0.3; best.push([w.distanceTo(pl), w]); }
+        T.want = best.sort((u, v) => u[0] - v[0])[0][1]; T.hid = [];
+        const ctx = this.ctx(), seg = new THREE.Line3(T.want, h), q = new THREE.Vector3(), hp = new THREE.Vector3();
+        for (const o of [...(ctx?.guests || []).map(g => g.m), ...(ctx?.named || []).map(n => n.a.m)]) { if (o === m || !o.visible || T.hid.includes(o)) continue; o.getWorldPosition(hp); hp.y = h.y - 0.1; seg.closestPointToPoint(hp, true, q); if (q.distanceTo(hp) < 0.7) { o.visible = false; T.hid.push(o); } } }   // 카메라를 가리는 사람은 잠시 숨김
+      const want = T.want; T.k = Math.min(1, T.k + dt * 1.6); const e = T.k * T.k * (3 - 2 * T.k);
+      camera.position.lerpVectors(T.from, want, e); camera.lookAt(T.look0.clone().lerp(h.clone().setY(h.y - 0.2), e)); app.player.rig.visible = false;
+      if (T.x.kind === 's') { const yaw = Math.atan2(pl.x - m.getWorldPosition(new THREE.Vector3()).x, pl.z - m.getWorldPosition(new THREE.Vector3()).z); m.rotation.y += wrapA(yaw - m.rotation.y) * Math.min(1, dt * 6); } return; }
+    const B = this.tkBack; if (B) { B.t = Math.min(1, B.t + dt * 2); const e = B.t * B.t * (3 - 2 * B.t), to = camera.position.clone(); camera.position.lerpVectors(B.from, to, e); camera.lookAt(B.look.clone().lerp(app.camCtl.target || B.look, e)); if (B.t >= 1) this.tkBack = null; } },
+
   pickAt(e) { const ctx = this.ctx(); if (!ctx?.named || app.state !== 'play') return; const rc = this._rc ||= new THREE.Raycaster(), v = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); rc.setFromCamera(v, camera);
     const ms = ctx.named.filter(x => x._ok && x.tag).map(x => x.a.m); if (!ms.length) return; const h = rc.intersectObjects(ms, true)[0]; const x = h && h.object.userData.cs359; if (x) this.card(x); },
   inside(ctx, pl) { const L = this.staff('lee'); if (!L) return false; const W = L.a.m.getWorldPosition(new THREE.Vector3()); return Math.hypot(W.x - pl.pos.x, W.z - pl.pos.z) < 26 && Math.abs(W.y - pl.pos.y) < 9; },
@@ -18190,25 +18249,27 @@ const CAFE358 = { t: 30, cur: null, near: null, open: false, last: '', talkN: {}
     if (S.faint && sc > 0) setTimeout(() => this.say(C.x, '(구급대원이 와서 돌봐 드렸어요. 다행히 정신을 차리셨어요 🙏)'), 2600);
     try { CLN.snd(sc ? 'ok' : 'bad'); } catch (_) {}
     const res = sc === 2 ? ['💖', '슬기롭게 해결했어요!'] : sc === 1 ? ['🙂', '해결은 됐어요'] : ['😢', '조금 아쉬웠어요'];
+    if (this.tk) return { sc, rep, give, capped, lee, st };   // v362: 대화 모드에서는 대화창에 결과
     $('csP').innerHTML = `<b>${res[0]} ${res[1]}</b><div class="csWho">${p.em} ${p.n}</div><p class="csSay">“${esc(rep)}”</p><p class="csLee">👔 Mr. Lee · “${esc(lee)}”</p>
       <div class="csRw">${give ? (capped ? `오늘 카페 상황 보상(${CS_CAP} 달란트)을 다 받았어요. 마음만큼은 최고예요!` : `${COIN} <b>+${give}</b> 달란트`) : '이번엔 달란트가 없어요. 벌칙도 없으니 다음에 다시 도전해요!'}</div>
       ${sc < 2 ? `<div class="csTip">💡 ${esc(S.tip)}</div>` : ''}<div class="csV">📖 “${esc(S.v.t)}” <small>${S.v.r}</small></div>
       <div class="csSt">해결한 상황 ${st.n}번 · 슬기로운 대처 ${st.ok}번${INV.d.bd.cafeking ? ' · 💖 모리아 카페 친절왕' : ` · 친절왕까지 ${Math.max(0, CS_KING - st.ok)}번`}</div><div class="row"><button data-ok="1" class="pri">확인</button></div>`; },
   bind() { if (this.bound) return; this.bound = true; { const cv = renderer.domElement; let d0 = null; cv.addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY, performance.now()]; }); cv.addEventListener('pointerup', e => { if (!d0) return; const [x0, y0, t0] = d0; d0 = null; if (Math.hypot(e.clientX - x0, e.clientY - y0) < 8 && performance.now() - t0 < 500 && !(typeof NB !== 'undefined' && NB.open)) this.pickAt(e); }); }   // v359
-    const b = document.createElement('button'); b.id = 'csBtn'; b.onclick = () => this.openP(); document.body.appendChild(b); const p = document.createElement('div'); p.id = 'csP'; document.body.appendChild(p);
-    addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return; if (e.code === 'Escape' && this.cardX) { this.closeCard(); return; } if (e.code === 'Escape' && this.open) { this.closeP(); return; }
-      if (e.code === 'KeyE' && this.near && !this.open && !PHARM.near && !HELP.near) { e.preventDefault(); e.stopImmediatePropagation(); this.openP(); } }, true); },
-  tick(dt) { const pl = app.player, ctx = this.ctx(), b = $('csBtn'); this.bind();
-    if (!pl || app.state !== 'play' || !ctx || !ctx.named) { if (this.cur && !ctx) this.end(false); this.near = null; b && b.classList.remove('show'); if (this.open) this.closeP(); return; }
+    const b = document.createElement('button'); b.id = 'csBtn'; b.onclick = () => this.near && this.tkStart(this.near.x); document.body.appendChild(b); const p = document.createElement('div'); p.id = 'csP'; document.body.appendChild(p);
+    addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return; if (e.code === 'Escape' && this.tk) { this.tkEnd(); return; } if (this.tk) { if (['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); this.tkTap(); } return; } if (e.code === 'Escape' && this.cardX) { this.closeCard(); return; } if (e.code === 'Escape' && this.open) { this.closeP(); return; }
+      if (e.code === 'KeyE' && this.near && !this.open && !PHARM.near && !HELP.near) { e.preventDefault(); e.stopImmediatePropagation(); this.tkStart(this.near.x); } }, true); },
+  tick(dt) { const pl = app.player, ctx = this.ctx(), b = $('csBtn'); this.bind(); try { this.camTick(dt); } catch (e) { this.tk = null; this.tkBack = null; }   // v362
+    if (!pl || app.state !== 'play' || !ctx || !ctx.named) { if (this.tk) this.tkEnd(); if (this.cur && !ctx) this.end(false); this.near = null; b && b.classList.remove('show'); if (this.open) this.closeP(); return; }
     this.tagT -= dt; if (this.tagT < 0) { this.tagT = 0.25; this.tags(ctx, pl); }
     const inside = this.inside(ctx, pl);
     if (!this.cur) { if (inside && !this.busy()) { this.t -= dt; if (this.t < 0) this.pick(ctx); } }
     else { const C = this.cur; C.t += dt; C.sn = (C.sn ?? 14) - dt; if (C.sn < 0 && !C.done) { C.sn = 16 + Math.random() * 10; this.say(C.x, C.S.s); }
       if (C.S.faint && !C.done) C.x.a.c.bodyG.rotation.z = 0.35;
-      if (C.t > 200 && !C.done) { ui.toast(`${C.S.em} ${C.n}의 일은 다른 직원이 처리했어요 · 다음엔 꼭 도와드려요`); this.end(false); } }
+      if (C.t > 200 && !C.done && !this.tk) { ui.toast(`${C.S.em} ${C.n}의 일은 다른 직원이 처리했어요 · 다음엔 꼭 도와드려요`); this.end(false); } }
     let near = null; if (this.cur && !this.cur.done) { const W = this.cur.x.a.m.getWorldPosition(new THREE.Vector3()); if (Math.hypot(W.x - pl.pos.x, W.z - pl.pos.z) < 2.3 && Math.abs(W.y - pl.pos.y) < 2.5) near = this.cur; }
-    this.near = near; if (b) { if (!near || this.open || PHARM.open) b.classList.remove('show'); else { b.innerHTML = `${near.S.em} ${near.S.t} · 도와드리기 <kbd>E</kbd>`; b.classList.add('show'); } } },
+    this.near = near; if (b) { if (!near || this.open || this.tk || PHARM.open) b.classList.remove('show'); else { b.innerHTML = `${near.S.em} ${near.S.t} · 도와드리기 <kbd>E</kbd>`; b.classList.add('show'); } } },
 };
+try { CAFE358.bind(); } catch (_) {}   // v362: E 키를 다른 기능보다 먼저 받도록 일찍 연결
 /* =========================================================
    v91: 👤 내 정보 — 프로필(소속 · 직분 · 소개) · 캐릭터 · 꾸미기 · 가방 · 다른 사람 프로필 카드
    ========================================================= */
