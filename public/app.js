@@ -21027,7 +21027,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
   shopClose() { this.pvStop(); this.open = false; app.menuOpen = false; $('recShop').classList.remove('show'); document.body.classList.remove('recShopOn'); if (this.wasPl) { this.wasPl = false; PLAY.resume(); } },
   render() { const S = $('recShop'), d = this.d(), loading = !this._ld || !this.list.length;
     const head = `<div class="rcH"><b>💿 모리아 레코드</b><span class="rcBal">${COIN} ${fmtT(WAL.d.bal)}</span>${SOC.admin ? '<button class="rcAdmB" data-adm="1">🛠 앨범 관리</button>' : ''}<button class="rcX" data-x="1">✕</button></div>`;
-    if (this.view === 'adm') return this.renderAdm(S, head);
+    if (this.view === 'adm') return this.renderAdm(S, head); if (this.view === 'ed') return this.renderEd(S, head);
     if (this.view === 'shelf') return this.renderShelf(S, head);
     if (this.view) { const A = this.album(this.view); if (A) return this.renderAlbum(S, head, A); this.view = null; }
     const tabs = [['all', '💿 전체'], ...Object.entries(REC_G).map(([k, [e, n]]) => [k, `${e} ${n}`])].map(([k, n]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('');
@@ -21052,7 +21052,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
   /* ── 🛠 운영자: 유튜브 링크로 새 앨범 발매 · 내리기 ── */
   renderAdm(S, head) { if (!SOC.admin) { this.view = null; return this.render(); } const L = this.list, F = this.af ||= { t: '', a: '', g: 'praise', p: 30, links: '', jk: '' };
     S.innerHTML = head + `<button class="rcBack" data-back="1">← 진열대로</button><h3 class="rcSh">🛠 앨범 관리 <small>${this.cat ? '운영자가 발매한 목록' : '아직 발매한 앨범이 없어서 초기 앨범 6장이 진열돼 있어요'}</small></h3>
-      <div class="raL">${L.map(A => `<div class="raI"><span class="rcJ" style="background-image:url(${A.jkUrl})"></span><div><b>${esc(A.t)}</b><small>${esc(A.a)} · ${REC_G[A.g][1]} · ${A.p} 달란트 · ${A.tr.length}곡</small></div><button data-del="${A.id}">내리기</button></div>`).join('') || '<p class="rcMsg">진열된 앨범이 없어요</p>'}</div>
+      <div class="raL">${L.map(A => `<div class="raI"><span class="rcJ" style="background-image:url(${A.jkUrl})"></span><div><b>${esc(A.t)}</b><small>${esc(A.a)} · ${REC_G[A.g][1]} · ${A.p} 달란트 · ${A.tr.length}곡</small></div><button data-ed="${A.id}" class="raEdB">곡 편집</button><button data-del="${A.id}">내리기</button></div>`).join('') || '<p class="rcMsg">진열된 앨범이 없어요</p>'}</div>
       <h3 class="rcSh">💿 새 앨범 발매</h3><div class="raF">
       <label>유튜브 링크 <small>한 줄에 한 곡 · 곡 이름을 바꾸려면 「링크 | 곡 이름」</small><textarea id="raLinks" rows="4" placeholder="https://www.youtube.com/watch?v=…&#10;https://youtu.be/… | 곡 이름">${esc(F.links)}</textarea></label>
       <label>자켓 사진 영상 <small>비우면 첫 곡의 썸네일이 자켓이 돼요</small><input id="raJk" value="${esc(F.jk)}" placeholder="https://youtu.be/…"></label>
@@ -21061,6 +21061,21 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
       <div class="raChk">${F.ok ? `<span class="rcJ" style="background-image:url(${F.jkUrl})"></span><div><b>✓ 자켓 확인됨</b><ol>${F.tr.map(t => `<li>${esc(t[1])}</li>`).join('')}</ol></div>` : `<p>${F.err ? '⚠️ ' + esc(F.err) : '「자켓 · 곡 확인」을 누르면 유튜브에서 자켓과 곡 이름을 가져와요'}</p>`}</div>
       <div class="row raBtns"><button data-chk="1">🔍 자켓 · 곡 확인</button><button data-rel="1" class="pri" ${F.ok ? '' : 'disabled'}>💿 발매하기</button></div></div>`;
     S.querySelectorAll('.raF input,.raF textarea,.raF select').forEach(el => el.oninput = () => { this.afRead(); if (['raLinks', 'raJk'].includes(el.id)) { F.ok = false; S.querySelector('[data-rel]').disabled = true; } }); },
+  /* 곡 편집: 같은 앨범 id를 그대로 두고 곡만 빼기 · 더하기 · 순서 바꾸기 → 이미 산 사람의 CD는 그대로 */
+  edOpen(id) { const A = this.album(id); if (!A || !SOC.admin) return; this.pvStop(); this.ed = { id, tr: A.tr.map(t => t.slice()), add: '' }; this.view = 'ed'; this.render(); },
+  renderEd(S, head) { const E = this.ed, A = E && this.album(E.id); if (!SOC.admin || !A) { this.view = 'adm'; return this.render(); }
+    S.innerHTML = head + `<button class="rcBack" data-back="adm">← 앨범 관리로</button><h3 class="rcSh">✏️ 곡 편집 · ${esc(A.t)} <small>산 사람의 CD에도 바뀐 곡 목록이 그대로 반영돼요</small></h3>
+      <div class="raChk"><span class="rcJ" style="background-image:url(${A.jkUrl})"></span><div style="flex:1"><ol class="raEd">${E.tr.map((t, i) => `<li><span>${esc(t[1] || t[0])}</span><button data-eu="${i}" ${i ? '' : 'disabled'} title="위로">▲</button><button data-ed2="${i}" ${i < E.tr.length - 1 ? '' : 'disabled'} title="아래로">▼</button><button data-ex="${i}" ${E.tr.length > 1 ? '' : 'disabled'} title="빼기">✕</button></li>`).join('')}</ol></div></div>
+      <div class="raF"><label>곡 더하기 <small>유튜브 링크를 한 줄에 하나 · 「링크 | 곡 이름」</small><textarea id="raAdd" rows="3" placeholder="https://youtu.be/… | 곡 이름">${esc(E.add)}</textarea></label>
+      <div class="row raBtns"><button data-eadd="1">➕ 목록에 더하기</button><button data-esave="1" class="pri">💾 저장하기</button></div></div>`;
+    $('raAdd').oninput = e => E.add = e.target.value; },
+  async edAdd() { const E = this.ed; if (!E) return; const lines = E.add.split('\n').map(x => x.trim()).filter(Boolean); if (!lines.length) return ui.toast('더할 유튜브 링크를 넣어 주세요');
+    const tr = []; for (const ln of lines) { const [u, ...nm] = ln.split('|'), v = this.ytId(u); if (!v) return ui.toast(`유튜브 링크를 알아보지 못했어요: ${ln.slice(0, 40)}`); tr.push([v, nm.join('|').trim(), 0]); }
+    ui.toast('🔍 곡 이름을 가져오는 중…');
+    const info = await Promise.all(tr.map(t => t[1] ? null : fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + t[0])).then(r => r.ok ? r.json() : null).catch(() => null)));
+    tr.forEach((t, i) => { if (!t[1]) t[1] = info[i]?.title ? info[i].title.slice(0, 60) : `${E.tr.length + i + 1}번 곡`; }); E.tr.push(...tr); E.add = ''; this.render(); },
+  async edSave() { const E = this.ed, A = E && this.album(E.id); if (!A || !E.tr.length) return; if (!(await ask(`「${A.t}」의 곡 목록을 ${E.tr.length}곡으로 저장할까요?`, { ok: '저장하기' }))) return;
+    try { const m = this.curMap(); if (!m[E.id]) throw new Error('앨범을 찾지 못했어요'); m[E.id].tr = E.tr.map(([v, n, l]) => ({ v, n: String(n || '').slice(0, 60), l: l || 0 })); await this.saveCat(m); ui.toast(`✏️ 「${A.t}」 곡 목록을 저장했어요`); this.ed = null; this.view = 'adm'; } catch (e) { ui.toast('저장하지 못했어요 · ' + (e.message || '운영자 권한을 확인해 주세요')); } this.render(); },
   afRead() { const F = this.af, v = id => $(id)?.value ?? ''; Object.assign(F, { t: v('raT').trim(), a: v('raA').trim(), g: v('raG') || 'praise', p: Math.max(0, Math.min(200, Math.round(+v('raP') || 0))), links: v('raLinks'), jk: v('raJk').trim() }); },
   ytId(s) { const m = /(?:youtu\.be\/|v=|live\/|embed\/|shorts\/)([\w-]{11})/.exec(s || '') || /^([\w-]{11})$/.exec((s || '').trim()); return m ? m[1] : null; },
   async afCheck() { this.afRead(); const F = this.af; F.ok = false; F.err = '';
@@ -21079,9 +21094,10 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
   async afDel(id) { const A = this.album(id); if (!A || !(await ask(`「${A.t}」를 가게에서 내릴까요?\n이미 산 사람의 CD장에서도 보이지 않게 돼요`, { ok: '내리기' }))) return;
     try { const m = this.curMap(); delete m[id]; await this.saveCat(m); ui.toast(`「${A.t}」를 내렸어요`); } catch (e) { ui.toast('내리지 못했어요 · ' + (e.message || '')); } },
   click(e) { const b = e.target.closest('button'); if (!b) return; const ds = b.dataset;
-    if (ds.adm) { this.pvStop(); this.view = 'adm'; return this.render(); } if (ds.chk) return this.afCheck(); if (ds.rel) return this.afRelease(); if (ds.del) return this.afDel(ds.del);
+    if (ds.adm) { this.pvStop(); this.view = 'adm'; return this.render(); } if (ds.chk) return this.afCheck(); if (ds.rel) return this.afRelease(); if (ds.del) return this.afDel(ds.del); if (ds.ed) return this.edOpen(ds.ed); if (ds.eadd) return this.edAdd(); if (ds.esave) return this.edSave();
+    if (this.ed && (ds.eu || ds.ed2 || ds.ex)) { const T = this.ed.tr, i = +(ds.eu || ds.ed2 || ds.ex); if (ds.ex) T.splice(i, 1); else { const j = ds.eu ? i - 1 : i + 1; [T[i], T[j]] = [T[j], T[i]]; } return this.render(); }
     if (ds.x) return this.shopClose(); if (ds.tab) { this.tab = ds.tab; return this.render(); } if (ds.al) { this.view = ds.al; return this.render(); }
-    if (ds.back) { this.pvStop(); this.view = null; return this.render(); } if (ds.shelf) { this.view = 'shelf'; return this.render(); }
+    if (ds.back) { this.pvStop(); this.view = ds.back === 'adm' ? 'adm' : null; if (ds.back === 'adm') this.ed = null; return this.render(); } if (ds.shelf) { this.view = 'shelf'; return this.render(); }
     if (ds.pv != null) { const A = this.album(this.view), i = +ds.pv; if (this.pv?.al === A.id && this.pv.i === i) { this.pvStop(); return this.render(); } return this.preview(A, i); }
     if (ds.buy) return this.buy(ds.buy); if (ds.buypl) return this.buyPlayer();
     if (ds.play) { if (!this.d().pl) return ui.toast('🎧 휴대용 CD플레이어가 있어야 들을 수 있어요'); if (PLAY.al !== ds.play) this.wasPl = false; this.shopClose(); return PLAY.insert(ds.play); } },
@@ -21089,7 +21105,8 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     if (!(await ask(`💿 「${A.t}」 CD를 ${A.p} 달란트에 살까요?\n${A.a} · ${A.tr.length}곡`, { ok: '사기' }))) return;
     if (!WAL.spend(A.p)) return ui.toast(`🪙 달란트가 모자라요 · ${A.p} 달란트가 필요해요`);
     this.d().cd[id] = Date.now(); WAL.save(); this.pvStop(); try { CLN.snd('ok'); } catch (_) {}
-    ui.toast(this.d().pl ? `💿 「${A.t}」를 샀어요! 내 CD장에 꽂았어요 · ▶ 플레이어에 넣어 들어 봐요` : `💿 「${A.t}」를 샀어요! 내 CD장에 꽂았어요 · 🎧 휴대용 CD플레이어가 있으면 들을 수 있어요`); this.render(); },
+    if (this.d().pl) { ui.toast(`💿 「${A.t}」를 샀어요! 바로 플레이어에 넣을게요 🎧`); this.wasPl = false; this.shopClose(); return PLAY.insert(id); }   // 사자마자 헤드폰을 쓰고 들어요
+    ui.toast(`💿 「${A.t}」를 샀어요! 내 CD장에 꽂았어요 · 🎧 휴대용 CD플레이어가 있으면 들을 수 있어요`); this.render(); },
   async buyPlayer() { if (this.d().pl) return; if (!(await ask(`🎧 휴대용 CD플레이어를 ${REC_PLAYER_P} 달란트에 살까요?\n걸으면서 CD를 들을 수 있고, 듣는 동안 헤드폰을 써요`, { ok: '사기' }))) return;
     if (!WAL.spend(REC_PLAYER_P)) return ui.toast(`🪙 달란트가 모자라요 · ${REC_PLAYER_P} 달란트가 필요해요`);
     this.d().pl = Date.now(); WAL.save(); try { CLN.snd('ok'); } catch (_) {} ui.toast('🎧 휴대용 CD플레이어를 샀어요! 화면 왼쪽 아래 📀 버튼으로 내 CD장을 열 수 있어요'); PLAY.ui(); this.render(); },
@@ -21112,7 +21129,12 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
       const band = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.022, 8, 28, Math.PI), m); band.position.y = 0.2; g.add(band);
       for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.07, 20), m); p.rotation.z = Math.PI / 2; p.position.set(s * 0.3, 0.2, 0); g.add(p); const q = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.075, 20), cu); q.rotation.z = Math.PI / 2; q.position.set(s * 0.312, 0.2, 0); g.add(q); }
       g.scale.set(1.06, 1, 1); }
-    const g = this.hpM; if (want && g.parent !== c.head) c.head.add(g); if (!want && g.parent) g.parent.remove(g); },
+    // 헤드폰 쓰는 장면: 머리 위에서 내려와 귀에 딱 · 끌 때는 위로 들어 올려 사라져요
+    const g = this.hpM, now = performance.now(); if (want && g.parent !== c.head) { c.head.add(g); this.hpT = now; this.hpOn = 1; if (!this.hpToast || now - this.hpToast > 20000) { this.hpToast = now; ui.toast('🎧 헤드폰을 썼어요 · 음악 감상 중'); } }
+    if (!want && g.parent && this.hpOn) { this.hpOn = 0; this.hpT = now; }
+    if (!g.parent) return; const k = Math.min(1, (now - (this.hpT || 0)) / 650), e = this.hpOn ? 1 - Math.pow(1 - k, 3) : 1 - k * k;
+    g.position.y = (1 - e) * 0.55 + (this.hpOn ? Math.sin(k * Math.PI) * -0.03 : 0); g.rotation.z = (1 - e) * 0.5; const sc = 0.7 + 0.3 * e; g.scale.set(1.06 * sc, sc, sc);
+    g.traverse(o => { if (o.material) { o.material.transparent = e < 1; o.material.opacity = Math.max(0, e); } }); if (!this.hpOn && k >= 1) g.parent.remove(g); },
   key(e) { if (!this.bound || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'Escape' && this.open) { e.preventDefault(); e.stopImmediatePropagation(); return this.shopClose(); }
     if (e.code === 'KeyE' && !e.repeat && !this.open && this.near && app.state === 'play' && !app.menuOpen) { e.preventDefault(); e.stopImmediatePropagation(); this.shopOpen(); } },
   bind() { if (this.bound) return; this.bound = 1; const mk = (tag, id) => { const e = document.createElement(tag); e.id = id; document.body.appendChild(e); return e; };
@@ -21129,7 +21151,7 @@ function recYT() { if (window.YT?.Player) return Promise.resolve(window.YT); ret
 const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false,
   playing() { return this.st === 1 || this.st === 3; },
   mount() { const P = document.createElement('div'); P.id = 'recPl'; document.body.appendChild(P); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
-      if (k === 'shelf') return REC.shopOpen('shelf'); if (k === 'pp') return this.playing() ? this.pause() : this.resume(); if (k === 'nx') return this.step(1); if (k === 'pv') return this.step(-1); if (k === 'ej') return this.eject(); };
+      if (k === 'shelf') return REC.shopOpen('shelf'); if (k === 'pp') return this.playing() ? this.pause() : this.resume(); if (k === 'nx') return this.step(1); if (k === 'pv') return this.step(-1); if (k === 'ej') return this.eject(); if (k === 'ls') { this.ls = !this.ls; P.classList.toggle('lst', this.ls); return; } if (k === 'go') { try { this.yt?.playVideoAt(+b.dataset.i); } catch (_) {} } };
     this.ui(); },
   async insert(id) { const A = REC.album(id); if (!A) return; if (this.al === id && this.yt) { this.resume(); return; } this.stopYt(); this.al = id; this.i = 0; this.st = -1; this.ui(true);
     const P = $('recPl'); P.classList.add('ins'); setTimeout(() => P.classList.remove('ins'), 900); ui.toast(`💿 「${A.t}」를 플레이어에 넣었어요`);
@@ -21147,9 +21169,10 @@ const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false,
   tick() { const P = $('recPl'); if (!P) return; P.classList.toggle('hid', app.state === 'lobby' || app.state === 'loading' || !$('hud')?.classList.contains('on')); },
   ui(force) { const P = $('recPl'); if (!P) return; const d = REC.d(); P.classList.toggle('show', !!d.pl); if (!d.pl) return; const A = REC.album(this.al);
     if (!A) { if (P.dataset.m !== 'idle') { P.dataset.m = 'idle'; P.innerHTML = `<button class="rpIdle" data-k="shelf">📀 <b>내 CD장</b><small>CD를 골라 넣어요</small></button>`; } return; }
-    if (P.dataset.m !== 'cd:' + A.id || force) { P.dataset.m = 'cd:' + A.id; P.innerHTML = `<div class="rpV" id="recPlV"></div><div class="rpR"><div class="rpDisc"><span style="background-image:url(${A.jkUrl})"></span></div>
-      <div class="rpT"><b class="rpAl">${esc(A.t)}</b><span class="rpTr"></span></div><div class="rpC"><button data-k="pv">⏮</button><button data-k="pp" class="rpPP">▶</button><button data-k="nx">⏭</button><button data-k="ej" title="꺼내기">⏏</button><button data-k="shelf" title="내 CD장">📀</button></div></div>`; }
-    const t = A.tr[this.i] || A.tr[0]; P.querySelector('.rpTr').textContent = `${this.i + 1}/${A.tr.length} · ${t[1]}`; P.querySelector('.rpPP').textContent = this.playing() ? '⏸' : '▶'; P.classList.toggle('spin', this.playing()); } };
+    // 오른쪽 아래 작은 플레이어: 유튜브 화면(규정상 최소 200×200) · 한 줄 정보 · 버튼 · ☰ 누르면 곡 목록
+    if (P.dataset.m !== 'cd:' + A.id || force) { P.dataset.m = 'cd:' + A.id; P.innerHTML = `<ol class="rpList">${A.tr.map((t, i) => `<li><button data-k="go" data-i="${i}">${i + 1}. ${esc(t[1])}</button></li>`).join('')}</ol><div class="rpV" id="recPlV"></div><div class="rpR"><div class="rpDisc"><span style="background-image:url(${A.jkUrl})"></span></div>
+      <div class="rpT"><b class="rpAl">${esc(A.t)}</b><span class="rpTr"></span></div></div><div class="rpC"><button data-k="pv">⏮</button><button data-k="pp" class="rpPP">▶</button><button data-k="nx">⏭</button><button data-k="ls" title="곡 목록">☰</button><button data-k="ej" title="꺼내기">⏏</button><button data-k="shelf" title="내 CD장">📀</button></div>`; P.classList.toggle('lst', !!this.ls); }
+    const t = A.tr[this.i] || A.tr[0]; P.querySelector('.rpTr').textContent = `${this.i + 1}/${A.tr.length} · ${t[1]}`; P.querySelectorAll('.rpList li').forEach((li, i) => li.classList.toggle('on', i === this.i)); P.querySelector('.rpPP').textContent = this.playing() ? '⏸' : '▶'; P.classList.toggle('spin', this.playing()); } };
 const REC_CSS = `
 #recBtn{display:none;position:fixed;left:50%;bottom:222px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#8e2433;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
 #recBtn.show{display:block}
@@ -21187,19 +21210,23 @@ const REC_CSS = `
 .rcBuy{width:100%;border:0;border-radius:12px;padding:12px;background:#ffcf6a;color:#2a1a10;font-size:15.5px;font-weight:900;display:flex;justify-content:center;align-items:center;gap:6px}.rcBuy.own{background:#2f8a55;color:#fff}.rcBuy:disabled{background:#3a4152;color:#8d97ab}
 .rcLink{border:0;background:none;color:#ffcf6a;font-weight:800;padding:0;text-decoration:underline}
 .rcSh{margin:0 0 10px;color:#ffe2a0}.rcSh small{color:#8d97ab;font-size:13px}
-#recPl{display:none;position:fixed;left:14px;bottom:14px;z-index:26;background:rgba(18,22,32,.93);color:#eef1f6;border-radius:16px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.45);gap:10px;align-items:center;font-size:13px}
+#recPl{display:none;position:fixed;right:14px;bottom:14px;z-index:26;background:rgba(18,22,32,.9);color:#eef1f6;border-radius:14px;padding:6px;box-shadow:0 8px 22px rgba(0,0,0,.4);flex-direction:column;gap:5px;width:200px;font-size:12px}
 #recPl.show{display:flex}#recPl.hid{display:none!important}#recPl button{font:inherit;cursor:pointer}
-.rpIdle{border:0;background:none;color:#fff;display:flex;align-items:center;gap:7px;padding:4px 8px}.rpIdle small{color:#aab3c5}
-.rpV{width:200px;height:200px;border-radius:10px;overflow:hidden;background:#000;flex:none}
-.rpR{display:flex;flex-direction:column;align-items:center;gap:7px;width:170px}
-.rpDisc{width:96px;height:96px;border-radius:50%;background:conic-gradient(from 0deg,#cfd8e3,#f6f8fb,#aab6c4,#eef2f7,#cfd8e3);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.5)}
-.rpDisc span{width:80px;height:80px;border-radius:50%;background:#30384a center/cover;position:relative;-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
+.rpIdle{border:0;background:none;color:#fff;display:flex;align-items:center;gap:6px;padding:3px 6px;font-size:12px}.rpIdle small{color:#aab3c5}
+#recPl:has(.rpIdle){width:auto}
+.rpV{width:200px;height:200px;border-radius:9px;overflow:hidden;background:#000;flex:none}
+.rpR{display:flex;align-items:center;gap:7px;min-width:0}
+.rpDisc{width:34px;height:34px;flex:none;border-radius:50%;background:conic-gradient(from 0deg,#cfd8e3,#f6f8fb,#aab6c4,#eef2f7,#cfd8e3);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.rpDisc span{width:28px;height:28px;border-radius:50%;background:#30384a center/cover;-webkit-mask:radial-gradient(circle,transparent 3px,#000 4px);mask:radial-gradient(circle,transparent 3px,#000 4px)}
 #recPl.spin .rpDisc{animation:rpSpin 2.4s linear infinite}@keyframes rpSpin{to{transform:rotate(360deg)}}
-#recPl.ins .rpDisc{animation:rpIns .9s ease}@keyframes rpIns{0%{transform:translateY(-70px) scale(.6);opacity:0}60%{transform:translateY(6px) scale(1.04);opacity:1}100%{transform:none}}
-.rpT{text-align:center;max-width:170px}.rpT b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rpTr{display:block;color:#ffd665;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rpC{display:flex;gap:4px}.rpC button{border:0;border-radius:8px;background:#2a3142;color:#fff;width:28px;height:28px;padding:0;font-size:13px}.rpC .rpPP{background:#ffcf6a;color:#2a1a10}
+#recPl.ins .rpDisc{animation:rpIns .9s ease}@keyframes rpIns{0%{transform:translateY(-40px) scale(.6);opacity:0}60%{transform:translateY(4px) scale(1.05);opacity:1}100%{transform:none}}
+.rpT{min-width:0;flex:1}.rpT b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rpTr{display:block;color:#ffd665;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpC{display:flex;gap:3px;justify-content:space-between}.rpC button{border:0;border-radius:7px;background:#2a3142;color:#fff;width:29px;height:24px;padding:0;font-size:12px}.rpC .rpPP{background:#ffcf6a;color:#2a1a10}
+.rpList{display:none;position:absolute;right:calc(100% + 6px);bottom:0;width:180px;margin:0;padding:4px 0;list-style:none;max-height:240px;overflow:auto;border-radius:10px;background:rgba(18,22,32,.9);box-shadow:0 8px 22px rgba(0,0,0,.4)}
+.raEd{margin:0;padding-left:20px}.raEd li{padding:2px 0}.raEd li span{display:inline-block;width:calc(100% - 92px);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.raEd button{border:0;border-radius:6px;background:#2f3a52;color:#dfe8ff;width:26px;height:22px;margin-left:3px;padding:0;font-size:11px;vertical-align:middle}.raEd button[data-ex]{background:#5a2a32;color:#ffd8dc}.raEd button:disabled{opacity:.3}.raI .raEdB{background:#2f3a52;color:#dfe8ff;margin-right:4px}
+#recPl.lst .rpList{display:block}.rpList button{display:block;width:100%;text-align:left;border:0;background:none;color:#cfd6e4;padding:4px 7px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rpList li.on button{color:#ffd665;font-weight:800}.rpList button:hover{background:#232a3a}
 body.recShopOn #recPl{display:none!important}
-body.touch #recPl{left:8px;bottom:auto;top:92px;padding:6px;gap:6px}body.touch .rpR{width:112px}body.touch .rpDisc{width:64px;height:64px}body.touch .rpDisc span{width:52px;height:52px}body.touch .rpT{max-width:112px}body.touch .rpC{flex-wrap:wrap;justify-content:center}
+body.touch #recPl{right:8px;bottom:118px}
 body.touch #recShop{width:98vw;max-height:94vh;padding:12px}body.touch .rcL,body.touch .rcBig,body.touch #recPvBox,body.touch #recPvBox iframe{width:200px}body.touch .rcBig,body.touch #recPvBox,body.touch #recPvBox iframe{height:200px}
 `;
 
