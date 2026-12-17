@@ -20965,13 +20965,13 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     const slat = canvasTex(256, 256, (c, w, h) => { for (let i = 0; i < 8; i++) { const v = 120 + (i * 37 % 40); c.fillStyle = `rgb(${v + 40},${v},${v - 40})`; c.fillRect(i * 32, 0, 31, h); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(i * 32 + 31, 0, 1, h); } }, { repeat: true }); slat.repeat.set(ww / 0.9, 1);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(ww, 1.9), M('#ffffff', 0.7, { map: slat, emissive: '#3a2410', emissiveIntensity: 0 })); back.position.set(wxc, 1.5, 0.012); g.add(back); nightGlow(back.material, 0, 0.6);
     for (const s of [-1, 1]) B(0.02, 1.9, DZ, paintD, s < 0 ? wx0 + 0.01 : wx1 - 0.01, 1.5, DZ / 2, false); B(ww, 0.02, DZ, paintD, wxc, 2.44, DZ / 2, false);
-    this.slots = []; const cols = 5, cw = 0.26, sx = (ww - 0.16) / cols, caseG = new THREE.BoxGeometry(cw, cw * 0.88, 0.018), caseM = M('#d8e4ea', 0.08, { metalness: 0.1, transparent: true, opacity: 0.55 }), edgeM = M('#111', 0.4);
+    this.slots = []; const cols = 5, cw = 0.4, sx = (ww - 0.16) / cols, caseG = new THREE.BoxGeometry(cw, cw * 0.94, 0.018), caseM = M('#d8e4ea', 0.08, { metalness: 0.1, transparent: true, opacity: 0.55 }), edgeM = M('#111', 0.4);
     const ledM = nightGlow(M('#fff', 0.4, { emissive: '#ffd49a', emissiveIntensity: 1 }), 0.5, 2.4);
     for (let r = 0; r < 3; r++) { const y = 0.66 + r * 0.6; B(ww - 0.04, 0.025, DZ - 0.04, oak, wxc, y, DZ / 2 - 0.01, false); B(ww - 0.1, 0.008, 0.02, ledM, wxc, y + 0.585, 0.06, false);
-      for (let k = 0; k < cols; k++) { const x = wxc + (k - (cols - 1) / 2) * sx, grp = new THREE.Group(); grp.position.set(x, y + 0.0125 + cw * 0.44, 0.16); grp.rotation.x = -0.14; g.add(grp);
-        const cs = new THREE.Mesh(caseG, caseM); grp.add(cs); const sp = new THREE.Mesh(new THREE.BoxGeometry(0.012, cw * 0.88, 0.02), edgeM); sp.position.x = -cw / 2 + 0.006; grp.add(sp);
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(cw - 0.02, cw * 0.88 - 0.02), M('#30384a', 0.5)); m.position.z = 0.0095; grp.add(m); this.slots.push(m);
-        const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.004), M('#cfd6dc', 0.2, { metalness: 0.6 })); st.position.set(0, -cw * 0.4, -0.03); st.rotation.x = 0.6; grp.add(st); } }
+      for (let k = 0; k < cols; k++) { if (r === 0 && k === cols - 1) continue; const x = wxc + (k - (cols - 1) / 2) * sx, grp = new THREE.Group(); grp.position.set(x, y + 0.0125 + cw * 0.47, 0.16); grp.rotation.x = -0.14; g.add(grp);
+        const cs = new THREE.Mesh(caseG, caseM); grp.add(cs); const sp = new THREE.Mesh(new THREE.BoxGeometry(0.014, cw * 0.94, 0.02), edgeM); sp.position.x = -cw / 2 + 0.006; grp.add(sp);
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(cw * 0.94 - 0.02, cw * 0.94 - 0.02), M('#30384a', 0.5)); m.position.set(0.007, 0, 0.0095); grp.add(m); this.slots.push(m);
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.004), M('#cfd6dc', 0.2, { metalness: 0.6 })); st.position.set(0, -cw * 0.42, -0.03); st.rotation.x = 0.6; grp.add(st); } }
     // 맨 아래 칸: 꽂혀 있는 CD 등줄 (여러 색 · 한 번에 그리기)
     { const n = 34, im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 0.125, 0.11), M('#ffffff', 0.45), n), mx = new THREE.Matrix4(), col = new THREE.Color(), pal = ['#c94a4a', '#e8d9b0', '#2f4a7a', '#1d1d1f', '#6a8a4a', '#d8a040', '#7a3a6a', '#f2f2ee', '#3a8a9a'];
       for (let i = 0; i < n; i++) { mx.makeRotationZ((i % 9 === 4) ? 0.18 : 0); mx.setPosition(wx0 + 0.12 + i * ((ww - 0.24) / n), 0.6 + 0.0625, 0.11); im.setMatrixAt(i, mx); im.setColorAt(i, col.set(pal[(i * 7) % pal.length])); } g.add(im); }
