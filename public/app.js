@@ -11586,6 +11586,8 @@ const DRINKS = [
   { id: 'h', name: '아메리카노', em: '☕', p: 150, cat: 0 }, { id: 'i', name: '아이스 아메리카노', em: '🧊', p: 150, cat: 0 },
   { id: 'l', name: '카페라떼', em: '🥛', p: 200, cat: 0 }, { id: 'v', name: '바닐라라떼', em: '🍦', p: 220, cat: 0 },
   { id: 's', name: '딸기 스무디', em: '🍓', p: 250, cat: 1 }, { id: 'c', name: '핫초코', em: '🍫', p: 200, cat: 1 }, { id: 'y', name: '유자차', em: '🍋', p: 180, cat: 1 } ];
+const CAFE_SALE = (() => { try { if (/[?&]xsale=1/.test(location.search)) return true; } catch (_) {} const d = new Date(); return d.getMonth() === 11 && d.getDate() >= 17 && d.getDate() <= 25; })();   // v355
+if (CAFE_SALE) for (const m of DRINKS) { m.p0 = m.p; m.p = Math.round(m.p * 0.7 / 5) * 5; }
 const BREADS = [
   { id: 'b', name: '소금빵', em: '🥐', p: 120, col: '#d9a25a' }, { id: 'k', name: '크루아상', em: '🥐', p: 150, col: '#c98a3e' }, { id: 'g', name: '베이글', em: '🥯', p: 130, col: '#c8955a' },
   { id: 'o', name: '스콘', em: '🍪', p: 140, col: '#d8b07a' }, { id: 'm', name: '마들렌', em: '🧁', p: 80, col: '#e2b45e' }, { id: 'w', name: '소보로', em: '🍞', p: 100, col: '#c58a48' } ];
@@ -16193,9 +16195,9 @@ function breadRender() {
   $('breadCnt').textContent = `${items.length}/4`;
 }
 function posRender() {
-  const tabs = $('posTabs'); tabs.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === CAFE.tab));
+  const tabs = $('posTabs'); if (CAFE_SALE && !$('posSale')) tabs.insertAdjacentHTML('beforebegin', '<div id="posSale" style="background:linear-gradient(90deg,#c8202f,#2f7a4f);color:#fff;border-radius:10px;padding:7px 10px;margin:0 0 8px;font-weight:700;font-size:13px;text-align:center">🎄 성탄 주간 세일 · 모든 음료 30% 할인 · 12월 25일까지</div>'); tabs.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === CAFE.tab));
   const el = $('posList'); el.innerHTML = '';
-  DRINKS.filter(d => d.cat === CAFE.tab).forEach(m => { const n = CAFE.cart[m.id] || 0, d = document.createElement('button'); d.className = 'mItem'; d.innerHTML = `<span class="mEm">${m.em}</span><b>${m.name}</b><i>${fmtT(m.p)} ${COIN}</i>${n ? `<em>${n}</em>` : ''}`; d.onclick = () => CAFE.cartAdd(m.id, 1); el.appendChild(d); });
+  DRINKS.filter(d => d.cat === CAFE.tab).forEach(m => { const n = CAFE.cart[m.id] || 0, d = document.createElement('button'); d.className = 'mItem'; d.innerHTML = `<span class="mEm">${m.em}</span><b>${m.name}</b><i>${m.p0 ? `<s style="opacity:.55;font-weight:400;margin-right:3px">${fmtT(m.p0)}</s>` : ''}${fmtT(m.p)} ${COIN}</i>${n ? `<em>${n}</em>` : ''}`; d.onclick = () => CAFE.cartAdd(m.id, 1); el.appendChild(d); });
   const L = CAFE.lines(), cl = $('posCart');
   cl.innerHTML = L.length ? L.map(l => `<div class="cl"><span>${ITEM(l.id).em} ${ITEM(l.id).name}${l.bread ? ' <small>트레이</small>' : ''}</span>${l.bread ? `<b>×${l.n}</b>` : `<span class="qty"><button data-id="${l.id}" data-d="-1">−</button><b>${l.n}</b><button data-id="${l.id}" data-d="1">+</button></span>`}<span class="pr">${fmtT(ITEM(l.id).p * l.n)}</span></div>`).join('') : '<div class="muted">메뉴를 눌러 담아 주세요</div>';
   cl.querySelectorAll('button').forEach(b => b.onclick = () => CAFE.cartAdd(b.dataset.id, +b.dataset.d));
@@ -17536,11 +17538,8 @@ const SICK = {
     if (k === 'd') { C.head.rotation.z = Math.sin(t * 2.1) * 0.16; C.bodyG.rotation.z = Math.sin(t * 1.6) * 0.07; const st = C._skF?.userData.stars; if (st) st.rotation.y += dt * 3.2; } },
   sneeze(C, bub, pos) { if (!C) return; const mk = (C._wr || '').includes('m'); C._snz = 0.45; bub?.say(mk ? '에취! (😷)' : SICK_K.c.say[0]); if (pos && typeof CLN !== 'undefined') CLN.puff(pos, mk ? 2 : 7, '#ffffff', 0.15, 0.12, 0.6); if (pos && !mk) VIT.expose?.(pos, C); try { HS.onSneeze(C); } catch (_) {} },   // v276: 마스크 쓴 재채기는 안 옮아요
   /* 😷 마스크 · 🧣 목도리 */
-  wear(C, w) { if (!C || C.animal) return; w = w || ''; if ((C._wr ?? '') === w) return; C._wr = w; for (const o of C._wrM || []) o.parent?.remove(o); C._wrM = []; const P = C.faceP || { my: 0.16, nose: 0.205, fz: 0.262 };
-    if (w.includes('m')) { const g = new THREE.Group(), m = chibiM('#f4f7fa', 0.85), ln = chibiM('#d6dde4', 0.8); const b = new THREE.Mesh(cGeo('wr_mask', () => new THREE.SphereGeometry(0.1, 18, 12)), m); b.scale.set(1.35, 0.78, 0.5); b.position.set(0, (P.my + P.nose) / 2 - 0.004, P.fz - 0.042); g.add(b);
-      for (const dy of [-0.022, 0.022]) { const l = new THREE.Mesh(cGeo('wr_mln', () => new THREE.BoxGeometry(0.16, 0.004, 0.004)), ln); l.position.set(0, (P.my + P.nose) / 2 - 0.004 + dy, P.fz + 0.008); g.add(l); }
-      for (const s of [-1, 1]) { const st = new THREE.Mesh(cGeo('wr_str', () => new THREE.BoxGeometry(0.004, 0.004, 0.16)), m); st.position.set(s * 0.23, (P.my + P.nose) / 2 + 0.03, P.fz - 0.14); st.rotation.x = -0.25; g.add(st); }
-      C.head.add(g); C._wrM.push(g); }
+  wear(C, w) { if (!C || C.animal) return; w = w || ''; if ((C._wr ?? '') === w) return; C._wr = w; for (const o of C._wrM || []) o.parent?.remove(o); C._wrM = []; { const up = w.includes('m') ? 0.026 : 0; for (const o of C.faceM || []) if (o.material?.transparent && o.material.color?.getHexString?.() === 'ff8f9a') { o.userData.by0 ??= o.position.y; o.position.y = o.userData.by0 + up; } } const P = C.faceP || { my: 0.16, nose: 0.205, fz: 0.262 };
+    if (w.includes('m')) { const g = MK355.build(); C.head.add(g); C._wrM.push(g); }
     if (w.includes('u')) { const g = new THREE.Group(), m = chibiM('#d8404a', 0.9), m2 = chibiM('#f2e6d6', 0.9); g.position.set(0, 0.52, 0);
       const r = new THREE.Mesh(cGeo('wr_muf', () => new THREE.TorusGeometry(0.135, 0.048, 10, 24)), m); r.rotation.x = Math.PI / 2; g.add(r);
       for (const [x, z, rz, h] of [[0.07, 0.13, 0.12, 0.2], [0.12, 0.11, 0.3, 0.16]]) { const t = new THREE.Mesh(cGeo('wr_mt' + h, () => new THREE.BoxGeometry(0.075, h, 0.03)), m); t.position.set(x, -h / 2 - 0.01, z); t.rotation.z = rz; g.add(t); const f = new THREE.Mesh(cGeo('wr_mf', () => new THREE.BoxGeometry(0.075, 0.02, 0.032)), m2); f.position.set(x - Math.sin(rz) * h * 0.4, -h + 0.01, z); f.rotation.z = rz; g.add(f); }
@@ -17556,7 +17555,7 @@ Object.assign(VIT, {
   cond() { const c = this.d.cond; return c && c.k && c.v > 0 ? c : null; },
   visK() { const c = this.cond(); return c ? c.k : (this.d.chill || 0) >= 40 ? 'r' : ''; },   // v276: 🥶 으슬으슬은 한기 게이지로만 보여요
   wearS() { const W = this.d.wear || {}, O = this.d.own || {}; return (W.m && O.m ? 'm' : '') + (W.u && O.u ? 'u' : ''); },
-  setWear(w, on) { (this.d.wear ||= {})[w] = on ? 1 : 0; this.save(); SICK.wear(app.player?.chibi, this.wearS()); ui.toast(w === 'm' ? (on ? '😷 마스크를 썼어요 · 재채기가 옮지도, 옮기지도 않아요' : '😷 마스크를 벗었어요') : (on ? '🧣 목도리를 둘렀어요 · 바깥 한기가 절반만 쌓여요' : '🧣 목도리를 풀었어요')); },
+  setWear(w, on) { (this.d.wear ||= {})[w] = on ? 1 : 0; this.save(); SICK.wear(app.player?.chibi, this.wearS()); ui.toast(w === 'm' ? (on ? `😷 마스크를 썼어요 · 재채기가 옮지도, 옮기지도 않고 입김이 따뜻해서 한기가 덜 쌓여요 (보온 ${this.warmPct()}%)` : '😷 마스크를 벗었어요') : (on ? `🧣 목도리를 둘렀어요 · 바깥 한기가 절반만 쌓여요 (보온 ${this.warmPct()}%)` : '🧣 목도리를 풀었어요')); },
   winter() { const m = new Date().getMonth(); return m === 10 || m === 11 || m === 0 || m === 1; },
   outside() { const pl = app.player; return !!pl && app.bld.current === 1 && !app.world.inside(pl.pos.x, pl.pos.z) && !PHARM.inside(pl.pos.x, pl.pos.z); },
   sick(k, why) { if (k !== 'f' && this.on('vit') && Math.random() < 0.7) return; const c = this.cond(); if (c && c.k === k) { c.v = Math.min(1, c.v + 0.4); return; } if (c && c.k === 'f') return; if (c && c.v > 0.5 && k !== 'f') return;
@@ -17566,7 +17565,7 @@ Object.assign(VIT, {
   expose(pos, C) { const pl = app.player; if (!pl || !pos || C === pl.chibi || app.state !== 'play') return; const dx = pos.x - pl.pos.x, dz = pos.z - pl.pos.z; if (dx * dx + dz * dz > 6.25 || Math.abs(pos.y - pl.pos.y - 1.2) > 2.2) return;
     const now = performance.now(); if (now - (this._expT || 0) < 15000) return; this._expT = now;
     if (this.wearS().includes('m')) { pl.bubble?.say('휴~ 마스크 덕분에 괜찮아 😷'); return; } if (this.on('san')) { ui.toast('🧴 손소독제 덕분에 감기가 옮지 않았어요'); return; } if (this.on('vit') && Math.random() < 0.5) return;
-    if (Math.random() < 0.15) { this.d.chill = Math.min(100, (this.d.chill || 0) + 30); pl.bubble?.say('어… 으슬으슬…'); ui.toast('🤧 옆 사람 재채기에 감기가 옮았나 봐요 · 😷 마스크 · 🧴 손소독제로 막을 수 있어요'); this.ui(); } },
+    if (Math.random() < 0.15 * this.warmK()) { this.d.chill = Math.min(100, (this.d.chill || 0) + 30); pl.bubble?.say('어… 으슬으슬…'); ui.toast('🤧 옆 사람 재채기에 감기가 옮았나 봐요 · 😷 마스크 · 🧴 손소독제로 막을 수 있어요'); this.ui(); } },
   noRun() { return this.cond()?.k === 'f' && !RACE.on; },
   condTick(dt) { const pl = app.player; if (!pl) return; const d = this.d, v = pl.vel, sp = Math.hypot(v.x, v.z), inPh = PHARM.inside(pl.pos.x, pl.pos.z), outside = this.outside();
     d.work = Math.max(0, (d.work || 0) - dt / 900) + (sp > 6 ? dt / 140 : 0);   // 뛰기 · 일하기가 쌓이면 근육통
@@ -17576,11 +17575,11 @@ Object.assign(VIT, {
     const rainy = WX.on && WX.ok && ['rain', 'storm', 'snow'].includes(WX.kind), umb = UMB.loan?.() || (pl.hand && pl.hand.id === 'umb'), wet = rainy && outside && !umb, hr = new Date().getHours(), win = this.winter(), W = this.wearS();
     d.wet = wet ? 90 : outside ? Math.max(0, (d.wet || 0) - dt) : Math.max(0, (d.wet || 0) - dt * 4);   // 젖은 옷은 실내에서 빨리 말라요
     let g = 0; if (outside) { if (wet) g += WX.kind === 'snow' ? 0.45 : 0.6; else if (d.wet > 0) g += 0.12; if (win) g += hr >= 22 || hr < 5 ? 0.12 : hr >= 18 || hr < 8 ? 0.07 : 0.035; if (win && sp < 0.3 && !pl.seat) g *= 1.5; }
-    if (W.includes('u')) g *= 0.5; if (this.on('warm')) g *= 0.5; if (this.on('hot')) g = 0;
+    g *= this.warmK(); if (this.on('warm')) g *= 0.5; if (this.on('hot')) g = 0;
     const cool = (outside ? (g > 0 ? 0 : 0.2) : inPh ? 1.0 : pl.seat ? 0.9 : 0.4) + (this.on('hot') ? 0.25 : 0);
     d.chill = clamp((d.chill || 0) + (g - cool) * dt, 0, 100); if (d.chill < 50) d.chG = 0; if (d.chill < 30) d.chR = 0;
     if (d.chill >= 40 && !d.chR) { d.chR = 1; ui.toast('🥶 추워서 몸이 덜덜 떨리고 걸음이 느려졌어요 · 실내나 🧣 목도리 · 🔥 핫팩으로 녹여요'); this.ui(); }
-    { const c0 = this.cond(); if (d.chill >= 70 && !d.chG) { d.chG = 1; if (!(c0 && (c0.k === 'c' || c0.k === 'f'))) this.sick('c', wet || d.wet > 0 ? '비 · 눈에 젖은 채로 있었더니 감기에 걸렸어요' : '찬바람을 오래 맞았더니 감기에 걸렸어요'); } }
+    { const c0 = this.cond(); if (d.chill >= 70 && !d.chG) { d.chG = 1; if (!(c0 && (c0.k === 'c' || c0.k === 'f')) && !this.resist()) this.sick('c', wet || d.wet > 0 ? '비 · 눈에 젖은 채로 있었더니 감기에 걸렸어요' : '찬바람을 오래 맞았더니 감기에 걸렸어요'); } }
     const c = this.cond();
     if (c) { if (c.k === 'c') { const hard = outside && d.chill > 50; d.cT = (d.cT || 0) + (hard ? dt : 0);
         if (d.cT > 600) { d.cond = { k: 'f', v: 1 }; d.cT = 0; this.save(); ui.toast('🤒 감기가 심해져서 몸살이 났어요 · 열 나고 온몸이 쑤셔서 뛸 수 없어요 — 실내에서 쉬고 💊 약국에 가 봐요'); pl.bubble?.say(SICK_K.f.say[1]); this.ui(); }
@@ -17636,7 +17635,7 @@ const PH_ITEMS = [
   { id: 'gin', em: '🫖', n: '생강차', p: 5, fx: '한기가 사르르 녹아요 · 감기 기운도 누그러져요', k: 'r' },
   { id: 'hot', em: '🔥', n: '핫팩', p: 3, fx: '10분 동안 한기가 쌓이지 않고 녹아요', k: 'r' },
   { id: 'muf', em: '🧣', n: '목도리', p: 15, fx: '한 번 사면 계속 · 바깥 한기가 절반만 쌓여요', k: 'r', wear: 'u' },
-  { id: 'mask', em: '😷', n: '마스크', p: 2, fx: '한 번 사면 계속 · 재채기가 옮지도, 옮기지도 않아요', k: 'c', wear: 'm' },
+  { id: 'mask', em: '😷', n: '마스크', p: 2, fx: '한 번 사면 계속 · 재채기가 옮지도, 옮기지도 않아요 · 한기도 20% 덜 쌓여요', k: 'c', wear: 'm' },
   { id: 'san', em: '🧴', n: '손소독제', p: 2, fx: '10분 동안 감기가 옮지 않아요', k: '' },
   { id: 'pas', em: '🩹', n: '파스', p: 3, fx: '쑤시던 허리 · 어깨가 시원해져요', k: 's' },
   { id: 'drk', em: '🧃', n: '피로회복 드링크', p: 4, fx: '에너지 +35 · 어지러움이 가라앉아요', k: 'd' },
@@ -17816,7 +17815,7 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
       P.innerHTML = `<b>🩺 혈압 · 건강 체크</b><div class="phG"><div><small>혈압</small><b>${sys}/${dia}</b></div><div><small>맥박</small><b>${pulse}</b></div><div><small>체온</small><b>${tmp}°</b></div><div><small>🌡 한기</small><b>${Math.round(D.chill || 0)}</b></div><div><small>⚡ 에너지</small><b>${Math.round(e)}</b></div><div><small>😊 기분</small><b>${Math.round(D.md)}</b></div></div><div class="phC">컨디션: ${this.condLine()}</div><p class="phSay">“${c || vk ? '조금 무리하셨네요. 번호표 뽑고 약사님께 상담해 보세요.' : '좋아요! 오늘도 건강하게 지내요 💚'}”</p><small class="phF">※ 게임 속 숫자예요</small><div class="row"><button data-x="1">닫기</button></div>`; }
     else if (mode === 'self') { const O = D.own || {}, W = D.wear || {};
       const why = { c: '비 · 눈에 젖거나 찬바람을 오래 맞아 🌡 한기가 70을 넘으면 감기에 걸려요. 계속 밖에 있으면 🤒 몸살이 돼요.', s: '알바 · 레이스 · 뛰기를 너무 많이 하면 근육통이 생겨요.', d: '에너지가 바닥인 채로 오래 있으면 어지러워요.', f: '감기를 밖에서 오래 버티면 몸살이 나요. 느려지고 뛸 수 없어요 · 💊 종합감기약을 먹고 실내에서 쉬어요.', r: '몸이 식어서 덜덜 떨리고 걸음이 느려졌어요! 실내로 들어가거나 🔥 핫팩 · 🫖 생강차로 녹여요. 🌡 한기가 70을 넘으면 감기에 걸려요.' }[vk];
-      P.innerHTML = `<b>🤒 내 컨디션</b><div class="phC">${this.condLine()}</div><p class="phSay">${vk ? `${why} 의자에 앉아 쉬면 빨리 나아요.` : '건강해요! 겨울 바깥은 금방 추워지니 🧣 목도리를 챙겨요 😊'}</p>
+      P.innerHTML = `<b>🤒 내 컨디션</b><div class="phC">${this.condLine()}</div><div class="phC phWarm">${VIT.warmLine()}</div><p class="phSay">${vk ? `${why} 의자에 앉아 쉬면 빨리 나아요.` : '건강해요! 겨울 바깥은 금방 추워지니 😷 마스크 · 🧣 목도리 · 🧥 야구잠바로 따뜻하게 입어요 😊'}</p>
         ${O.m || O.u ? `<div class="phS">${O.m ? `<button data-w="m" class="${W.m ? 'on' : ''}">😷 마스크 ${W.m ? '벗기' : '쓰기'}</button>` : ''}${O.u ? `<button data-w="u" class="${W.u ? 'on' : ''}">🧣 목도리 ${W.u ? '풀기' : '두르기'}</button>` : ''}</div>` : ''}
         <div class="phL">${PH_ITEMS.filter(i => K[i.id] > 0).map(i => `<div class="phI${(this.REC[vk] || []).includes(i.id) ? ' rec' : ''}"><span class="em">${i.em}</span><div><b>${i.n}</b> ×${K[i.id]}<small>${i.fx}</small></div><button data-p="${i.id}">꺼내 쓰기</button></div>`).join('') || '<p class="phSay">🎒 파우치가 비었어요 · 동쪽 거리 끝(낙성대역 쪽) 💊 모리아 약국(24시)에서 살 수 있어요</p>'}</div><div class="row"><button data-x="1">닫기</button></div>`; }
     P.classList.add('show'); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; const ds = b.dataset; if (ds.x) return this.close(); if (ds.t) return this.take(); if (ds.s) { this.sym = ds.s === '-' ? '' : ds.s; return this.show(this.mode); } if (ds.w) { VIT.setWear(ds.w, !(VIT.d.wear || {})[ds.w]); return this.show(this.mode); }
@@ -21033,7 +21032,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     const tabs = [['all', '💿 전체'], ...Object.entries(REC_G).map(([k, [e, n]]) => [k, `${e} ${n}`])].map(([k, n]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('');
     const L = this.list.filter(a => (this.tab === 'all' || a.g === this.tab) && (this.sold(a) || this.owns(a.id)));
     const grid = loading ? '<p class="rcMsg">📀 자켓을 불러오는 중이에요…</p>' : L.length ? L.map(a => `<button class="rcCd" data-al="${a.id}"><span class="rcJ" style="background-image:url(${a.jkUrl})">${this.owns(a.id) ? '<i>✓ 내 CD</i>' : ''}</span><b>${esc(a.t)}</b><small>${esc(a.a)}</small><em>${this.owns(a.id) ? '내 CD장에 있어요' : `${COIN} ${a.p}`} · ${a.tr.length}곡</em></button>`).join('') : `<p class="rcMsg">${this.tab === 'xmas' ? '🎄 캐롤 CD는 성탄 기간(12월 ~ 1월 6일)에만 팔아요' : '진열된 CD가 없어요'}</p>`;
-    const plRow = d.pl ? `<div class="rcPl own">🎧 휴대용 CD플레이어 <b>갖고 있어요</b><button data-shelf="1">📀 내 CD장 열기</button></div>`
+    const plRow = d.pl ? `<div class="rcPl own">🎧 휴대용 CD플레이어 <b>갖고 있어요</b><button data-shelf="1">📀 내 CD장 열기</button></div>${this.hcHtml()}`
       : `<div class="rcPl"><span class="rcPlI">🎧</span><div><b>휴대용 CD플레이어</b><small>걸으면서도 들어요 · 헤드폰을 쓴 모습이 돼요</small></div><button data-buypl="1">${COIN} ${REC_PLAYER_P} 사기</button></div>`;
     S.innerHTML = head + plRow + `<div class="rcTabs">${tabs}</div><div class="rcGrid">${grid}</div><small class="rcF">🎧 CD를 누르면 곡마다 ${REC_PV}초 미리듣기를 할 수 있어요 · 음원은 공식 유튜브 영상을 그대로 틀어요 (내려받지 않아요)</small>`; },
   renderAlbum(S, head, A) { const own = this.owns(A.id), pv = this.pv, d = this.d();
@@ -21047,7 +21046,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     if (pv?.al === A.id && pv.box) { const box = $('recPvBox'); if (box && pv.box.parentNode !== box) { box.innerHTML = ''; box.appendChild(pv.box); } } },
   renderShelf(S, head) { const d = this.d(), mine = this.list.filter(a => this.owns(a.id));
     S.innerHTML = head + `<button class="rcBack" data-back="1">← 진열대로</button><h3 class="rcSh">📀 내 CD장 <small>${mine.length}장</small></h3>
-      ${d.pl ? this.deckHtml(mine) : ''}
+      ${d.pl ? this.hcHtml() + this.deckHtml(mine) : ''}
       <div class="rcShelf">${mine.length ? mine.map(a => `<button class="rcCd${this.dk?.cd === a.id ? ' sel' : ''}" ${d.pl ? `data-pick="${a.id}"` : `data-play="${a.id}"`}><span class="rcJ" style="background-image:url(${a.jkUrl})">${PLAY.al === a.id ? '<i>♪ 재생 중</i>' : ''}</span><b>${esc(a.t)}</b><small>${esc(a.a)}</small><em>${d.pl ? (this.dk?.cd === a.id ? '💿 플레이어에 들어 있어요' : '💿 눌러서 플레이어에 넣기') : '플레이어가 필요해요'}</em></button>`).join('') : '<p class="rcMsg">아직 CD가 없어요 · 모리아 레코드에서 골라 봐요</p>'}</div>
       ${d.pl ? '' : `<div class="rcPl"><span class="rcPlI">🎧</span><div><b>휴대용 CD플레이어</b><small>CD를 넣어 들으려면 필요해요</small></div><button data-buypl="1">${COIN} ${REC_PLAYER_P} 사기</button></div>`}`; },
   /* 내 CD플레이어: ① 뚜껑 열기 → ② CD 골라 넣기 → ③ 뚜껑 닫기 → ④ ▶ 재생 */
@@ -21110,7 +21109,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
   async afDel(id) { const A = this.album(id); if (!A || !(await ask(`「${A.t}」를 가게에서 내릴까요?\n이미 산 사람의 CD장에서도 보이지 않게 돼요`, { ok: '내리기' }))) return;
     try { const m = this.curMap(); delete m[id]; await this.saveCat(m); ui.toast(`「${A.t}」를 내렸어요`); } catch (e) { ui.toast('내리지 못했어요 · ' + (e.message || '')); } },
   click(e) { if (e.target.closest('[data-dkp]') && this.dk && !this.dk.open && this.dk.cd) return this.deck('play'); const b = e.target.closest('button'); if (!b) return; const ds = b.dataset;
-    if (ds.adm) { this.pvStop(); this.view = 'adm'; return this.render(); } if (ds.chk) return this.afCheck(); if (ds.rel) return this.afRelease(); if (ds.del) return this.afDel(ds.del); if (ds.ed) return this.edOpen(ds.ed); if (ds.eadd) return this.edAdd(); if (ds.esave) return this.edSave();
+    if (ds.hc !== undefined) return this.setHc(+ds.hc); if (ds.adm) { this.pvStop(); this.view = 'adm'; return this.render(); } if (ds.chk) return this.afCheck(); if (ds.rel) return this.afRelease(); if (ds.del) return this.afDel(ds.del); if (ds.ed) return this.edOpen(ds.ed); if (ds.eadd) return this.edAdd(); if (ds.esave) return this.edSave();
     if (this.ed && (ds.eu || ds.ed2 || ds.ex)) { const T = this.ed.tr, i = +(ds.eu || ds.ed2 || ds.ex); if (ds.ex) T.splice(i, 1); else { const j = ds.eu ? i - 1 : i + 1; [T[i], T[j]] = [T[j], T[i]]; } return this.render(); }
     if (ds.x) return this.shopClose(); if (ds.tab) { this.tab = ds.tab; return this.render(); } if (ds.al) { this.view = ds.al; return this.render(); }
     if (ds.back) { this.pvStop(); this.view = ds.back === 'adm' ? 'adm' : null; if (ds.back === 'adm') this.ed = null; return this.render(); } if (ds.shelf) { this.view = 'shelf'; return this.render(); }
@@ -21141,10 +21140,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
   pvTick() { const pv = this.pv, bar = $('recPvBar'); if (!pv || !bar) return; let t = 0; try { t = pv.yt?.getCurrentTime ? pv.yt.getCurrentTime() - pv.st : 0; } catch (_) {} t = Math.max(0, Math.min(REC_PV, t));
     if (pv.on && t >= REC_PV - 0.05) { this.pvStop(); if (this.open) { this.render(); ui.toast('🎧 미리듣기가 끝났어요 · 마음에 들면 CD를 사서 끝까지 들어요'); } return; }
     bar.querySelector('i').style.width = (t / REC_PV * 100) + '%'; bar.querySelector('span').textContent = pv.on ? `🎧 미리듣기 ${Math.ceil(REC_PV - t)}초 남음` : '🎧 불러오는 중…'; },
-  hp() { const nowP = performance.now(); if (PLAY.al && PLAY.playing()) this.hpLast = nowP; const want = !!(PLAY.al && nowP - (this.hpLast || -1e9) < 2500), c = app.player?.chibi; if (!c?.head) return; if (!this.hpM) { const g = this.hpM = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#1e2230', roughness: 0.35, metalness: 0.4 }), cu = new THREE.MeshStandardMaterial({ color: '#d84a5a', roughness: 0.5 });
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.026, 8, 32, Math.PI), m); band.position.y = 0.17; g.add(band);
-      for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.07, 20), m); p.rotation.z = Math.PI / 2; p.position.set(s * 0.355, 0.17, 0); g.add(p); const q = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.075, 20), cu); q.rotation.z = Math.PI / 2; q.position.set(s * 0.367, 0.17, 0); g.add(q); }
-      g.scale.set(1, 1, 1); }
+  hp() { const nowP = performance.now(); if (PLAY.al && PLAY.playing()) this.hpLast = nowP; const want = !!((PLAY.al && nowP - (this.hpLast || -1e9) < 2500) || nowP - (this.hpPeek || -1e9) < 3500), c = app.player?.chibi; if (!c?.head) return; const hc = (this.d().hc | 0) % HS_COLS.length, key = hc + '|' + c.head.uuid + '|' + Object.keys(c._eq || {}).join(); if (!this.hpM || this.hpK !== key) { const old = this.hpM; this.hpM = null; if (old) { old.parent?.remove(old); old.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); } this.hpM = headset355(c, hc); this.hpK = key; }
     // 헤드폰 쓰는 장면: 머리 위에서 내려와 귀에 딱 · 끌 때는 위로 들어 올려 사라져요
     const g = this.hpM, now = performance.now(); if (want && g.parent !== c.head) { c.head.add(g); this.hpT = now; this.hpOn = 1; if (!this.hpToast || now - this.hpToast > 20000) { this.hpToast = now; ui.toast('🎧 헤드폰을 썼어요 · 음악 감상 중'); } }
     if (!want && g.parent && this.hpOn) { this.hpOn = 0; this.hpT = now; }
@@ -21173,7 +21169,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     const beat = Math.sin(t * 4.4); c.head.rotation.x += beat * 0.07 * k; c.head.rotation.z += Math.sin(t * 2.2) * 0.05 * k; if (c.bodyG) c.bodyG.rotation.z += Math.sin(t * 2.2) * 0.025 * k;
     if (aR) { aR.rotation.x = aR.rotation.x * 0.25 - 0.85 * k; aR.rotation.z = 0.32; } G.jk.material.emissiveIntensity = PLAY.playing() ? 0.35 + 0.1 * Math.sin(t * 6) : 0.1;
     // 줄: 헤드폰 오른쪽 귀 → 손의 CD플레이어 (아래로 처지게)
-    if (!G.ln.parent) sc.add(G.ln); const a = new THREE.Vector3(), b = new THREE.Vector3(), m2 = new THREE.Vector3(); g.children[1].getWorldPosition(a); const a2 = g.children[3].getWorldPosition(new THREE.Vector3()); G.pl.getWorldPosition(b); if (a2.distanceTo(b) < a.distanceTo(b)) a.copy(a2);
+    if (!G.ln.parent) sc.add(G.ln); const a = new THREE.Vector3(), b = new THREE.Vector3(), m2 = new THREE.Vector3(); g.userData.cups[0].getWorldPosition(a); const a2 = g.userData.cups[1].getWorldPosition(new THREE.Vector3()); G.pl.getWorldPosition(b); if (a2.distanceTo(b) < a.distanceTo(b)) a.copy(a2);
     a.y -= 0.06; m2.addVectors(a, b).multiplyScalar(0.5); m2.y = Math.min(a.y, b.y) - 0.12; const pos = G.ln.geometry.attributes.position, q = new THREE.Vector3();
     for (let i = 0; i < 24; i++) { const u = i / 23, w0 = (1 - u) * (1 - u), w1 = 2 * u * (1 - u), w2 = u * u; q.set(a.x * w0 + m2.x * w1 + b.x * w2, a.y * w0 + m2.y * w1 + b.y * w2, a.z * w0 + m2.z * w1 + b.z * w2); pos.setXYZ(i, q.x, q.y, q.z); } pos.needsUpdate = true;
     // 음표: 머리 위로 하나씩 떠올라 흔들리며 사라짐
@@ -21217,7 +21213,8 @@ const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false,
     if (P.dataset.m !== 'cd:' + A.id || force) { P.dataset.m = 'cd:' + A.id; P.innerHTML = `<ol class="rpList">${A.tr.map((t, i) => `<li><button data-k="go" data-i="${i}">${i + 1}. ${esc(t[1])}</button></li>`).join('')}</ol><div class="rpV" id="recPlV"></div><div class="rpR"><div class="rpDisc"><span style="background-image:url(${A.jkUrl})"></span></div>
       <div class="rpT"><b class="rpAl">${esc(A.t)}</b><span class="rpTr"></span></div></div><div class="rpC"><button data-k="pv">⏮</button><button data-k="pp" class="rpPP">▶</button><button data-k="nx">⏭</button><button data-k="ls" title="곡 목록">☰</button><button data-k="ej" title="꺼내기">⏏</button><button data-k="shelf" title="내 CD장">📀</button></div>`; P.classList.toggle('lst', !!this.ls); }
     const t = A.tr[this.i] || A.tr[0]; P.querySelector('.rpTr').textContent = `${this.i + 1}/${A.tr.length} · ${t[1]}`; P.querySelectorAll('.rpList li').forEach((li, i) => li.classList.toggle('on', i === this.i)); P.querySelector('.rpPP').textContent = this.playing() ? '⏸' : '▶'; P.classList.toggle('spin', this.playing()); } };
-const REC_CSS = `
+const REC_CSS = `.rcHc{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#232a3a;border:1px solid #39425a;border-radius:14px;padding:9px 12px;margin-bottom:10px}.rcHc>span b{color:#ffd76a;margin-left:4px}.rcHc>div{display:flex;gap:7px;flex-wrap:wrap}.rcHc button{width:28px;height:28px;border-radius:50%;padding:0;cursor:pointer;border:2px solid rgba(255,255,255,.28);background:radial-gradient(circle,var(--a) 0 17%,var(--s) 19% 60%,var(--p) 62%)}.rcHc button.on{outline:3px solid #ffd76a;outline-offset:2px}
+
 #recBtn{display:none;position:fixed;left:50%;bottom:222px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#8e2433;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
 #recBtn.show{display:block}
 .rcAdmB{border:0;border-radius:99px;padding:6px 11px;background:#3a4a6a;color:#dfe8ff;font-weight:800;font-size:12.5px}
@@ -21300,6 +21297,100 @@ body.recShopOn #recPl{display:none!important}
 body.touch #recPl{right:8px;bottom:118px}
 body.touch #recShop{width:98vw;max-height:94vh;padding:12px}body.touch .rcL,body.touch .rcBig,body.touch #recPvBox,body.touch #recPvBox iframe{width:200px}body.touch .rcBig,body.touch #recPvBox,body.touch #recPvBox iframe{height:200px}
 `;
+
+/* ── v355: 😷 마스크를 얼굴 곡면에 맞춰 세밀하게 · 🎧 헤드셋이 귀에 딱 붙게 + 색 10가지 · 🧥 보온 효과 (마스크 · 목도리 · 야구잠바 · 비니) ── */
+// 머리 기준 좌표: 머리 구(반지름 0.27, 가로 1.04 · 세로 0.96배) 중심 y = 0.23 · 귀는 x ±0.275 (바깥 끝 ±0.31) · y 0.22
+const MK355 = { A: 0.86, CY: 0.23,
+  // 마스크 위 한 점 (u: -1 오른쪽 끝 ~ 1 왼쪽 끝, v: 0 아래(턱) ~ 1 위(콧등)) · off = 얼굴에서 떨어진 거리
+  pt(u, v, off) { const au = Math.abs(u), a = u * this.A, yb = 0.072 + 0.05 * au * au, yt = 0.217 - 0.036 * au * au, y = yb + (yt - yb) * v, R = 0.27 + off;
+    const e = Math.asin(Math.max(-1, Math.min(1, (y - this.CY) / (R * 0.96)))); return new THREE.Vector3(R * 1.04 * Math.cos(e) * Math.sin(a), y, R * Math.cos(e) * Math.cos(a)); },
+  // 얼굴에서 뜬 정도: 가장자리는 착 붙고 · 가운데(코 · 입)는 볼록 · 가로 주름 3단
+  off(u, v) { const au = Math.abs(u), edge = Math.min(1, (1 - au) / 0.14, v / 0.12, (1 - v) / 0.1), puff = 0.017 * (1 - au * au) * Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.05)), 0.8) + 0.006 * Math.exp(-((v - 0.82) ** 2) / 0.02) * (1 - au * au);
+    const s = (v * 3 + 0.12) % 1, pleat = (v > 0.1 && v < 0.92 ? 0.0042 * (s < 0.86 ? s / 0.86 : (1 - s) / 0.14) : 0) * (1 - 0.55 * au);
+    return 0.006 + (puff + pleat) * Math.max(0, edge); },
+  geo() { return cGeo('mask355', () => { const NU = 32, NV = 36, P = [], U = [], I = [];
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const u = i / NU * 2 - 1, v = j / NV, p = this.pt(u, v, this.off(u, v)); P.push(p.x, p.y, p.z); U.push(i / NU, v); }
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + 1, c = a + NU + 1, d = c + 1; I.push(a, b, d, a, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }); },
+  // 테두리 바이어스 (박음질 테이프)
+  trim() { return cGeo('mask355t', () => { const pts = [], n = 18; for (let i = 0; i <= n; i++) pts.push(this.pt(-1 + 2 * i / n, 1, 0.0075));
+    for (let i = 1; i < n; i++) pts.push(this.pt(1, 1 - i / n, 0.0075)); for (let i = 0; i <= n; i++) pts.push(this.pt(1 - 2 * i / n, 0, 0.0075)); for (let i = 1; i < n; i++) pts.push(this.pt(-1, i / n, 0.0075));
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 160, 0.0042, 6, true); }); },
+  // 코 와이어 (콧등을 따라 살짝 볼록)
+  wire() { return cGeo('mask355w', () => { const pts = []; for (let i = 0; i <= 10; i++) { const u = -0.36 + 0.72 * i / 10; pts.push(this.pt(u, 0.955, this.off(u, 0.955) + 0.0035)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0042, 6, false); }); },
+  // 귀걸이 끈: 위 모서리 → 귀 위로 넘어가서 귀 뒤 → 아래 모서리
+  loop(s) { return cGeo('mask355l' + s, () => { const t = this.pt(s, 0.93, 0.008), b = this.pt(s, 0.07, 0.008), X = x => s * x;
+    const pts = [t, new THREE.Vector3(X(0.27), 0.25, 0.11), new THREE.Vector3(X(0.3), 0.287, 0.02), new THREE.Vector3(X(0.305), 0.262, -0.06), new THREE.Vector3(X(0.3), 0.2, -0.078), new THREE.Vector3(X(0.296), 0.15, -0.045), new THREE.Vector3(X(0.285), 0.135, 0.05), b];
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.0034, 6, false); }); },
+  build(col) { const g = new THREE.Group(), body = chibiM(col || '#f6f8fa', 0.92), tape = chibiM('#e6ebf0', 0.85), band = chibiM('#eef1f4', 0.7);
+    const m = new THREE.Mesh(this.geo(), body.clone()); m.material.side = THREE.DoubleSide; g.add(m);
+    g.add(new THREE.Mesh(this.trim(), tape), new THREE.Mesh(this.wire(), tape), new THREE.Mesh(this.loop(1), band), new THREE.Mesh(this.loop(-1), band)); return g; } };
+
+/* 🎧 헤드셋 — 색 10가지 · s 몸통 · p 귀 쿠션 · a 포인트 · m 메탈릭 */
+const HS_COLS = [
+  { n: '미드나잇 블랙', s: '#1d2029', p: '#2b2e37', a: '#e04a5c' }, { n: '스노우 화이트', s: '#f1f0ec', p: '#d8d2c8', a: '#c9a463' },
+  { n: '민트', s: '#86d6c0', p: '#f5f2ea', a: '#ffffff' }, { n: '체리 핑크', s: '#f39ab3', p: '#fff1f5', a: '#ffffff' },
+  { n: '스카이 블루', s: '#78b3ec', p: '#1f2a44', a: '#ffffff' }, { n: '라벤더', s: '#b49be6', p: '#f3eefc', a: '#ffd76a' },
+  { n: '레몬 옐로', s: '#f4d148', p: '#2a2a2a', a: '#2a2a2a' }, { n: '성탄 레드', s: '#c8202f', p: '#f6f0e6', a: '#2f7a4f' },
+  { n: '실버', s: '#bcc3cb', p: '#3a3f48', a: '#5ec8ff', m: 1 }, { n: '선셋 오렌지', s: '#ff8a3a', p: '#2b2b2b', a: '#ffffff' } ];
+// 머리 모양 재기: 머리 옆(귀) · 머리 위(머리카락)까지의 거리 — 머리띠가 머리 모양을 따라 붙게
+function hsFit355(c) { const H = c.head, skip = new Set([...(c._wrM || []), ...Object.values(c._eq || {}), c._skF, REC.hpM].filter(Boolean)), cand = [];
+  for (const k of H.children) if (k.visible && !skip.has(k) && !k.userData.hs355) cand.push(k);
+  H.updateWorldMatrix(true, true); const rc = new THREE.Raycaster(), CY = 0.225, Z = -0.005;
+  const cast = (dx, dy, dz, oy = CY) => { const d = new THREE.Vector3(dx, dy, dz).normalize(), o = new THREE.Vector3(0, oy, Z).addScaledVector(d, 1.2), ow = H.localToWorld(o.clone()), tw = H.localToWorld(o.clone().addScaledVector(d, -1)).sub(ow).normalize();
+    rc.set(ow, tw); rc.far = 1.4 * H.getWorldScale(new THREE.Vector3()).x + 2; const h = rc.intersectObjects(cand, true).find(x => x.object.isMesh && x.object.visible); if (!h) return null; const p = H.worldToLocal(h.point.clone()); return Math.hypot(p.x, p.y - oy, p.z - Z); };
+  const side = [1, -1].map(s => Math.min(0.36, Math.max(0.29, Math.max(cast(s, 0, 0) || 0.31, cast(s, 0.35, 0) ? cast(s, 0.35, 0) * Math.cos(Math.atan(0.35)) : 0)))), top = [];
+  for (let i = 0; i <= 16; i++) { const th = 0.3 + (Math.PI - 0.6) * i / 16, r = cast(Math.cos(th), Math.sin(th), 0); top.push([th, Math.min(0.48, Math.max(0.28, r || 0.3))]); }
+  return { side, top, CY, Z }; }
+function headset355(c, ci) { const P = HS_COLS[ci] || HS_COLS[0], g = new THREE.Group(), F = hsFit355(c), M = (col, r, mt = 0) => new THREE.MeshStandardMaterial({ color: col, roughness: r, metalness: mt });
+  const sh = M(P.s, P.m ? 0.28 : 0.4, P.m ? 0.8 : 0.12), pd = M(P.p, 0.9), cl = M(P.p, 0.95), ac = M(P.a, 0.3, 0.35), mt = M('#c4cad2', 0.25, 0.9), lt = M('#26282e', 0.8);
+  cl.color.multiplyScalar(0.72); g.userData.cups = [];
+  const cupX = [], CY = F.CY, Z = F.Z;
+  for (const [i, s] of [[0, 1], [1, -1]]) { const x0 = F.side[i] - 0.004, cup = new THREE.Group(); cup.position.set(s * x0, CY, Z); g.add(cup); g.userData.cups.push(cup);
+    const tz = (m, x) => { m.position.x = s * x; cup.add(m); return m; };
+    const cus = tz(new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.02, 12, 32), pd), 0.02); cus.rotation.y = Math.PI / 2; cus.scale.set(1, 1.08, 1);   // 귀 쿠션 (귀를 감싸요)
+    const cl0 = tz(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 28), cl), 0.024); cl0.rotation.z = Math.PI / 2; cl0.scale.set(1, 1, 1.08);   // 쿠션 안 천
+    const shl = tz(new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.08, 0.04, 36), sh), 0.058); shl.rotation.z = -s * Math.PI / 2; shl.scale.set(1.08, 1, 1);   // 하우징
+    const cap = tz(new THREE.Mesh(new THREE.SphereGeometry(0.074, 32, 12, 0, Math.PI * 2, 0, 0.55), sh), 0.062); cap.rotation.z = -s * Math.PI / 2; cap.scale.set(1.08, 0.5, 1);   // 바깥쪽 볼록 뚜껑
+    const ring = tz(new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.0045, 8, 40), ac), 0.0795); ring.rotation.y = Math.PI / 2; ring.scale.set(1, 1.08, 1);   // 포인트 링
+    const logo = tz(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 24), ac), 0.098); logo.rotation.z = Math.PI / 2;   // 가운데 로고
+    const yoke = tz(new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.0075, 8, 28, Math.PI), sh), 0.05); yoke.rotation.y = Math.PI / 2; yoke.scale.set(1, 1.08, 1);   // 컵을 잡는 반원 고리
+    for (const zz of [-1, 1]) { const pv = tz(new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 8), mt), 0.05); pv.position.z = zz * 0.088; }   // 회전축
+    const sl = tz(new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.075, 0.022), mt), 0.05); sl.position.y = 0.125;   // 길이 조절 슬라이더
+    if (s === 1) { const jk = tz(new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.02, 10), lt), 0.06); jk.position.y = -0.085; }   // 오른쪽 아래 선 꽂는 곳
+    cupX.push(s * (x0 + 0.05)); }
+  // 머리띠: 양쪽 슬라이더 끝 → 머리 위를 따라 (머리카락에서 1.4cm 위)
+  // 머리띠 모양: 둥근 네모(초타원) — 머리카락 점을 모두 감싸는 가장 낮은 높이로 맞춰요 (각지지 않고 매끈하게)
+  const W = Math.abs(cupX[0]), Yb = CY + 0.12, NE = 2.6; let Hb = 0.2;
+  for (const [th, r0] of F.top) { const r = r0 + 0.019, px = Math.min(Math.abs(Math.cos(th) * r), W * 0.97), py = Math.sin(th) * r + CY - Yb; if (py <= 0) continue; Hb = Math.max(Hb, py / Math.pow(1 - Math.pow(px / W, NE), 1 / NE)); }
+  Hb = Math.min(0.42, Hb); const pts = [new THREE.Vector3(cupX[0], CY + 0.085, Z)];
+  for (let i = 0; i <= 40; i++) { const t = Math.PI * i / 40, ct = Math.cos(t), st = Math.sin(t); pts.push(new THREE.Vector3(Math.sign(ct) * W * Math.pow(Math.abs(ct), 2 / NE), Yb + Hb * Math.pow(st, 2 / NE), Z)); }
+  pts.push(new THREE.Vector3(cupX[1], CY + 0.085, Z)); const path = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const rr = (w, t, o = 0) => { const s = new THREE.Shape(), hw = w / 2, ht = t / 2, q = Math.min(hw, ht) * 0.9; s.moveTo(o - ht + q, -hw); s.lineTo(o + ht - q, -hw); s.quadraticCurveTo(o + ht, -hw, o + ht, -hw + q); s.lineTo(o + ht, hw - q); s.quadraticCurveTo(o + ht, hw, o + ht - q, hw); s.lineTo(o - ht + q, hw); s.quadraticCurveTo(o - ht, hw, o - ht, hw - q); s.lineTo(o - ht, -hw + q); s.quadraticCurveTo(o - ht, -hw, o - ht + q, -hw); return s; };
+  g.add(new THREE.Mesh(new THREE.ExtrudeGeometry(rr(0.034, 0.014), { steps: 64, extrudePath: path }), sh));
+  { const L = path.getLength(), a = 0.22, b = 0.78, sub = new THREE.CatmullRomCurve3(Array.from({ length: 12 }, (_, i) => path.getPointAt(a + (b - a) * i / 11)), false, 'centripetal');   // 안쪽 쿠션 패드
+    const n = path.getTangentAt(0.5); const pad = new THREE.Mesh(new THREE.ExtrudeGeometry(rr(0.03, 0.012), { steps: 40, extrudePath: sub }), pd); g.add(pad); pad.userData.L = L;
+    // 패드는 머리띠 안쪽(머리 쪽)으로: Frenet 노멀 방향이 머리 중심 쪽이라 살짝 옮겨요
+    const mid = sub.getPointAt(0.5), toC = new THREE.Vector3(0, CY, Z).sub(mid).normalize(); pad.position.addScaledVector(toC, 0.0115); void n; }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.hs355 = 1; } }); g.userData.hs355 = 1; g.userData.ci = ci; return g; }
+
+/* 🧥 보온: 입고 있는 것마다 바깥 한기가 덜 쌓이고, 한기가 70을 넘어도 감기를 이겨낼 때가 있어요 */
+const WARM355 = [['m', '😷', '마스크', 0.8], ['u', '🧣', '목도리', 0.5], ['jkt', '🧥', '야구잠바', 0.6], ['bean', '🧶', '털 비니', 0.85], ['santa', '🎅', '산타 모자', 0.9]];
+Object.assign(VIT, {
+  warmList() { const W = this.wearS(), eq = new Set((typeof INV !== 'undefined' && INV.eqNow ? INV.eqNow() : []) || []), on = [];
+    if (W.includes('m')) on.push(WARM355[0]); if (W.includes('u') || eq.has('scf')) on.push(WARM355[1]); if (eq.has('jkt')) on.push(WARM355[2]);
+    if (eq.has('bean')) on.push(WARM355[3]); else if (['santa', 'santaG', 'santaW'].some(x => eq.has(x))) on.push(WARM355[4]); return on; },
+  warmK() { return Math.max(0.2, this.warmList().reduce((k, w) => k * w[3], 1)); },
+  warmPct() { return Math.round((1 - this.warmK()) * 100); },
+  warmLine() { const L = this.warmList(); return L.length ? `🔥 보온 <b>${this.warmPct()}%</b> · ${L.map(w => w[1] + ' ' + w[2]).join(' · ')} — 바깥 한기가 덜 쌓이고 감기에 잘 안 걸려요` : '🔥 보온 0% · 😷 마스크 · 🧣 목도리 · 🧥 야구잠바 · 🧶 털 비니를 입으면 바깥 한기가 덜 쌓이고 감기에 잘 안 걸려요'; },
+  // 한기 70을 넘었을 때 감기를 이겨낼 확률 (보온 76%면 약 61%)
+  resist() { const p = (1 - this.warmK()) * 0.8; if (p > 0 && Math.random() < p) { this.d.chill = Math.min(this.d.chill || 0, 52); this.d.chG = 0; this.save(); ui.toast(`💪 따뜻하게 입은 덕분에 감기를 이겨냈어요 (보온 ${this.warmPct()}%) · 그래도 실내에서 몸을 녹여요`); app.player?.bubble?.say('휴~ 따뜻하게 입길 잘했다'); this.ui(); return true; } return false; } });
+// 꾸미기로 목도리 · 야구잠바 · 비니를 입거나 벗을 때 겨울이면 보온을 알려 줘요
+if (typeof INV !== 'undefined') { const _te = INV.toggleEq.bind(INV); INV.toggleEq = function (id) { const b = VIT.warmPct(); _te(id); const a = VIT.warmPct(); if (a !== b && VIT.winter()) ui.toast(a > b ? `🔥 보온 ${a}% — 바깥에서 한기가 덜 쌓이고 감기에 잘 안 걸려요` : `🔥 보온 ${a}%로 줄었어요`); }; }
+/* 🎧 헤드셋 색 고르기 (레코드 가게 · 내 CD장) — 지갑(rec.hc)에 저장 · 고르면 3초 동안 써 보기 */
+Object.assign(REC, {
+  hcHtml() { const hc = (this.d().hc | 0) % HS_COLS.length; return `<div class="rcHc"><span>🎧 헤드셋 색 <b>${HS_COLS[hc].n}</b></span><div>${HS_COLS.map((p, i) => `<button data-hc="${i}" title="${p.n}" aria-label="${p.n}" class="${i === hc ? 'on' : ''}" style="--s:${p.s};--p:${p.p};--a:${p.a}"></button>`).join('')}</div></div>`; },
+  setHc(i) { i = Math.max(0, Math.min(HS_COLS.length - 1, i | 0)); this.d().hc = i; WAL.save(); this.hpPeek = performance.now(); try { CLN.snd('ok'); } catch (_) {} ui.toast(`🎧 헤드셋 색을 「${HS_COLS[i].n}」(으)로 바꿨어요`); this.render(); } });
 
 const TICK_ERR = {}, TICKS = [['xtree', dt => XTREE.tick(dt)], ['cln', dt => CLN.tick(dt)], ['pharm', dt => PHARM.tick(dt)], ['rec', dt => REC.tick(dt)], ['help', dt => HELP.tick(dt)], ['hsHost', dt => HS.hostTick(dt)], ['hs', dt => HS.tick(dt)], ['hss', dt => HSS.tick(dt)]];
 function loop() {
