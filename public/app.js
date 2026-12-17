@@ -20917,7 +20917,7 @@ const REC_ALBUMS = [
   { id: 'kings1', t: '킹스 칼리지 성탄 캐롤', a: "King's College Choir, Cambridge", g: 'choir', p: 35, jk: '9Bwn0k0k8xI', col: '#2f6a4a',
     tr: [['9Bwn0k0k8xI', 'Hark! The Herald Angels Sing', 185], ['PtiCLJvyePw', "Once in Royal David's City", 244], ['FPteDfK9W2c', 'O Come, All Ye Faithful', 287], ['3mTgBVIHmg0', 'Silent Night', 153]] } ];
 const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: false, view: null, tab: 'all',
-  d() { return (WAL.d.rec ||= { pl: 0, cd: {} }); },
+  d() { const r = (WAL.d.rec && typeof WAL.d.rec === 'object') ? WAL.d.rec : (WAL.d.rec = {}); if (!r.cd || typeof r.cd !== 'object') r.cd = {}; r.pl = r.pl ? 1 : 0; return r; },   // DB는 빈 {}를 저장하지 않아 cd가 사라질 수 있어요
   owns(id) { return !!this.d().cd[id]; },
   sold(A) { return A.g !== 'xmas' || XMAS_ON; },   // 캐롤은 성탄 기간(12/1 ~ 1/6)에만 진열 · 이미 산 CD는 언제든 들어요
   /* ── 자켓: 유튜브 썸네일(480×360 · 위아래 검은 띠)을 가운데 정사각형으로 잘라 256×256 ── */
@@ -20925,14 +20925,17 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     im.onload = () => { if (im.naturalWidth <= 120) return res(null);   // 120×90 회색 그림 = 없는 영상
       const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), s = im.naturalHeight * 0.75; x.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
       let url = ''; try { url = c.toDataURL('image/jpeg', 0.86); } catch (_) {} res({ c, url }); };
-    im.onerror = () => res(null); im.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`; setTimeout(() => res(null), 12000); }); },
+    im.onerror = () => res(null); im.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`; setTimeout(() => res(null), 30000); }).then(J => { if (!J) delete this.jk[vid]; return J; }); },   // 못 불러오면 저장하지 않아 다음에 다시 시도
   /* 자켓 검사 — 자켓이 없으면(썸네일을 못 불러오면) 진열 · 발매하지 않아요 */
   async check(A) { if (!A || !A.id || !A.t || !Array.isArray(A.tr) || !A.tr.length) return { ok: false, why: '앨범 정보가 모자라요' };
     if (!A.jk) return { ok: false, why: '자켓 사진(유튜브 영상)이 없어서 등록할 수 없어요' };
     const J = await this.jacket(A.jk); if (!J) return { ok: false, why: '자켓 사진을 불러오지 못해서 등록할 수 없어요' };
     A.jkUrl = J.url; A.jkC = J.c; return { ok: true }; },
   async setCatalog(arr) { const gen = this._gen = (this._gen || 0) + 1, R = await Promise.all(arr.map(A => this.check(A))); if (gen !== this._gen) return this.list;
-    R.forEach((r, i) => { if (!r.ok) console.warn('[REC] 진열 안 함:', arr[i].t, '—', r.why); }); this.list = arr.filter((A, i) => R[i].ok); this._wj = 0; this.wallJk(); if (this.open) this.render(); return this.list; },
+    R.forEach((r, i) => { if (!r.ok) console.warn('[REC] 진열 안 함:', arr[i].t, '—', r.why); }); this.list = arr.filter((A, i) => R[i].ok); this._wj = 0; this.wallJk(); if (this.open) this.render();
+    // 게임을 처음 불러오는 동안엔 썸네일이 늦게 와서 실패하기도 해요 → 빠진 자켓은 잠시 뒤 다시 불러와 진열 (최대 6번)
+    if (R.some(r => !r.ok) && (this._rt = (this._rt || 0) + 1) <= 6) setTimeout(() => { if (gen === this._gen) this._ld = this.setCatalog(arr); }, 8000 * this._rt); else if (R.every(r => r.ok)) this._rt = 0;
+    return this.list; },
   load() { return this._ld ||= this.setCatalog(this.cat || REC_ALBUMS); },
   /* 운영자가 발매한 앨범 목록 (DB records) — 비어 있으면 초기 앨범 */
   start() { if (this.started || !net.joined) return; this.started = true; net.D.onValue(net.D.ref(net.db, 'records'), s => { const R = s.val() || {}, v = R.albums;
@@ -21003,7 +21006,9 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     { const cd = canvasTex(256, 256, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, '#f4f7fa'); gr.addColorStop(0.5, '#c7d3df'); gr.addColorStop(0.75, '#f0e6ff'); gr.addColorStop(1, '#b8c8d8'); c.fillStyle = gr; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 2, 0, 7); c.fill();
         c.fillStyle = '#1f3a30'; c.beginPath(); c.arc(w / 2, h / 2, w * 0.3, 0, 7); c.fill(); c.fillStyle = '#e8c57a'; c.font = '900 30px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('모리아', w / 2, h / 2 - 22); c.fillText('레코드', w / 2, h / 2 + 24); c.fillStyle = '#ddd'; c.beginPath(); c.arc(w / 2, h / 2, 8, 0, 7); c.fill(); });
       const bx0 = -W / 2 - 0.02, by = 3.2; B(0.04, 0.04, 0.78, bronze, bx0, by + 0.42, 0.39); Cy(0.008, 0.008, 0.12, bronze, bx0, by + 0.35, 0.6, 6); Cy(0.008, 0.008, 0.12, bronze, bx0, by + 0.35, 0.18, 6);
-      const dm = new THREE.Mesh(new THREE.CircleGeometry(0.36, 40), M('#ffffff', 0.15, { map: cd, metalness: 0.5, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: cd, emissiveIntensity: 0 })); nightGlow(dm.material, 0.05, 0.55); dm.rotation.y = Math.PI / 2; dm.position.set(bx0, by, 0.39); g.add(dm);
+      // 양면 간판: 앞뒤 두 장을 등을 맞대 붙여 어느 쪽에서 봐도 글자가 바로 읽혀요 (DoubleSide는 뒷면 글자가 거울처럼 뒤집힘)
+      const dmM = M('#ffffff', 0.15, { map: cd, metalness: 0.5, emissive: '#ffffff', emissiveMap: cd, emissiveIntensity: 0 }); nightGlow(dmM, 0.05, 0.55); const dm = new THREE.Group(); dm.position.set(bx0, by, 0.39); g.add(dm);
+      for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.CircleGeometry(0.36, 40), dmM); f.rotation.y = s * Math.PI / 2; f.position.x = s * 0.008; dm.add(f); }
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 6, 40), brass); rim.rotation.y = Math.PI / 2; rim.position.copy(dm.position); g.add(rim); }
     // 따뜻한 실내 조명 (밤에 더 밝게)
     const lt = new THREE.PointLight('#ffcf94', 1.5, 5, 1.8); lt.position.set(wxc, 1.7, 0.9); g.add(lt); nightFns.push(n => { lt.intensity = 1.5 + n * 9; });
