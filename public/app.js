@@ -13377,7 +13377,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
-      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 레코드', e: '💿', x: 2.05, z: 14.6, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
+      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
       { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '남부순환로 버스정류장', e: '🚌', x: 40, z: BW1 - 1.6, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
@@ -20893,7 +20893,7 @@ function updateCompass(yaw) {
 }
 /* =========================================================
    v354: 💿 모리아 레코드 — CD 음반 가게 · 휴대용 CD플레이어 · 내 CD장
-   - 모리아홀 앞 인도(카페 테라스 왼쪽 화단 앞)의 음반 가게 · 벽에 앨범 자켓이 앞으로 보이게 진열 · 가까이 가서 E
+   - 인헌동 골목 김창일스시 옆(탠디 별관 1층)의 음반 가게 · 벽에 앨범 자켓이 앞으로 보이게 진열 · 가까이 가서 E
    - 음원은 내려받지 않아요: 공식 유튜브 영상을 YouTube IFrame 플레이어로 재생 (화면 200×200 이상 · 가리지 않음)
    - 앨범 자켓 필수: 유튜브 썸네일을 정사각형으로 잘라 자켓으로 써요 · 자켓을 못 불러오는 앨범은 진열 · 등록이 안 돼요
    - 사기 전에 30초 미리듣기 (곡마다) · 산 CD는 내 CD장에 꽂히고, 휴대용 CD플레이어(100 달란트)에 넣어 들어요
@@ -20916,7 +20916,7 @@ const REC_ALBUMS = [
     tr: [['sme8N2pzRx8', 'Silent Night', 221], ['ReJAU2mXm8w', 'O Holy Night', 270], ['-Xo64Q2ucQ8', 'Joy to the World', 194], ['LRP8d7hhpoQ', 'Hallelujah', 305]] },
   { id: 'kings1', t: '킹스 칼리지 성탄 캐롤', a: "King's College Choir, Cambridge", g: 'choir', p: 35, jk: '9Bwn0k0k8xI', col: '#2f6a4a',
     tr: [['9Bwn0k0k8xI', 'Hark! The Herald Angels Sing', 185], ['PtiCLJvyePw', "Once in Royal David's City", 244], ['FPteDfK9W2c', 'O Come, All Ye Faithful', 287], ['3mTgBVIHmg0', 'Silent Night', 153]] } ];
-const REC = { BX: 2.0, BZ: 12.55, W: 4.6, D: 1.15, list: [], jk: {}, near: false, open: false, view: null, tab: 'all',
+const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: false, view: null, tab: 'all',
   d() { return (WAL.d.rec ||= { pl: 0, cd: {} }); },
   owns(id) { return !!this.d().cd[id]; },
   sold(A) { return A.g !== 'xmas' || XMAS_ON; },   // 캐롤은 성탄 기간(12/1 ~ 1/6)에만 진열 · 이미 산 CD는 언제든 들어요
@@ -20943,47 +20943,46 @@ const REC = { BX: 2.0, BZ: 12.55, W: 4.6, D: 1.15, list: [], jk: {}, near: false
   curMap() { const L = this.cat || REC_ALBUMS, m = {}; L.forEach((A, i) => m[A.id] = this.toDb(A, A.at || i + 1)); return m; },
   album(id) { return this.list.find(a => a.id === id); },
   /* ── 3D 가게: 모리아홀 앞 화단에 등을 대고 큰길(남쪽)을 바라봐요 ── */
-  build() { if (this.g || !app.world || !app.ext || !app.world.ext) return; const W = this.W, D = this.D, gy = app.world.groundAt(this.BX, this.BZ + 0.6, 5), g = this.g = new THREE.Group(); g.position.set(this.BX, gy, this.BZ); scene.add(g); this.gy = gy;
+  /* ── 3D 가게: 인헌동 골목 김창일스시 옆 · 탠디 별관 1층 벽면에 가게 앞면 (길 +x 쪽을 봐요) ── */
+  build() { if (this.g || !app.world || !app.ext || !app.world.ext) return; const W = this.W, gy = app.world.groundAt(this.BX + 0.65, this.BZ, 5), g = this.g = new THREE.Group(); g.position.set(this.BX, gy, this.BZ); g.rotation.y = Math.PI / 2; scene.add(g); this.gy = gy;
     const M = (c, r = 0.6, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r }, o || {})), B = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); return b; };
-    const navy = M('#1c2433', 0.7), wood = M('#8a5a36', 0.55), dark = M('#2a2420', 0.6), H = 2.55;
-    B(W, 0.08, D, M('#3a3029', 0.8), 0, 0.04, D / 2);                       // 바닥
-    B(W, H, 0.08, navy, 0, H / 2, 0.04);                                     // 뒷벽
-    for (const s of [-1, 1]) B(0.1, H, D, navy, s * (W / 2 - 0.05), H / 2, D / 2);   // 옆벽
-    B(W + 0.3, 0.12, D + 0.35, dark, 0, H + 0.06, (D + 0.35) / 2);         // 지붕
+    const navy = M('#1c2433', 0.7), wood = M('#8a5a36', 0.55), dark = M('#2a2420', 0.6), gold = M('#c9a25a', 0.35, { metalness: 0.6 }), H = 2.5, DX = W / 2 - 0.55;   // DX: 문 가운데 (오른쪽 · 남쪽)
+    B(W, H + 0.1, 0.1, navy, 0, (H + 0.1) / 2, 0.05);                                    // 가게 앞면 테두리 (흰 벽 위에)
+    B(W + 0.06, 0.08, 0.16, gold, 0, H + 0.1, 0.08); B(W + 0.06, 0.12, 0.2, dark, 0, 0.06, 0.1);   // 금색 띠 · 아래 걸레받이
+    // 진열창: 어두운 안쪽 + 선반 3단 × 자켓 5장 (자켓이 앞으로 보이게) + 유리
+    const ww = W - 1.45, wx = -W / 2 + 0.2 + ww / 2; B(ww, 2.05, 0.02, M('#11151f', 0.9), wx, 1.18, 0.11);
+    this.slots = []; const cols = 5, sx = (ww - 0.3) / cols;
+    for (let r = 0; r < 3; r++) { const y = 0.5 + r * 0.6; B(ww - 0.1, 0.03, 0.12, wood, wx, y - 0.02, 0.17);
+      for (let k = 0; k < cols; k++) { const x = wx + (k - (cols - 1) / 2) * sx, m = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), M('#30384a', 0.5)); m.position.set(x, y + 0.21, 0.15); m.rotation.x = -0.06; g.add(m); this.slots.push(m); } }
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(ww, 2.1), M('#cfe6ee', 0.05, { metalness: 0.3, transparent: true, opacity: 0.16, depthWrite: false })); gl.position.set(wx, 1.18, 0.22); g.add(gl);
+    for (const x of [wx - ww / 2, wx + ww / 2]) B(0.06, 2.2, 0.08, gold, x, 1.15, 0.2); B(ww, 0.06, 0.08, gold, wx, 2.23, 0.2); B(ww, 0.06, 0.08, gold, wx, 0.13, 0.2);
+    // 문 (유리 · OPEN 팻말) + 문 위 돌아가는 CD
+    B(0.98, 2.2, 0.06, wood, DX, 1.1, 0.13); const dg = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 1.3), M('#9fc3cf', 0.05, { metalness: 0.3, transparent: true, opacity: 0.45 })); dg.position.set(DX, 1.35, 0.17); g.add(dg);
+    B(0.04, 0.3, 0.04, gold, DX - 0.36, 1.05, 0.19);
+    const op = canvasTex(256, 96, (c, w, h) => { c.fillStyle = '#1c2433'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffcf6a'; c.lineWidth = 6; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#ffe2a0'; c.font = '900 52px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('OPEN', w / 2, h / 2 + 3); });
+    const opm = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.16), new THREE.MeshBasicMaterial({ map: op })); opm.position.set(DX, 1.55, 0.18); g.add(opm);
+    const disc = this.disc = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.01, 40), M('#e8eef5', 0.12, { metalness: 0.9 })); disc.rotation.x = Math.PI / 2; disc.position.set(DX, 0.62, 0.18); g.add(disc);
+    // 간판 (옆 가게들과 같은 높이 · 밤에도 밝게)
+    const sg = canvasTex(1024, 176, (c, w, h) => { c.fillStyle = '#141a26'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffcf6a'; c.lineWidth = 7; c.strokeRect(9, 9, w - 18, h - 18);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ffb347'; c.shadowBlur = 18; c.fillStyle = '#ffe2a0'; c.font = '900 70px "Noto Sans KR",sans-serif'; c.fillText('💿 모리아 레코드', w / 2 - 150, h / 2 + 4);
+      c.shadowBlur = 10; c.fillStyle = '#9fe0ff'; c.font = '800 36px "Noto Sans KR",sans-serif'; c.fillText('MORIAH RECORDS', w / 2 + 345, h / 2 - 22); c.fillStyle = '#ffd0d6'; c.font = '700 28px "Noto Sans KR",sans-serif'; c.fillText('CD · 미리듣기', w / 2 + 345, h / 2 + 26); });
+    B(W - 0.05, 0.92, 0.18, dark, 0, 2.95, 0.09); const sign = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.15, 0.85), new THREE.MeshBasicMaterial({ map: sg })); sign.position.set(0, 2.95, 0.185); g.add(sign);
     // 줄무늬 차양 (버건디 · 크림)
     const aw = canvasTex(512, 64, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#f3e6cf' : '#8e2433'; c.fillRect(i * w / 16, 0, w / 16, h); } });
-    const awn = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.3, 0.75), M('#ffffff', 0.8, { map: aw, side: THREE.DoubleSide })); awn.position.set(0, H - 0.2, D + 0.5); awn.rotation.x = -Math.PI / 2 + 0.55; g.add(awn);
-    // 간판 (밤에도 밝게)
-    const sg = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#141a26'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffcf6a'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16);
-      c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ffb347'; c.shadowBlur = 18; c.fillStyle = '#ffe2a0'; c.font = '900 64px "Noto Sans KR",sans-serif'; c.fillText('💿 모리아 레코드', w / 2 - 120, h / 2 + 4);
-      c.shadowBlur = 10; c.fillStyle = '#9fe0ff'; c.font = '800 34px "Noto Sans KR",sans-serif'; c.fillText('MORIAH RECORDS', w / 2 + 300, h / 2 + 4); });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, 0.62), new THREE.MeshBasicMaterial({ map: sg })); sign.position.set(0, H + 0.48, D + 0.18); g.add(sign); B(W - 0.1, 0.7, 0.08, dark, 0, H + 0.48, D + 0.12);
-    // CD 진열 벽: 선반 3단 × 자켓 7장 (자켓이 앞으로 보이게)
-    this.slots = []; const cols = 7, sx = 0.5;
-    for (let r = 0; r < 3; r++) { const y = 0.75 + r * 0.55; B(W - 0.4, 0.035, 0.16, wood, 0, y - 0.03, 0.16);
-      for (let k = 0; k < cols; k++) { const x = (k - (cols - 1) / 2) * sx, m = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), M('#30384a', 0.5)); m.position.set(x, y + 0.17, 0.12); m.rotation.x = -0.08; g.add(m); this.slots.push(m);
-        const cs = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.37, 0.012), M('#dfe6ee', 0.15, { transparent: true, opacity: 0.25 })); cs.position.set(x, y + 0.17, 0.118); cs.rotation.x = -0.08; g.add(cs); } }
-    // 카운터 + 시청용 CD플레이어
-    B(1.25, 0.92, 0.45, wood, W / 2 - 0.85, 0.46, D - 0.3); B(1.3, 0.04, 0.5, M('#e9dcc5', 0.4), W / 2 - 0.85, 0.94, D - 0.3);
-    B(0.34, 0.07, 0.3, M('#d8dde3', 0.25, { metalness: 0.6 }), W / 2 - 0.65, 0.995, D - 0.3);
-    const disc = this.disc = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.006, 32), M('#e8eef5', 0.12, { metalness: 0.9 })); disc.position.set(W / 2 - 0.65, 1.035, D - 0.3); g.add(disc);
-    // 왼쪽 앞 '이 주의 앨범' 입간판 (큰 자켓)
-    const easel = new THREE.Group(); easel.position.set(-W / 2 + 0.55, 0, D - 0.15); easel.rotation.y = 0.35; g.add(easel);
-    const legM = M('#2a2420', 0.6); for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.3, 0.04), legM); l.position.set(s * 0.3, 0.65, 0); easel.add(l); }
-    this.feat = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), M('#30384a', 0.5)); this.feat.position.set(0, 1.0, 0.03); easel.add(this.feat);
-    const tag = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#ffcf6a'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1a10'; c.font = '900 30px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🎧 미리듣기 OK', w / 2, h / 2 + 2); });
-    const tg = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.155), new THREE.MeshBasicMaterial({ map: tag })); tg.position.set(0, 0.6, 0.03); easel.add(tg);
+    const awn = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, 0.95), M('#ffffff', 0.8, { map: aw, side: THREE.DoubleSide })); awn.position.set(0, 2.32, 0.52); awn.rotation.x = -Math.PI / 2 + 0.45; g.add(awn);
+    // 미리듣기 팻말 (진열창 아래)
+    const tag = canvasTex(320, 64, (c, w, h) => { c.fillStyle = '#ffcf6a'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1a10'; c.font = '900 30px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🎧 사기 전에 30초 미리듣기', w / 2, h / 2 + 2); });
+    const tg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.22), new THREE.MeshBasicMaterial({ map: tag })); tg.position.set(wx, 0.27, 0.23); g.add(tg);
     // 따뜻한 조명 (밤에 더 밝게)
-    const lt = new THREE.PointLight('#ffd9a0', 3, 7, 1.6); lt.position.set(0, H - 0.3, D * 0.7); g.add(lt); nightFns.push(n => { lt.intensity = 3 + n * 14; });
-    const strip = nightGlow(new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffe8c0', emissiveIntensity: 1 }), 0.4, 2); const st = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.03, 0.05), strip); st.position.set(0, H - 0.08, 0.3); g.add(st);
-    app.world.ext.colliders.push({ x1: this.BX - W / 2 - 0.05, x2: this.BX + W / 2 + 0.05, z1: this.BZ - 0.05, z2: this.BZ + D + 0.05 });
+    const lt = new THREE.PointLight('#ffd9a0', 2, 6, 1.6); lt.position.set(0, 2.1, 1.2); g.add(lt); nightFns.push(n => { lt.intensity = 2 + n * 12; });
+    const strip = nightGlow(new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffe8c0', emissiveIntensity: 1 }), 0.5, 2.2); const st = new THREE.Mesh(new THREE.BoxGeometry(ww - 0.1, 0.03, 0.04), strip); st.position.set(wx, 2.17, 0.16); g.add(st);
     this.load(); this.wallJk(); },
   wallJk() { if (!this.slots || !this.list.length || this._wj) return; this._wj = 1; const L = this.list, tx = {}; const T = A => tx[A.id] ||= (() => { const t = new THREE.CanvasTexture(A.jkC); t.colorSpace = THREE.SRGBColorSpace; return t; })();
     this.slots.forEach((m, i) => { const A = L[(i * 5 + (i / 7 | 0)) % L.length]; m.material = new THREE.MeshStandardMaterial({ map: T(A), roughness: 0.45 }); m.userData.rec = A.id; });
-    const F = L.find(a => this.sold(a) && a.g === 'xmas') || L[0]; this.feat.material = new THREE.MeshStandardMaterial({ map: T(F), roughness: 0.45 }); },
+  },
   tick(dt) { const pl = app.player; if (!pl || !app.world) return; this.start(); if (!this.g && app.bld.current === 1) this.build();
     if (this.g) { this.g.visible = app.bld.current === 1; if (this.g.visible) this.disc.rotation.y += dt * (this.pv?.on ? 9 : 2); }
-    const p = pl.pos, was = this.near; this.near = !!this.g && app.bld.current === 1 && app.state === 'play' && Math.abs(p.x - this.BX) < this.W / 2 + 0.4 && p.z > this.BZ + this.D - 0.1 && p.z < this.BZ + this.D + 2.6 && Math.abs(p.y - this.gy) < 1.6;
+    const p = pl.pos, was = this.near; this.near = !!this.g && app.bld.current === 1 && app.state === 'play' && Math.abs(p.z - this.BZ) < this.W / 2 + 0.3 && p.x > this.BX && p.x < this.BX + 3.2 && Math.abs(p.y - this.gy) < 1.6;
     const b = $('recBtn'); if (b && (was !== this.near || this._bo !== this.open)) { this._bo = this.open; b.classList.toggle('show', this.near && !this.open); b.innerHTML = '💿 모리아 레코드 둘러보기 <kbd>E</kbd>'; }
     this.hp(); },
   /* ── 가게 창 ── */
