@@ -17020,6 +17020,142 @@ const GOODS = [
   { id: 'santa', name: '산타 모자 (빨강)', em: '🎅', p: 1500, k: 'head', d: '성탄 한정 · 12/18~12/31 판매', xs: 1 }, { id: 'santaG', name: '산타 모자 (초록)', em: '🎄', p: 1500, k: 'head', d: '성탄 한정 · 12/18~12/31 판매', xs: 1 }, { id: 'santaW', name: '산타 모자 (하양)', em: '⛄', p: 1500, k: 'head', d: '성탄 한정 · 12/18~12/31 판매', xs: 1 }, { id: 'sakura', name: '벚꽃 핀', em: '🌸', p: 800, k: 'pin', d: '3~4월 한정', mon: [3, 4] } ];
 const SPECIAL = [ { id: 'cpd', name: '음료 무료 쿠폰', em: '🎟️', k: 'coupon', d: '포스에서 음료 1잔이 무료' }, { id: 'cpb', name: '빵 반값 쿠폰', em: '🎫', k: 'coupon', d: '포스에서 빵 값 50% 할인' },
   { id: 'gcross', name: '황금 십자가', em: '✝️', k: 'prop', d: '나무 십자가 15개를 모두 찾은 사람에게' } ];
+/* ── v360: 🔑 키링 · 캔뱃지 굿즈 — 가방(에코백)·배낭에 달리고, 없으면 허리춤 벨트고리에 · 걸으면 흔들흔들 · 캔뱃지는 가방이나 가슴에 ── */
+GOODS.push(
+  { id: 'kr_lamb', name: '아기 양 인형 키링', em: '🐑', p: 800, k: 'charm', d: '가방·배낭에 달려요 (없으면 허리춤) · 걸으면 흔들흔들' },
+  { id: 'kr_logo', name: '모리아 아크릴 키링', em: '🏷️', p: 600, k: 'charm', d: '투명 아크릴에 모리아 로고 · 가방·배낭·허리춤에 달아요' },
+  { id: 'kr_cross', name: '올리브나무 십자가 키링', em: '✝️', p: 500, k: 'charm', d: '나무 십자가에 금빛 장식 · 가방·배낭·허리춤에 달아요' },
+  { id: 'kr_bun', name: '말랑 호빵 키링', em: '🥟', p: 600, k: 'charm', d: '볼 빨간 호빵이 대롱대롱 · 가방·배낭·허리춤에 달아요' },
+  { id: 'kr_cup', name: '모리아 카페 컵 키링', em: '🥤', p: 600, k: 'charm', d: '모리아 카페 테이크아웃 컵 미니어처 · 가방·배낭·허리춤에 달아요' },
+  { id: 'kr_star', name: '성탄 별 키링', em: '🌟', p: 700, k: 'charm', d: '밤에 은은하게 빛나는 금빛 별 · 가방·배낭·허리춤에 달아요' },
+  { id: 'btn_logo', name: '모리아 캔뱃지', em: '🟢', p: 300, k: 'btn', d: '가방 앞·배낭 뒤에 달려요 (없으면 왼쪽 가슴)' },
+  { id: 'btn_love', name: 'JESUS ♥ ME 캔뱃지', em: '💗', p: 300, k: 'btn', d: '가방 앞·배낭 뒤에 달려요 (없으면 왼쪽 가슴)' },
+  { id: 'btn_xmas', name: '2026 성탄 캔뱃지', em: '⭐', p: 300, k: 'btn', d: '가방 앞·배낭 뒤에 달려요 (없으면 왼쪽 가슴)' });
+const EQ_SLOTS360 = ['head', 'pin', 'face', 'neck', 'back', 'top', 'charm', 'btn'];
+const KR360 = {
+  is(id) { return /^(kr|btn)_/.test(id); },
+  tex: {},
+  T(k, draw) { return this.tex[k] || (this.tex[k] = canvasTex(256, 256, draw)); },
+  metal() { return chibiM('#d9dce2', 0.28, { metalness: 0.9 }); },
+  gold() { return chibiM('#e4bd55', 0.3, { metalness: 0.85 }); },
+  // 고리 · 짧은 체인 · 연결 고리 (매다는 점 = 원점, 아래로 늘어져요)
+  chain(g, top = -0.05) { const mt = this.metal();
+    const ring = new THREE.Mesh(cGeo('kr360ring', () => new THREE.TorusGeometry(0.012, 0.0024, 6, 20)), mt); ring.position.y = -0.011; g.add(ring);
+    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(cGeo('kr360lnk', () => new THREE.TorusGeometry(0.0052, 0.0014, 5, 12)), mt); l.scale.y = 1.35; l.position.y = -0.026 - i * 0.0085; l.rotation.y = i % 2 ? Math.PI / 2 : 0; g.add(l); }
+    const j = new THREE.Mesh(cGeo('kr360jr', () => new THREE.TorusGeometry(0.0045, 0.0013, 5, 12)), mt); j.position.y = top + 0.003; j.rotation.y = Math.PI / 2; g.add(j); return ring; },
+  logoDraw(c, w, h) { c.fillStyle = '#2f5a46'; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#f6efe0'; c.lineWidth = 8; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 14, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#f6efe0'; c.fillRect(w / 2 - 11, 52, 22, 96); c.fillRect(w / 2 - 38, 78, 76, 20);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 40px "Noto Sans KR",sans-serif'; c.fillText('MORIAH', w / 2, 180); c.font = '700 20px "Noto Sans KR",sans-serif'; c.fillStyle = '#d9c38f'; c.fillText('TOWN · 낙성대', w / 2, 212); },
+  charm(id) { const g = new THREE.Group(), M = (c, r = 0.6, x) => chibiM(c, r, x); this.chain(g);
+    if (id === 'kr_lamb') { const wool = M('#f8f3e8', 1), wool2 = M('#ece4d4', 1), face = M('#3b322d', 0.7), Y = -0.088;
+      const b = new THREE.Mesh(cGeo('kr360lb', () => new THREE.SphereGeometry(0.03, 18, 14)), wool); b.position.y = Y; b.scale.set(1, 0.9, 0.85); g.add(b);
+      for (let i = 0; i < 16; i++) { const a = i * 2.39996, yy = 1 - (i + 0.5) / 8, rr = Math.sqrt(Math.max(0, 1 - yy * yy)), k = new THREE.Mesh(cGeo('kr360lw', () => new THREE.SphereGeometry(0.012, 9, 7)), i % 3 ? wool : wool2);
+        k.position.set(Math.cos(a) * rr * 0.03, Y + yy * 0.026, Math.sin(a) * rr * 0.025); g.add(k); }
+      const hd = new THREE.Mesh(cGeo('kr360lh', () => new THREE.SphereGeometry(0.017, 14, 10)), face); hd.position.set(0, Y + 0.008, 0.026); hd.scale.set(1, 1.05, 0.9); g.add(hd);
+      const tuft = new THREE.Mesh(cGeo('kr360lt', () => new THREE.SphereGeometry(0.011, 10, 8)), wool); tuft.position.set(0, Y + 0.024, 0.024); g.add(tuft);
+      for (const s of [-1, 1]) { const e = new THREE.Mesh(cGeo('kr360le', () => new THREE.SphereGeometry(0.009, 10, 6)), face); e.scale.set(1.5, 0.55, 0.7); e.position.set(s * 0.02, Y + 0.012, 0.022); e.rotation.z = s * -0.4; g.add(e);
+        const ey = new THREE.Mesh(cGeo('kr360ly', () => new THREE.SphereGeometry(0.0035, 8, 6)), M('#ffffff', 0.3)); ey.position.set(s * 0.0065, Y + 0.011, 0.0415); g.add(ey);
+        const ck = new THREE.Mesh(cGeo('kr360lc', () => new THREE.SphereGeometry(0.004, 8, 6)), M('#f29ab0', 0.8)); ck.scale.set(1.3, 0.8, 0.5); ck.position.set(s * 0.011, Y + 0.002, 0.0405); g.add(ck);
+        for (const z of [-1, 1]) g.add(pCyl(0.0055, 0.005, 0.014, face, s * 0.014, Y - 0.028, z * 0.011, 8)); }
+      const bow = M('#e0475e', 0.6); for (const s of [-1, 1]) { const w = new THREE.Mesh(cGeo('kr360bw', () => new THREE.ConeGeometry(0.0065, 0.013, 8)), bow); w.rotation.z = s * Math.PI / 2; w.position.set(s * 0.007, Y - 0.006, 0.033); g.add(w); }
+      const kn = new THREE.Mesh(cGeo('kr360bk', () => new THREE.SphereGeometry(0.0038, 8, 6)), bow); kn.position.set(0, Y - 0.006, 0.0345); g.add(kn); }
+    else if (id === 'kr_logo') { const Y = -0.087, R = 0.035;
+      const acr = M('#eef6ff', 0.06, { transparent: true, opacity: 0.38, depthWrite: false });
+      const d = new THREE.Mesh(cGeo('kr360ad', () => new THREE.CylinderGeometry(R, R, 0.006, 36)), acr); d.rotation.x = Math.PI / 2; d.position.y = Y; g.add(d);
+      const ed = new THREE.Mesh(cGeo('kr360ae', () => new THREE.TorusGeometry(R, 0.0017, 6, 40)), M('#ffffff', 0.05, { transparent: true, opacity: 0.6 })); ed.position.y = Y; g.add(ed);
+      const pm = new THREE.MeshStandardMaterial({ map: this.T('logo', (c, w, h) => this.logoDraw(c, w, h)), roughness: 0.35, transparent: true, alphaTest: 0.05 });
+      for (const s of [1, -1]) { const p = new THREE.Mesh(cGeo('kr360ap', () => new THREE.CircleGeometry(R * 0.82, 36)), pm); p.position.set(0, Y, s * 0.0031); if (s < 0) p.rotation.y = Math.PI; g.add(p); }
+      const hole = new THREE.Mesh(cGeo('kr360ah', () => new THREE.TorusGeometry(0.0045, 0.0013, 5, 12)), this.metal()); hole.position.y = Y + R - 0.004; hole.rotation.y = Math.PI / 2; g.add(hole); }
+    else if (id === 'kr_cross') { const wd = M('#a8723c', 0.75), wd2 = M('#8a5a2c', 0.8), Y = -0.088;
+      const v = pBox(0.0145, 0.064, 0.009, wd, 0, Y, 0); const h = pBox(0.044, 0.0135, 0.009, wd, 0, Y + 0.012, 0); g.add(v, h);
+      for (const [x, y] of [[0, Y + 0.012]]) { const dt = new THREE.Mesh(cGeo('kr360cg', () => new THREE.CylinderGeometry(0.0055, 0.0055, 0.002, 16)), this.gold()); dt.rotation.x = Math.PI / 2; dt.position.set(x, y, 0.0055); g.add(dt); }
+      for (const z of [-1, 1]) { const ln = pBox(0.0025, 0.05, 0.0012, wd2, 0.003, Y - 0.002, z * 0.0048); g.add(ln); }
+      const cap = new THREE.Mesh(cGeo('kr360cc', () => new THREE.CylinderGeometry(0.0045, 0.0045, 0.006, 12)), this.gold()); cap.position.y = Y + 0.034; g.add(cap); }
+    else if (id === 'kr_bun') { const Y = -0.083, bun = M('#fbf6ec', 0.9), dk = M('#2a201c', 0.4);
+      const b = new THREE.Mesh(cGeo('kr360bn', () => new THREE.SphereGeometry(0.032, 22, 16)), bun); b.scale.set(1, 0.82, 0.92); b.position.y = Y; g.add(b);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, p = new THREE.Mesh(cGeo('kr360bp', () => new THREE.CapsuleGeometry(0.0022, 0.012, 3, 6)), M('#efe6d4', 0.9)); p.position.set(Math.cos(a) * 0.006, Y + 0.026, Math.sin(a) * 0.006); p.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); g.add(p); }
+      for (const s of [-1, 1]) { const e = new THREE.Mesh(cGeo('kr360be', () => new THREE.SphereGeometry(0.0034, 8, 6)), dk); e.position.set(s * 0.011, Y + 0.002, 0.028); g.add(e);
+        const ck = new THREE.Mesh(cGeo('kr360bc', () => new THREE.SphereGeometry(0.0055, 10, 6)), M('#f3a0a8', 0.9)); ck.scale.set(1.4, 0.7, 0.4); ck.position.set(s * 0.019, Y - 0.005, 0.026); g.add(ck); }
+      const mo = new THREE.Mesh(cGeo('kr360bm', () => new THREE.TorusGeometry(0.004, 0.0012, 5, 10, Math.PI)), dk); mo.rotation.z = Math.PI; mo.position.set(0, Y - 0.004, 0.0295); g.add(mo); }
+    else if (id === 'kr_cup') { const Y = -0.083, wh = M('#fbfbf8', 0.45), gr = M('#2f5a46', 0.7);
+      g.add(pCyl(0.0175, 0.0135, 0.044, wh, 0, Y, 0, 20)); const sl = pCyl(0.0182, 0.0158, 0.02, gr, 0, Y - 0.002, 0, 20); g.add(sl);
+      const lid = pCyl(0.0195, 0.0195, 0.006, wh, 0, Y + 0.025, 0, 20); g.add(lid); g.add(pCyl(0.016, 0.019, 0.005, wh, 0, Y + 0.03, 0, 20)); g.add(pBox(0.006, 0.002, 0.003, M('#3a2a20', 0.5), 0, Y + 0.0325, 0.01));
+      const lab = new THREE.Mesh(cGeo('kr360cl', () => new THREE.CircleGeometry(0.0072, 18)), new THREE.MeshStandardMaterial({ map: this.T('logo', (c, w, h) => this.logoDraw(c, w, h)), roughness: 0.6 })); lab.position.set(0, Y - 0.002, 0.0172); g.add(lab);
+      const st = pCyl(0.0016, 0.0016, 0.03, M('#e0475e', 0.5), 0.005, Y + 0.04, -0.002, 8); st.rotation.z = -0.25; g.add(st); }
+    else if (id === 'kr_star') { const Y = -0.088;
+      const geo = cGeo('kr360st', () => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.015 : 0.034, a = Math.PI / 2 + i * Math.PI / 5; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath();
+        const e = new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 2 }); e.translate(0, 0, -0.003); return e; });
+      const st = new THREE.Mesh(geo, chibiM('#f0c64e', 0.28, { metalness: 0.7, emissive: '#ffb92e', emissiveIntensity: 0.45 })); st.position.y = Y; g.add(st);
+      const gem = new THREE.Mesh(cGeo('kr360sg', () => new THREE.SphereGeometry(0.006, 12, 8)), chibiM('#ff4a5a', 0.15, { emissive: '#ff2a3a', emissiveIntensity: 0.35 })); gem.scale.z = 0.6; gem.position.set(0, Y, 0.0065); g.add(gem); }
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.chibi = true; } }); return g; },
+  btnDraw: {
+    btn_logo(c, w, h) { KR360.logoDraw(c, w, h); },
+    btn_love(c, w, h) { c.fillStyle = '#fff3f5'; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#ff8fa6'; c.lineWidth = 10; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 12, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#e0304e'; c.beginPath(); c.moveTo(128, 168); c.bezierCurveTo(60, 118, 72, 62, 108, 66); c.bezierCurveTo(120, 68, 126, 78, 128, 88); c.bezierCurveTo(130, 78, 136, 68, 148, 66); c.bezierCurveTo(184, 62, 196, 118, 128, 168); c.fill();
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#7a2032'; c.font = '900 32px "Noto Sans KR",sans-serif'; c.fillText('JESUS', w / 2, 44); c.font = '900 30px "Noto Sans KR",sans-serif'; c.fillText('LOVES ME', w / 2, 204); },
+    btn_xmas(c, w, h) { const gd = c.createRadialGradient(128, 110, 10, 128, 128, 128); gd.addColorStop(0, '#24407a'); gd.addColorStop(1, '#0f1d3d'); c.fillStyle = gd; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffd35a'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 22 : 52, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(128 + Math.cos(a) * r, 104 + Math.sin(a) * r); } c.closePath(); c.fill();
+      c.fillStyle = '#fff'; for (const [x, y, r] of [[60, 70, 4], [196, 62, 3], [70, 150, 3], [190, 140, 4], [150, 40, 2.5]]) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 30px "Noto Sans KR",sans-serif'; c.fillText('MERRY XMAS', w / 2, 184); c.fillStyle = '#ffd35a'; c.font = '800 24px "Noto Sans KR",sans-serif'; c.fillText('2026 · MORIAH', w / 2, 214); } },
+  button(id) { const g = new THREE.Group(), R = 0.031;
+    const rim = new THREE.Mesh(cGeo('kr360br', () => new THREE.CylinderGeometry(R, R * 1.02, 0.007, 32)), chibiM('#e8eaee', 0.3, { metalness: 0.6 })); rim.rotation.x = Math.PI / 2; g.add(rim);
+    const f = new THREE.Mesh(cGeo('kr360bf', () => { const s = new THREE.SphereGeometry(R * 3.2, 32, 6, 0, Math.PI * 2, 0, Math.asin(0.97 / 3.2)); s.rotateX(Math.PI / 2); s.translate(0, 0, -R * 3.2 * Math.cos(Math.asin(0.97 / 3.2)) + 0.0036);
+      const uv = s.attributes.uv, P = s.attributes.position; for (let i = 0; i < P.count; i++) uv.setXY(i, 0.5 + P.getX(i) / (2 * R * 0.97), 0.5 + P.getY(i) / (2 * R * 0.97)); return s; }),
+      new THREE.MeshStandardMaterial({ map: this.T(id, this.btnDraw[id]), roughness: 0.3, metalness: 0.05 }));
+    g.add(f); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.chibi = true; } }); return g; },
+  // 몸 겉면 한 점: 바깥에서 몸 가운데로 광선을 쏴서 몸통 · 원피스 · 튜닉 · 조끼 · 야구잠바 겉면을 찾아요 (ang 0 = 앞, +π/2 = 왼쪽 옆구리)
+  _rc: null,
+  surf(c, y, ang, out = 0) { const B = c.bodyG, L = []; B.updateWorldMatrix(true, true);
+    for (const k of B.children) { if (k.isMesh) L.push(k); else if (k.userData.at === 'body' && !k.userData.kr360 && (c._eq && c._eq.jkt === k)) k.traverse(m => { if (m.isMesh) L.push(m); }); }
+    const rc = this._rc || (this._rc = new THREE.Raycaster()), sn = Math.sin(ang), cs = Math.cos(ang), o = B.localToWorld(new THREE.Vector3(sn * 0.8, y, cs * 0.8)), t = B.localToWorld(new THREE.Vector3(0, y, 0));
+    rc.set(o, t.sub(o).normalize()); rc.far = 1.2 * B.getWorldScale(new THREE.Vector3()).x; const h = rc.intersectObjects(L, false)[0];
+    if (!h) { const p = new THREE.Vector3(sn * 0.18, y, cs * 0.15), n = new THREE.Vector3(sn, 0, cs); return { p: p.addScaledVector(n, out), n, hit: false }; }
+    const p = B.worldToLocal(h.point.clone()), n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(sn, 0, cs);
+    const q = B.getWorldQuaternion(new THREE.Quaternion()).invert(); n.applyQuaternion(q).normalize(); if (n.x * sn + n.z * cs < 0.2) n.set(sn, 0, cs);
+    return { p: p.addScaledVector(n, out), n, hit: true }; },
+  // 매다는 자리: 에코백 앞 윗모서리 → 배낭 앞주머니 지퍼 → 허리 벨트고리 / 캔뱃지: 에코백 앞 → 배낭 뒷면 → 왼쪽 가슴
+  spot(c, want, k) {
+    if (k === 'charm') { if (want.has('bag')) return { p: new THREE.Vector3(0.302, 0.33, -0.042), n: new THREE.Vector3(0.6, 0, -0.8), ry: 2.2 };   // 에코백 바깥 뒷모서리 (내 캐릭터 뒤에서도 보여요)
+      if (want.has('bpk')) return { p: new THREE.Vector3(0.055, 0.352, -0.317), n: new THREE.Vector3(0, 0, -1), ry: Math.PI };
+      const s = this.surf(c, 0.25, 1.2, 0.01), lo = this.surf(c, 0.15, 1.2, 0);   // 원피스처럼 아래로 퍼지면 치마 겉면을 따라 비스듬히 놓여요
+      if (lo.hit && lo.p.x * s.n.x + lo.p.z * s.n.z > s.p.x * s.n.x + s.p.z * s.n.z + 0.005) return { p: s.p, n: lo.n, ry: 1.2 };
+      return { p: s.p, n: new THREE.Vector3(s.n.x, 0, s.n.z).normalize(), ry: 1.2 }; }
+    if (want.has('bag')) return { p: new THREE.Vector3(0.235, 0.2, 0.0085), n: new THREE.Vector3(0, 0, 1), rz: 0.1 };
+    if (want.has('bpk')) return { p: new THREE.Vector3(-0.065, 0.44, -0.2735), n: new THREE.Vector3(0, 0, -1), rz: 0.15 };
+    const s = this.surf(c, 0.465, 0.42, 0.003); return { p: s.p, n: s.n, rz: -0.12 }; },
+  // 흔들림: 매단 점의 가속도를 거꾸로 받는 진자 (몸이 기울거나 앉아도 늘 아래로) · 몸 안쪽으로는 못 들어가요
+  rig(root, holder, n) { const sw = new THREE.Group(); root.add(sw); sw.add(holder);
+    const S = { d: new THREE.Vector3(0, -1, 0), w: new THREE.Vector3(), p0: null, v0: new THREE.Vector3(), t: 0, n: n || null, sw };
+    const P = new THREE.Vector3(), V = new THREE.Vector3(), A = new THREE.Vector3(), G = new THREE.Vector3(), Q = new THREE.Quaternion(), DN = new THREE.Vector3(0, -1, 0), F = new THREE.Vector3();
+    const tick = () => { const now = performance.now(); if (now - S.t < 4) return; const raw = (now - S.t) / 1000, dt = Math.min(0.04, raw); S.t = now; root.getWorldPosition(P);
+      if (!S.p0 || raw > 0.3) { S.p0 = P.clone(); S.v0.set(0, 0, 0); return; }
+      V.subVectors(P, S.p0).divideScalar(raw); A.subVectors(V, S.v0).divideScalar(raw); S.p0.copy(P); S.v0.copy(V); if (A.length() > 80 || V.length() > 25) A.set(0, 0, 0);
+      G.set(0, -9.8, 0).addScaledVector(A, -0.7); root.getWorldQuaternion(Q).invert(); G.applyQuaternion(Q).normalize();
+      F.copy(G).sub(S.d).multiplyScalar(70).addScaledVector(S.w, -4.2); S.w.addScaledVector(F, dt); S.d.addScaledVector(S.w, dt).normalize(); S.w.addScaledVector(S.d, -S.w.dot(S.d));
+      if (S.n) { const dn = S.d.dot(S.n), m = 0.12; if (dn < m) { S.d.addScaledVector(S.n, m - dn).normalize(); const wn = S.w.dot(S.n); if (wn < 0) S.w.addScaledVector(S.n, -wn * 1.4); } }
+      sw.quaternion.setFromUnitVectors(DN, S.d); };
+    holder.traverse(o => { if (o.isMesh) { const ob = o.onBeforeRender; o.onBeforeRender = function (...a) { tick(); if (ob && ob !== THREE.Object3D.prototype.onBeforeRender) ob.apply(this, a); }; } });
+    root.userData.kr = S; return root; },
+  make(id) { const g = new THREE.Group(); g.userData.at = 'body'; g.userData.kr360 = id;
+    if (id.startsWith('btn_')) { const b = this.button(id); g.add(b); g.userData.btn = b; }
+    else { const h = new THREE.Group(); h.add(this.charm(id)); g.userData.holder = h; this.rig(g, h); }
+    return g; },
+  place(c, want) { if (!c || !c._eq || !c.bodyG) return;
+    for (const id of Object.keys(c._eq)) { const o = c._eq[id]; if (!o.userData.kr360) continue;
+      if (o.userData.btn) { const s = this.spot(c, want, 'btn'); o.position.copy(s.p); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), s.n); o.userData.btn.rotation.z = s.rz || 0; }
+      else { const s = this.spot(c, want, 'charm'); o.position.copy(s.p); o.userData.holder.rotation.y = s.ry || 0; const S = o.userData.kr; if (S) { S.n = s.n.clone(); S.p0 = null; S.w.set(0, 0, 0); S.d.set(0, -1, 0); const dn = S.d.dot(S.n); if (dn < 0.12) S.d.addScaledVector(S.n, 0.12 - dn).normalize(); S.sw.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), S.d); } } } },
+  // 굿즈 진열대 가운데 칸: 키링 걸이 + 캔뱃지 코르크판
+  rack(sg) { const D = chibiM('#5b4330', 0.7), mt = this.metal(), r = new THREE.Group(); r.position.set(-0.2, 0.5675, 0.02); sg.add(r);
+    for (const x of [-0.34, 0.14]) { r.add(pCyl(0.008, 0.008, 0.41, mt, x, 0.205, 0, 8)); r.add(pBox(0.06, 0.012, 0.12, D, x, 0.006, 0)); }
+    const bar = pCyl(0.006, 0.006, 0.5, mt, -0.1, 0.4, 0, 8); bar.rotation.z = Math.PI / 2; r.add(bar);
+    ['kr_lamb', 'kr_logo', 'kr_cross', 'kr_bun', 'kr_cup', 'kr_star'].forEach((id, i) => { const a = new THREE.Group(); a.position.set(-0.3 + i * 0.077, 0.4, 0); r.add(a); const h = new THREE.Group(); h.scale.setScalar(1.35); h.add(this.charm(id)); this.rig(a, h, new THREE.Vector3(0, 0, 1)); });
+    const bd = new THREE.Group(); bd.position.set(0.4, 0.5675 + 0.13, 0.03); bd.rotation.x = -0.18; sg.add(bd);
+    bd.add(pBox(0.3, 0.24, 0.018, chibiM('#c49a64', 0.95), 0, 0, 0)); bd.add(pBox(0.32, 0.02, 0.024, D, 0, 0.13, 0)); bd.add(pBox(0.32, 0.02, 0.024, D, 0, -0.13, 0));
+    const lg = pBox(0.02, 0.2, 0.02, D, 0, -0.06, -0.07); lg.rotation.x = 0.5; bd.add(lg);
+    ['btn_logo', 'btn_love', 'btn_xmas'].forEach((id, i) => { const b = this.button(id); b.scale.setScalar(1.5); b.position.set(-0.09 + i * 0.09, 0.025 - (i % 2) * 0.03, 0.013); bd.add(b); });
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.065), new THREE.MeshStandardMaterial({ roughness: 0.8, map: canvasTex(320, 80, (c, w, h) => { c.fillStyle = '#f6efe0'; c.fillRect(0, 0, w, h); c.fillStyle = '#e0475e'; c.fillRect(0, 0, 66, h);
+      c.fillStyle = '#fff'; c.font = '900 26px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NEW', 33, h / 2 + 1); c.fillStyle = '#3a2a1e'; c.font = '800 25px "Noto Sans KR",sans-serif'; c.fillText('키링 · 캔뱃지', 193, h / 2 + 1); }) }));
+    tag.position.set(0, -0.085, 0.011); bd.add(tag); bd.traverse(o => { if (o.isMesh) o.castShadow = true; }); } };
 const BADGES = [
   { id: 'nbmz', em: '🚪', name: '마중지기', d: '교회를 찾아온 이웃을 마중했어요' }, { id: 'nbpin', em: '🙏', name: '마음에 품은 사람', d: '거리의 이웃을 태신자로 품었어요' },
   { id: 'arch', em: '🏗', name: '모리아 건축가', d: '내가 제보한 사진으로 공간이 지어졌어요' },
@@ -17066,7 +17202,7 @@ const INV = { d: { it: {}, eq: [], bd: {}, cr: {}, st: { gr: [], rt: 0, pr: 0 },
     const f = itemInfo(id); if (why !== false && f) ui.toast(`🎒 ${f.em} ${f.name}${n > 1 ? ' ×' + n : ''} — 가방에 넣었어요${why ? ' · ' + why : ''}`); return true; },
   take(id, n = 1) { if ((this.d.it[id] || 0) < n) return false; this.d.it[id] -= n; if (this.d.it[id] <= 0) { delete this.d.it[id]; this.d.eq = this.d.eq.filter(e => e !== id); this.applyEq(); } this.save(); return true; },
   // 꾸미기
-  slotOf(id) { const g = GOODS.find(x => x.id === id); return g && ['head', 'pin', 'face', 'neck', 'back', 'top'].includes(g.k) ? g.k : null; },
+  slotOf(id) { const g = GOODS.find(x => x.id === id); return g && EQ_SLOTS360.includes(g.k) ? g.k : null; },
   toggleEq(id) { const sl = this.slotOf(id); if (!sl) return; if (this.d.eq.includes(id)) this.d.eq = this.d.eq.filter(e => e !== id); else { this.d.eq = this.d.eq.filter(e => this.slotOf(e) !== sl); this.d.eq.push(id); } this.save(); this.applyEq(); },
   eqNow() { if (!(typeof EV !== 'undefined' && EV.dress)) return this.d.eq; return [...this.d.eq.filter(e => !['head', 'back'].includes(this.slotOf(e))), 'santa', 'scape']; },   // v194: 호데이 복장
   applyEq() { const pl = app.player; if (pl && pl.chibi) applyEquip(pl.chibi, this.eqNow()); },
@@ -17103,6 +17239,7 @@ const UMB = { FEE: 100,
 function badgeFx(b) { const el = document.createElement('div'); el.className = 'badgeFx'; el.innerHTML = `<div class="bfE">${b.em}</div><b>새 배지 획득!</b><span>${b.name}</span><i>${b.d}</i>`; document.body.appendChild(el); setTimeout(() => el.remove(), 3600); try { bellBeep(); } catch (_) {} }
 /* ── 꾸미기 소품 모양 (머리 · 몸) ── */
 function makeEquip(id, c) {
+  if (KR360.is(id)) return KR360.make(id);   // v360: 키링 · 캔뱃지
   if (id === 'jkt') return makeJacket(c && c.opt, c);
   const g = new THREE.Group(), M = (c, r = 0.6) => chibiM(c, r); let at = 'head';
   if (id === 'cap') { const d = new THREE.Mesh(cGeo('eqCap', () => new THREE.SphereGeometry(0.3, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)), M('#2f5a46')); d.position.y = 0.31; d.scale.set(1.0, 0.8, 1.0); g.add(d);
@@ -17190,6 +17327,7 @@ function applyEquip(c, list) {
   c._eq ??= {}; const want = new Set(list || []);
   for (const id of Object.keys(c._eq)) if (!want.has(id)) { const o = c._eq[id]; o.parent && o.parent.remove(o); (o.userData.arms || []).forEach(a => a.parent && a.parent.remove(a)); delete c._eq[id]; }
   for (const id of want) if (!c._eq[id]) { const o = makeEquip(id, c); (o.userData.at === 'head' ? c.head : c.bodyG).add(o); (o.userData.arms || []).forEach((a, i) => c.arms && c.arms[i] && c.arms[i].add(a)); c._eq[id] = o; }
+  KR360.place(c, want);   // v360: 키링 · 캔뱃지는 가방 · 배낭 · 몸 모양에 맞춰 자리 잡기
   const jk = want.has('jkt'); if (c.bodyG) for (const k of c.bodyG.children) if (k.userData.under) k.visible = !jk;
   const hatOn = ['santa', 'santaG', 'santaW', 'bean', 'cap'].some(id => want.has(id)); if (c.head) for (const k of c.head.children) if (k.userData.hat) k.visible = !hatOn;   // v280: 산타모자 쓰면 원래 모자 · 머리띠는 숨기기   // v165: 잠바 속 옷 장식은 숨기기
 }
@@ -17285,6 +17423,7 @@ function placeTreasures(ctx, lv) {
     for (const y of [0.05, 0.55, 1.05, 1.55]) sg.add(pBox(1.2, 0.035, 0.32, W, 0, y, 0));
     const put2 = (o, x, y, sc = 1.35) => { o.scale.setScalar(sc); o.position.set(x, y, 0); sg.add(o); };
     put2(makeProp('mug'), -0.35, 1.07); put2(makeProp('mug'), -0.15, 1.07); put2(makeProp('bib'), 0.25, 1.07);
+    KR360.rack(sg);   // v360: 키링 걸이 · 캔뱃지 판
     put2(makeEquip('cap'), -0.3, 0.2, 0.9); put2(makeEquip('bean'), 0.25, 0.2, 0.9); put2(makeEquip('bpk'), 0.0, 0.08, 1.2);
     const um = makeProp('umb'); um.rotation.z = 0.4; put2(um, 0.45, 1.57, 0.8);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.22), new THREE.MeshBasicMaterial({ map: canvasTex(440, 88, (c, w, h) => { c.fillStyle = '#2f5a46'; c.fillRect(0, 0, w, h); c.fillStyle = '#f6efe0'; c.font = '700 44px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MORIAH GOODS', w / 2, h / 2 + 2); }) }));
@@ -17392,7 +17531,7 @@ const BAG = { open: false, tab: 'food', sel: null, giftTo: null,
     const g = $('bagGrid'); let html = '';
     if (this.tab === 'badge') html = BADGES.map(b => `<div class="bgT ${INV.d.bd[b.id] ? 'on' : ''}${INV.d.rep === b.id ? ' rep' : ''}" data-b="${b.id}"><span>${INV.d.bd[b.id] ? b.em : '🔒'}</span><b>${b.name}</b><i>${b.d}</i></div>`).join('');
     else if (this.tab === 'cross') { const n = Object.keys(INV.d.cr).length; html = `<div class="crHead">✝️ 찾은 나무 십자가 <b>${n}</b> / 15</div>` + CROSS_LV.map(l => `<div class="crT ${INV.d.cr[l] ? 'on' : ''}"><span>${INV.d.cr[l] ? '✝️' : '?'}</span><i>${lvLabel(l)}</i></div>`).join('') + `<div class="crTip">층마다 하나씩, 은은하게 빛나는 나무 십자가가 숨어 있어요. 2층(중층)에도 있어요.</div>`; }
-    else { const L = Object.entries(INV.d.it).map(([id, n]) => ({ id, n, f: itemInfo(id) })).filter(x => x.f && (this.tab === 'food' ? x.f.k === 'food' : this.tab === 'deco' ? ['head', 'pin', 'face', 'neck', 'back', 'top'].includes(x.f.k) : this.tab === 'prop' ? x.f.k === 'prop' : x.f.k === 'coupon'));
+    else { const L = Object.entries(INV.d.it).map(([id, n]) => ({ id, n, f: itemInfo(id) })).filter(x => x.f && (this.tab === 'food' ? x.f.k === 'food' : this.tab === 'deco' ? EQ_SLOTS360.includes(x.f.k) : this.tab === 'prop' ? x.f.k === 'prop' : x.f.k === 'coupon'));
       html = L.length ? L.map(x => `<div class="ivT ${this.sel === x.id ? 'sel' : ''}${INV.d.eq.includes(x.id) ? ' eq' : ''}" data-id="${x.id}"><span>${x.f.em}</span><b>${x.f.name}</b>${x.n > 1 ? `<em>${x.n}</em>` : ''}</div>`).join('')
         : `<div class="bEmpty">${{ food: '카페에서 다 못 먹은 음식은 일어날 때 포장할 수 있어요', deco: '1층 카운터 옆 굿즈 진열대에서 살 수 있어요', prop: '굿즈 진열대 · 선물상자에서 얻을 수 있어요', coupon: '선물상자 · 운영자 선물로 받을 수 있어요' }[this.tab]}</div>`; }
     g.innerHTML = html; g.className = 'bagGrid ' + this.tab;
@@ -18102,7 +18241,7 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
       $('pstFr').onclick = () => this.go('fr'); FRIEND.renderMe(); }
     if (this.tab === 'char') { $('pcList').innerHTML = CHARACTERS.map(([id, nm], i) => { const lk = !CHL.own(id); return `<button class="pcT ${id === net.char ? 'on' : ''}${lk ? ' lock' : ''}" data-id="${id}">${CHAR_THUMBS[i] ? `<img src="${CHAR_THUMBS[i]}">` : ''}<b>${nm}</b>${lk ? `<span class="lkB">🔒</span><i class="lkC">${CHL.tag(id)}</i>` : ''}</button>`; }).join('');
       $('pcList').querySelectorAll('.pcT').forEach(b => b.onclick = async () => { const id = b.dataset.id; if (CHL.own(id)) return this.setChar(id); if (CH_LOCK[id].p) { if (await CHL.buy(id)) { this.render(); this.setChar(id); } } else ui.toast(`🔒 ${CHL.name(id)} — ${CHL.how(id)}`); }); }
-    if (this.tab === 'deco') { const SL = [['head', '머리'], ['pin', '머리 핀'], ['face', '얼굴'], ['neck', '목'], ['top', '상의'], ['back', '등']];
+    if (this.tab === 'deco') { const SL = [['head', '머리'], ['pin', '머리 핀'], ['face', '얼굴'], ['neck', '목'], ['top', '상의'], ['back', '등'], ['charm', '키링'], ['btn', '캔뱃지']];
       $('pdList').innerHTML = SL.map(([k, n]) => { const own = GOODS.filter(g => g.k === k && INV.n(g.id)); return `<div class="pdRow"><span class="pdL">${n}</span><div class="pdC">${own.length ? own.map(g => `<button class="${INV.d.eq.includes(g.id) ? 'on' : ''}" data-id="${g.id}">${g.em} ${g.name}</button>`).join('') : '<i>굿즈 진열대에서 살 수 있어요</i>'}</div></div>`; }).join('');
       $('pdList').querySelectorAll('button').forEach(b => b.onclick = () => { INV.toggleEq(b.dataset.id); this.render(); this.pvBuild(); }); }
     if (this.tab === 'bag') BAG.render();
