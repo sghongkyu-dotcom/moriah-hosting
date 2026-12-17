@@ -9816,6 +9816,7 @@ B[3] = (ctx0) => { // v131: 모리아홀 — 실제 크기(폭 약 13.8m · 길�
       roughness: 0.67, vertexColors: true, side: THREE.DoubleSide,
     }), colors);
     ctx.colBox(-5.17, ZN + 2.08, 1.44, 1.06);
+    W.lectern361 = new THREE.Vector3(-5.26 + 0.1 + OX, SH0 + 1.1, ZN + 2.08);   // v361: 3층 나무 십자가는 강대상 그릇 안에
 
     const tree = place(-5.86, 0.87);
     const treeTrunk = mat('stageTreeTrunk', { color: '#45372d' });
@@ -17415,8 +17416,8 @@ function findSpot(ctx, lv, seed, yBase, yMax) {
 }
 function placeTreasures(ctx, lv) {
   ctx.treasures = [];
-  const put = (key, yBase, yMax) => { const p = findSpot(ctx, lv, 7919 * (key + 5) + 31, yBase, yMax); if (!p) return; const o = makeCrossObj(); o.position.copy(p); ctx.g.add(o);
-    const t = { kind: 'cross', key, obj: o, x: p.x, y: p.y + levelY(lv), z: p.z }; ctx.treasures.push(t); o.visible = !INV.d.cr[key]; };
+  const put = (key, yBase, yMax) => { const lec = key === 3 && ctx.lectern361, p = lec ? lec.clone() : findSpot(ctx, lv, 7919 * (key + 5) + 31, yBase, yMax); if (!p) return; const o = makeCrossObj(); o.position.copy(p); ctx.g.add(o);
+    const t = { kind: 'cross', key, obj: o, x: p.x, y: p.y + levelY(lv) - (lec ? 0.5 : 0), z: p.z };   /* v361: 강대상 안 십자가는 무대 위에서 줍기 높이가 맞도록 */ ctx.treasures.push(t); o.visible = !INV.d.cr[key]; };
   if (lv === 1) {   // 굿즈 진열대 (카운터 북쪽 벽 앞)
     const sg = new THREE.Group(), W = chibiM('#c9a77c', 0.7), D = chibiM('#5b4330', 0.7); sg.position.set(-0.75, 0, -17.08); ctx.g.add(sg);
     sg.add(pBox(1.2, 1.6, 0.04, D, 0, 0.8, -0.14)); for (const s2 of [-1, 1]) sg.add(pBox(0.04, 1.6, 0.32, D, s2 * 0.6, 0.8, 0));
