@@ -20925,7 +20925,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     im.onload = () => { if (im.naturalWidth <= 120) return res(null);   // 120×90 회색 그림 = 없는 영상
       const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), s = im.naturalHeight * 0.75; x.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
       let url = ''; try { url = c.toDataURL('image/jpeg', 0.86); } catch (_) {} res({ c, url }); };
-    im.onerror = () => res(null); im.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg?cors=1`;   // ?cors=1: CORS 없이 캐시된 썸네일(유튜브 화면 등에서 본 것)과 섞이지 않게 따로 받아요 setTimeout(() => res(null), 30000); }).then(J => { if (!J) delete this.jk[vid]; return J; }); },   // 못 불러오면 저장하지 않아 다음에 다시 시도
+    im.onerror = () => res(null); im.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg?cors=1`; /* ?cors=1: CORS 없이 캐시된 썸네일과 섞이지 않게 따로 받아요 */ setTimeout(() => res(null), 30000); }).then(J => { if (!J) delete this.jk[vid]; return J; }); },   // 못 불러오면 저장하지 않아 다음에 다시 시도
   /* 자켓 검사 — 자켓이 없으면(썸네일을 못 불러오면) 진열 · 발매하지 않아요 */
   async check(A) { if (!A || !A.id || !A.t || !Array.isArray(A.tr) || !A.tr.length) return { ok: false, why: '앨범 정보가 모자라요' };
     if (!A.jk) return { ok: false, why: '자켓 사진(유튜브 영상)이 없어서 등록할 수 없어요' };
