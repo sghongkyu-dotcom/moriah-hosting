@@ -13377,7 +13377,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
-      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
+      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 레코드', e: '💿', x: 2.05, z: 14.6, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
       { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '남부순환로 버스정류장', e: '🚌', x: 40, z: BW1 - 1.6, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
@@ -19629,7 +19629,7 @@ async function boot() {
   $('loader').classList.remove('err');
   performance.mark('moriah-boot-start');
   try {
-    buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI(); HS.bind(); CLN.bind(); PHARM.bind(); MMAP.bind(); setTimeout(() => VAC.load(), 8000);
+    buildMenu(); buildSocial(); buildInv(); buildProf(); buildRace(); buildMobileUI(); HS.bind(); CLN.bind(); PHARM.bind(); REC.bind(); MMAP.bind(); setTimeout(() => VAC.load(), 8000);
     ui.progress(0.05, '글꼴 불러오는 중');
     try { await Promise.race([Promise.all([document.fonts.load('700 64px "Noto Sans KR"'), document.fonts.load('900 64px "Noto Sans KR"'), document.fonts.load('700 64px "Space Grotesk"')]), wait(2500)]); } catch (_) {}
     initMaterials();
@@ -20891,7 +20891,283 @@ function updateCompass(yaw) {
   for (const sp of cSpans) { const rel = (+sp.dataset.b - head) * Math.PI / 180; sp.style.left = (50 + Math.sin(rel) * 36) + '%'; sp.style.top = (50 - Math.cos(rel) * 36) + '%'; }
   $('cDir').textContent = DIR8[Math.round(head / 45) % 8];
 }
-const TICK_ERR = {}, TICKS = [['xtree', dt => XTREE.tick(dt)], ['cln', dt => CLN.tick(dt)], ['pharm', dt => PHARM.tick(dt)], ['help', dt => HELP.tick(dt)], ['hsHost', dt => HS.hostTick(dt)], ['hs', dt => HS.tick(dt)], ['hss', dt => HSS.tick(dt)]];
+/* =========================================================
+   v354: 💿 모리아 레코드 — CD 음반 가게 · 휴대용 CD플레이어 · 내 CD장
+   - 모리아홀 앞 인도(카페 테라스 왼쪽 화단 앞)의 음반 가게 · 벽에 앨범 자켓이 앞으로 보이게 진열 · 가까이 가서 E
+   - 음원은 내려받지 않아요: 공식 유튜브 영상을 YouTube IFrame 플레이어로 재생 (화면 200×200 이상 · 가리지 않음)
+   - 앨범 자켓 필수: 유튜브 썸네일을 정사각형으로 잘라 자켓으로 써요 · 자켓을 못 불러오는 앨범은 진열 · 등록이 안 돼요
+   - 사기 전에 30초 미리듣기 (곡마다) · 산 CD는 내 CD장에 꽂히고, 휴대용 CD플레이어(100 달란트)에 넣어 들어요
+   - 산 기록은 지갑(WAL.d.rec)에 함께 저장돼요 (기기를 바꿔도 그대로)
+   - 앨범 발매는 운영자가: 가게 창의 「🛠 앨범 관리」에서 유튜브 링크를 넣어 발매 · 내리기 (DB records) · DB가 비어 있으면 아래 초기 앨범 6장
+   ========================================================= */
+const REC_G = { praise: ['🙌', '찬양'], ccm: ['🎧', 'CCM'], xmas: ['🎄', '캐롤 · 성탄 한정'], choir: ['🎼', '성가대'] };
+const REC_PLAYER_P = 100, REC_PV = 30;   // 휴대용 CD플레이어 값 · 미리듣기 초
+/* 앨범 = 공식 채널 영상 묶음 · jk = 자켓으로 쓸 영상 (그 영상의 썸네일) · 곡: [영상 id, 곡 이름, 길이(초)] */
+const REC_ALBUMS = [
+  { id: 'mk1', t: '마커스워십 베스트', a: 'MARKERS WORSHIP', g: 'praise', p: 30, jk: 'EdPO5hjh-cg', col: '#c98b4a',
+    tr: [['EdPO5hjh-cg', '나의 삶의 결이', 302], ['-558u13QeN8', 'Thank You Lord', 302], ['VvZBuwWhLRE', '나 오직 주를', 362], ['QiJiKSxRODY', '지금은 엘리야 때처럼', 250]] },
+  { id: 'jus1', t: 'Presence', a: '제이어스 J-US', g: 'ccm', p: 35, jk: 'vf5OVbM6F_Q', col: '#4a7ac9',
+    tr: [['vf5OVbM6F_Q', '기쁨으로', 262], ['r5T2z6yX-bg', '전쟁은 주의 것', 314], ['puYdkJypnGs', '오직 예수', 318], ['_cGiPxj9Fc8', '주님의 임재를', 587], ['UhGXZ1SJ2n0', '사랑은 여기 있으니 (Live)', 319]] },
+  { id: 'anoint1', t: '어노인팅 예배캠프', a: 'ANOINTING', g: 'praise', p: 25, jk: '2Po4TGNM_24', col: '#7a5ac9',
+    tr: [['2Po4TGNM_24', '하나님이 원하시는 예배는', 417], ['4IsTIbAa4fQ', '온 땅의 주인 + 사랑한다 말하시네', 644], ['qpFZU75Fdi4', '향기로운 제물로 주께', 427]] },
+  { id: 'arise1', t: 'ARISE, Shine (성탄 싱글)', a: '제이어스 J-US', g: 'xmas', p: 20, jk: 'TDJ6K5R-rpk', col: '#c9a84a',
+    tr: [['TDJ6K5R-rpk', '말씀이 육신 되어', 219], ['C7ljupgyN9U', 'Celebrate the Light', 199]] },
+  { id: 'ptx1', t: '펜타토닉스 크리스마스', a: 'Pentatonix', g: 'xmas', p: 40, jk: 'sme8N2pzRx8', col: '#c94a4a',
+    tr: [['sme8N2pzRx8', 'Silent Night', 221], ['ReJAU2mXm8w', 'O Holy Night', 270], ['-Xo64Q2ucQ8', 'Joy to the World', 194], ['LRP8d7hhpoQ', 'Hallelujah', 305]] },
+  { id: 'kings1', t: '킹스 칼리지 성탄 캐롤', a: "King's College Choir, Cambridge", g: 'choir', p: 35, jk: '9Bwn0k0k8xI', col: '#2f6a4a',
+    tr: [['9Bwn0k0k8xI', 'Hark! The Herald Angels Sing', 185], ['PtiCLJvyePw', "Once in Royal David's City", 244], ['FPteDfK9W2c', 'O Come, All Ye Faithful', 287], ['3mTgBVIHmg0', 'Silent Night', 153]] } ];
+const REC = { BX: 2.0, BZ: 12.55, W: 4.6, D: 1.15, list: [], jk: {}, near: false, open: false, view: null, tab: 'all',
+  d() { return (WAL.d.rec ||= { pl: 0, cd: {} }); },
+  owns(id) { return !!this.d().cd[id]; },
+  sold(A) { return A.g !== 'xmas' || XMAS_ON; },   // 캐롤은 성탄 기간(12/1 ~ 1/6)에만 진열 · 이미 산 CD는 언제든 들어요
+  /* ── 자켓: 유튜브 썸네일(480×360 · 위아래 검은 띠)을 가운데 정사각형으로 잘라 256×256 ── */
+  jacket(vid) { return this.jk[vid] ||= new Promise(res => { if (!/^[\w-]{11}$/.test(vid || '')) return res(null); const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { if (im.naturalWidth <= 120) return res(null);   // 120×90 회색 그림 = 없는 영상
+      const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), s = im.naturalHeight * 0.75; x.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
+      let url = ''; try { url = c.toDataURL('image/jpeg', 0.86); } catch (_) {} res({ c, url }); };
+    im.onerror = () => res(null); im.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`; setTimeout(() => res(null), 12000); }); },
+  /* 자켓 검사 — 자켓이 없으면(썸네일을 못 불러오면) 진열 · 발매하지 않아요 */
+  async check(A) { if (!A || !A.id || !A.t || !Array.isArray(A.tr) || !A.tr.length) return { ok: false, why: '앨범 정보가 모자라요' };
+    if (!A.jk) return { ok: false, why: '자켓 사진(유튜브 영상)이 없어서 등록할 수 없어요' };
+    const J = await this.jacket(A.jk); if (!J) return { ok: false, why: '자켓 사진을 불러오지 못해서 등록할 수 없어요' };
+    A.jkUrl = J.url; A.jkC = J.c; return { ok: true }; },
+  async setCatalog(arr) { const gen = this._gen = (this._gen || 0) + 1, R = await Promise.all(arr.map(A => this.check(A))); if (gen !== this._gen) return this.list;
+    R.forEach((r, i) => { if (!r.ok) console.warn('[REC] 진열 안 함:', arr[i].t, '—', r.why); }); this.list = arr.filter((A, i) => R[i].ok); this._wj = 0; this.wallJk(); if (this.open) this.render(); return this.list; },
+  load() { return this._ld ||= this.setCatalog(this.cat || REC_ALBUMS); },
+  /* 운영자가 발매한 앨범 목록 (DB records) — 비어 있으면 초기 앨범 */
+  start() { if (this.started || !net.joined) return; this.started = true; net.D.onValue(net.D.ref(net.db, 'records'), s => { const R = s.val() || {}, v = R.albums;
+      this.cat = v ? Object.entries(v).map(([id, a]) => ({ id, t: String(a.t || ''), a: String(a.a || ''), g: REC_G[a.g] ? a.g : 'praise', p: Math.max(0, +a.p || 0), jk: a.jk, at: a.at || 0, tr: Object.values(a.tr || {}).map(t => [t.v, String(t.n || ''), +t.l || 0]).filter(t => /^[\w-]{11}$/.test(t[0] || '')) })).sort((x, y) => x.at - y.at) : R.seeded ? [] : null;
+      this._ld = this.setCatalog(this.cat || REC_ALBUMS); }, e => console.warn('[REC] 앨범 목록', e)); },
+  toDb(A, at) { return { t: A.t, a: A.a, g: A.g, p: A.p, jk: A.jk, at, tr: A.tr.map(([v, n, l]) => ({ v, n, l: l || 0 })) }; },
+  async saveCat(map) { if (!SOC.admin || !net.joined) throw Error('운영자로 로그인해야 해요'); await net.D.set(net.D.ref(net.db, 'records'), { albums: map, seeded: true }); },
+  curMap() { const L = this.cat || REC_ALBUMS, m = {}; L.forEach((A, i) => m[A.id] = this.toDb(A, A.at || i + 1)); return m; },
+  album(id) { return this.list.find(a => a.id === id); },
+  /* ── 3D 가게: 모리아홀 앞 화단에 등을 대고 큰길(남쪽)을 바라봐요 ── */
+  build() { if (this.g || !app.world || !app.ext || !app.world.ext) return; const W = this.W, D = this.D, gy = app.world.groundAt(this.BX, this.BZ + 0.6, 5), g = this.g = new THREE.Group(); g.position.set(this.BX, gy, this.BZ); scene.add(g); this.gy = gy;
+    const M = (c, r = 0.6, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r }, o || {})), B = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); return b; };
+    const navy = M('#1c2433', 0.7), wood = M('#8a5a36', 0.55), dark = M('#2a2420', 0.6), H = 2.55;
+    B(W, 0.08, D, M('#3a3029', 0.8), 0, 0.04, D / 2);                       // 바닥
+    B(W, H, 0.08, navy, 0, H / 2, 0.04);                                     // 뒷벽
+    for (const s of [-1, 1]) B(0.1, H, D, navy, s * (W / 2 - 0.05), H / 2, D / 2);   // 옆벽
+    B(W + 0.3, 0.12, D + 0.35, dark, 0, H + 0.06, (D + 0.35) / 2);         // 지붕
+    // 줄무늬 차양 (버건디 · 크림)
+    const aw = canvasTex(512, 64, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#f3e6cf' : '#8e2433'; c.fillRect(i * w / 16, 0, w / 16, h); } });
+    const awn = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.3, 0.75), M('#ffffff', 0.8, { map: aw, side: THREE.DoubleSide })); awn.position.set(0, H - 0.2, D + 0.5); awn.rotation.x = -Math.PI / 2 + 0.55; g.add(awn);
+    // 간판 (밤에도 밝게)
+    const sg = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#141a26'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffcf6a'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ffb347'; c.shadowBlur = 18; c.fillStyle = '#ffe2a0'; c.font = '900 64px "Noto Sans KR",sans-serif'; c.fillText('💿 모리아 레코드', w / 2 - 120, h / 2 + 4);
+      c.shadowBlur = 10; c.fillStyle = '#9fe0ff'; c.font = '800 34px "Noto Sans KR",sans-serif'; c.fillText('MORIAH RECORDS', w / 2 + 300, h / 2 + 4); });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, 0.62), new THREE.MeshBasicMaterial({ map: sg })); sign.position.set(0, H + 0.48, D + 0.18); g.add(sign); B(W - 0.1, 0.7, 0.08, dark, 0, H + 0.48, D + 0.12);
+    // CD 진열 벽: 선반 3단 × 자켓 7장 (자켓이 앞으로 보이게)
+    this.slots = []; const cols = 7, sx = 0.5;
+    for (let r = 0; r < 3; r++) { const y = 0.75 + r * 0.55; B(W - 0.4, 0.035, 0.16, wood, 0, y - 0.03, 0.16);
+      for (let k = 0; k < cols; k++) { const x = (k - (cols - 1) / 2) * sx, m = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), M('#30384a', 0.5)); m.position.set(x, y + 0.17, 0.12); m.rotation.x = -0.08; g.add(m); this.slots.push(m);
+        const cs = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.37, 0.012), M('#dfe6ee', 0.15, { transparent: true, opacity: 0.25 })); cs.position.set(x, y + 0.17, 0.118); cs.rotation.x = -0.08; g.add(cs); } }
+    // 카운터 + 시청용 CD플레이어
+    B(1.25, 0.92, 0.45, wood, W / 2 - 0.85, 0.46, D - 0.3); B(1.3, 0.04, 0.5, M('#e9dcc5', 0.4), W / 2 - 0.85, 0.94, D - 0.3);
+    B(0.34, 0.07, 0.3, M('#d8dde3', 0.25, { metalness: 0.6 }), W / 2 - 0.65, 0.995, D - 0.3);
+    const disc = this.disc = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.006, 32), M('#e8eef5', 0.12, { metalness: 0.9 })); disc.position.set(W / 2 - 0.65, 1.035, D - 0.3); g.add(disc);
+    // 왼쪽 앞 '이 주의 앨범' 입간판 (큰 자켓)
+    const easel = new THREE.Group(); easel.position.set(-W / 2 + 0.55, 0, D - 0.15); easel.rotation.y = 0.35; g.add(easel);
+    const legM = M('#2a2420', 0.6); for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.3, 0.04), legM); l.position.set(s * 0.3, 0.65, 0); easel.add(l); }
+    this.feat = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), M('#30384a', 0.5)); this.feat.position.set(0, 1.0, 0.03); easel.add(this.feat);
+    const tag = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#ffcf6a'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1a10'; c.font = '900 30px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🎧 미리듣기 OK', w / 2, h / 2 + 2); });
+    const tg = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.155), new THREE.MeshBasicMaterial({ map: tag })); tg.position.set(0, 0.6, 0.03); easel.add(tg);
+    // 따뜻한 조명 (밤에 더 밝게)
+    const lt = new THREE.PointLight('#ffd9a0', 3, 7, 1.6); lt.position.set(0, H - 0.3, D * 0.7); g.add(lt); nightFns.push(n => { lt.intensity = 3 + n * 14; });
+    const strip = nightGlow(new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffe8c0', emissiveIntensity: 1 }), 0.4, 2); const st = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.03, 0.05), strip); st.position.set(0, H - 0.08, 0.3); g.add(st);
+    app.world.ext.colliders.push({ x1: this.BX - W / 2 - 0.05, x2: this.BX + W / 2 + 0.05, z1: this.BZ - 0.05, z2: this.BZ + D + 0.05 });
+    this.load(); this.wallJk(); },
+  wallJk() { if (!this.slots || !this.list.length || this._wj) return; this._wj = 1; const L = this.list, tx = {}; const T = A => tx[A.id] ||= (() => { const t = new THREE.CanvasTexture(A.jkC); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    this.slots.forEach((m, i) => { const A = L[(i * 5 + (i / 7 | 0)) % L.length]; m.material = new THREE.MeshStandardMaterial({ map: T(A), roughness: 0.45 }); m.userData.rec = A.id; });
+    const F = L.find(a => this.sold(a) && a.g === 'xmas') || L[0]; this.feat.material = new THREE.MeshStandardMaterial({ map: T(F), roughness: 0.45 }); },
+  tick(dt) { const pl = app.player; if (!pl || !app.world) return; this.start(); if (!this.g && app.bld.current === 1) this.build();
+    if (this.g) { this.g.visible = app.bld.current === 1; if (this.g.visible) this.disc.rotation.y += dt * (this.pv?.on ? 9 : 2); }
+    const p = pl.pos, was = this.near; this.near = !!this.g && app.bld.current === 1 && app.state === 'play' && Math.abs(p.x - this.BX) < this.W / 2 + 0.4 && p.z > this.BZ + this.D - 0.1 && p.z < this.BZ + this.D + 2.6 && Math.abs(p.y - this.gy) < 1.6;
+    const b = $('recBtn'); if (b && (was !== this.near || this._bo !== this.open)) { this._bo = this.open; b.classList.toggle('show', this.near && !this.open); b.innerHTML = '💿 모리아 레코드 둘러보기 <kbd>E</kbd>'; }
+    this.hp(); },
+  /* ── 가게 창 ── */
+  shopOpen(view = null) { if (!this.open) { this.wasPl = PLAY.playing(); if (this.wasPl) PLAY.pause(); document.body.classList.add('recShopOn'); } this.open = true; app.menuOpen = true; app.input?.keys?.clear?.(); $('recShop').classList.add('show'); $('recBtn')?.classList.remove('show'); this.view = view; this.render(); this.load().then(() => this.open && this.render()); },
+  shopClose() { this.pvStop(); this.open = false; app.menuOpen = false; $('recShop').classList.remove('show'); document.body.classList.remove('recShopOn'); if (this.wasPl) { this.wasPl = false; PLAY.resume(); } },
+  render() { const S = $('recShop'), d = this.d(), loading = !this._ld || !this.list.length;
+    const head = `<div class="rcH"><b>💿 모리아 레코드</b><span class="rcBal">${COIN} ${fmtT(WAL.d.bal)}</span>${SOC.admin ? '<button class="rcAdmB" data-adm="1">🛠 앨범 관리</button>' : ''}<button class="rcX" data-x="1">✕</button></div>`;
+    if (this.view === 'adm') return this.renderAdm(S, head);
+    if (this.view === 'shelf') return this.renderShelf(S, head);
+    if (this.view) { const A = this.album(this.view); if (A) return this.renderAlbum(S, head, A); this.view = null; }
+    const tabs = [['all', '💿 전체'], ...Object.entries(REC_G).map(([k, [e, n]]) => [k, `${e} ${n}`])].map(([k, n]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('');
+    const L = this.list.filter(a => (this.tab === 'all' || a.g === this.tab) && (this.sold(a) || this.owns(a.id)));
+    const grid = loading ? '<p class="rcMsg">📀 자켓을 불러오는 중이에요…</p>' : L.length ? L.map(a => `<button class="rcCd" data-al="${a.id}"><span class="rcJ" style="background-image:url(${a.jkUrl})">${this.owns(a.id) ? '<i>✓ 내 CD</i>' : ''}</span><b>${esc(a.t)}</b><small>${esc(a.a)}</small><em>${this.owns(a.id) ? '내 CD장에 있어요' : `${COIN} ${a.p}`} · ${a.tr.length}곡</em></button>`).join('') : `<p class="rcMsg">${this.tab === 'xmas' ? '🎄 캐롤 CD는 성탄 기간(12월 ~ 1월 6일)에만 팔아요' : '진열된 CD가 없어요'}</p>`;
+    const plRow = d.pl ? `<div class="rcPl own">🎧 휴대용 CD플레이어 <b>갖고 있어요</b><button data-shelf="1">📀 내 CD장 열기</button></div>`
+      : `<div class="rcPl"><span class="rcPlI">🎧</span><div><b>휴대용 CD플레이어</b><small>걸으면서도 들어요 · 헤드폰을 쓴 모습이 돼요</small></div><button data-buypl="1">${COIN} ${REC_PLAYER_P} 사기</button></div>`;
+    S.innerHTML = head + plRow + `<div class="rcTabs">${tabs}</div><div class="rcGrid">${grid}</div><small class="rcF">🎧 CD를 누르면 곡마다 ${REC_PV}초 미리듣기를 할 수 있어요 · 음원은 공식 유튜브 영상을 그대로 틀어요 (내려받지 않아요)</small>`; },
+  renderAlbum(S, head, A) { const own = this.owns(A.id), pv = this.pv, d = this.d();
+    const rows = A.tr.map(([v, n, len], i) => { const on = pv?.al === A.id && pv.i === i; return `<li class="${on ? 'on' : ''}"><span class="rcN">${i + 1}</span><b>${esc(n)}</b><small>${len ? `${Math.floor(len / 60)}:${String(len % 60).padStart(2, '0')}` : ''}</small><button data-pv="${i}" class="${on ? 'stop' : ''}">${on ? '⏹ 그만' : `▶ ${REC_PV}초 듣기`}</button></li>`; }).join('');
+    const buy = own ? `<button class="rcBuy own" data-play="${A.id}">${d.pl ? '▶ 플레이어에 넣기' : '✓ 내 CD장에 있어요'}</button>` : this.sold(A) ? `<button class="rcBuy" data-buy="${A.id}">${COIN} ${A.p} 달란트로 사기</button>` : '<button class="rcBuy" disabled>성탄 기간에만 팔아요</button>';
+    S.innerHTML = head + `<button class="rcBack" data-back="1">← 진열대로</button><div class="rcAl"><div class="rcL"><div class="rcBig" style="background-image:url(${A.jkUrl})${pv?.al === A.id ? ';display:none' : ''}"></div><div id="recPvBox" class="${pv?.al === A.id ? 'show' : ''}"><div id="recPvF"></div></div>
+      <div id="recPvBar" class="${pv?.al === A.id ? 'show' : ''}"><i></i><span></span></div></div>
+      <div class="rcR"><small class="rcG">${REC_G[A.g][0]} ${REC_G[A.g][1]}</small><h3>${esc(A.t)}</h3><p class="rcA">${esc(A.a)} · ${A.tr.length}곡</p><ol class="rcTr">${rows}</ol>${buy}
+      ${!d.pl && own ? `<small class="rcF">🎧 휴대용 CD플레이어가 있어야 들을 수 있어요 · <button class="rcLink" data-buypl="1">플레이어 사기 (${REC_PLAYER_P})</button></small>` : ''}</div></div>
+      <small class="rcF">미리듣기는 곡 중간부터 ${REC_PV}초 · 영상은 유튜브 공식 채널(${esc(A.a)})에서 나와요</small>`;
+    if (pv?.al === A.id && pv.box) { const box = $('recPvBox'); if (box && pv.box.parentNode !== box) { box.innerHTML = ''; box.appendChild(pv.box); } } },
+  renderShelf(S, head) { const d = this.d(), mine = this.list.filter(a => this.owns(a.id));
+    S.innerHTML = head + `<button class="rcBack" data-back="1">← 진열대로</button><h3 class="rcSh">📀 내 CD장 <small>${mine.length}장</small></h3>
+      <div class="rcShelf">${mine.length ? mine.map(a => `<button class="rcCd" data-play="${a.id}"><span class="rcJ" style="background-image:url(${a.jkUrl})">${PLAY.al === a.id ? '<i>♪ 재생 중</i>' : ''}</span><b>${esc(a.t)}</b><small>${esc(a.a)}</small><em>${d.pl ? '▶ 플레이어에 넣기' : '플레이어가 필요해요'}</em></button>`).join('') : '<p class="rcMsg">아직 CD가 없어요 · 모리아 레코드에서 골라 봐요</p>'}</div>
+      ${d.pl ? '' : `<div class="rcPl"><span class="rcPlI">🎧</span><div><b>휴대용 CD플레이어</b><small>CD를 넣어 들으려면 필요해요</small></div><button data-buypl="1">${COIN} ${REC_PLAYER_P} 사기</button></div>`}`; },
+  /* ── 🛠 운영자: 유튜브 링크로 새 앨범 발매 · 내리기 ── */
+  renderAdm(S, head) { if (!SOC.admin) { this.view = null; return this.render(); } const L = this.list, F = this.af ||= { t: '', a: '', g: 'praise', p: 30, links: '', jk: '' };
+    S.innerHTML = head + `<button class="rcBack" data-back="1">← 진열대로</button><h3 class="rcSh">🛠 앨범 관리 <small>${this.cat ? '운영자가 발매한 목록' : '아직 발매한 앨범이 없어서 초기 앨범 6장이 진열돼 있어요'}</small></h3>
+      <div class="raL">${L.map(A => `<div class="raI"><span class="rcJ" style="background-image:url(${A.jkUrl})"></span><div><b>${esc(A.t)}</b><small>${esc(A.a)} · ${REC_G[A.g][1]} · ${A.p} 달란트 · ${A.tr.length}곡</small></div><button data-del="${A.id}">내리기</button></div>`).join('') || '<p class="rcMsg">진열된 앨범이 없어요</p>'}</div>
+      <h3 class="rcSh">💿 새 앨범 발매</h3><div class="raF">
+      <label>유튜브 링크 <small>한 줄에 한 곡 · 곡 이름을 바꾸려면 「링크 | 곡 이름」</small><textarea id="raLinks" rows="4" placeholder="https://www.youtube.com/watch?v=…&#10;https://youtu.be/… | 곡 이름">${esc(F.links)}</textarea></label>
+      <label>자켓 사진 영상 <small>비우면 첫 곡의 썸네일이 자켓이 돼요</small><input id="raJk" value="${esc(F.jk)}" placeholder="https://youtu.be/…"></label>
+      <div class="raRow"><label>앨범 이름<input id="raT" value="${esc(F.t)}" maxlength="40"></label><label>아티스트<input id="raA" value="${esc(F.a)}" maxlength="40"></label></div>
+      <div class="raRow"><label>장르<select id="raG">${Object.entries(REC_G).map(([k, [e, n]]) => `<option value="${k}"${F.g === k ? ' selected' : ''}>${e} ${n}</option>`).join('')}</select></label><label>가격 (달란트)<input id="raP" type="number" min="0" max="200" value="${F.p}"></label></div>
+      <div class="raChk">${F.ok ? `<span class="rcJ" style="background-image:url(${F.jkUrl})"></span><div><b>✓ 자켓 확인됨</b><ol>${F.tr.map(t => `<li>${esc(t[1])}</li>`).join('')}</ol></div>` : `<p>${F.err ? '⚠️ ' + esc(F.err) : '「자켓 · 곡 확인」을 누르면 유튜브에서 자켓과 곡 이름을 가져와요'}</p>`}</div>
+      <div class="row raBtns"><button data-chk="1">🔍 자켓 · 곡 확인</button><button data-rel="1" class="pri" ${F.ok ? '' : 'disabled'}>💿 발매하기</button></div></div>`;
+    S.querySelectorAll('.raF input,.raF textarea,.raF select').forEach(el => el.oninput = () => { this.afRead(); if (['raLinks', 'raJk'].includes(el.id)) { F.ok = false; S.querySelector('[data-rel]').disabled = true; } }); },
+  afRead() { const F = this.af, v = id => $(id)?.value ?? ''; Object.assign(F, { t: v('raT').trim(), a: v('raA').trim(), g: v('raG') || 'praise', p: Math.max(0, Math.min(200, Math.round(+v('raP') || 0))), links: v('raLinks'), jk: v('raJk').trim() }); },
+  ytId(s) { const m = /(?:youtu\.be\/|v=|live\/|embed\/|shorts\/)([\w-]{11})/.exec(s || '') || /^([\w-]{11})$/.exec((s || '').trim()); return m ? m[1] : null; },
+  async afCheck() { this.afRead(); const F = this.af; F.ok = false; F.err = '';
+    const lines = F.links.split('\n').map(x => x.trim()).filter(Boolean); if (!lines.length) { F.err = '유튜브 링크를 한 줄에 하나씩 넣어 주세요'; return this.render(); }
+    const tr = []; for (const ln of lines) { const [u, ...nm] = ln.split('|'), v = this.ytId(u); if (!v) { F.err = `유튜브 링크를 알아보지 못했어요: ${ln.slice(0, 40)}`; return this.render(); } tr.push([v, nm.join('|').trim(), 0]); }
+    const jk = F.jk ? this.ytId(F.jk) : tr[0][0]; if (!jk) { F.err = '자켓 사진 영상 링크를 알아보지 못했어요'; return this.render(); }
+    ui.toast('🔍 유튜브에서 자켓과 곡 이름을 가져오는 중…');
+    const info = await Promise.all(tr.map(t => fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + t[0])).then(r => r.ok ? r.json() : null).catch(() => null)));
+    info.forEach((j, i) => { if (!tr[i][1]) tr[i][1] = j?.title ? j.title.slice(0, 60) : `${i + 1}번 곡`; }); if (!F.a && info[0]?.author_name) F.a = info[0].author_name.slice(0, 40);
+    const J = await this.jacket(jk); if (!J) { F.err = '자켓 사진(유튜브 썸네일)을 불러오지 못했어요 · 자켓이 없으면 발매할 수 없어요'; return this.render(); }
+    Object.assign(F, { tr, jkV: jk, jkUrl: J.url, ok: true }); if (!F.t) F.t = (tr[0][1] || '').slice(0, 40); this.render(); },
+  async afRelease() { this.afRead(); const F = this.af; if (!F.ok) return; if (!F.t) return ui.toast('앨범 이름을 넣어 주세요');
+    const A = { id: 'a' + Date.now().toString(36), t: F.t, a: F.a || '모리아', g: F.g, p: F.p, jk: F.jkV, tr: F.tr }, chk = await this.check(A); if (!chk.ok) return ui.toast('⚠️ ' + chk.why);
+    if (!(await ask(`💿 「${A.t}」 (${A.tr.length}곡 · ${A.p} 달란트)를 발매할까요?\n모든 사람의 모리아 레코드에 바로 진열돼요`, { ok: '발매하기' }))) return;
+    try { const m = this.curMap(); m[A.id] = this.toDb(A, Date.now()); await this.saveCat(m); this.af = null; ui.toast(`💿 「${A.t}」를 발매했어요!`); } catch (e) { ui.toast('발매하지 못했어요 · ' + (e.message || '운영자 권한을 확인해 주세요')); } this.render(); },
+  async afDel(id) { const A = this.album(id); if (!A || !(await ask(`「${A.t}」를 가게에서 내릴까요?\n이미 산 사람의 CD장에서도 보이지 않게 돼요`, { ok: '내리기' }))) return;
+    try { const m = this.curMap(); delete m[id]; await this.saveCat(m); ui.toast(`「${A.t}」를 내렸어요`); } catch (e) { ui.toast('내리지 못했어요 · ' + (e.message || '')); } },
+  click(e) { const b = e.target.closest('button'); if (!b) return; const ds = b.dataset;
+    if (ds.adm) { this.pvStop(); this.view = 'adm'; return this.render(); } if (ds.chk) return this.afCheck(); if (ds.rel) return this.afRelease(); if (ds.del) return this.afDel(ds.del);
+    if (ds.x) return this.shopClose(); if (ds.tab) { this.tab = ds.tab; return this.render(); } if (ds.al) { this.view = ds.al; return this.render(); }
+    if (ds.back) { this.pvStop(); this.view = null; return this.render(); } if (ds.shelf) { this.view = 'shelf'; return this.render(); }
+    if (ds.pv != null) { const A = this.album(this.view), i = +ds.pv; if (this.pv?.al === A.id && this.pv.i === i) { this.pvStop(); return this.render(); } return this.preview(A, i); }
+    if (ds.buy) return this.buy(ds.buy); if (ds.buypl) return this.buyPlayer();
+    if (ds.play) { if (!this.d().pl) return ui.toast('🎧 휴대용 CD플레이어가 있어야 들을 수 있어요'); if (PLAY.al !== ds.play) this.wasPl = false; this.shopClose(); return PLAY.insert(ds.play); } },
+  async buy(id) { const A = this.album(id); if (!A || this.owns(id)) return; if (!this.sold(A)) return ui.toast('🎄 캐롤 CD는 성탄 기간에만 팔아요');
+    if (!(await ask(`💿 「${A.t}」 CD를 ${A.p} 달란트에 살까요?\n${A.a} · ${A.tr.length}곡`, { ok: '사기' }))) return;
+    if (!WAL.spend(A.p)) return ui.toast(`🪙 달란트가 모자라요 · ${A.p} 달란트가 필요해요`);
+    this.d().cd[id] = Date.now(); WAL.save(); this.pvStop(); try { CLN.snd('ok'); } catch (_) {}
+    ui.toast(this.d().pl ? `💿 「${A.t}」를 샀어요! 내 CD장에 꽂았어요 · ▶ 플레이어에 넣어 들어 봐요` : `💿 「${A.t}」를 샀어요! 내 CD장에 꽂았어요 · 🎧 휴대용 CD플레이어가 있으면 들을 수 있어요`); this.render(); },
+  async buyPlayer() { if (this.d().pl) return; if (!(await ask(`🎧 휴대용 CD플레이어를 ${REC_PLAYER_P} 달란트에 살까요?\n걸으면서 CD를 들을 수 있고, 듣는 동안 헤드폰을 써요`, { ok: '사기' }))) return;
+    if (!WAL.spend(REC_PLAYER_P)) return ui.toast(`🪙 달란트가 모자라요 · ${REC_PLAYER_P} 달란트가 필요해요`);
+    this.d().pl = Date.now(); WAL.save(); try { CLN.snd('ok'); } catch (_) {} ui.toast('🎧 휴대용 CD플레이어를 샀어요! 화면 왼쪽 아래 📀 버튼으로 내 CD장을 열 수 있어요'); PLAY.ui(); this.render(); },
+  /* ── 30초 미리듣기 (사기 전) ── */
+  async preview(A, i) { this.pvStop(); const [vid, , len] = A.tr[i], st = len ? Math.max(0, Math.min(len - REC_PV - 2, Math.round(len * 0.32))) : 0;
+    const box = document.createElement('div'); box.id = 'recPvIn'; const pv = this.pv = { al: A.id, i, st, t0: 0, on: false, box };
+    if (PLAY.yt && PLAY.playing()) { PLAY.pause(); pv.resume = 1; } this.render();
+    const host = document.createElement('div'); box.appendChild(host); $('recPvBox')?.appendChild(box);
+    try { const YT = await recYT(); if (this.pv !== pv) return;
+      pv.yt = new YT.Player(host, { width: 220, height: 220, videoId: vid, playerVars: { ...(len ? { start: st, end: st + REC_PV } : {}), autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, controls: 0, fs: 0 },
+        events: { onReady: e => { if (this.pv !== pv) return; e.target.setVolume(85); if (!len) { const d = e.target.getDuration?.() || 0; pv.st = d > REC_PV + 4 ? Math.round(d * 0.32) : 0; if (pv.st) e.target.seekTo(pv.st, true); } e.target.playVideo(); },
+          onStateChange: e => { if (this.pv !== pv) return; if (e.data === 1 && !pv.on) { pv.on = true; pv.t0 = performance.now(); } if (e.data === 0) { this.pvStop(); if (this.open) { this.render(); ui.toast('🎧 미리듣기가 끝났어요 · 마음에 들면 CD를 사서 끝까지 들어요'); } } },
+          onError: () => { if (this.pv !== pv) return; this.pvStop(); this.render(); ui.toast('이 곡은 지금 미리듣기를 할 수 없어요'); } } });
+    } catch (_) { if (this.pv === pv) { this.pvStop(); this.render(); ui.toast('유튜브 플레이어를 불러오지 못했어요 · 인터넷 연결을 확인해 주세요'); } } },
+  pvStop() { const pv = this.pv; if (!pv) return; this.pv = null; try { pv.yt?.destroy(); } catch (_) {} pv.box?.remove(); if (pv.resume) PLAY.resume(); },
+  pvTick() { const pv = this.pv, bar = $('recPvBar'); if (!pv || !bar) return; let t = 0; try { t = pv.yt?.getCurrentTime ? pv.yt.getCurrentTime() - pv.st : 0; } catch (_) {} t = Math.max(0, Math.min(REC_PV, t));
+    if (pv.on && t >= REC_PV - 0.05) { this.pvStop(); if (this.open) { this.render(); ui.toast('🎧 미리듣기가 끝났어요 · 마음에 들면 CD를 사서 끝까지 들어요'); } return; }
+    bar.querySelector('i').style.width = (t / REC_PV * 100) + '%'; bar.querySelector('span').textContent = pv.on ? `🎧 미리듣기 ${Math.ceil(REC_PV - t)}초 남음` : '🎧 불러오는 중…'; },
+  hp() { const want = !!(PLAY.al && PLAY.playing()), c = app.player?.chibi; if (!c?.head) return; if (!this.hpM) { const g = this.hpM = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#1e2230', roughness: 0.35, metalness: 0.4 }), cu = new THREE.MeshStandardMaterial({ color: '#d84a5a', roughness: 0.5 });
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.022, 8, 28, Math.PI), m); band.position.y = 0.2; g.add(band);
+      for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.07, 20), m); p.rotation.z = Math.PI / 2; p.position.set(s * 0.3, 0.2, 0); g.add(p); const q = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.075, 20), cu); q.rotation.z = Math.PI / 2; q.position.set(s * 0.312, 0.2, 0); g.add(q); }
+      g.scale.set(1.06, 1, 1); }
+    const g = this.hpM; if (want && g.parent !== c.head) c.head.add(g); if (!want && g.parent) g.parent.remove(g); },
+  key(e) { if (!this.bound || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'Escape' && this.open) { e.preventDefault(); e.stopImmediatePropagation(); return this.shopClose(); }
+    if (e.code === 'KeyE' && !e.repeat && !this.open && this.near && app.state === 'play' && !app.menuOpen) { e.preventDefault(); e.stopImmediatePropagation(); this.shopOpen(); } },
+  bind() { if (this.bound) return; this.bound = 1; const mk = (tag, id) => { const e = document.createElement(tag); e.id = id; document.body.appendChild(e); return e; };
+    const st = document.createElement('style'); st.textContent = REC_CSS; document.head.appendChild(st);
+    mk('button', 'recBtn').onclick = () => this.shopOpen(); const S = mk('div', 'recShop'); S.onclick = e => this.click(e);
+    for (const ev of ['keydown', 'keyup']) S.addEventListener(ev, e => { if (e.code !== 'Escape') e.stopPropagation(); });
+    PLAY.mount();
+    setInterval(() => { this.pvTick(); PLAY.tick(); }, 250); } };
+addEventListener('keydown', e => REC.key(e), true);   // 다른 E 상호작용(이웃 대화 · 숨바꼭질 등)보다 먼저 — 가게 앞에서만
+/* YouTube IFrame API (한 번만 불러와요) */
+function recYT() { if (window.YT?.Player) return Promise.resolve(window.YT); return recYT.p ||= new Promise((res, rej) => { const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { try { prev?.(); } catch (_) {} res(window.YT); };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = () => { recYT.p = null; rej(Error('yt')); }; document.head.appendChild(s); setTimeout(() => { if (!window.YT?.Player) { recYT.p = null; rej(Error('yt timeout')); } }, 15000); }); }
+/* ── 🎧 휴대용 CD플레이어 (화면 왼쪽 아래) — 자켓이 돌아가는 디스크 · 유튜브 화면 · ⏮ ⏯ ⏭ ⏏ · 📀 CD장 ── */
+const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false,
+  playing() { return this.st === 1 || this.st === 3; },
+  mount() { const P = document.createElement('div'); P.id = 'recPl'; document.body.appendChild(P); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
+      if (k === 'shelf') return REC.shopOpen('shelf'); if (k === 'pp') return this.playing() ? this.pause() : this.resume(); if (k === 'nx') return this.step(1); if (k === 'pv') return this.step(-1); if (k === 'ej') return this.eject(); };
+    this.ui(); },
+  async insert(id) { const A = REC.album(id); if (!A) return; if (this.al === id && this.yt) { this.resume(); return; } this.stopYt(); this.al = id; this.i = 0; this.st = -1; this.ui(true);
+    const P = $('recPl'); P.classList.add('ins'); setTimeout(() => P.classList.remove('ins'), 900); ui.toast(`💿 「${A.t}」를 플레이어에 넣었어요`);
+    try { const YT = await recYT(); if (this.al !== id) return; const host = document.createElement('div'); $('recPlV').innerHTML = ''; $('recPlV').appendChild(host);
+      this.yt = new YT.Player(host, { width: 200, height: 200, playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 0 },
+        events: { onReady: e => { if (this.al !== id) return; e.target.setVolume(80); e.target.loadPlaylist(A.tr.map(t => t[0]), 0); e.target.setLoop(true); },
+          onStateChange: e => { this.st = e.data; if (this.playing() && BGM.on) { this.bgmWas = true; bgmStop(0.8); } try { const k = this.yt.getPlaylistIndex(); if (k >= 0) this.i = k; } catch (_) {} this.ui(); },
+          onError: () => { ui.toast('이 곡은 지금 재생할 수 없어서 다음 곡으로 넘어가요'); setTimeout(() => { try { this.yt?.nextVideo(); } catch (_) {} }, 800); } } });
+    } catch (_) { ui.toast('유튜브 플레이어를 불러오지 못했어요 · 인터넷 연결을 확인해 주세요'); } },
+  pause() { try { this.yt?.pauseVideo(); } catch (_) {} },
+  resume() { try { this.yt?.playVideo(); } catch (_) {} },
+  step(n) { try { n > 0 ? this.yt?.nextVideo() : this.yt?.previousVideo(); } catch (_) {} },
+  stopYt() { try { this.yt?.destroy(); } catch (_) {} this.yt = null; this.st = -1; },
+  eject() { const A = REC.album(this.al); this.stopYt(); this.al = null; this.ui(); if (this.bgmWas) { this.bgmWas = false; try { bgmStart(); } catch (_) {} } if (A) ui.toast(`⏏ 「${A.t}」를 꺼내 CD장에 다시 꽂았어요`); },
+  tick() { const P = $('recPl'); if (!P) return; P.classList.toggle('hid', app.state === 'lobby' || app.state === 'loading' || !$('hud')?.classList.contains('on')); },
+  ui(force) { const P = $('recPl'); if (!P) return; const d = REC.d(); P.classList.toggle('show', !!d.pl); if (!d.pl) return; const A = REC.album(this.al);
+    if (!A) { if (P.dataset.m !== 'idle') { P.dataset.m = 'idle'; P.innerHTML = `<button class="rpIdle" data-k="shelf">📀 <b>내 CD장</b><small>CD를 골라 넣어요</small></button>`; } return; }
+    if (P.dataset.m !== 'cd:' + A.id || force) { P.dataset.m = 'cd:' + A.id; P.innerHTML = `<div class="rpV" id="recPlV"></div><div class="rpR"><div class="rpDisc"><span style="background-image:url(${A.jkUrl})"></span></div>
+      <div class="rpT"><b class="rpAl">${esc(A.t)}</b><span class="rpTr"></span></div><div class="rpC"><button data-k="pv">⏮</button><button data-k="pp" class="rpPP">▶</button><button data-k="nx">⏭</button><button data-k="ej" title="꺼내기">⏏</button><button data-k="shelf" title="내 CD장">📀</button></div></div>`; }
+    const t = A.tr[this.i] || A.tr[0]; P.querySelector('.rpTr').textContent = `${this.i + 1}/${A.tr.length} · ${t[1]}`; P.querySelector('.rpPP').textContent = this.playing() ? '⏸' : '▶'; P.classList.toggle('spin', this.playing()); } };
+const REC_CSS = `
+#recBtn{display:none;position:fixed;left:50%;bottom:222px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#8e2433;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
+#recBtn.show{display:block}
+.rcAdmB{border:0;border-radius:99px;padding:6px 11px;background:#3a4a6a;color:#dfe8ff;font-weight:800;font-size:12.5px}
+.raL{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.raI{display:flex;align-items:center;gap:10px;background:#232a3a;border-radius:10px;padding:6px 8px}.raI .rcJ{width:44px;flex:none;margin:0}.raI div{flex:1}.raI b{display:block}.raI small{color:#aab3c5}
+.raI button{border:0;border-radius:8px;padding:6px 10px;background:#5a2a32;color:#ffd8dc;font-weight:800}
+.raF label{display:block;margin-bottom:8px;font-weight:700;color:#dfe5f0}.raF label small{color:#8d97ab;font-weight:500;margin-left:6px}
+.raF input,.raF textarea,.raF select{display:block;width:100%;box-sizing:border-box;margin-top:4px;border:1px solid #39425a;border-radius:9px;background:#10141d;color:#eef1f6;padding:8px;font:inherit;font-size:13px}
+.raRow{display:flex;gap:10px}.raRow label{flex:1}
+.raChk{display:flex;gap:10px;align-items:flex-start;background:#1f2533;border-radius:10px;padding:10px;margin:6px 0 10px;color:#aab3c5}.raChk .rcJ{width:90px;flex:none;margin:0}.raChk b{color:#8fe0b0}.raChk ol{margin:4px 0 0;padding-left:18px;color:#dfe5f0}.raChk p{margin:0}
+.raBtns{display:flex;gap:8px}.raBtns button{flex:1;border:0;border-radius:10px;padding:10px;background:#2f3a52;color:#dfe8ff;font-weight:800}.raBtns .pri{background:#ffcf6a;color:#2a1a10}.raBtns button:disabled{opacity:.45}#recBtn kbd{background:rgba(255,255,255,.22);border-radius:5px;padding:1px 6px;margin-left:6px;font-size:12px}
+#recShop{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;width:min(760px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(180deg,#1b2130,#141824);color:#eef1f6;border-radius:20px;padding:16px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.55);font-size:14px}
+#recShop.show{display:block}#recShop button{font:inherit;cursor:pointer}
+.rcH{display:flex;align-items:center;gap:10px;margin-bottom:10px}.rcH b{font-size:19px;color:#ffe2a0;flex:1}.rcBal{display:flex;align-items:center;gap:5px;background:#2a3142;border-radius:99px;padding:5px 11px;font-weight:800;color:#ffd665}
+.rcX{border:0;background:#2a3142;color:#fff;border-radius:50%;width:34px;height:34px;font-size:16px}
+.rcPl{display:flex;align-items:center;gap:12px;background:#232a3a;border:1px solid #39425a;border-radius:14px;padding:10px 12px;margin-bottom:10px}.rcPl div{flex:1}.rcPl b{display:block}.rcPl small{color:#aab3c5}
+.rcPlI{font-size:30px}.rcPl button{border:0;border-radius:10px;padding:9px 13px;background:#ffcf6a;color:#2a1a10;font-weight:900;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.rcPl.own{justify-content:space-between;color:#cfe9d8}.rcPl.own b{display:inline;color:#8fe0b0}
+.rcTabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.rcTabs button{border:0;border-radius:99px;padding:7px 12px;background:#2a3142;color:#cdd4e2;font-weight:700}.rcTabs button.on{background:#ffcf6a;color:#2a1a10}
+.rcGrid,.rcShelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.rcShelf{background:linear-gradient(180deg,transparent 0 calc(100% - 10px),#6b4a2e calc(100% - 10px));padding:10px;border-radius:12px;background-color:#20263400}
+.rcCd{border:0;background:#232a3a;border-radius:12px;padding:8px;text-align:left;color:#eef1f6;display:flex;flex-direction:column;gap:2px;transition:transform .15s}.rcCd:hover{transform:translateY(-3px);background:#2b3347}
+.rcJ{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:6px;background:#30384a center/cover;box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08);margin-bottom:6px}
+.rcJ i{position:absolute;left:6px;top:6px;background:#2f8a55;color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:99px;padding:2px 7px}
+.rcCd b{font-size:13.5px;line-height:1.25}.rcCd small{color:#aab3c5;font-size:12px}.rcCd em{font-style:normal;color:#ffd665;font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px}
+.rcMsg{grid-column:1/-1;text-align:center;color:#aab3c5;padding:24px 0}.rcF{display:block;color:#8d97ab;font-size:12px;margin-top:10px;line-height:1.5}
+.rcBack{border:0;background:none;color:#9fd0ff;font-weight:700;padding:2px 0;margin-bottom:8px}
+.rcAl{display:flex;gap:16px;flex-wrap:wrap}.rcL{width:230px;flex:none}.rcBig{width:230px;height:230px;border-radius:8px;background:#30384a center/cover;box-shadow:0 10px 26px rgba(0,0,0,.55)}
+#recPvBox{display:none;width:230px;height:230px;border-radius:8px;overflow:hidden;background:#000}#recPvBox.show{display:block}#recPvBox iframe{width:230px;height:230px;display:block}
+#recPvBar{display:none;margin-top:8px;height:24px;border-radius:99px;background:#2a3142;position:relative;overflow:hidden}#recPvBar.show{display:block}#recPvBar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff8a5a,#ffcf6a);width:0;transition:width .25s linear}#recPvBar span{position:relative;display:block;text-align:center;font-size:12px;font-weight:800;line-height:24px;color:#fff;text-shadow:0 1px 2px #0008}
+.rcR{flex:1;min-width:250px}.rcR h3{margin:2px 0 2px;font-size:21px}.rcG{color:#ffcf6a;font-weight:700}.rcA{color:#aab3c5;margin:0 0 10px}
+.rcTr{list-style:none;padding:0;margin:0 0 12px}.rcTr li{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:9px}.rcTr li:nth-child(odd){background:#1f2533}.rcTr li.on{background:#3a2f22;outline:1px solid #ffcf6a66}
+.rcN{width:20px;color:#8d97ab;font-weight:800;text-align:center}.rcTr b{flex:1;font-weight:700;font-size:13.5px}.rcTr small{color:#8d97ab}
+.rcTr button{border:0;border-radius:8px;padding:5px 9px;background:#2f3a52;color:#dfe8ff;font-size:12px;font-weight:800;white-space:nowrap}.rcTr button.stop{background:#ff8a5a;color:#2a1208}
+.rcBuy{width:100%;border:0;border-radius:12px;padding:12px;background:#ffcf6a;color:#2a1a10;font-size:15.5px;font-weight:900;display:flex;justify-content:center;align-items:center;gap:6px}.rcBuy.own{background:#2f8a55;color:#fff}.rcBuy:disabled{background:#3a4152;color:#8d97ab}
+.rcLink{border:0;background:none;color:#ffcf6a;font-weight:800;padding:0;text-decoration:underline}
+.rcSh{margin:0 0 10px;color:#ffe2a0}.rcSh small{color:#8d97ab;font-size:13px}
+#recPl{display:none;position:fixed;left:14px;bottom:14px;z-index:26;background:rgba(18,22,32,.93);color:#eef1f6;border-radius:16px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.45);gap:10px;align-items:center;font-size:13px}
+#recPl.show{display:flex}#recPl.hid{display:none!important}#recPl button{font:inherit;cursor:pointer}
+.rpIdle{border:0;background:none;color:#fff;display:flex;align-items:center;gap:7px;padding:4px 8px}.rpIdle small{color:#aab3c5}
+.rpV{width:200px;height:200px;border-radius:10px;overflow:hidden;background:#000;flex:none}
+.rpR{display:flex;flex-direction:column;align-items:center;gap:7px;width:170px}
+.rpDisc{width:96px;height:96px;border-radius:50%;background:conic-gradient(from 0deg,#cfd8e3,#f6f8fb,#aab6c4,#eef2f7,#cfd8e3);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.rpDisc span{width:80px;height:80px;border-radius:50%;background:#30384a center/cover;position:relative;-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
+#recPl.spin .rpDisc{animation:rpSpin 2.4s linear infinite}@keyframes rpSpin{to{transform:rotate(360deg)}}
+#recPl.ins .rpDisc{animation:rpIns .9s ease}@keyframes rpIns{0%{transform:translateY(-70px) scale(.6);opacity:0}60%{transform:translateY(6px) scale(1.04);opacity:1}100%{transform:none}}
+.rpT{text-align:center;max-width:170px}.rpT b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rpTr{display:block;color:#ffd665;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpC{display:flex;gap:4px}.rpC button{border:0;border-radius:8px;background:#2a3142;color:#fff;width:28px;height:28px;padding:0;font-size:13px}.rpC .rpPP{background:#ffcf6a;color:#2a1a10}
+body.recShopOn #recPl{display:none!important}
+body.touch #recPl{left:8px;bottom:auto;top:92px;padding:6px;gap:6px}body.touch .rpR{width:112px}body.touch .rpDisc{width:64px;height:64px}body.touch .rpDisc span{width:52px;height:52px}body.touch .rpT{max-width:112px}body.touch .rpC{flex-wrap:wrap;justify-content:center}
+body.touch #recShop{width:98vw;max-height:94vh;padding:12px}body.touch .rcL,body.touch .rcBig,body.touch #recPvBox,body.touch #recPvBox iframe{width:200px}body.touch .rcBig,body.touch #recPvBox,body.touch #recPvBox iframe{height:200px}
+`;
+
+const TICK_ERR = {}, TICKS = [['xtree', dt => XTREE.tick(dt)], ['cln', dt => CLN.tick(dt)], ['pharm', dt => PHARM.tick(dt)], ['rec', dt => REC.tick(dt)], ['help', dt => HELP.tick(dt)], ['hsHost', dt => HS.hostTick(dt)], ['hs', dt => HS.tick(dt)], ['hss', dt => HSS.tick(dt)]];
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05); app.t += dt;
   app.ext.update(dt);

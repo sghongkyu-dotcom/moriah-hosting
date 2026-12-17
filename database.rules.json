@@ -448,6 +448,21 @@
           ".validate": "newData.child('n').isString() && newData.child('n').val().length <= 12 && newData.child('k').isString() && newData.child('k').val().length <= 4 && newData.child('d').isNumber() && newData.child('d').val() <= 10"
         }
       }
+    },
+    "records": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+      "seeded": {
+        ".validate": "newData.isBoolean()"
+      },
+      "albums": {
+        "$id": {
+          ".validate": "newData.hasChildren(['t','jk','tr']) && newData.child('t').isString() && newData.child('t').val().length <= 60 && newData.child('jk').isString() && newData.child('jk').val().length === 11 && (!newData.child('p').exists() || (newData.child('p').isNumber() && newData.child('p').val() >= 0 && newData.child('p').val() <= 200))"
+        }
+      },
+      "$other": {
+        ".validate": false
+      }
     }
   }
 }
