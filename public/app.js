@@ -20017,7 +20017,7 @@ function sendChat(text) {
   if (!net.joined) { app.player.bubble?.say(text); chatLine(net.name || '나', text, false, true); return; }   // 오프라인: 내 말풍선만
   net.D.push(net.D.ref(net.db, 'chat'), { uid: net.uid, name: net.name, text, floor: app.bld.current, t: net.D.serverTimestamp() }).catch(e => { console.warn(e); ui.toast('메시지를 보내지 못했어요'); });
 }
-$('chatBar').addEventListener('submit', e => { e.preventDefault(); const i = $('chatIn'); sendChat(i.value); i.value = ''; i.blur(); canvas.focus(); });
+$('chatBar').addEventListener('submit', e => { e.preventDefault(); const i = $('chatIn'); sendChat(i.value); i.value = ''; i.focus(); });   // v357: 보낸 뒤에도 커서 유지 (Esc 로 빠져나가기)
 $('chatIn').addEventListener('focus', () => app.input.keys.clear());
 $('chatIn').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.blur(); canvas.focus(); } e.stopPropagation(); });
 addEventListener('keydown', e => { if (e.key === 'Enter' && app.state === 'play' && e.target.tagName !== 'INPUT' && app.player?.seat) { e.preventDefault(); $('chatIn').focus(); } });
@@ -20038,7 +20038,7 @@ function enter() {
   app.state = 'play'; app.input.enabled = true;
   app.camCtl.yaw = 0; app.camCtl.pitch = 0.3; app.camCtl.dist = 9; app.camCtl.want = 7;
   TT.swoop = { t: 0, from: camera.position.clone(), look: new THREE.Vector3(0, 20 + SITE_Y, 0) }; app.input.enabled = false;   // v74: 드론 위치에서 광장으로 내려오는 입장 연출
-  WX.apply(true); bgmStop(2.5);
+  WX.apply(); bgmStop(2.5); app.qGrace357 = performance.now() + 8000;   // v357
   canvas.focus();
   ui.toast('정문(앞쪽 유리문)으로 들어가 보세요');
   netJoin(name, CHARACTERS[charIdx][0]);
@@ -20125,7 +20125,7 @@ function applyQuality(q) {
   setStreetQuality(q);
   setFacadeQuality(q);
   const pr = q === 'high' ? Math.min(devicePixelRatio, 2) : q === 'medium' ? Math.min(devicePixelRatio, 1.5) : 1;
-  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight);
+  { const cs = renderer.getSize(new THREE.Vector2()); if (pr !== renderer.getPixelRatio() || cs.x !== innerWidth || cs.y !== innerHeight) { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } }   // v357
   app.post.resize(innerWidth, innerHeight, pr);
   app.post.gtao.enabled = q === 'high';
   app.post.bloom.enabled = q !== 'low';
@@ -20142,7 +20142,7 @@ addEventListener('resize', () => {
 });
 
 const clock = new THREE.Clock();
-let fpsAcc = 0, fpsN = 0, slowT = 0, fpsT0 = performance.now();
+let fpsAcc = 0, fpsN = 0, slowT = 0, fpsT0 = performance.now(), hitch357 = 0;   // v357: 창 안에서 가장 길었던 한 프레임
 const DIR8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
 const cSpans = [...document.querySelectorAll('#cDial span')];
 let cLast = 1e9;
@@ -21723,7 +21723,7 @@ const EVP_CSS356 = `#evp356{position:fixed;inset:0;z-index:80;display:none;align
 
 const TICK_ERR = {}, TICKS = [['xtree', dt => XTREE.tick(dt)], ['cln', dt => CLN.tick(dt)], ['pharm', dt => PHARM.tick(dt)], ['rec', dt => REC.tick(dt)], ['help', dt => HELP.tick(dt)], ['cafe358', dt => CAFE358.tick(dt)], ['hsHost', dt => HS.hostTick(dt)], ['hs', dt => HS.tick(dt)], ['hss', dt => HSS.tick(dt)]];
 function loop() {
-  const dt = Math.min(clock.getDelta(), 0.05); app.t += dt;
+  const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05); app.t += dt; if (rawDt > hitch357) hitch357 = rawDt;
   app.ext.update(dt);
   try { BUS349.tick(dt); } catch (e) { if (!BUS349._e) { BUS349._e = 1; console.warn('[Moriah] bus349', e); } }   // v349
   app.ext.escalator333?.(dt);app.ext.streetWalk?.(dt,WX.rainK);app.ext.stationWalk?.(dt,WX.rainK);
@@ -21825,15 +21825,26 @@ function loop() {
     const fps = fpsN / fpsAcc; fpsT0 = performance.now(); $('fps').textContent = Math.round(fps);
     if (window.__MORIAH_PERF?.badge) { window.__MORIAH_PERF.fps = Math.round(fps); window.__MORIAH_PERF.show(); }
     if (app.state === 'play' && !app.autoDone) {
-      slowT = fps < 32 ? slowT + fpsAcc : 0;
+      const spike = hitch357 > 0.25 && hitch357 > 4 * fpsAcc / Math.max(1, fpsN), grace = performance.now() < (app.qGrace357 || 0);   // v357: 입장 직후 셰이더 준비로 한 번 멈춘 걸 '느린 컴퓨터'로 오해해 화질을 내리던 문제 (화면이 지워지고 2초쯤 까맣게 보였음)
+      if (!spike && !grace) slowT = fps < 32 ? slowT + fpsAcc : 0;
       if (slowT > 3 && app.quality !== 'low') {
         const nq = app.quality === 'high' ? 'medium' : 'low';
-        applyQuality(nq); $('quality').value = nq; slowT = 0;
+        if (nq === 'low') lowQ357(); else { applyQuality(nq); $('quality').value = nq; } slowT = 0;
         if (nq === 'low') app.autoDone = true;
       }
     }
-    fpsAcc = 0; fpsN = 0;
+    fpsAcc = 0; fpsN = 0; hitch357 = 0;
   }
+}
+/* v357: '낮음'은 후처리를 끄고 조명 수도 줄여서 모든 재질의 셰이더가 새로 필요해요 — 바꾸기 전에 뒤에서 미리 준비해 두고 바꿔요 (그동안 화면은 그대로) */
+async function lowQ357() {
+  if (lowQ357.busy || app.quality === 'low') return; lowQ357.busy = true; const q0 = app.quality, p0 = app.usePost;
+  try { let job = null; app.quality = 'low'; app.usePost = false;
+    try { job = renderer.compileAsync ? renderer.compileAsync(scene, camera) : (renderer.compile(scene, camera), null); } catch (_) {}
+    app.quality = q0; app.usePost = p0; try { LB.now(); } catch (_) {}
+    if (job) await Promise.race([job.catch(() => {}), wait(10000)]);
+  } finally { app.quality = q0; app.usePost = p0; lowQ357.busy = false; }
+  if (app.quality === q0 && app.quality !== 'low') { applyQuality('low'); $('quality').value = 'low'; }
 }
 
 // Rain darkens porous paving. Thin broken highlights under the street lamps.
