@@ -21053,8 +21053,10 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
   /* 내 CD플레이어: ① 뚜껑 열기 → ② CD 골라 넣기 → ③ 뚜껑 닫기 → ④ ▶ 재생 */
   deckHtml(mine) { const k = this.dk ||= { open: false, cd: PLAY.al && this.owns(PLAY.al) ? PLAY.al : null }, A = k.cd && this.album(k.cd);
     const step = !mine.length ? '아직 CD가 없어요 · 진열대에서 CD를 사 봐요' : !k.open && !A ? '① 플레이어 뚜껑을 눌러 열어요' : k.open && !A ? '② 아래 CD장에서 들을 CD를 골라 넣어요' : k.open ? '③ 뚜껑을 눌러 닫아요' : PLAY.al === k.cd && PLAY.playing() ? '♪ 재생 중이에요 · ⏏로 꺼낼 수 있어요' : '④ ▶ 재생 버튼을 눌러요';
-    return `<div class="dk${k.open ? ' op' : ''}${A ? ' ld' : ''}${k.anim ? ' an' : ''}"><div class="dkBody"><div class="dkWell"><div class="dkSpin"></div>${A ? `<div class="dkDisc"><span style="background-image:url(${A.jkUrl})"></span></div>` : ''}</div>
-      <button class="dkLid" data-dk="lid" title="${k.open ? '뚜껑 닫기' : '뚜껑 열기'}"><i>MORIAH</i><b>${k.open ? '' : (A ? esc(A.t) : 'CD PLAYER')}</b></button></div>
+    const ti = A ? (PLAY.al === k.cd && PLAY.i ? PLAY.i : 0) : 0, lcd = k.open ? '<b>OPEN</b>' : !A ? '<b>NO DISC</b>' : `<small>TRACK ${String(ti + 1).padStart(2, '0')}/${String(A.tr.length).padStart(2, '0')}</small><b>${esc((A.tr[ti] || A.tr[0])[1])}</b><small>${PLAY.al === k.cd && PLAY.playing() ? '▶ PLAY' : '■ READY'}</small>`;
+    return `<div class="dk${k.open ? ' op' : ''}${A ? ' ld' : ''}${k.anim ? ' an' : ''}"><div class="dkBody"><div class="dkBase"><div class="dkWell"><div class="dkSpin"></div>${A ? `<div class="dkDisc"><span style="background-image:url(${A.jkUrl})"></span></div>` : ''}</div></div>
+      <button class="dkLid" data-dk="lid" title="${k.open ? '뚜껑 닫기' : '뚜껑 열기'}"><span class="dkLcd${A && !k.open ? ' on' : ''}">${lcd}</span><span class="dkLogo">MORIAH<small>COMPACT DISC PLAYER</small></span>
+        <span class="dkPad"><i class="u">◂◂</i><i class="d">▸▸</i><span class="dkPc" data-dkp="1" title="재생">▶</span></span><span class="dkSm"></span><span class="dkHinge"></span></button></div>
       <div class="dkSide"><div class="dkStep">${step}</div><div class="dkTitle">${A ? `<b>${esc(A.t)}</b><small>${esc(A.a)} · ${A.tr.length}곡</small>` : '<small>들어 있는 CD가 없어요</small>'}</div>
       <div class="dkBtns"><button data-dk="play" class="dkPlay" ${A && !k.open ? '' : 'disabled'}>▶ 재생</button><button data-dk="ej" ${A ? '' : 'disabled'} title="CD 꺼내기">⏏</button></div></div></div>`; },
   deck(act, id) { const k = this.dk ||= { open: false, cd: null }; k.anim = 0;
@@ -21107,7 +21109,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     try { const m = this.curMap(); m[A.id] = this.toDb(A, Date.now()); await this.saveCat(m); this.af = null; ui.toast(`💿 「${A.t}」를 발매했어요!`); } catch (e) { ui.toast('발매하지 못했어요 · ' + (e.message || '운영자 권한을 확인해 주세요')); } this.render(); },
   async afDel(id) { const A = this.album(id); if (!A || !(await ask(`「${A.t}」를 가게에서 내릴까요?\n이미 산 사람의 CD장에서도 보이지 않게 돼요`, { ok: '내리기' }))) return;
     try { const m = this.curMap(); delete m[id]; await this.saveCat(m); ui.toast(`「${A.t}」를 내렸어요`); } catch (e) { ui.toast('내리지 못했어요 · ' + (e.message || '')); } },
-  click(e) { const b = e.target.closest('button'); if (!b) return; const ds = b.dataset;
+  click(e) { if (e.target.closest('[data-dkp]') && this.dk && !this.dk.open && this.dk.cd) return this.deck('play'); const b = e.target.closest('button'); if (!b) return; const ds = b.dataset;
     if (ds.adm) { this.pvStop(); this.view = 'adm'; return this.render(); } if (ds.chk) return this.afCheck(); if (ds.rel) return this.afRelease(); if (ds.del) return this.afDel(ds.del); if (ds.ed) return this.edOpen(ds.ed); if (ds.eadd) return this.edAdd(); if (ds.esave) return this.edSave();
     if (this.ed && (ds.eu || ds.ed2 || ds.ex)) { const T = this.ed.tr, i = +(ds.eu || ds.ed2 || ds.ex); if (ds.ex) T.splice(i, 1); else { const j = ds.eu ? i - 1 : i + 1; [T[i], T[j]] = [T[j], T[i]]; } return this.render(); }
     if (ds.x) return this.shopClose(); if (ds.tab) { this.tab = ds.tab; return this.render(); } if (ds.al) { this.view = ds.al; return this.render(); }
@@ -21152,21 +21154,24 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
   /* 🎧 음악 감상 동작 (내 캐릭터): 고개 까딱 · 몸 살랑 · 오른손에 CD플레이어 · 헤드폰과 줄로 연결 · 머리 위로 음표가 둥실 */
   fx(dt) { const c = app.player?.chibi, g = this.hpM, on = !!(c?.head && g?.parent === c.head && this.hpOn); this.fxT = (this.fxT || 0) + dt; const t = this.fxT;
     if (!this.fxG) { const G = this.fxG = {}, m = (col, r, mt) => new THREE.MeshStandardMaterial({ color: col, roughness: r, metalness: mt || 0 });
-      const P = G.pl = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.028, 28), m('#c9d1db', 0.3, 0.7)); P.add(body);
-      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.006, 28), m('#2a3040', 0.25, 0.3)); lid.position.y = 0.016; P.add(lid);
-      G.jk = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.5 })); G.jk.rotation.x = -Math.PI / 2; G.jk.position.y = 0.0195; P.add(G.jk);
-      const btn = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.01, 0.014), m('#ffcf6a', 0.4)); btn.position.set(0, 0.0, 0.088); P.add(btn);
+      // 손에 든 CD플레이어 (회색 · 은색): 아래 회색 몸통 · 은색 뚜껑 · 왼쪽 위 삼각 LCD 창 · 오른쪽 아래 은색 십자 버튼
+      const P = G.pl = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.086, 0.016, 32), m('#4a4f57', 0.45, 0.4)); base.position.y = -0.006; P.add(base);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.087, 0.088, 0.014, 32), m('#b9c0c8', 0.28, 0.75)); lid.position.y = 0.009; P.add(lid);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.087, 0.0025, 6, 40), m('#e3e7ea', 0.2, 0.9)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.016; P.add(ring);
+      const tri = new THREE.Shape(); tri.moveTo(-0.06, 0.055); tri.lineTo(0.005, 0.055); tri.lineTo(-0.055, -0.005); tri.closePath();
+      G.jk = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: '#9fcf92', roughness: 0.35, emissive: '#7fd36a', emissiveIntensity: 0.35 })); G.jk.rotation.x = -Math.PI / 2; G.jk.position.y = 0.0168; P.add(G.jk);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.006, 24), m('#eef1f3', 0.2, 0.85)); pad.position.set(0.038, 0.018, 0.035); P.add(pad);
+      const pc = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.008, 16), m('#ffffff', 0.25, 0.6)); pc.position.set(0.038, 0.02, 0.035); P.add(pc);
       G.ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 24 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: '#1a1d26' })); G.ln.frustumCulled = false;
       const noteTex = ch => canvasTex(64, 64, (x, w, h) => { x.font = '700 50px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = 'rgba(255,255,255,.95)'; x.strokeText(ch, w / 2, h / 2 + 2); x.fillStyle = '#e8456a'; x.fillText(ch, w / 2, h / 2 + 2); }, { srgb: true });
       const tx = [noteTex('♪'), noteTex('♫'), noteTex('♬')]; G.notes = Array.from({ length: 6 }, (_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx[i % 3], transparent: true, depthWrite: false })); sp.visible = false; sp.userData = { life: 0 }; return sp; }); G.nT = 0; }
     const G = this.fxG, sc = app.scene || scene;
     if (!on) { if (G.pl.parent) G.pl.parent.remove(G.pl); if (G.ln.parent) G.ln.parent.remove(G.ln); for (const n of G.notes) { n.visible = false; n.userData.life = 0; } return; }
     const aR = c.arms?.[1]; if (aR && !G.pl.parent) { aR.add(G.pl); G.pl.position.set(0, -0.26, 0.07); G.pl.rotation.set(1.2, 0, 0); }
-    if (G.al !== PLAY.al) { G.al = PLAY.al; const A = REC.album(PLAY.al); if (A?.jkC) { const tt = new THREE.CanvasTexture(A.jkC); tt.colorSpace = THREE.SRGBColorSpace; G.jk.material.map = tt; G.jk.material.needsUpdate = true; } }
     const k = Math.min(1, (performance.now() - (this.hpT || 0)) / 650);
     // 몸짓: 고개를 박자에 맞춰 까딱 · 몸 살랑 · 오른팔은 CD플레이어를 든 채로 (걸을 땐 살짝만 흔들기)
     const beat = Math.sin(t * 4.4); c.head.rotation.x += beat * 0.07 * k; c.head.rotation.z += Math.sin(t * 2.2) * 0.05 * k; if (c.bodyG) c.bodyG.rotation.z += Math.sin(t * 2.2) * 0.025 * k;
-    if (aR) { aR.rotation.x = aR.rotation.x * 0.25 - 0.85 * k; aR.rotation.z = 0.32; } G.jk.rotation.z -= dt * 3;
+    if (aR) { aR.rotation.x = aR.rotation.x * 0.25 - 0.85 * k; aR.rotation.z = 0.32; } G.jk.material.emissiveIntensity = PLAY.playing() ? 0.35 + 0.1 * Math.sin(t * 6) : 0.1;
     // 줄: 헤드폰 오른쪽 귀 → 손의 CD플레이어 (아래로 처지게)
     if (!G.ln.parent) sc.add(G.ln); const a = new THREE.Vector3(), b = new THREE.Vector3(), m2 = new THREE.Vector3(); g.children[1].getWorldPosition(a); const a2 = g.children[3].getWorldPosition(new THREE.Vector3()); G.pl.getWorldPosition(b); if (a2.distanceTo(b) < a.distanceTo(b)) a.copy(a2);
     a.y -= 0.06; m2.addVectors(a, b).multiplyScalar(0.5); m2.y = Math.min(a.y, b.y) - 0.12; const pos = G.ln.geometry.attributes.position, q = new THREE.Vector3();
@@ -21231,17 +21236,29 @@ const REC_CSS = `
 .rcPlI{font-size:30px}.rcPl button{border:0;border-radius:10px;padding:9px 13px;background:#ffcf6a;color:#2a1a10;font-weight:900;display:flex;align-items:center;gap:5px;white-space:nowrap}
 .rcPl.own{justify-content:space-between;color:#cfe9d8}.rcPl.own b{display:inline;color:#8fe0b0}
 .rcTabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.rcTabs button{border:0;border-radius:99px;padding:7px 12px;background:#2a3142;color:#cdd4e2;font-weight:700}.rcTabs button.on{background:#ffcf6a;color:#2a1a10}
-.dk{display:flex;gap:18px;align-items:center;background:linear-gradient(135deg,#1d2433,#141925);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-.dkBody{position:relative;width:170px;height:170px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a5266,#262c3a 60%,#1a1f2b);box-shadow:0 10px 24px rgba(0,0,0,.5),inset 0 2px 3px rgba(255,255,255,.15);perspective:600px}
-.dkWell{position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle,#0e1118 0 22%,#151a24 23% 100%);box-shadow:inset 0 4px 10px rgba(0,0,0,.8);display:grid;place-items:center}
-.dkSpin{position:absolute;width:30px;height:30px;border-radius:50%;background:#59627a;box-shadow:0 0 0 4px #2b3242}
-.dkDisc{position:relative;width:138px;height:138px;border-radius:50%;background:conic-gradient(from 0deg,#cfd8e3,#f6f8fb,#aab6c4,#f0e6ff,#cfd8e3);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.6)}
-.dkDisc span{width:118px;height:118px;border-radius:50%;background:#30384a center/cover;-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);mask:radial-gradient(circle,transparent 15px,#000 16px)}
-.dk.an .dkDisc{animation:dkIn .7s cubic-bezier(.2,.8,.3,1)}@keyframes dkIn{0%{transform:translateY(150px) scale(.7) rotate(-90deg);opacity:0}70%{transform:translateY(-6px) scale(1.02);opacity:1}100%{transform:none}}
-.dkLid{position:absolute;inset:6px;border:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 40% 30%,rgba(120,135,165,.55),rgba(40,46,62,.8) 70%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.12),0 4px 10px rgba(0,0,0,.4);transform-origin:50% 0;transition:transform .55s cubic-bezier(.3,1.3,.5,1),opacity .3s;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#dfe5f0;gap:4px;backdrop-filter:blur(1px)}
-.dkLid i{font-style:normal;font-size:10px;letter-spacing:3px;color:#ffcf6a}.dkLid b{font-size:12px;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dk.op .dkLid{transform:rotateX(-112deg);opacity:.85}.dkLid:hover{filter:brightness(1.15)}
-.dkLid.hint{animation:dkHint .5s 2}@keyframes dkHint{50%{transform:rotateX(-18deg)}}
+.dk{display:flex;gap:20px;align-items:center;background:linear-gradient(135deg,#1d2433,#141925);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.dkBody{position:relative;width:200px;height:200px;flex:none;perspective:700px}
+.dkBase{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 40%,#5d636c,#3a3f47 70%,#2a2e34);box-shadow:0 12px 26px rgba(0,0,0,.55),inset 0 -3px 0 #1d2025}
+.dkWell{position:absolute;inset:14px;border-radius:50%;background:radial-gradient(circle,#2b2f36 0 18%,#4a4f57 19% 21%,#33373e 22% 100%);box-shadow:inset 0 4px 12px rgba(0,0,0,.75);display:grid;place-items:center}
+.dkSpin{position:absolute;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#d9dde2,#8d939b);box-shadow:0 0 0 5px #3b4047}
+.dkDisc{position:relative;width:150px;height:150px;border-radius:50%;background:conic-gradient(from 0deg,#cfd8e3,#f6f8fb,#aab6c4,#f0e6ff,#cfd8e3);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.dkDisc span{width:128px;height:128px;border-radius:50%;background:#30384a center/cover;-webkit-mask:radial-gradient(circle,transparent 16px,#000 17px);mask:radial-gradient(circle,transparent 16px,#000 17px)}
+.dk.an .dkDisc{animation:dkIn .7s cubic-bezier(.2,.8,.3,1)}@keyframes dkIn{0%{transform:translateY(160px) scale(.7) rotate(-90deg);opacity:0}70%{transform:translateY(-6px) scale(1.02);opacity:1}100%{transform:none}}
+.dkLid{position:absolute;inset:-2px;border:0;border-radius:50%;cursor:pointer;padding:0;transform-origin:50% 4%;transition:transform .6s cubic-bezier(.3,1.25,.5,1),filter .3s;
+  background:radial-gradient(ellipse at 32% 24%,#f4f6f8 0,#cdd2d8 22%,#a9b0b8 55%,#8e959d 100%);box-shadow:inset 0 0 0 2px #e9ecef,inset 0 0 0 5px #9aa1a9,inset 0 -6px 10px rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.45)}
+.dkLid::before{content:'';position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.07) 0 2deg,rgba(0,0,0,.04) 2deg 4deg);pointer-events:none}
+.dk.op .dkLid{transform:rotateX(-68deg) translateY(-6px);filter:brightness(.92)}.dkLid:hover{filter:brightness(1.06)}
+.dkLid.hint{animation:dkHint .5s 2}@keyframes dkHint{50%{transform:rotateX(-16deg)}}
+.dkLcd{position:absolute;left:26px;top:30px;width:92px;height:74px;clip-path:polygon(0 0,100% 0,8% 100%);border-radius:6px;background:linear-gradient(160deg,#7d848c,#5e646b);padding:6px 0 0 8px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:1px;font:700 9px/1.15 ui-monospace,Menlo,monospace;color:#2a3a2c;text-align:left;box-shadow:inset 0 0 0 2px #c9ced4}
+.dkLcd b{font-size:10px;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dkLcd small{font-size:8px;opacity:.85}
+.dkLcd.on{background:linear-gradient(160deg,#b8d9a8,#8fbf86);color:#16301a;box-shadow:inset 0 0 0 2px #d9dee3,0 0 10px rgba(160,230,140,.35)}
+.dkLogo{position:absolute;right:30px;top:52px;color:#4b5159;font:800 13px/1 sans-serif;letter-spacing:3px;text-align:right}.dkLogo small{display:block;font-size:6.5px;letter-spacing:1px;margin-top:3px;font-weight:700;color:#6a7078}
+.dkPad{position:absolute;right:34px;bottom:36px;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f7f8f9,#b9bfc6 70%,#9aa1a9);box-shadow:0 2px 4px rgba(0,0,0,.35),inset 0 0 0 1px #8d949c;display:grid;place-items:center}
+.dkPad i{position:absolute;font-style:normal;font-size:8px;color:#5a6068}.dkPad .u{left:6px}.dkPad .d{right:6px}
+.dkPc{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff,#c4cad0);box-shadow:0 1px 3px rgba(0,0,0,.4);display:grid;place-items:center;font-size:11px;color:#3b4148}
+.dk.ld:not(.op) .dkPc{color:#1f7a3a}.dkPc:hover{filter:brightness(1.08)}
+.dkSm{position:absolute;left:52px;bottom:40px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#a9b0b8);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.dkHinge{position:absolute;left:50%;top:2px;width:60px;height:7px;margin-left:-30px;border-radius:4px;background:linear-gradient(#7c838b,#5a6068)}
 .dkSide{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}.dkStep{color:#ffd665;font-weight:800;font-size:14px}.dkTitle b{display:block;font-size:15px}.dkTitle small{color:#aab3c5}
 .dkBtns{display:flex;gap:8px}.dkBtns button{border:0;border-radius:10px;padding:9px 14px;font-weight:800;background:#2f3a52;color:#dfe8ff}.dkBtns .dkPlay{background:#ffcf6a;color:#2a1a10;flex:1}.dkBtns button:disabled{opacity:.4}
 .rcCd.sel{outline:2px solid #ffcf6a}
