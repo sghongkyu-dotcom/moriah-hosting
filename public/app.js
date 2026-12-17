@@ -7876,7 +7876,7 @@ const toLocal = (m, sp, fwd, side, y) => new THREE.Vector3((side) / 1.35, (y - s
 
 function spawnCafeGuest(ctx, par, sp) {
   const m = makeChibi(sp.o); m.position.set(sp.x, sp.y, sp.z); m.rotation.y = sp.ry; par.add(m);
-  const c = m.userData.chibi, a = { m, c, sp, ph: sp.ph ?? Math.random() * 20, look: 0, greet: -1, cool: 0, sipN: 0 }; (ctx.guests ||= []).push(a);   // v270: 아픈 손님 고르기용
+  const c = m.userData.chibi, a = { m, c, sp, ph: sp.ph ?? Math.random() * 20, look: 0, greet: -1, cool: 0, sipN: 0 }; (ctx.guests ||= []).push(a); if (sp.nm) (ctx.named ||= []).push({ a, nm: sp.nm, par, kind: 'g' });   // v270: 아픈 손님 고르기용 · v358: 이름 있는 손님
   ctx.colliders.push({ x1: sp.x - 0.3, z1: sp.z - 0.3, x2: sp.x + 0.3, z2: sp.z + 0.3, y1: sp.y - 0.9, y2: sp.y + 0.7 });   // 통과 불가
   if (sp.pose === 'cross') for (const [i, L] of c.legs.entries()) { L.rotation.order = 'YXZ'; L.rotation.y = i ? -0.85 : 0.85; }
   const onTable = sp.tableY !== undefined;
@@ -7966,6 +7966,7 @@ function spawnCafeStaff(ctx, par, sp) {
   a.cupSteam = addSteam(a.props.cup, 0.11, 3, 0.07);
   if (sp.bubble) a.bubble = makeBubble(m, 2.7 / 1.35);
   ctx.updaters.push((dt, pl) => staffTick(a, dt, pl));
+  if (sp.nm) (ctx.named ||= []).push({ a, nm: sp.nm, par, kind: 's' });   // v358
   return a;
 }
 function staffTick(a, dt, pl) {
@@ -9400,7 +9401,7 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
       { walk: [0.1, -14.6] }, { act: 'phone', dur: 6, ry: N, show: { phone: 1 } }, { walk: [-0.65, -14.6] }, { act: 'take', dur: 1.0, ry: W, show: { cup: 1 } },
       { walk: [0.0, -13.3], cup: 1 }, { walk: [0.0, -11.3], cup: 1 }, { walk: [1.9, -11.15], cup: 1 }, { walk: [2.1, -10.4], cup: 1 }, { act: 'sip', dur: 10, ry: W, show: { cup: 1 } },
       { walk: [2.0, -9.6] }, { walk: [-0.4, -9.6] }, { walk: [-0.85, -10.3] }] });
-    spawnCafeStaff(ctx, g, { o: staffLook('c-ms'), x: 3.0, y: 0, z: -13.6, ry: S, steps: [
+    spawnCafeStaff(ctx, g, { nm: 'junho', o: staffLook('c-ms'), x: 3.0, y: 0, z: -13.6, ry: S, steps: [
       { walk: [0.6, -13.3] }, { act: 'wipe', dur: 3, ry: N, show: { cloth: 1 } }, { walk: [3.2, -13.4] }, { walk: [4.2, -14.3] }, { act: 'wipe', dur: 3, ry: N, show: { cloth: 1 } },
       { walk: [5.75, -13.0] }, { walk: [5.75, -11.8] }, { act: 'wipe', dur: 3, ry: W, show: { cloth: 1 } }, { walk: [5.75, -10.9] }, { walk: [1.2, -9.65] }, { act: 'wipe', dur: 3, ry: N, show: { cloth: 1 } }, { walk: [2.2, -9.7] },
       { act: 'look', dur: 2.5, ry: S }, { walk: [3.0, -13.6] }] });
@@ -9420,6 +9421,7 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
       { x: -7.6, y: FH + 0.52, z: 2.32, ry: 0, pose: 'sit', act: 'bible', talkYaw: 0.5 },                                                  // 2층 성경공부 모임
       { x: -6.9, y: FH + 0.52, z: 3.68, ry: PI, pose: 'sit', act: 'bible', talkYaw: -0.3, ph: 5 },
     ];
+    ['subin', 'park', 'choi', 'jung', 'harin', 'doyun', 'kim', 'eunhye', 'yosep'].forEach((n, i) => { G[i].nm = n; }); G[6].fl = 0.69;   // v358: 손님 이름
     G.forEach((sp, i) => spawnCafeGuest(ctx, g, Object.assign({ o: Math.random() < 0.6 ? jobLook(custLook(i + 3), ['nurse', 'doctor', 'police', 'soldier', 'dev', 'post', 'student', 'artist', 'fire', 'build', 'chef'][Math.random() * 11 | 0]) : custLook(i + 3) }, sp)));
     if (ctx.seats) ctx.seats = ctx.seats.filter(st => !G.some(q => Math.hypot(q.x - st.x, q.z - st.z) < 0.45 && Math.abs(q.y - st.y) < 0.6)); }   // v85: NPC가 앉은 자리는 빼기
   /* v62: 직원 4명 — 에스프레소 · 푸어오버 · 빵 진열 · 계산 (카운터 안쪽 통로, 좌표는 카운터 그룹 기준 + DXc) */
@@ -9434,7 +9436,7 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     ctx.updaters.push((dt) => { breads.forEach((b, i) => b.visible = i < bread.n); const tn = performance.now() / 1000; pick.forEach((c, i) => { c.visible = i < cupsN.n; if (c.visible) c.userData.st.userData.tick(tn + i, true); });
       sellT += dt; if (sellT > 11) { sellT = 0; bread.n = Math.max(3, bread.n - 1); } takeT += dt; if (takeT > 8) { takeT = 0; cupsN.n = Math.max(0, cupsN.n - 1); }
       if (steam.visible) for (const s of steam.children) { const u = (performance.now() / 1000 * 0.8 + s.userData.o) % 1; s.position.set(-10.73 + D + (u - 0.5) * 0.04, 1.12 + u * 0.35, s.userData.z); s.scale.setScalar(0.6 + u * 1.6); } });
-    ctx.cafeBar = spawnCafeStaff(ctx, g, { o: staffLook('c-hj'), x: -11.75 + D, z: -13.8, ry: E, bubble: true, hello: '안녕하세요! 😊', greetR: 2.6, steps: [
+    ctx.cafeBar = spawnCafeStaff(ctx, g, { nm: 'haeun', o: staffLook('c-hj'), x: -11.75 + D, z: -13.8, ry: E, bubble: true, hello: '안녕하세요! 😊', greetR: 2.6, steps: [
       { walk: P(-11.75, -13.8) }, { act: 'grind', dur: 3, ry: E, show: { pf: 1 } }, { walk: P(-11.75, -15.2) },
       { act: 'tamp', dur: 1.6, ry: E, show: { pf: 1 } }, { act: 'insert', dur: 1.0, ry: E, show: { pf: 1 } }, { act: 'press', dur: 0.8, ry: E },
       { act: 'wait', dur: 3.6, ry: E, on: () => steam.visible = true, end: () => steam.visible = false }, { act: 'tidy', dur: 0.8, ry: E, show: { cup: 1 } },
@@ -9442,11 +9444,11 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
       { act: 'serve', dur: 1.2, ry: E, show: { cup: 1 }, end: () => cupsN.n = Math.min(3, cupsN.n + 1) }, { act: 'wait', dur: 1.0, ry: E },
       { walk: P(-12.2, -12.0), lane: 1 }, { walk: P(-12.2, -13.85), lane: 1 }] });
     // v83: 핸드드립 직원(c-ms)은 에스프레소 직원과 너무 붙어 있어 빼고 3명으로
-    spawnCafeStaff(ctx, g, { o: staffLook('c-ji'), x: -12.4 + D, z: -14.85, ry: -E, steps: [
+    spawnCafeStaff(ctx, g, { nm: 'miso', o: staffLook('c-ji'), x: -12.4 + D, z: -14.85, ry: -E, steps: [
       { walk: P(-12.4, -14.85), lane: 1 }, { act: 'oven', dur: 1.6, ry: -E }, { act: 'oven', dur: 0.8, ry: -E, show: { tray: 1 } },
       { walk: P(-12.45, -9.45), lane: 1, carry: true }, { act: 'place', dur: 3.6, ry: 0.9, show: { tray: 1 }, end: () => bread.n = Math.min(12, bread.n + 3) },
       { act: 'wipe', dur: 2.4, ry: 0.9, show: { cloth: 1 } }] });
-    ctx.cafePos = spawnCafeStaff(ctx, g, { o: staffLook('c-seo'), x: -11.7 + D, z: -10.0, ry: E, bubble: true, hello: '어서 오세요! 카페 모리아입니다 ☕', greetR: 3.2, steps: [
+    ctx.cafePos = spawnCafeStaff(ctx, g, { nm: 'lee', o: staffLook('c-seo'), x: -11.7 + D, z: -10.0, ry: E, bubble: true, hello: '어서 오세요! 카페 모리아입니다 ☕', greetR: 3.2, steps: [
       { act: 'pos', dur: 5, ry: E }, { act: 'tidy', dur: 3, ry: E }, { act: 'write', dur: 3, ry: E, show: { pen: 1 } }] }); }
 
   /* ── 조명 ── */
@@ -17027,7 +17029,7 @@ const BADGES = [
   { id: 'st7', em: '🗓️', name: '꾸준함', d: '7일 연속 출석' }, { id: 'st30', em: '🏆', name: '한 달 개근', d: '30일 연속 출석' },
   { id: 'word', em: '📖', name: '말씀의 사람', d: '7일 연속 말씀 묵상' }, { id: 'pray7', em: '🕯️', name: '기도의 사람', d: '7일 연속 조용한 기도' },
   { id: 'stair', em: '🪜', name: '계단왕', d: 'B2부터 13층까지 계단으로 올랐어요' }, { id: 'explore', em: '🧭', name: '탐험가', d: '모든 층을 가 봤어요' },
-  { id: 'social', em: '🤝', name: '인싸', d: '서로 다른 10명에게 인사했어요' }, { id: 'tidy', em: '🧹', name: '깔끔쟁이', d: '퇴식구 반납 10번' },
+  { id: 'cafeking', em: '💖', name: '모리아 카페 친절왕', d: '카페 돌발 상황을 10번 슬기롭게 해결했어요' }, { id: 'social', em: '🤝', name: '인싸', d: '서로 다른 10명에게 인사했어요' }, { id: 'tidy', em: '🧹', name: '깔끔쟁이', d: '퇴식구 반납 10번' },
   { id: 'writer', em: '✍️', name: '이야기꾼', d: '게시판에 첫 글을 남겼어요' }, { id: 'prayer', em: '🙏', name: '기도 동역자', d: '"함께 기도해요" 20번' },
   { id: 'snow', em: '❄️', name: '첫눈', d: '눈 오는 날 모리아 타운에 왔어요' }, { id: 'cross', em: '✝️', name: '십자가를 찾는 사람', d: '나무 십자가 15개를 모두 찾았어요' },
   { id: 'gift', em: '🎁', name: '나눔의 기쁨', d: '친구에게 처음 선물했어요' }, { id: 'racer', em: '🏁', name: '완주', d: '계단 레이스를 끝까지 올랐어요' }, { id: 'tower', em: '🏗', name: '주차타워 기사', d: '주차타워에서 차 15대를 처리했어요' }, { id: 'valet', em: '🔑', name: '발렛 기사', d: '발렛 주차를 10번 해냈어요' }, { id: 'angel', em: '🦺', name: '주차 천사', d: '주차 안내 30대 또는 주일 주차 봉사 도장 10개' }, { id: 'champ', em: '👑', name: '계단 챔피언', d: '계단 레이스 1등' } ];
@@ -17865,7 +17867,7 @@ const HELP = { t: 25, tg: null, near: null, n: 0,
   list() { const L = []; const ctx = app.bld.ctx; if (app.bld.current === 1) { for (const a of ctx?.guests || []) if (a.sick) L.push({ kind: 'g', a, C: a.c, m: a.m }); for (const w of NB.W || []) if (w.sick) L.push({ kind: 'w', a: w, C: w.c, m: w.m }); } return L; },
   pick() { const pl = app.player, ctx = app.bld.ctx; if (app.bld.current !== 1) return; const L = this.list(); if (L.length >= 2) return;
     const k = ['c', 's', 'c', 'd'][Math.random() * 4 | 0];
-    if (Math.random() < 0.5 && ctx?.guests?.length) { const C = ctx.guests.filter(a => !a.sick); if (!C.length) return; const a = C[Math.random() * C.length | 0]; a.sick = { k: k === 's' ? 'c' : k, t: 0 }; a.bub ||= makeBubble(a.m, 1.95); SICK.face(a.c, a.sick.k); }
+    if (Math.random() < 0.5 && ctx?.guests?.length) { const C = ctx.guests.filter(a => !a.sick && !a.cs358); if (!C.length) return; const a = C[Math.random() * C.length | 0]; a.sick = { k: k === 's' ? 'c' : k, t: 0 }; a.bub ||= makeBubble(a.m, 1.95); SICK.face(a.c, a.sick.k); }
     else { const W = (NB.W || []).filter(w => !w.sick && !w.inside && !w.kid && !w.door && w.m.visible && Math.hypot(w.m.position.x - pl.pos.x, w.m.position.z - pl.pos.z) > 5); if (!W.length) return; const w = W[Math.random() * W.length | 0]; w.sick = { k, t: 0, hold: true }; w.task = null; SICK.face(w.c, k); w.bub.say(SICK_K[k].say[1]); } },
   tick(dt) { const pl = app.player; if (!pl || app.state !== 'play') return; this.t -= dt; if (this.t < 0) { this.t = 70 + Math.random() * 70; this.pick(); }
     let best = null, bd = 1.9; const P = pl.pos;
@@ -17890,6 +17892,156 @@ const HELP = { t: 25, tg: null, near: null, n: 0,
     WAL.act('ev', 6, 160, '🤝 아픈 이웃 돕기'); VIT.add(0, 8); VIT.boost('spk'); this.n++; PHARM.close(); ui.toast('💚 아픈 이웃을 도와 드렸어요! 마음이 따뜻해져요'); },
   cure(T, toPharm) { const a = T.a; SICK.face(T.C, ''); T.C.bodyG.rotation.z = 0; T.C.head.rotation.z = 0; const H = T.C.head.getWorldPosition(new THREE.Vector3()); try { CLN.puff(H.setY(H.y + 0.3), toPharm ? 6 : 14, toPharm ? '#cfeaff' : '#ff8fb0', 0.5, 0.2, 1, true); if (!toPharm) CLN.snd('ok'); } catch (_) {}
     a.sick = null; if (T.kind === 'w') { a.coolT = 40; if (toPharm) { a.path = [{ x: 98.4, z: 11.0, lane: 1, task: { t: [1.2, 1.6], ry: Math.PI, say: ['(약국으로 들어가요 💊)'], enter: 1 } }, { x: NB.EX1, z: NB.laneZ(1, NB.EX1), lane: 1 }]; } } }
+};
+/* =========================================================
+   v358: ☕ 카페 모리아 사람들 · 돌발 상황 — 직원·손님 이름표와 성격, 가끔 생기는 상황에 슬기롭게 대처하면 달란트
+   - 이름표를 누르면 말을 걸 수 있어요 (김집사님은 세 번째부터 이야기를 들려줘요)
+   - 1~2분마다 손님 한 명에게 상황이 생겨요 → 가까이 가서 E(또는 버튼) → 대처 방법 고르기
+   ========================================================= */
+const CS_P = {
+  lee: { n: 'Mr. Lee', r: '점장', em: '👔', d: '매장을 총괄하는 든든한 점장님', l: ['오늘도 카페 모리아에 오신 걸 환영해요!', '손님 한 분 한 분이 귀한 분이에요.', '곤란한 일이 생기면 언제든 저를 불러 주세요 😊', '커피는 손이 아니라 마음으로 내리는 거랍니다.', '우리 직원들 다 착하죠? 준호가 조금 서툴 뿐이에요 😅'] },
+  haeun: { n: '하은', r: '바리스타', em: '☕', d: '차분하고 꼼꼼한 바리스타', l: ['오늘 원두는 에티오피아예요. 꽃향이 은은해요 🌸', '라떼 아트는 하트가 제일 자신 있어요 💗', '바쁠수록 천천히, 정확하게!', '쓴 게 싫으시면 샷을 줄여 드릴게요.'] },
+  miso: { n: '미소', r: '제빵사', em: '🥐', d: '새벽마다 빵을 굽는 제빵사', l: ['소금빵 방금 나왔어요! 따끈할 때 드세요 🥐', '새벽 5시에 반죽을 시작해요. 졸려요… 😴', '빵은 정직해요. 기다린 만큼 맛있어져요.', '진열 기한 지난 빵은 꼭 빼 둔답니다.'] },
+  junho: { n: '준호', r: '알바생', em: '🧽', d: '아직 서툴지만 성실한 알바생', l: ['아직 2주 차예요… 열심히 배우는 중이에요! 💪', '쟁반 들 때마다 손이 떨려요 😅', '점장님한테 혼나도 저는 이 일이 좋아요.', '테이블은 제가 반짝반짝 닦아 둘게요!'] },
+  subin: { n: '수빈', r: '대학생', em: '📚', d: '과제 마감에 쫓기는 대학생', l: ['과제 마감이 오늘 밤 12시예요… 😵', '여기 와이파이 진짜 빨라요!', '커피 없으면 공부가 안 돼요 ☕'] },
+  park: { n: '박대리', r: '직장인', em: '💼', d: '늘 바쁘고 급한 직장인', l: ['점심시간이 30분밖에 안 남았어요!', '오늘만 회의가 다섯 개예요… 😩', '여기 아메리카노 먹으면 힘이 나요.'] },
+  choi: { n: '최선생님', r: '미식가', em: '🧐', d: '맛에 깐깐한 미식가', l: ['음, 오늘 원두는 산미가 좋군요.', '빵은 겉바속촉이 생명이죠.', '맛있으면 맛있다고 꼭 말해 주는 게 내 철칙이에요.'] },
+  jung: { n: '정권사님', r: '단골 어르신', em: '🌸', d: '다정하고 이야기 좋아하는 어르신', l: ['아이고, 우리 집사님 왔네~ 반가워요 😊', '여기 쌍화차가 있으면 좋겠는데 호호', '젊은 사람들 보면 힘이 나요.'] },
+  harin: { n: '하린 엄마', r: '아이와 온 손님', em: '👶', d: '다섯 살 하린이와 함께 온 엄마', l: ['하린이 낮잠 잘 때가 유일한 커피 타임이에요 ☕', '여기 아기 의자 있어서 너무 좋아요.', '하린아~ 엄마 금방 마실게~'] },
+  doyun: { n: '도윤', r: '취업 준비생', em: '📱', d: '면접 준비 중인 취업 준비생', l: ['다음 주에 면접이 있어요. 기도해 주세요 🙏', '자기소개서만 10번째 고치는 중이에요…', '여기 오면 마음이 좀 편해져요.'] },
+  kim: { n: '김집사님', r: '단골', em: '💻', d: '늘 창가 같은 자리에서 노트북을 하는 단골', l: ['또 만났네요! 저는 늘 이 자리예요 😊', '창밖 보면서 일하면 기분이 좋아요.', '여기 커피는 10년째 마시는 중이에요.'],
+    story: ['사실 저, 이 카페 처음 생길 때부터 왔어요. 그땐 테이블이 세 개뿐이었죠 ☕', '힘들 때 Mr. Lee가 커피 한 잔 그냥 내어 주신 적이 있어요. 그때 참 위로가 됐어요.', '그 뒤로 저도 누군가에게 커피 한 잔 사 주는 사람이 되기로 했답니다 😊', '오늘 혹시 지친 사람이 보이면, 따뜻한 말 한마디 건네 보세요. 그게 시작이에요 💛'] },
+  eunhye: { n: '은혜', r: '청년부', em: '📖', d: '성경공부 모임 리더', l: ['오늘은 요한복음을 같이 읽고 있어요!', '같이 성경공부 하실래요? 😊', '말씀 나누면 커피가 더 맛있어요.'] },
+  yosep: { n: '요셉', r: '청년부', em: '📖', d: '성경공부 모임 막내', l: ['형, 누나들한테 많이 배우고 있어요 🙏', '오늘 나눔 시간에 제가 기도 맡았어요!', '여기 소금빵 진짜 맛있어요.'] },
+};
+const CS_V = (t, r) => ({ t, r });
+/* 상황: em · t 제목 · who 먼저 고르는 손님 · d 상황 설명({n이} {n과} {n의} {n}) · s 손님 말 · c [대처, 점수(2 최고 · 1 보통 · 0 아쉬움), 반응] · tip · v 말씀 · rw 최고 보상 */
+const CS_S = [
+  { id: 'late', em: '💢', t: '커피가 늦다고 화난 손님', who: ['park', 'doyun'], rw: 20, d: '{n이} 주문한 지 20분이 지났다며 화가 났어요.', s: '아니, 아메리카노 한 잔에 20분이 말이 돼요? 나 바쁜 사람이에요!',
+    c: [['"많이 기다리셨죠, 정말 죄송합니다." 진동벨 번호를 보고 바리스타 하은에게 바로 확인한다', 2, '…확인해 주니 좀 낫네요. 고마워요.'], ['"기다리시는 동안 쿠키 하나 드세요" 하고 서비스를 드린다', 1, '쿠키는 고마운데… 커피는 언제 나와요?'], ['"주말이라 원래 다 늦어요" 하고 설명한다', 0, '그걸 지금 변명이라고 하는 거예요? 💢'], ['못 들은 척 지나간다', 0, '여기 직원 아무도 없어요?! 💢']],
+    tip: '먼저 진심으로 사과하고, 주문이 어디까지 됐는지 확인해 드리는 게 가장 좋아요.', v: CS_V('유순한 대답은 분노를 쉬게 하여도 과격한 말은 노를 격동하느니라', '잠언 15:1') },
+  { id: 'spill', em: '☕', t: '커피를 쏟았어요', who: null, rw: 25, spill: 1, d: '알바생 준호가 쟁반을 나르다 {n의} 테이블에 커피를 쏟았어요!', s: '앗 뜨거! 옷에 다 튀었잖아요…',
+    c: [['"괜찮으세요? 데지는 않으셨어요?" 먼저 손님을 살피고, 마른 수건을 드린 뒤 바닥을 닦는다', 2, '다친 데는 없어요. 먼저 챙겨 줘서 고마워요 😊'], ['바로 걸레를 가져와 바닥부터 닦는다', 1, '…바닥보다 제 옷이 먼저 아닌가요?'], ['손님 앞에서 준호를 크게 혼낸다', 0, '아니, 그렇게까지 소리 지를 일은… 더 불편해졌어요.'], ['"제가 그런 거 아니에요" 하고 자리를 피한다', 0, '…이 카페 다시 오고 싶지 않네요.']],
+    tip: '사고가 나면 사람이 먼저예요. 다친 곳이 없는지 살피고, 그다음에 정리해요. 실수한 동료도 감싸 주세요.', v: CS_V('너희가 짐을 서로 지라 그리하여 그리스도의 법을 성취하라', '갈라디아서 6:2') },
+  { id: 'rude', em: '😤', t: '진상 손님', who: ['park', 'choi'], rw: 30, d: '{n이} 반말로 무리한 요구를 해요.', s: '나 여기 단골인데 케이크 하나 그냥 줘. 안 주면 리뷰에 별 하나 줄 거야.',
+    c: [['"죄송하지만 무료로 드릴 수는 없어요. 대신 오늘의 추천 케이크를 안내해 드릴게요" 하고 정중하게 거절한다', 2, '…쳇, 알았어요. 추천이 뭔데요?'], ['점장 Mr. Lee를 불러 함께 응대한다', 2, '(Mr. Lee) 손님, 제가 도와드릴게요. 무엇이 불편하셨어요?'], ['"네네, 그냥 가져가세요" 하고 몰래 준다', 0, '거봐, 말하면 다 되잖아 ㅎㅎ'], ['"반말하지 마세요!" 하고 같이 화낸다', 0, '뭐? 지금 손님한테 소리 지르는 거야?! 💢']],
+    tip: '무리한 요구에는 감정을 싣지 말고 정중하게 선을 지켜요. 혼자 어려우면 점장님께 도움을 청하는 것도 지혜예요.', v: CS_V('악을 악으로, 욕을 욕으로 갚지 말고 도리어 복을 빌라', '베드로전서 3:9') },
+  { id: 'bitter', em: '😖', t: '커피가 너무 쓰대요', who: ['choi', 'jung'], rw: 20, d: '{n이} 커피 맛이 마음에 들지 않는대요.', s: '이 아메리카노, 너무 써서 못 마시겠어요.',
+    c: [['"입맛에 안 맞으셨군요. 샷을 줄여서 새로 만들어 드릴까요?" 하고 여쭌다', 2, '오, 그렇게 해 주면 좋죠! 고마워요 😊'], ['시럽이나 우유를 조금 넣어 보시라고 권한다', 1, '음… 나쁘진 않은데, 처음부터 연하게 해 줬으면 좋았겠네요.'], ['"원래 저희 원두가 이 맛이에요" 하고 끝낸다', 0, '그러니까 그 맛이 저한텐 너무 쓰다고요…'], ['"다른 분들은 다 맛있다던데요?"', 0, '지금 제 입맛이 이상하다는 거예요? 💢']],
+    tip: '맛은 사람마다 달라요. 손님의 입맛을 존중하고, 먼저 해결 방법을 제안해 보세요.', v: CS_V('너희 말을 항상 은혜 가운데서 소금으로 맛을 냄과 같이 하라', '골로새서 4:6') },
+  { id: 'cold', em: '🥶', t: '커피가 식었대요', who: ['choi', 'subin', 'harin'], rw: 15, d: '{n이} 받은 라떼가 미지근하대요.', s: '라떼가 미지근해요. 나오자마자 받은 건데…',
+    c: [['"죄송합니다, 바로 따뜻하게 새로 만들어 드릴게요" 하고 하은에게 부탁한다', 2, '와, 금방 해 주시네요. 따뜻하다 ☕💖'], ['전자레인지에 데워 드리겠다고 한다', 1, '…라떼를 전자레인지에요? 그래도 데워 주시니 고마워요.'], ['"겨울이라 금방 식어요"라고 말한다', 0, '받자마자 식었다니까요…']],
+    tip: '음료에 문제가 있으면 변명보다 새로 만들어 드리는 게 가장 확실한 해결이에요.', v: CS_V('무엇이든지 남에게 대접을 받고자 하는 대로 너희도 남을 대접하라', '마태복음 7:12') },
+  { id: 'bread', em: '🥖', t: '빵이 딱딱하대요', who: ['choi', 'jung', 'yosep'], rw: 20, d: '{n이} 산 소금빵이 너무 딱딱하대요.', s: '이 소금빵, 어제 빵 아니에요? 너무 딱딱해요.',
+    c: [['"죄송합니다. 오늘 구운 빵으로 바로 바꿔 드릴게요" 하고, 제빵사 미소에게 진열 기한을 확인해 달라고 한다', 2, '갓 구운 빵이네요! 역시 다르다 🥐💖'], ['빵을 오븐에 살짝 데워 드린다', 1, '조금 낫긴 한데… 여전히 좀 딱딱하네요.'], ['"소금빵은 원래 겉이 단단해요" 하고 설명한다', 0, '겉 말고 속까지 딱딱하다니까요.']],
+    tip: '바꿔 드리는 것으로 끝내지 말고, 같은 일이 또 생기지 않게 진열된 빵까지 확인하면 완벽해요.', v: CS_V('지극히 작은 것에 충성된 자는 큰 것에도 충성되고', '누가복음 16:10') },
+  { id: 'wrong', em: '🔄', t: '주문과 다른 메뉴가 나왔어요', who: null, rw: 20, d: '{n의} 주문과 다른 음료가 나왔어요.', s: '저 바닐라라떼 시켰는데 카페모카가 나왔어요.',
+    c: [['영수증을 함께 확인하고 "불편을 드려 죄송합니다" 하며 바닐라라떼를 다시 만들어 드린다', 2, '확인까지 해 주시니 믿음이 가네요. 감사해요 😊'], ['말없이 바꿔다 드린다', 1, '바꿔 주신 건 고마운데… 사과 한마디는 해 주셨으면.'], ['"그냥 드셔도 맛있어요" 하고 권한다', 0, '저는 바닐라라떼가 먹고 싶었는데요…'], ['"주문하실 때 모카라고 하셨잖아요"', 0, '아니거든요! 영수증 보세요! 💢']],
+    tip: '누구 잘못인지 따지기보다, 영수증으로 함께 확인하고 사과와 함께 바로잡아 드려요.', v: CS_V('경우에 합당한 말은 아로새긴 은 쟁반에 금 사과니라', '잠언 25:11') },
+  { id: 'allergy', em: '🥜', t: '알레르기 문의', who: ['eunhye', 'yosep', 'subin', 'harin'], rw: 30, d: '{n이} 견과류 알레르기가 있다며 쿠키에 견과류가 들었는지 물어요.', s: '저 견과류 알레르기가 있는데, 이 쿠키에 견과류 들어 있나요?',
+    c: [['"정확히 확인해 드릴게요" 하고 성분표를 보거나 바리스타에게 물어본 뒤 알려 드린다', 2, '꼼꼼하게 확인해 주셔서 안심이에요. 고마워요 🙏'], ['견과류가 확실히 없는 다른 메뉴를 추천한다', 1, '그것도 좋지만, 그 쿠키에 들었는지도 알고 싶었어요.'], ['"아마 안 들어 있을 거예요"라고 대답한다', 0, '아마요…? 저한텐 정말 위험할 수 있어서요.'], ['"한 입만 드셔 보시고 괜찮으면 드세요"', 0, '그러다 큰일 나요! 😨']],
+    tip: '알레르기는 생명과 관련될 수 있어요. 짐작으로 답하지 말고, 꼭 성분을 확인해서 정확하게 알려 드려요.', v: CS_V('거짓 입술은 여호와께 미움을 받아도 진실하게 행하는 자는 그의 기뻐하심을 받느니라', '잠언 12:22') },
+  { id: 'outside', em: '🍔', t: '외부 음식을 먹는 손님', who: ['doyun', 'subin', 'park'], rw: 20, d: '{n이} 매장 안에서 밖에서 사 온 햄버거를 먹고 있어요.', s: '(우물우물) 음료는 시켰으니까 괜찮겠죠?',
+    c: [['조용히 다가가 "죄송하지만 매장 안에서는 외부 음식을 드실 수 없어요. 저희 빵 메뉴도 있어요" 하고 정중하게 안내한다', 2, '아, 몰랐어요. 죄송해요! 정리할게요 😅'], ['점장님께 "저 손님 좀 보세요" 하고 알린다', 1, '(Mr. Lee) 제가 말씀드릴게요. 다음엔 직접 정중하게 안내해 봐요.'], ['못 본 척 넘어간다', 0, '(다른 손님들이 냄새 때문에 수군거려요…)'], ['"여기서 그거 드시면 안 돼요!" 하고 큰 소리로 지적한다', 0, '아니, 꼭 그렇게 다 들리게 말해야 해요? 😳']],
+    tip: '규칙은 지키되, 손님이 부끄럽지 않도록 조용하고 정중하게 안내해요.', v: CS_V('할 수 있거든 너희로서는 모든 사람과 더불어 화목하라', '로마서 12:18') },
+  { id: 'hog', em: '🪑', t: '음료 하나로 하루 종일', who: ['subin', 'kim'], rw: 15, d: '매장이 붐비는데 {n이} 음료 한 잔으로 아침부터 4인석을 쓰고 있어요. 자리를 찾는 손님들이 서성여요.', s: '(노트북에 집중 중) 타닥타닥…',
+    c: [['"집중하시는데 죄송해요. 지금 자리가 부족해서 그런데, 2인석으로 옮겨 주실 수 있을까요?" 하고 부드럽게 부탁한다', 2, '아, 붐비는 줄 몰랐어요! 옮길게요 😊'], ['합석해도 괜찮은지 여쭤본다', 1, '음, 뭐… 조용히만 하시면 괜찮아요.'], ['"이제 나가 주셔야겠어요"라고 말한다', 0, '음료도 시켰는데 나가라고요? 💢'], ['아무 말 없이 옆에서 한숨을 쉰다', 0, '…? 왜 저러시지?']],
+    tip: '내쫓는 말 대신 상황을 설명하고 부탁해 보세요. 이유를 알면 사람들은 기꺼이 도와줘요.', v: CS_V('누구든지 자기의 유익을 구하지 말고 남의 유익을 구하라', '고린도전서 10:24') },
+  { id: 'loud', em: '📢', t: '큰 소리로 통화하는 손님', who: ['park'], rw: 15, d: '{n이} 스피커폰으로 아주 크게 통화하고 있어요. 주변 손님들이 불편해해요.', s: '(통화 중) 아니 그러니까!! 견적서를 내일까지 보내라고요!!',
+    c: [['통화가 끝나길 기다렸다가 "죄송한데 주변 분들이 계셔서 조금만 작게 말씀해 주시겠어요?" 하고 부탁한다', 2, '아이고, 제가 너무 컸죠. 미안해요 🙏'], ['메모지에 "조금만 작게 부탁드려요 🙏"라고 써서 살짝 보여 드린다', 2, '(고개를 끄덕이며 목소리를 낮춰요) 미안해요~'], ['"너무 시끄러워요!" 하고 바로 쏘아붙인다', 0, '뭐라고요? 지금 일하는 중이잖아요! 💢'], ['매장 음악 볼륨을 크게 올린다', 0, '(더 크게 통화해요…) 여보세요?! 안 들려!!']],
+    tip: '상대의 사정도 존중하면서, 주변 분들을 위해 부드럽게 부탁해요.', v: CS_V('듣기는 속히 하고 말하기는 더디 하며 성내기도 더디 하라', '야고보서 1:19') },
+  { id: 'outlet', em: '🔌', t: '콘센트 자리 다툼', who: ['subin', 'kim', 'doyun'], rw: 20, d: '콘센트 옆 자리를 두고 {n과} 다른 손님이 서로 먼저 왔다고 다퉈요.', s: '제가 먼저 가방 올려놨거든요? 노트북 배터리가 5%라고요!',
+    c: [['두 분 이야기를 차분히 들은 뒤, 멀티탭을 빌려 드려 두 분 다 충전할 수 있게 한다', 2, '오, 둘 다 쓸 수 있네요! 감사합니다 😊'], ['먼저 앉은 사람에게 자리를 준다', 1, '…그래요, 저는 그냥 배터리 아껴 쓸게요.'], ['"알아서 해결하세요"라고 한다', 0, '(두 손님의 목소리가 점점 커져요…) 💢']],
+    tip: '누가 옳은지 판정하기보다, 모두가 만족할 방법을 찾아보세요.', v: CS_V('화평하게 하는 자는 복이 있나니 그들이 하나님의 아들이라 일컬음을 받을 것임이요', '마태복음 5:9') },
+  { id: 'pet', em: '🐶', t: '강아지와 함께 온 손님', who: ['jung', 'harin'], rw: 15, d: '{n이} 강아지를 안고 매장에 들어왔어요. 옆 손님은 강아지를 무서워해요.', s: '우리 초코는 얌전해요~ 같이 앉아도 되죠?',
+    c: [['"귀엽네요! 그런데 매장 안은 반려동물 동반이 어려워요. 바깥 자리로 안내해 드릴게요" 하고 정중하게 말씀드린다', 2, '아, 바깥 자리가 있었군요! 초코야 가자 🐶💖'], ['이동장(켄넬)에 넣어 주실 수 있는지 여쭤본다', 1, '음… 이동장은 안 가져왔는데, 다음엔 챙겨 올게요.'], ['"그냥 안고 계시면 괜찮아요" 하고 넘어간다', 0, '(옆 손님이 불편한 얼굴로 자리를 옮겨요…)'], ['"개는 안 돼요! 나가세요!"', 0, '아니, 말을 그렇게 해야 해요? 😢']],
+    tip: '모두를 배려해야 해요. 안 된다고만 하지 말고, 함께할 수 있는 다른 방법을 안내해 보세요.', v: CS_V('서로 친절하게 하며 불쌍히 여기며 서로 용서하기를 하나님이 그리스도 안에서 너희를 용서하심과 같이 하라', '에베소서 4:32') },
+  { id: 'kid', em: '🧒', t: '매장에서 뛰는 아이', who: ['harin'], rw: 20, d: '{n의} 아이 하린이가 뜨거운 음료가 오가는 매장 안을 뛰어다녀요.', s: '하린아~ 엄마 금방 마시고 갈게~ (수다 중)',
+    c: [['아이 눈높이에 맞춰 앉아 "여긴 뜨거운 커피가 있어서 위험해. 엄마랑 같이 앉아 있을까?" 하고, 어머님께도 살짝 말씀드린다', 2, '어머, 제가 못 봤네요. 고마워요! 하린아 이리 와~'], ['어머님께만 "아이 좀 봐 주세요" 하고 말한다', 1, '아… 네, 죄송해요.'], ['"여기서 뛰면 안 돼!" 하고 아이를 크게 혼낸다', 0, '(하린이가 울음을 터뜨려요… 😭)'], ['그냥 둔다', 0, '(쿵! 하린이가 의자에 부딪혔어요… 다행히 크게 다치진 않았어요)']],
+    tip: '아이의 안전이 먼저예요. 겁주기보다 아이 눈높이에서 이유를 알려 주고, 보호자와 함께 지켜 주세요.', v: CS_V('누구든지 내 이름으로 이런 어린아이 하나를 영접하면 곧 나를 영접함이요', '마가복음 9:37') },
+  { id: 'pay', em: '💳', t: '결제가 안 돼요', who: ['doyun', 'subin', 'yosep'], rw: 15, d: '{n의} 카드 결제가 되지 않아 당황하고 있어요.', s: '어? 카드가 안 된대요… 어떡하죠, 현금도 없는데.',
+    c: [['"당황하지 마세요. 다른 카드나 계좌이체, 간편결제도 돼요" 하고 차분히 다른 방법을 안내한다', 2, '휴, 간편결제로 하면 되겠네요. 고마워요 😊'], ['단말기를 껐다 켜서 한 번 더 시도해 본다', 1, '다시 해 보니 되네요! 다행이다.'], ['"그럼 주문 취소할게요" 하고 바로 취소한다', 0, '아… 다른 방법도 있었을 텐데요.'], ['뒤에 줄 선 손님들 다 들리게 "카드가 안 된대요!"', 0, '(얼굴이 빨개져요…) 😳']],
+    tip: '결제 문제는 손님이 당황하기 쉬워요. 다른 사람이 듣지 않게, 차분하게 대안을 알려 주세요.', v: CS_V('선한 말은 꿀송이 같아서 마음에 달고 뼈에 양약이 되느니라', '잠언 16:24') },
+  { id: 'lost', em: '👛', t: '떨어진 지갑', who: ['jung', 'park', 'kim'], rw: 30, d: '{n이} 앉은 자리 아래에 지갑이 떨어져 있어요. 주인은 막 나가려는 참이에요.', s: '(외투를 입으며) 자, 이제 가 볼까~',
+    c: [['"손님! 지갑 떨어뜨리셨어요" 하고 바로 돌려 드린다', 2, '어머나! 큰일 날 뻔했네요. 정말 고마워요!! 💖'], ['카운터 분실물 보관함에 맡긴다', 1, '(나중에 손님이 찾으러 왔어요. 다행이에요)'], ['못 본 척한다', 0, '(손님이 지갑 없이 나가 버렸어요…)'], ['안에 돈이 얼마나 있는지 열어 본다', 0, '…지금 제 지갑 열어 보신 거예요? 😠']],
+    tip: '주인이 아직 가까이 있다면 바로 돌려 드리는 게 가장 좋아요. 남의 물건은 열어 보지 않아요.', v: CS_V('네 손이 선을 베풀 힘이 있거든 마땅히 받을 자에게 베풀기를 아끼지 말며', '잠언 3:27') },
+  { id: 'faint', em: '🚑', t: '쓰러진 손님', who: ['jung', 'park', 'choi'], rw: 30, faint: 1, d: '{n이} 갑자기 의자에서 쓰러졌어요! 주변 손님들이 놀라서 웅성거려요.', s: '(대답이 없어요…)',
+    c: [['어깨를 두드리며 "괜찮으세요?" 하고 반응을 확인하고, 점장 Mr. Lee에게 알려 119 신고를 부탁한다', 2, '(Mr. Lee) 119에 신고했어요! 구급대가 오고 있어요. 침착하게 잘했어요!'], ['"누가 좀 도와주세요! 119 불러 주세요!" 하고 크게 외친다', 1, '(손님 한 분이 119에 전화해요)'], ['물을 억지로 먹이려고 한다', 0, '(의식이 없는 사람에게 물을 먹이면 숨이 막힐 수 있어요!)'], ['휴대폰으로 사진부터 찍는다', 0, '(지금은 사진보다 도움이 먼저예요…)']],
+    tip: '사람이 쓰러지면 ① 어깨를 두드려 반응을 확인하고 ② 주변에 알려 119에 신고하고 ③ 숨을 쉬지 않으면 119 안내에 따라 가슴압박을 해요.', v: CS_V('가서 너도 이와 같이 하라', '누가복음 10:37') },
+  { id: 'wifi', em: '📶', t: '와이파이 비밀번호', who: null, rw: 10, d: '{n이} 와이파이 비밀번호를 찾고 있어요.', s: '저기요, 와이파이 비밀번호가 뭐예요?',
+    c: [['"카운터 옆 안내판에 있어요. 제가 같이 확인해 드릴게요!" 하고 친절하게 알려 드린다', 2, '연결됐어요! 고마워요 😊'], ['"벽에 써 있어요" 하고 손가락으로만 가리킨다', 1, '아… 네, 찾아볼게요.'], ['"저도 몰라요" 하고 지나간다', 0, '…아, 네.']],
+    tip: '작은 질문에도 웃으며 끝까지 도와드리면 손님의 하루가 달라져요.', v: CS_V('사랑은 오래 참고 사랑은 온유하며', '고린도전서 13:4') },
+  { id: 'kiosk', em: '👵', t: '키오스크가 어려운 어르신', who: ['jung'], rw: 20, d: '{n이} 키오스크로 추가 주문을 하려다 어려워서 한숨을 쉬고 있어요.', s: '아이고, 이 기계로 주문하는 게 너무 어렵네…',
+    c: [['"제가 도와드릴게요" 하고 옆에서 천천히 같이 눌러 드린다', 2, '아이고 고마워라~ 덕분에 다음엔 혼자 할 수 있겠네 😊'], ['"카운터에 가서 말로 주문하셔도 돼요" 하고 안내한다', 1, '…그래, 그래야겠네.'], ['"이거 쉬운데요?" 하고 대신 빠르게 눌러 버린다', 0, '어? 뭘 누른 거야… 하나도 못 봤네.'], ['못 본 척한다', 0, '(뒤에 선 사람들 눈치를 보며 한숨을 쉬어요)']],
+    tip: '대신 해 드리기보다 옆에서 천천히 함께해 드리면, 다음엔 혼자서도 하실 수 있어요.', v: CS_V('각각 자기 일을 돌볼뿐더러 또한 각각 다른 사람들의 일을 돌보아', '빌립보서 2:4') },
+];
+const CS_CAP = 300, CS_KING = 10;
+const CAFE358 = { t: 30, cur: null, near: null, open: false, last: '', talkN: {}, tagT: 0, bound: false,
+  josa(w, a, b) { const c = (w || '').charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); },
+  fill(s, n) { return s.replace(/\{n이\}/g, this.josa(n, '이', '가')).replace(/\{n과\}/g, this.josa(n, '과', '와')).replace(/\{n의\}/g, n + '의').replace(/\{n\}/g, n); },
+  label(P) { return `${P.em} ${P.r} ${P.n}`; },
+  ctx() { return app.bld?.current === 1 ? app.bld.ctx : null; },
+  staff(id) { return (this.ctx()?.named || []).find(x => x.nm === id); },
+  bubOf(x) { const a = x.a; if (a.bubble) return a.bubble; return a.bub ||= makeBubble(a.m, x.kind === 'g' ? 1.95 : 2.0); },
+  say(id, t) { const x = typeof id === 'string' ? this.staff(id) : id; if (x) this.bubOf(x).say(t); },
+  /* 이름표: 처음 보이는 순간에 붙이고, 가까운 사람만 보여 줌 */
+  tags(ctx, pl) { const P = pl.pos, W = this._w ||= new THREE.Vector3();
+    for (const x of ctx.named || []) { const p = CS_P[x.nm]; if (!p) continue;
+      if (!x.tag) { const el = document.createElement('div'); el.className = 'tag csTag'; el.textContent = this.label(p); el.title = p.d + ' · 눌러서 말 걸기'; el.onclick = (e) => { e.stopPropagation(); this.talk(x); };
+        x.tag = new CSS2DObject(el); x.tag.position.set(0, x.kind === 'g' ? 1.42 : 1.62, 0); x.a.m.add(x.tag); x.el = el; }
+      x.a.m.getWorldPosition(W); const d = Math.hypot(W.x - P.x, W.z - P.z), dy = Math.abs(W.y - P.y), hot = this.cur && this.cur.x === x && !this.cur.done;
+      x.tag.visible = x.a.m.visible !== false && dy < 3.2 && (d < 7.5 || (hot && d < 26));
+      const txt = hot ? `${this.cur.s.em} ${p.n} · ${this.cur.s.t}` : this.label(p); if (x.el.textContent !== txt) x.el.textContent = txt; x.el.classList.toggle('hot', !!hot); } },
+  talk(x) { const p = CS_P[x.nm]; if (!p) return; if (this.cur && this.cur.x === x) return this.openP();
+    const k = (this.talkN[x.nm] = (this.talkN[x.nm] || 0) + 1); let line;
+    if (p.story && k >= 3) line = p.story[(k - 3) % p.story.length]; else { const L = p.l; line = L[(k - 1) % L.length]; }
+    this.say(x, line); ui.toast(`${p.em} ${p.r} ${p.n} — ${p.d}`); },
+  inside(ctx, pl) { const L = this.staff('lee'); if (!L) return false; const W = L.a.m.getWorldPosition(new THREE.Vector3()); return Math.hypot(W.x - pl.pos.x, W.z - pl.pos.z) < 26 && Math.abs(W.y - pl.pos.y) < 9; },
+  busy() { try { return BAR.on || CLN.on || HS.m || RACE.on; } catch (_) { return false; } },
+  pick(ctx) { const G = (ctx.named || []).filter(x => x.kind === 'g' && !x.a.sick && x.a.m.visible !== false); if (!G.length) return;
+    let S, tries = 0; do { S = CS_S[Math.random() * CS_S.length | 0]; } while ((S.id === this.last) && ++tries < 5);
+    const pref = S.who ? G.filter(x => S.who.includes(x.nm)) : []; const L = pref.length ? pref : G, x = L[Math.random() * L.length | 0], p = CS_P[x.nm];
+    this.last = S.id; x.a.cs358 = 1; this.cur = { S, s: S, x, t: 0, n: p.n };
+    if (S.spill) this.puddle(x, true); if (S.faint) { try { SICK.face(x.a.c, 'd'); } catch (_) {} x.a.c.bodyG.rotation.z = 0.35; }
+    this.say(x, S.s); if (S.spill) this.say('junho', '앗!! 죄송합니다!! 😱');
+    setTimeout(() => this.say('lee', `저기 ${p.n} 쪽에 일이 생긴 것 같아요! 도와줄 수 있어요? 🙏`), 1200);
+    ui.toast(`${S.em} ${this.fill(S.d, p.n)} — 가까이 가서 도와드려요`); },
+  puddle(x, on) { if (on) { const sp = x.a.sp, g = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), new THREE.MeshStandardMaterial({ color: '#4a2a14', roughness: 0.15, transparent: true, opacity: 0.85, depthWrite: false }));
+      g.rotation.x = -Math.PI / 2; const off = sp.fl ?? (sp.pose === 'cross' ? 0.06 : sp.dangle ? 0.485 : 0.52); g.position.set(sp.x + Math.sin(sp.ry) * 0.45, sp.y - off + 0.012, sp.z + Math.cos(sp.ry) * 0.45); g.scale.set(1.2, 0.8, 1); x.par.add(g); x.pud = g; }
+    else if (x.pud) { x.pud.parent?.remove(x.pud); x.pud.geometry.dispose(); x.pud = null; } },
+  end(ok) { const C = this.cur; if (!C) return; const x = C.x; x.a.cs358 = 0; this.puddle(x, false); if (C.S.faint) { try { SICK.face(x.a.c, ''); } catch (_) {} x.a.c.bodyG.rotation.z = 0; }
+    this.cur = null; this.t = 70 + Math.random() * 50; this.closeP(); },
+  openP() { const C = this.cur; if (!C) return; const S = C.S, p = CS_P[C.x.nm], P = $('csP'); this.open = true; C.ord ||= S.c.map((_, i) => i).sort(() => Math.random() - 0.5);
+    P.innerHTML = `<b>${S.em} ${S.t}</b><div class="csWho">${p.em} ${p.r} <b>${p.n}</b> <small>${p.d}</small></div><p class="csD">${esc(this.fill(S.d, p.n))}</p><p class="csSay">“${esc(S.s)}”</p><div class="csQ">어떻게 대처할까요?</div><div class="csCh">${C.ord.map(i => `<button data-i="${i}">${esc(S.c[i][0])}</button>`).join('')}</div><div class="row"><button data-x="1">조금 있다가 할게요</button></div>`;
+    P.classList.add('show'); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return this.closeP(); if (b.dataset.ok) return this.end(true); if (b.dataset.i) this.choose(+b.dataset.i); }; },
+  closeP() { this.open = false; $('csP')?.classList.remove('show'); },
+  choose(i) { const C = this.cur; if (!C || C.done) return; C.done = 1; const S = C.S, [txt, sc, rep] = S.c[i], p = CS_P[C.x.nm];
+    const give = sc === 2 ? S.rw : sc === 1 ? Math.round(S.rw / 3 / 5) * 5 || 5 : 0, a = WAL.d.act, used = a.day === dayKey() ? (a.cs || 0) : 0, capped = give && used + give > CS_CAP;
+    if (give && !capped) WAL.act('cs', give, CS_CAP, `☕ ${S.t} ${sc === 2 ? '슬기롭게 해결' : '해결'}`);
+    const st = INV.d.cs ??= { n: 0, ok: 0 }; st.n++; if (sc === 2) st.ok++; INV.save(); if (sc === 2 && st.ok >= CS_KING) INV.badge('cafeking');
+    const lee = sc === 2 ? ['도와줘서 고마워요! 역시 믿음직해요 👍', '정말 슬기롭게 대처했네요! 우리 카페에서 같이 일할래요? 😄', '손님 얼굴이 환해졌어요. 수고했어요! 💖'][Math.random() * 3 | 0] : sc === 1 ? '괜찮았어요! 다음엔 조금 더 좋은 방법도 있을 거예요 🙂' : '괜찮아요, 처음엔 다 어려워요. 다음엔 이렇게 해 봐요 😊';
+    this.say(C.x, (sc === 2 ? '💖 ' : sc === 0 ? '💢 ' : '') + rep.replace(/^\(Mr\. Lee\) /, '')); setTimeout(() => this.say('lee', lee), 900);
+    if (S.spill && sc === 2) setTimeout(() => this.say('junho', '도와주셔서 감사해요… 다음엔 더 조심할게요 🙇'), 2200);
+    if (S.faint && sc > 0) setTimeout(() => this.say(C.x, '(구급대원이 와서 돌봐 드렸어요. 다행히 정신을 차리셨어요 🙏)'), 2600);
+    try { CLN.snd(sc ? 'ok' : 'bad'); } catch (_) {}
+    const res = sc === 2 ? ['💖', '슬기롭게 해결했어요!'] : sc === 1 ? ['🙂', '해결은 됐어요'] : ['😢', '조금 아쉬웠어요'];
+    $('csP').innerHTML = `<b>${res[0]} ${res[1]}</b><div class="csWho">${p.em} ${p.n}</div><p class="csSay">“${esc(rep)}”</p><p class="csLee">👔 Mr. Lee · “${esc(lee)}”</p>
+      <div class="csRw">${give ? (capped ? `오늘 카페 상황 보상(${CS_CAP} 달란트)을 다 받았어요. 마음만큼은 최고예요!` : `${COIN} <b>+${give}</b> 달란트`) : '이번엔 달란트가 없어요. 벌칙도 없으니 다음에 다시 도전해요!'}</div>
+      ${sc < 2 ? `<div class="csTip">💡 ${esc(S.tip)}</div>` : ''}<div class="csV">📖 “${esc(S.v.t)}” <small>${S.v.r}</small></div>
+      <div class="csSt">해결한 상황 ${st.n}번 · 슬기로운 대처 ${st.ok}번${INV.d.bd.cafeking ? ' · 💖 모리아 카페 친절왕' : ` · 친절왕까지 ${Math.max(0, CS_KING - st.ok)}번`}</div><div class="row"><button data-ok="1" class="pri">확인</button></div>`; },
+  bind() { if (this.bound) return; this.bound = true; const b = document.createElement('button'); b.id = 'csBtn'; b.onclick = () => this.openP(); document.body.appendChild(b); const p = document.createElement('div'); p.id = 'csP'; document.body.appendChild(p);
+    addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return; if (e.code === 'Escape' && this.open) { this.closeP(); return; }
+      if (e.code === 'KeyE' && this.near && !this.open && !PHARM.near && !HELP.near) { e.preventDefault(); e.stopImmediatePropagation(); this.openP(); } }, true); },
+  tick(dt) { const pl = app.player, ctx = this.ctx(), b = $('csBtn'); this.bind();
+    if (!pl || app.state !== 'play' || !ctx || !ctx.named) { if (this.cur && !ctx) this.end(false); this.near = null; b && b.classList.remove('show'); if (this.open) this.closeP(); return; }
+    this.tagT -= dt; if (this.tagT < 0) { this.tagT = 0.25; this.tags(ctx, pl); }
+    const inside = this.inside(ctx, pl);
+    if (!this.cur) { if (inside && !this.busy()) { this.t -= dt; if (this.t < 0) this.pick(ctx); } }
+    else { const C = this.cur; C.t += dt; C.sn = (C.sn ?? 14) - dt; if (C.sn < 0 && !C.done) { C.sn = 16 + Math.random() * 10; this.say(C.x, C.S.s); }
+      if (C.S.faint && !C.done) C.x.a.c.bodyG.rotation.z = 0.35;
+      if (C.t > 200 && !C.done) { ui.toast(`${C.S.em} ${C.n}의 일은 다른 직원이 처리했어요 · 다음엔 꼭 도와드려요`); this.end(false); } }
+    let near = null; if (this.cur && !this.cur.done) { const W = this.cur.x.a.m.getWorldPosition(new THREE.Vector3()); if (Math.hypot(W.x - pl.pos.x, W.z - pl.pos.z) < 2.3 && Math.abs(W.y - pl.pos.y) < 2.5) near = this.cur; }
+    this.near = near; if (b) { if (!near || this.open || PHARM.open) b.classList.remove('show'); else { b.innerHTML = `${near.S.em} ${near.S.t} · 도와드리기 <kbd>E</kbd>`; b.classList.add('show'); } } },
 };
 /* =========================================================
    v91: 👤 내 정보 — 프로필(소속 · 직분 · 소개) · 캐릭터 · 꾸미기 · 가방 · 다른 사람 프로필 카드
@@ -21569,7 +21721,7 @@ const EVP_CSS356 = `#evp356{position:fixed;inset:0;z-index:80;display:none;align
 .rqB button.on{background:#c8202f;color:#fff;border-color:#c8202f}.rqB button:disabled{opacity:.6;cursor:default}.rqB button.del{margin-left:auto}
 @media (max-width:520px){.rqF .raRow{flex-direction:column;gap:0}.rqHead{flex-wrap:wrap}.rqWrite{width:100%}}`;
 
-const TICK_ERR = {}, TICKS = [['xtree', dt => XTREE.tick(dt)], ['cln', dt => CLN.tick(dt)], ['pharm', dt => PHARM.tick(dt)], ['rec', dt => REC.tick(dt)], ['help', dt => HELP.tick(dt)], ['hsHost', dt => HS.hostTick(dt)], ['hs', dt => HS.tick(dt)], ['hss', dt => HSS.tick(dt)]];
+const TICK_ERR = {}, TICKS = [['xtree', dt => XTREE.tick(dt)], ['cln', dt => CLN.tick(dt)], ['pharm', dt => PHARM.tick(dt)], ['rec', dt => REC.tick(dt)], ['help', dt => HELP.tick(dt)], ['cafe358', dt => CAFE358.tick(dt)], ['hsHost', dt => HS.hostTick(dt)], ['hs', dt => HS.tick(dt)], ['hss', dt => HSS.tick(dt)]];
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05); app.t += dt;
   app.ext.update(dt);
