@@ -9401,7 +9401,7 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
       { walk: [0.1, -14.6] }, { act: 'phone', dur: 6, ry: N, show: { phone: 1 } }, { walk: [-0.65, -14.6] }, { act: 'take', dur: 1.0, ry: W, show: { cup: 1 } },
       { walk: [0.0, -13.3], cup: 1 }, { walk: [0.0, -11.3], cup: 1 }, { walk: [1.9, -11.15], cup: 1 }, { walk: [2.1, -10.4], cup: 1 }, { act: 'sip', dur: 10, ry: W, show: { cup: 1 } },
       { walk: [2.0, -9.6] }, { walk: [-0.4, -9.6] }, { walk: [-0.85, -10.3] }] });
-    spawnCafeStaff(ctx, g, { nm: 'junho', o: staffLook('c-ms'), x: 3.0, y: 0, z: -13.6, ry: S, steps: [
+    spawnCafeStaff(ctx, g, { nm: 'junho', o: Object.assign(staffLook('c-hj'), { hair: '#2a2220', hairStyle: 'spiky' }), x: 3.0, y: 0, z: -13.6, ry: S, steps: [
       { walk: [0.6, -13.3] }, { act: 'wipe', dur: 3, ry: N, show: { cloth: 1 } }, { walk: [3.2, -13.4] }, { walk: [4.2, -14.3] }, { act: 'wipe', dur: 3, ry: N, show: { cloth: 1 } },
       { walk: [5.75, -13.0] }, { walk: [5.75, -11.8] }, { act: 'wipe', dur: 3, ry: W, show: { cloth: 1 } }, { walk: [5.75, -10.9] }, { walk: [1.2, -9.65] }, { act: 'wipe', dur: 3, ry: N, show: { cloth: 1 } }, { walk: [2.2, -9.7] },
       { act: 'look', dur: 2.5, ry: S }, { walk: [3.0, -13.6] }] });
@@ -9436,7 +9436,7 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     ctx.updaters.push((dt) => { breads.forEach((b, i) => b.visible = i < bread.n); const tn = performance.now() / 1000; pick.forEach((c, i) => { c.visible = i < cupsN.n; if (c.visible) c.userData.st.userData.tick(tn + i, true); });
       sellT += dt; if (sellT > 11) { sellT = 0; bread.n = Math.max(3, bread.n - 1); } takeT += dt; if (takeT > 8) { takeT = 0; cupsN.n = Math.max(0, cupsN.n - 1); }
       if (steam.visible) for (const s of steam.children) { const u = (performance.now() / 1000 * 0.8 + s.userData.o) % 1; s.position.set(-10.73 + D + (u - 0.5) * 0.04, 1.12 + u * 0.35, s.userData.z); s.scale.setScalar(0.6 + u * 1.6); } });
-    ctx.cafeBar = spawnCafeStaff(ctx, g, { nm: 'haeun', o: staffLook('c-hj'), x: -11.75 + D, z: -13.8, ry: E, bubble: true, hello: '안녕하세요! 😊', greetR: 2.6, steps: [
+    ctx.cafeBar = spawnCafeStaff(ctx, g, { nm: 'haeun', o: Object.assign(staffLook('c-seo'), { hair: '#3b2420', hairStyle: 'long' }), x: -11.75 + D, z: -13.8, ry: E, bubble: true, hello: '안녕하세요! 😊', greetR: 2.6, steps: [
       { walk: P(-11.75, -13.8) }, { act: 'grind', dur: 3, ry: E, show: { pf: 1 } }, { walk: P(-11.75, -15.2) },
       { act: 'tamp', dur: 1.6, ry: E, show: { pf: 1 } }, { act: 'insert', dur: 1.0, ry: E, show: { pf: 1 } }, { act: 'press', dur: 0.8, ry: E },
       { act: 'wait', dur: 3.6, ry: E, on: () => steam.visible = true, end: () => steam.visible = false }, { act: 'tidy', dur: 0.8, ry: E, show: { cup: 1 } },
@@ -9448,7 +9448,8 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
       { walk: P(-12.4, -14.85), lane: 1 }, { act: 'oven', dur: 1.6, ry: -E }, { act: 'oven', dur: 0.8, ry: -E, show: { tray: 1 } },
       { walk: P(-12.45, -9.45), lane: 1, carry: true }, { act: 'place', dur: 3.6, ry: 0.9, show: { tray: 1 }, end: () => bread.n = Math.min(12, bread.n + 3) },
       { act: 'wipe', dur: 2.4, ry: 0.9, show: { cloth: 1 } }] });
-    ctx.cafePos = spawnCafeStaff(ctx, g, { nm: 'lee', o: staffLook('c-seo'), x: -11.7 + D, z: -10.0, ry: E, bubble: true, hello: '어서 오세요! 카페 모리아입니다 ☕', greetR: 3.2, steps: [
+    ctx.cafePos = spawnCafeStaff(ctx, g, { nm: 'lee', o: Object.assign(staffLook('c-hj'), { hair: '#2a2420', hairStyle: 'short', glasses: true, cloth: '#ffffff', apron: '#2a2a2e', tie: '#8a2430', happy: false }),   // v359: 점장 Mr. Lee (남성)
+      x: -11.7 + D, z: -10.0, ry: E, bubble: true, hello: '어서 오세요! 카페 모리아입니다 ☕', greetR: 3.2, steps: [
       { act: 'pos', dur: 5, ry: E }, { act: 'tidy', dur: 3, ry: E }, { act: 'write', dur: 3, ry: E, show: { pen: 1 } }] }); }
 
   /* ── 조명 ── */
@@ -17985,17 +17986,41 @@ const CAFE358 = { t: 30, cur: null, near: null, open: false, last: '', talkN: {}
   bubOf(x) { const a = x.a; if (a.bubble) return a.bubble; return a.bub ||= makeBubble(a.m, x.kind === 'g' ? 1.95 : 2.0); },
   say(id, t) { const x = typeof id === 'string' ? this.staff(id) : id; if (x) this.bubOf(x).say(t); },
   /* 이름표: 처음 보이는 순간에 붙이고, 가까운 사람만 보여 줌 */
-  tags(ctx, pl) { const P = pl.pos, W = this._w ||= new THREE.Vector3();
+  tags(ctx, pl) { const P = pl.pos, W = this._w ||= new THREE.Vector3(), inB = this.inside(ctx, pl) && camera.position.distanceTo(P) < 14;
     for (const x of ctx.named || []) { const p = CS_P[x.nm]; if (!p) continue;
-      if (!x.tag) { const el = document.createElement('div'); el.className = 'tag csTag'; el.textContent = this.label(p); el.title = p.d + ' · 눌러서 말 걸기'; el.onclick = (e) => { e.stopPropagation(); this.talk(x); };
-        x.tag = new CSS2DObject(el); x.tag.position.set(0, x.kind === 'g' ? 1.42 : 1.62, 0); x.a.m.add(x.tag); x.el = el; }
-      x.a.m.getWorldPosition(W); const d = Math.hypot(W.x - P.x, W.z - P.z), dy = Math.abs(W.y - P.y), hot = this.cur && this.cur.x === x && !this.cur.done;
-      x.tag.visible = x.a.m.visible !== false && dy < 3.2 && (d < 7.5 || (hot && d < 26));
-      const txt = hot ? `${this.cur.s.em} ${p.n} · ${this.cur.s.t}` : this.label(p); if (x.el.textContent !== txt) x.el.textContent = txt; x.el.classList.toggle('hot', !!hot); } },
+      if (!x.tag) { const el = document.createElement('div'); el.className = 'tag csTag'; el.textContent = p.n; el.title = '눌러서 프로필 보기'; el.onclick = (e) => { e.stopPropagation(); this.card(x); };
+        x.tag = new CSS2DObject(el); x.tag.position.set(0, x.kind === 'g' ? 1.42 : 1.62, 0); x.a.m.add(x.tag); x.el = el; x.a.m.traverse(o => { o.userData.cs359 = x; }); }
+      x.a.m.getWorldPosition(W); const d = Math.hypot(W.x - P.x, W.z - P.z), dy = W.y - P.y, hot = this.cur && this.cur.x === x && !this.cur.done;
+      let ok = inB && x.a.m.visible !== false && dy > -2.2 && dy < 2.6 && (d < 6.5 || (hot && d < 20));   // v359: 같은 층 · 가까운 사람만
+      if (ok) ok = this.los(ctx, P, W);   // v359: 벽 뒤는 숨김
+      x._ok = ok; x._d = hot ? -1 : d;
+      const txt = hot ? `${this.cur.s.em} ${p.n}` : p.n; if (x.el.textContent !== txt) x.el.textContent = txt; x.el.classList.toggle('hot', !!hot); }
+    const vis = (ctx.named || []).filter(x => x.tag && x._ok).sort((p, q) => p._d - q._d).slice(0, 4);   // v359: 겹치지 않게 가까운 4명까지만
+    for (const x of ctx.named || []) { if (!x.tag) continue; const v = vis.includes(x); x.tag.visible = v; const B = x.a.bubble || x.a.bub; if (B && B.o) B.o.visible = v; } },
   talk(x) { const p = CS_P[x.nm]; if (!p) return; if (this.cur && this.cur.x === x) return this.openP();
     const k = (this.talkN[x.nm] = (this.talkN[x.nm] || 0) + 1); let line;
     if (p.story && k >= 3) line = p.story[(k - 3) % p.story.length]; else { const L = p.l; line = L[(k - 1) % L.length]; }
-    this.say(x, line); ui.toast(`${p.em} ${p.r} ${p.n} — ${p.d}`); },
+    this.say(x, line); },
+  /* v359: 벽(ctx.walls)이 사람과 NPC 사이를 머리 높이에서 가리면 false */
+  los(ctx, a, b) { const ya = a.y + 1.4, yb = b.y + 1.0, dx = b.x - a.x, dz = b.z - a.z;
+    for (const c of ctx.walls || []) { if (c.y1 !== undefined && (c.y1 > Math.min(ya, yb) || c.y2 < Math.max(ya, yb))) continue;
+      let t0 = 0, t1 = 1; for (const [p, d, lo, hi] of [[a.x, dx, c.x1, c.x2], [a.z, dz, c.z1, c.z2]]) { if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) { t0 = 2; break; } continue; } let u = (lo - p) / d, v = (hi - p) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) break; }
+      if (t0 <= t1 && t0 < 1 && t1 > 0) return false; }
+    return true; },
+  /* v359: NPC를 누르면 프로필 카드 (거리 이웃처럼) */
+  thumb(x) { if (x.th !== undefined) return x.th; try { const r2 = this.r2 ||= (() => { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(200, 200); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; return r; })();
+      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6ee', '#e9c9b4', 2.2)); const dl = new THREE.DirectionalLight('#ffffff', 2.2); dl.position.set(1.5, 3, 3); sc.add(dl);
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0.3, 1.0, 2.2); cam.lookAt(0, 0.85, 0); const m = makeChibi(x.a.sp.o); m.rotation.y = -0.35; animChibi(m.userData.chibi, 0.016, 'idle'); sc.add(m); r2.render(sc, cam); x.th = r2.domElement.toDataURL('image/png'); } catch (_) { x.th = ''; } return x.th; },
+  card(x) { const p = CS_P[x.nm]; if (!p) return; let C = $('csCard'); if (!C) { C = document.createElement('div'); C.id = 'csCard'; document.body.appendChild(C);
+      C.addEventListener('click', e => { if (e.target === C) return this.closeCard(); const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c, y = this.cardX; if (k === 'x') return this.closeCard(); if (k === 'talk' && y) { this.talk(y); return this.card(y); } if (k === 'help') { this.closeCard(); this.openP(); } }); }
+    this.cardX = x; const hot = this.cur && this.cur.x === x && !this.cur.done, n = this.talkN[x.nm] || 0, staff = x.kind === 's';
+    C.innerHTML = `<div class="nbIn"><button class="cX" data-c="x">✕</button><div class="nbPf"><img src="${this.thumb(x)}" alt=""><div><b>${esc(p.n)}</b><span>${p.em} ${esc(p.r)}</span><small>☕ 카페 모리아 ${staff ? '직원' : '손님'}</small><em${n ? '' : ' class="new"'}>${n ? `💬 ${n}번 이야기 나눔` : '처음 만나는 사람'}</em></div></div>
+      <div class="nbQ">${esc(p.d)}</div>${hot ? `<div class="csHot">${this.cur.S.em} 지금 <b>${esc(this.cur.S.t)}</b> 상황이에요!</div>` : ''}${p.story ? `<div class="nbNote">💡 자주 이야기를 나누면 들려주는 이야기가 있어요</div>` : ''}
+      <div class="csCA">${hot ? '<button data-c="help" class="pri">🤝 도와드리기</button>' : ''}<button data-c="talk">💬 말 걸기</button></div></div>`;
+    C.classList.add('show'); },
+  closeCard() { $('csCard')?.classList.remove('show'); this.cardX = null; },
+  pickAt(e) { const ctx = this.ctx(); if (!ctx?.named || app.state !== 'play') return; const rc = this._rc ||= new THREE.Raycaster(), v = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); rc.setFromCamera(v, camera);
+    const ms = ctx.named.filter(x => x._ok && x.tag).map(x => x.a.m); if (!ms.length) return; const h = rc.intersectObjects(ms, true)[0]; const x = h && h.object.userData.cs359; if (x) this.card(x); },
   inside(ctx, pl) { const L = this.staff('lee'); if (!L) return false; const W = L.a.m.getWorldPosition(new THREE.Vector3()); return Math.hypot(W.x - pl.pos.x, W.z - pl.pos.z) < 26 && Math.abs(W.y - pl.pos.y) < 9; },
   busy() { try { return BAR.on || CLN.on || HS.m || RACE.on; } catch (_) { return false; } },
   pick(ctx) { const G = (ctx.named || []).filter(x => x.kind === 'g' && !x.a.sick && x.a.m.visible !== false); if (!G.length) return;
@@ -18029,8 +18054,9 @@ const CAFE358 = { t: 30, cur: null, near: null, open: false, last: '', talkN: {}
       <div class="csRw">${give ? (capped ? `오늘 카페 상황 보상(${CS_CAP} 달란트)을 다 받았어요. 마음만큼은 최고예요!` : `${COIN} <b>+${give}</b> 달란트`) : '이번엔 달란트가 없어요. 벌칙도 없으니 다음에 다시 도전해요!'}</div>
       ${sc < 2 ? `<div class="csTip">💡 ${esc(S.tip)}</div>` : ''}<div class="csV">📖 “${esc(S.v.t)}” <small>${S.v.r}</small></div>
       <div class="csSt">해결한 상황 ${st.n}번 · 슬기로운 대처 ${st.ok}번${INV.d.bd.cafeking ? ' · 💖 모리아 카페 친절왕' : ` · 친절왕까지 ${Math.max(0, CS_KING - st.ok)}번`}</div><div class="row"><button data-ok="1" class="pri">확인</button></div>`; },
-  bind() { if (this.bound) return; this.bound = true; const b = document.createElement('button'); b.id = 'csBtn'; b.onclick = () => this.openP(); document.body.appendChild(b); const p = document.createElement('div'); p.id = 'csP'; document.body.appendChild(p);
-    addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return; if (e.code === 'Escape' && this.open) { this.closeP(); return; }
+  bind() { if (this.bound) return; this.bound = true; { const cv = renderer.domElement; let d0 = null; cv.addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY, performance.now()]; }); cv.addEventListener('pointerup', e => { if (!d0) return; const [x0, y0, t0] = d0; d0 = null; if (Math.hypot(e.clientX - x0, e.clientY - y0) < 8 && performance.now() - t0 < 500 && !(typeof NB !== 'undefined' && NB.open)) this.pickAt(e); }); }   // v359
+    const b = document.createElement('button'); b.id = 'csBtn'; b.onclick = () => this.openP(); document.body.appendChild(b); const p = document.createElement('div'); p.id = 'csP'; document.body.appendChild(p);
+    addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return; if (e.code === 'Escape' && this.cardX) { this.closeCard(); return; } if (e.code === 'Escape' && this.open) { this.closeP(); return; }
       if (e.code === 'KeyE' && this.near && !this.open && !PHARM.near && !HELP.near) { e.preventDefault(); e.stopImmediatePropagation(); this.openP(); } }, true); },
   tick(dt) { const pl = app.player, ctx = this.ctx(), b = $('csBtn'); this.bind();
     if (!pl || app.state !== 'play' || !ctx || !ctx.named) { if (this.cur && !ctx) this.end(false); this.near = null; b && b.classList.remove('show'); if (this.open) this.closeP(); return; }

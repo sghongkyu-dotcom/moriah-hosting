@@ -471,7 +471,9 @@
   #phBtn,#helpBtn{display:none;position:fixed;left:50%;bottom:222px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#2f8a55;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#helpBtn{background:#d0607a;bottom:270px}#phBtn.show,#helpBtn.show{display:block}#phBtn kbd,#helpBtn kbd{background:rgba(255,255,255,.22);border-radius:5px;padding:1px 6px;margin-left:6px;font-size:12px}
   /* v358: 카페 사람들 · 돌발 상황 */
   .csTag{pointer-events:auto;cursor:pointer;background:rgba(74,44,24,.72);border-color:rgba(255,226,180,.35)}.csTag:hover{background:rgba(110,66,34,.9)}
-  .csTag.hot{background:#d23a3a;border-color:#fff;font-size:13px;animation:csHot 1s ease-in-out infinite}@keyframes csHot{50%{transform:translateY(-10px) scale(1.06)}}
+  .csTag.hot{background:#d23a3a;border-color:#fff}
+  #csCard{display:none;position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.35);align-items:center;justify-content:center}#csCard.show{display:flex}#csCard .cX{border:0;background:#efe7da;border-radius:99px;width:28px;height:28px;cursor:pointer}
+  .csHot{background:#ffe4e0;color:#a8321e;border-radius:10px;padding:7px 10px;margin:6px 0;font-size:13px}.csCA{display:flex;gap:8px;margin-top:10px}.csCA button{flex:1;border:0;border-radius:10px;padding:9px;background:#efe3d2;color:#5a3a22;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}.csCA button.pri{background:#b5532a;color:#fff}
   #csBtn{display:none;position:fixed;left:50%;bottom:270px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 18px;font:inherit;font-size:15px;font-weight:800;background:#b5532a;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}#csBtn.show{display:block}#csBtn kbd{background:rgba(255,255,255,.25);border-radius:5px;padding:1px 6px;margin-left:4px;font:inherit;font-size:12px}
   #csP{display:none;position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:40;width:min(480px,94vw);max-height:76vh;overflow:auto;background:rgba(255,251,244,.98);color:#3a2a1e;border-radius:18px;padding:14px 14px 12px;box-shadow:0 12px 34px rgba(0,0,0,.4)}#csP.show{display:block}
   #csP>b{display:block;font-size:17px;color:#8a3d1c;margin-bottom:6px}.csWho{background:#f6ebdc;border-radius:10px;padding:7px 10px;font-size:14px}.csWho small{display:block;color:#8a7360;font-size:11.5px;margin-top:2px}
@@ -1412,6 +1414,6 @@
 <div id="ldr"><div id="ldrB"></div><div class="card"><canvas id="ldrCv" width="260" height="210"></canvas><div id="ldrT"></div><div id="ldrS"></div><div class="dots"><i></i><i></i><i></i></div></div></div>
 
 <script src="install.js?v=300" defer></script>
-<script type="module" src="app.js?v=358"></script>
+<script type="module" src="app.js?v=359"></script>
 </body>
 </html>
