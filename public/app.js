@@ -21125,15 +21125,15 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
   pvTick() { const pv = this.pv, bar = $('recPvBar'); if (!pv || !bar) return; let t = 0; try { t = pv.yt?.getCurrentTime ? pv.yt.getCurrentTime() - pv.st : 0; } catch (_) {} t = Math.max(0, Math.min(REC_PV, t));
     if (pv.on && t >= REC_PV - 0.05) { this.pvStop(); if (this.open) { this.render(); ui.toast('🎧 미리듣기가 끝났어요 · 마음에 들면 CD를 사서 끝까지 들어요'); } return; }
     bar.querySelector('i').style.width = (t / REC_PV * 100) + '%'; bar.querySelector('span').textContent = pv.on ? `🎧 미리듣기 ${Math.ceil(REC_PV - t)}초 남음` : '🎧 불러오는 중…'; },
-  hp() { const want = !!(PLAY.al && PLAY.playing()), c = app.player?.chibi; if (!c?.head) return; if (!this.hpM) { const g = this.hpM = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#1e2230', roughness: 0.35, metalness: 0.4 }), cu = new THREE.MeshStandardMaterial({ color: '#d84a5a', roughness: 0.5 });
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.022, 8, 28, Math.PI), m); band.position.y = 0.2; g.add(band);
-      for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.07, 20), m); p.rotation.z = Math.PI / 2; p.position.set(s * 0.3, 0.2, 0); g.add(p); const q = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.075, 20), cu); q.rotation.z = Math.PI / 2; q.position.set(s * 0.312, 0.2, 0); g.add(q); }
-      g.scale.set(1.06, 1, 1); }
+  hp() { const nowP = performance.now(); if (PLAY.al && PLAY.playing()) this.hpLast = nowP; const want = !!(PLAY.al && nowP - (this.hpLast || -1e9) < 2500), c = app.player?.chibi; if (!c?.head) return; if (!this.hpM) { const g = this.hpM = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#1e2230', roughness: 0.35, metalness: 0.4 }), cu = new THREE.MeshStandardMaterial({ color: '#d84a5a', roughness: 0.5 });
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.026, 8, 32, Math.PI), m); band.position.y = 0.17; g.add(band);
+      for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.07, 20), m); p.rotation.z = Math.PI / 2; p.position.set(s * 0.355, 0.17, 0); g.add(p); const q = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.075, 20), cu); q.rotation.z = Math.PI / 2; q.position.set(s * 0.367, 0.17, 0); g.add(q); }
+      g.scale.set(1, 1, 1); }
     // 헤드폰 쓰는 장면: 머리 위에서 내려와 귀에 딱 · 끌 때는 위로 들어 올려 사라져요
     const g = this.hpM, now = performance.now(); if (want && g.parent !== c.head) { c.head.add(g); this.hpT = now; this.hpOn = 1; if (!this.hpToast || now - this.hpToast > 20000) { this.hpToast = now; ui.toast('🎧 헤드폰을 썼어요 · 음악 감상 중'); } }
     if (!want && g.parent && this.hpOn) { this.hpOn = 0; this.hpT = now; }
     if (!g.parent) return; const k = Math.min(1, (now - (this.hpT || 0)) / 650), e = this.hpOn ? 1 - Math.pow(1 - k, 3) : 1 - k * k;
-    g.position.y = (1 - e) * 0.55 + (this.hpOn ? Math.sin(k * Math.PI) * -0.03 : 0); g.rotation.z = (1 - e) * 0.5; const sc = 0.7 + 0.3 * e; g.scale.set(1.06 * sc, sc, sc);
+    g.position.y = (1 - e) * 0.6 + (this.hpOn ? Math.sin(k * Math.PI) * -0.03 : 0); g.rotation.z = (1 - e) * 0.5; const sc = 0.7 + 0.3 * e; g.scale.set(sc, sc, sc);
     g.traverse(o => { if (o.material) { o.material.transparent = e < 1; o.material.opacity = Math.max(0, e); } }); if (!this.hpOn && k >= 1) g.parent.remove(g); },
   key(e) { if (!this.bound || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'Escape' && this.open) { e.preventDefault(); e.stopImmediatePropagation(); return this.shopClose(); }
     if (e.code === 'KeyE' && !e.repeat && !this.open && this.near && app.state === 'play' && !app.menuOpen) { e.preventDefault(); e.stopImmediatePropagation(); this.shopOpen(); } },
@@ -21169,7 +21169,7 @@ const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false,
   tick() { const P = $('recPl'); if (!P) return; P.classList.toggle('hid', app.state === 'lobby' || app.state === 'loading' || !$('hud')?.classList.contains('on')); },
   ui(force) { const P = $('recPl'); if (!P) return; const d = REC.d(); P.classList.toggle('show', !!d.pl); if (!d.pl) return; const A = REC.album(this.al);
     if (!A) { if (P.dataset.m !== 'idle') { P.dataset.m = 'idle'; P.innerHTML = `<button class="rpIdle" data-k="shelf">📀 <b>내 CD장</b><small>CD를 골라 넣어요</small></button>`; } return; }
-    // 오른쪽 아래 작은 플레이어: 유튜브 화면(규정상 최소 200×200) · 한 줄 정보 · 버튼 · ☰ 누르면 곡 목록
+    // 오른쪽 아래 작은 플레이어: 유튜브 화면은 숨김(소리만) · 한 줄 정보 · 버튼 · ☰ 누르면 곡 목록
     if (P.dataset.m !== 'cd:' + A.id || force) { P.dataset.m = 'cd:' + A.id; P.innerHTML = `<ol class="rpList">${A.tr.map((t, i) => `<li><button data-k="go" data-i="${i}">${i + 1}. ${esc(t[1])}</button></li>`).join('')}</ol><div class="rpV" id="recPlV"></div><div class="rpR"><div class="rpDisc"><span style="background-image:url(${A.jkUrl})"></span></div>
       <div class="rpT"><b class="rpAl">${esc(A.t)}</b><span class="rpTr"></span></div></div><div class="rpC"><button data-k="pv">⏮</button><button data-k="pp" class="rpPP">▶</button><button data-k="nx">⏭</button><button data-k="ls" title="곡 목록">☰</button><button data-k="ej" title="꺼내기">⏏</button><button data-k="shelf" title="내 CD장">📀</button></div>`; P.classList.toggle('lst', !!this.ls); }
     const t = A.tr[this.i] || A.tr[0]; P.querySelector('.rpTr').textContent = `${this.i + 1}/${A.tr.length} · ${t[1]}`; P.querySelectorAll('.rpList li').forEach((li, i) => li.classList.toggle('on', i === this.i)); P.querySelector('.rpPP').textContent = this.playing() ? '⏸' : '▶'; P.classList.toggle('spin', this.playing()); } };
@@ -21210,11 +21210,11 @@ const REC_CSS = `
 .rcBuy{width:100%;border:0;border-radius:12px;padding:12px;background:#ffcf6a;color:#2a1a10;font-size:15.5px;font-weight:900;display:flex;justify-content:center;align-items:center;gap:6px}.rcBuy.own{background:#2f8a55;color:#fff}.rcBuy:disabled{background:#3a4152;color:#8d97ab}
 .rcLink{border:0;background:none;color:#ffcf6a;font-weight:800;padding:0;text-decoration:underline}
 .rcSh{margin:0 0 10px;color:#ffe2a0}.rcSh small{color:#8d97ab;font-size:13px}
-#recPl{display:none;position:fixed;right:14px;bottom:14px;z-index:26;background:rgba(18,22,32,.9);color:#eef1f6;border-radius:14px;padding:6px;box-shadow:0 8px 22px rgba(0,0,0,.4);flex-direction:column;gap:5px;width:200px;font-size:12px}
+#recPl{display:none;position:fixed;right:14px;bottom:14px;z-index:26;background:rgba(18,22,32,.9);color:#eef1f6;border-radius:14px;padding:6px;box-shadow:0 8px 22px rgba(0,0,0,.4);flex-direction:column;gap:5px;width:190px;font-size:12px}
 #recPl.show{display:flex}#recPl.hid{display:none!important}#recPl button{font:inherit;cursor:pointer}
 .rpIdle{border:0;background:none;color:#fff;display:flex;align-items:center;gap:6px;padding:3px 6px;font-size:12px}.rpIdle small{color:#aab3c5}
 #recPl:has(.rpIdle){width:auto}
-.rpV{width:200px;height:200px;border-radius:9px;overflow:hidden;background:#000;flex:none}
+.rpV{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}   /* 운영자 결정: 영상은 숨기고 소리만 (재생이 멈추지 않게 display:none 대신 1px로 접어 둠) */
 .rpR{display:flex;align-items:center;gap:7px;min-width:0}
 .rpDisc{width:34px;height:34px;flex:none;border-radius:50%;background:conic-gradient(from 0deg,#cfd8e3,#f6f8fb,#aab6c4,#eef2f7,#cfd8e3);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .rpDisc span{width:28px;height:28px;border-radius:50%;background:#30384a center/cover;-webkit-mask:radial-gradient(circle,transparent 3px,#000 4px);mask:radial-gradient(circle,transparent 3px,#000 4px)}
