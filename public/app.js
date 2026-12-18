@@ -11736,7 +11736,7 @@ const BAR_ST = { drip: -2.15, esp: -0.55, bar: 0.95 };
 const BAR_CAM = {   // v363: 단계별 카메라 [위치, 바라보는 곳]
   grinder: [[-1.24, 1.38, -0.12], [-1.4, 1.1, -0.72]], knock: [[-0.98, 1.32, -0.32], [-1.06, 1.02, -0.8]], tamp: [[-0.9, 1.28, -0.17], [-1.0, 0.97, -0.6]],
   group: [[-0.15, 1.25, -0.1], [-0.4, 1.04, -0.6]], cupesp: [[-0.17, 1.23, -0.1], [-0.42, 1.01, -0.58]], water: [[-0.55, 1.27, -0.06], [-0.63, 1.0, -0.55]],
-  milk: [[0.8, 1.42, -0.1], [0.72, 1.04, -0.68]], wand: [[0.37, 1.3, -0.08], [0.27, 1.04, -0.56]], hotcup: [[1.05, 1.36, -0.26], [1.08, 1.0, -0.8]], icecup: [[1.12, 1.36, -0.26], [1.12, 1.0, -0.8]],
+  milk: [[0.8, 1.42, -0.1], [0.72, 1.04, -0.68]], wand: [[0.46, 1.4, -0.25], [0.27, 1.0, -0.54]], brew: [[-0.21, 1.43, -0.3], [-0.4, 0.99, -0.53]], hotcup: [[1.05, 1.36, -0.26], [1.08, 1.0, -0.8]], icecup: [[1.12, 1.36, -0.26], [1.12, 1.0, -0.8]],
   ice: [[1.15, 1.42, -0.12], [1.13, 0.98, -0.62]], cupbar: [[1.15, 1.4, -0.14], [1.13, 0.99, -0.64]], pass: [[1.4, 1.36, -0.12], [1.48, 1.02, -0.66]],
   dgrind: [[-2.6, 1.38, -0.26], [-2.7, 1.1, -0.76]], filters: [[-2.32, 1.38, -0.22], [-2.38, 1.02, -0.76]], drip: [[-2.07, 1.43, -0.1], [-2.17, 1.1, -0.64]], cupdrag: [[0.0, 1.38, 0.12], [-0.08, 0.96, -0.52]], art: [[0.34, 1.29, -0.18], [0.3, 0.94, -0.43]], cupdrip: [[-2.3, 1.36, -0.12], [-2.38, 1.0, -0.56]] };   // 카메라가 서는 자리 (x)
 const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0, hold: null, look: { yaw: 0, pitch: 0 }, camX: BAR_ST.esp, spots: [], seq: 0, wait: 0, msgT: 0,
@@ -11782,7 +11782,7 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
     const tileT = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#d9d3c8'; c.fillRect(0, 0, w, h); c.fillStyle = '#f4f0e8'; for (let r = 0; r < 4; r++) for (let k = -1; k < 5; k++) { const x = k * 64 + (r % 2) * 32; c.fillRect(x + 2, r * 32 + 2, 60, 28); } }, { repeat: true }); tileT.repeat.set(8, 3);
     mesh(new THREE.PlaneGeometry(8, 1.2), M('#fff', 0.3, 0, { map: tileT }), -0.4, 1.52, -1.2);
     const wallT = canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#6b4a33'; c.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(${40 + i % 3 * 20},25,10,.25)`; c.fillRect(0, Math.random() * h, w, 1 + Math.random() * 2); } for (let x = 0; x < w; x += 64) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, 0, 2, h); } }, { repeat: true }); wallT.repeat.set(4, 1);
-    mesh(new THREE.PlaneGeometry(8, 1.6), M('#fff', 0.7, 0, { map: wallT }), -0.4, 2.9, -1.2); mesh(new THREE.PlaneGeometry(8, 1.0), M('#5a3d2a', 0.8), -0.4, 0.45, -1.2);
+    mesh(new THREE.PlaneGeometry(8, 1.6), M('#fff', 0.7, 0, { map: wallT }), -0.4, 2.9, -1.2); mesh(new THREE.PlaneGeometry(8, 0.9), M('#5a3d2a', 0.8), -0.4, 0.45, -1.205);   // v368: 타일 벽과 겹쳐 깜빡이던 띠 제거
     for (const sx of [-4.4, 3.6]) mesh(new THREE.PlaneGeometry(4, 4), M('#4a3528', 0.8), sx, 2, 0.6).rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2;
     // 선반 · 원두 봉투 · 유리병
     for (const [y, x1, x2] of [[1.95, -3.2, -1.2], [1.95, 0.7, 2.1], [2.35, 0.7, 2.1]]) { box(x2 - x1, 0.035, 0.24, wood, (x1 + x2) / 2, y, -1.08); for (let x = x1 + 0.12; x < x2 - 0.05; x += 0.2) {
@@ -11864,8 +11864,8 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
       { t: 'cup', h: (ice ? '얼음 컵을 추출구 아래에 놓아요' : '컵을 추출구 아래에 놓아요') + ' · 끌어다 놓기', drag: 'cup', a: () => B.cupAt(-0.4, 0.95, -0.52, 'esp') },
       { t: 'brew', h: '추출! 25~30초에서 멈춰요 · 꾹 누르기', m: { from: 0, max: 42, rate: 6.5, zone: [25, 30], u: '초', d: 0 }, pour: 2, on: v => { B.cupFill(Math.min(0.32, v / 28 * 0.3), '#3b2414', '#b07a45'); B.gauge.forEach(gz => gz.rotation.z = 2.36 - Math.min(1, v / 6) * 2.65 + Math.sin(v * 7) * 0.02); }, e: () => B.gauge.forEach(gz => gz.rotation.z = 2.36) }];
     if (k === 'ame' || k === 'ice') E.push({ t: 'water', h: ice ? '시원한 물을 부어요 · 선까지 꾹 누르기' : '뜨거운 물을 부어요 · 꾹 누르기', s: () => B.cupAt(-0.67, 0.935, -0.48, 'esp'), m: { from: 0, max: 320, rate: 75, zone: [180, 220], u: 'ml', d: 0 }, pour: 3, on: v => B.cupFill(0.3 + v / 200 * 0.55, ice ? '#4a2a16' : '#3d2213', '#7a4a28') });
-    if (k === 'lat') E.push({ t: 'milk', h: '피처에 우유를 따라요', auto: 1.8, a: () => { B.thermo(20); }, e: () => { const mk = B.pitcher.userData.milk; mk.visible = true; mk.position.y = 0.052; } },
-      { t: 'wand', h: '스팀! 60℃ 근처에서 멈춰요 · 꾹 누르기', s: () => B.pitchTo('wand'), m: { from: 20, max: 85, rate: 9, zone: [56, 65], u: '℃', d: 0 }, on: v => { B.pitcher.userData.milk.position.y = 0.05 + (v - 20) * 0.0005; B.thermo(v); }, e: () => B.pitchTo('hand') },
+    if (k === 'lat') E.push({ t: 'milk', h: '피처에 우유를 따라요', auto: 1.8, a: () => { B.thermo(20); }, e: () => { const mk = B.pitcher.userData.milk; mk.visible = true; B.milkFoam(20); } },
+      { t: 'wand', h: '스팀! 60℃ 근처에서 멈춰요 · 꾹 누르기', s: () => B.pitchTo('wand'), m: { from: 20, max: 85, rate: 9, zone: [56, 65], u: '℃', d: 0 }, on: v => { B.milkFoam(v); B.thermo(v); }, e: () => B.pitchTo('hand') },
       { t: 'cup', h: '라떼아트 · 꾹 눌러 높이서 붓다가, 반쯤 차면 가운데서 좌우로 흔들고, 끝에 위로 끌어올려 하트', art: 1, s: () => B.cupAt(0.3, 0.92, -0.42, 'esp') });
     E.push({ t: 'pass', h: '완성! 픽업대에 올려요', a: () => B.serve() }); return E; },
   avg() { const o = this.order; if (!o || !o.sc.length) return 1; return o.sc.reduce((a, b) => a + b, 0) / o.sc.length; },
@@ -11978,7 +11978,16 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
       rbox(0.15, 0.12, 0.15, 0.025, dark, 0, 0.06, 0, kb); box(0.118, 0.002, 0.118, M('#0d0b0a', 0.95), 0, 0.1205, 0, kb);
       for (const s of [-1, 1]) box(0.008, 0.004, 0.13, gold, s * 0.071, 0.1, 0, kb);
       const bar = cy(0.009, 0.009, 0.15, rubber, 0, 0.126, 0, kb, 14); bar.rotation.z = Math.PI / 2;
-      this.puck = cy(0.03, 0.03, 0.016, M('#3a2212', 1), 0, 0.14, 0.02, kb, 18); this.puck.visible = false;
+      { const pkT = canvasTex(128, 128, (c, w, h) => { const g2 = c.createRadialGradient(64, 64, 10, 64, 64, 64); g2.addColorStop(0, '#3b2414'); g2.addColorStop(0.8, '#2e1b0f'); g2.addColorStop(0.93, '#4a2e1a'); g2.addColorStop(1, '#5a3a22'); c.fillStyle = g2; c.fillRect(0, 0, w, h);
+          for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '15,8,4' : '120,80,48'},${0.25 + Math.random() * 0.35})`; c.fillRect(Math.random() * w, Math.random() * h, 1.4, 1.4); } c.strokeStyle = 'rgba(20,10,5,.55)'; c.lineWidth = 2; c.beginPath(); c.arc(64, 64, 44, 0, 7); c.stroke(); });
+        const pkM = M('#ffffff', 0.95, 0, { map: pkT }), sideM = M('#3a2414', 1);
+        this.puck = new THREE.Group(); kb.add(this.puck); this.puck.position.set(0, 0.1295, 0.04);
+        const pkSide = lathe([[0, 0], [0.027, 0], [0.0295, 0.003], [0.03, 0.012], [0.0285, 0.0155], [0, 0.0155]], sideM, 0, 0, 0, this.puck);
+        const pkTop = mesh(new THREE.CircleGeometry(0.0285, 32), pkM, 0, 0.0158, 0, this.puck); pkTop.rotation.x = -Math.PI / 2; this.puck.visible = false;
+        // 넉박스 안 커피 찌꺼기 바닥 (예전 퍽 조각들)
+        const gbT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#24160d'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '10,6,3' : '96,62,36'},.5)`; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+          for (const [x, y, r] of [[34, 40, 22], [92, 86, 20], [88, 30, 14]]) { c.fillStyle = '#3a2415'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 2; c.stroke(); } });
+        box(0.118, 0.002, 0.118, M('#ffffff', 1, 0, { map: gbT }), 0, 0.1215, 0, kb); }
       T('knock', kb, 'esp', '넉박스 (커피 털기)');
       const matT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#1f1d1c'; c.fillRect(0, 0, w, h); c.fillStyle = '#34302d'; for (let y = 4; y < h; y += 8) for (let x = 4 + (y / 8 % 2) * 4; x < w; x += 8) { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); } });
       const mat = new THREE.Group(); mat.position.set(-1.0, 0.92, -0.56); S.add(mat); rbox(0.18, 0.012, 0.18, 0.005, M('#fff', 0.9, 0, { map: matT }), 0, 0.006, 0, mat); rbox(0.05, 0.026, 0.18, 0.008, M('#1f1d1c', 0.9), 0.065, 0.013, 0, mat);
@@ -12074,8 +12083,9 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
   iceCupMesh() { const g = new THREE.Group(), { lathe, mesh } = this.mk; lathe([[0, 0], [0.034, 0], [0.0345, 0.012], [0.046, 0.14], [0.048, 0.142], [0.044, 0.142], [0.0325, 0.014], [0, 0.014]], this.glassM(), 0, 0, 0, g);
     mesh(new THREE.TorusGeometry(0.046, 0.0016, 6, 32), this._rimG ||= this.M('#ffffff', 0.05, 0, { transparent: true, opacity: 0.45, depthWrite: false }), 0, 0.142, 0, g).rotation.x = Math.PI / 2; return g; },
   pitcherMesh() { const g = new THREE.Group(), st = this.M('#e3e7ec', 0.18, 0.95, { side: THREE.DoubleSide }), { lathe, mesh, cy } = this.mk;
-    lathe([[0, 0], [0.04, 0], [0.045, 0.004], [0.047, 0.02], [0.047, 0.07], [0.043, 0.1], [0.041, 0.112], [0.0435, 0.12]], st, 0, 0, 0, g);
-    const sp = mesh(new THREE.ConeGeometry(0.016, 0.034, 12, 1, true), st, 0.046, 0.113, 0, g); sp.rotation.z = -Math.PI / 2 - 0.45;
+    { const bd = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.04, 0], [0.045, 0.004], [0.047, 0.02], [0.047, 0.05], [0.047, 0.07], [0.045, 0.088], [0.043, 0.1], [0.0415, 0.106], [0.041, 0.112], [0.042, 0.116], [0.0435, 0.12]].map(([a, b]) => new THREE.Vector2(a, b)), 72), st); g.add(bd);
+      const pa = bd.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), r = Math.hypot(x, z); if (r < 1e-5) continue; const a = Math.atan2(z, x), w = Math.pow(Math.max(0, Math.cos(a)), 10), f = Math.pow(clamp((y - 0.084) / 0.036, 0, 1), 2), k = 0.024 * f * w, nr = r + k; pa.setXYZ(i, x / r * nr, y + 0.008 * f * w, z / r * nr * (1 - 0.25 * f * w)); }
+      pa.needsUpdate = true; bd.geometry.computeVertexNormals(); }
     mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.044, 0.1, 0), new THREE.Vector3(-0.074, 0.092, 0), new THREE.Vector3(-0.078, 0.06, 0), new THREE.Vector3(-0.066, 0.03, 0), new THREE.Vector3(-0.045, 0.024, 0)]), 20, 0.006, 8), st, 0, 0, 0, g);
     // 온도계 (다이얼 · 바늘 · 클립)
     const thT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#fbf7ec'; c.beginPath(); c.arc(64, 64, 63, 0, 7); c.fill(); c.translate(64, 64); for (let i = 0; i <= 20; i++) { const a = -Math.PI * 1.25 + i / 20 * Math.PI * 1.5; c.save(); c.rotate(a); c.fillStyle = i >= 11 && i <= 13 ? '#2f9a55' : i > 13 ? '#c0302a' : '#2a2220'; c.fillRect(46, -1.2, i % 5 ? 8 : 14, i % 5 ? 2.4 : 3.6); c.restore(); }
@@ -12084,7 +12094,15 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
     mesh(new THREE.CircleGeometry(0.016, 24), this.M('#fff', 0.5, 0, { map: thT }), 0, 0, 0.0032, th); const pv = new THREE.Group(); pv.position.z = 0.0036; th.add(pv); this.mk.box(0.0018, 0.013, 0.001, this.M('#c0302a', 0.4), 0, 0.005, 0, pv); pv.rotation.z = 2.36; g.userData.thermo = pv;
     this.mk.box(0.004, 0.05, 0.003, this.M('#f2f4f6', 0.1, 1), 0, 0.11, 0.046, g);
     const swT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#fbf7ee'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(205,190,165,.55)'; c.lineWidth = 2; c.beginPath(); for (let a = 0; a < 40; a += 0.15) { const r = a * 1.5; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.stroke(); });
-    const mk = mesh(new THREE.CircleGeometry(0.044, 28), this.M('#fff', 0.4, 0, { map: swT }), 0, 0.03, 0, g); mk.rotation.x = -Math.PI / 2; mk.visible = false; g.userData.milk = mk; return g; },
+    const mk = mesh(new THREE.CircleGeometry(0.044, 40), this.M('#fff', 0.4, 0, { map: swT }), 0, 0.03, 0, g); mk.rotation.x = -Math.PI / 2; mk.visible = false; g.userData.milk = mk;
+    // v368: 스팀할수록 차오르는 우유 거품 (큰 거품 → 고운 벨벳 거품)
+    const fmT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, h); for (let i = 0; i < 520; i++) { const x = Math.random() * w, y = Math.random() * h, r = Math.random() < 0.12 ? 3 + Math.random() * 5 : 0.8 + Math.random() * 2.2; c.strokeStyle = 'rgba(200,185,160,.55)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.3, 0, 7); c.fill(); } });
+    const fm = mesh(new THREE.CircleGeometry(0.044, 40), this.M('#ffffff', 0.55, 0, { map: fmT, transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0.0006, mk); g.userData.foam = fm;
+    const dome = mesh(new THREE.SphereGeometry(0.044, 32, 8, 0, Math.PI * 2, 0, 0.5), this.M('#fffbf3', 0.5, 0, { map: fmT }), 0, 0, 0, mk); dome.rotation.x = Math.PI / 2; dome.position.z = -0.0385; dome.scale.set(1, 0.001, 1); dome.visible = false; g.userData.dome = dome; return g; },
+  milkFoam(v) { const g = this.pitcher.userData, mk = g.milk; if (!mk) return; const f = clamp((v - 20) / 42, 0, 1), over = Math.max(0, v - 62);
+    const y = 0.052 + f * 0.036 + Math.min(0.012, over * 0.0006), r = y < 0.07 ? 0.0465 : y < 0.1 ? 0.0465 - (y - 0.07) / 0.03 * 0.0035 : 0.043 - (y - 0.1) / 0.012 * 0.0015; mk.position.y = y; mk.scale.setScalar(r / 0.044 * 0.985);
+    g.foam.material.opacity = clamp(f * 1.6 - 0.15, 0, 1); g.foam.material.color.setScalar(1 - Math.max(0, f - 0.7) * 0.15); mk.material.color.setRGB(0.93 + f * 0.07, 0.95 + f * 0.04, 0.98 - f * 0.04);
+    g.dome.visible = f > 0.55; g.dome.scale.y = clamp((f - 0.55) * 0.35 + over * 0.004, 0.001, 0.32); },
   pfMesh() { const g = new THREE.Group(), { cy, mesh, lathe, box } = this.mk, ch = this.M('#eef1f4', 0.08, 1);
     lathe([[0, -0.014], [0.03, -0.014], [0.034, -0.008], [0.035, 0.012], [0.038, 0.013], [0.038, 0.016], [0.031, 0.016], [0.03, 0.012], [0.028, -0.008], [0, -0.008]], ch, 0, 0, 0, g);
     for (const s of [-1, 1]) this.mk.rbox(0.014, 0.006, 0.012, 0.002, ch, s * 0.041, 0.012, 0, g);
@@ -12096,7 +12114,7 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
   /* ── 도구 위치: 목표만 정하고 매 프레임 부드럽게 옮김 ── */
   pfAt(w) { const p = this.pf; p.userData.at = w; if (p.parent !== this.scene) this.scene.add(p);
     if (w === 'hand') { const c = (this.pfTo ? this.pfTo.p : p.position).clone(); c.y += 0.09; c.z += 0.06; this.pfTo = { p: c, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.25, -0.25, 0)) }; }
-    else { const A = { group: [-0.4, 1.085, -0.55, 0], grinder: [-1.4, 1.03, -0.67, 0], mat: [-1.0, 0.95, -0.56, 0], knock: [-1.06, 1.085, -0.8, 0.3] }[w] || [-0.4, 1.085, -0.55, 0]; this.pfTo = { p: new THREE.Vector3(A[0], A[1], A[2]), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(A[3], 0, 0)) }; }
+    else { const A = { group: [-0.4, 1.085, -0.55, 0], grinder: [-1.4, 1.03, -0.67, 0], mat: [-1.0, 0.95, -0.56, 0], knock: [-1.06, 1.095, -0.8, -0.15, Math.PI] }[w] || [-0.4, 1.085, -0.55, 0]; this.pfTo = { p: new THREE.Vector3(A[0], A[1], A[2]), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(A[3], 0, A[4] || 0)) }; }
     if (!this.on) { p.position.copy(this.pfTo.p); p.quaternion.copy(this.pfTo.q); } },
   pitchTo(w) { const p = this.pitcher; if (p.parent !== this.scene) this.scene.add(p); const A = { wand: [0.27, 0.93, -0.53, 0, 0, 0.15], pour: [-0.28, 1.03, -0.52, 0, Math.PI, -0.35], hand: [0.36, 1.06, -0.42, 0.15, 0, 0] }[w] || [0.8, 0.92, -0.6, 0, 0, 0];
     this.pitchW = w; this.pTo = { p: new THREE.Vector3(A[0], A[1], A[2]), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(A[3], A[4], A[5])) }; if (!this.on) { p.position.copy(this.pTo.p); p.quaternion.copy(this.pTo.q); } },
@@ -12156,7 +12174,7 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
       if (k.position.y <= u.p0.y) { k.position.y = u.p0.y; if (Math.abs(u.vy) > 0.25) u.vy = -u.vy * 0.3; else { u.vy = 0; u.fall = 0; } } } },
   /* ── 카메라: 단계마다 해당 장비로 다가가기 (◀ ▶ 누르면 예전처럼 넓게) ── */
   camTick363(C, dt) { const s = this.step(); let pp = null, ll = null;
-    if (!this.camOv && s) { let k = s.t; if (k === 'cup') k = 'cup' + ((this.T.cup && this.T.cup.st) || 'esp'); else if (/^(scale|dripper|server|kettle)$/.test(k)) k = 'drip'; else if (k === 'brew') k = 'group'; if (s.drag === 'cup') k = 'cupdrag'; if (s.art) k = 'art'; const c = BAR_CAM[k]; if (c) { pp = c[0]; ll = c[1]; } }
+    if (!this.camOv && s) { let k = s.t; if (k === 'cup') k = 'cup' + ((this.T.cup && this.T.cup.st) || 'esp'); else if (/^(scale|dripper|server|kettle)$/.test(k)) k = 'drip'; else if (k === 'brew') k = 'brew'; if (s.drag === 'cup') k = 'cupdrag'; if (s.art) k = 'art'; const c = BAR_CAM[k]; if (c) { pp = c[0]; ll = c[1]; } }
     if (!pp) { pp = [this.camX, 1.58, 0.36]; ll = [this.camX, 1.1, -0.52]; }
     const P = this._cp ||= new THREE.Vector3(this.camX, 1.58, 0.36), L = this._cl ||= new THREE.Vector3(this.camX, 1.1, -0.52), tp = new THREE.Vector3(pp[0], pp[1], pp[2]), tl = new THREE.Vector3(ll[0], ll[1], ll[2]);
     if (C.aspect < 1) tp.sub(tl).multiplyScalar(1.5).add(tl); const k = 1 - Math.exp(-dt * 3.2); P.lerp(tp, k); L.lerp(tl, k); C.position.copy(P); C.lookAt(L); C.rotateY(this.look.yaw * 0.7); C.rotateX(this.look.pitch * 0.7); if (this.shk > 0.0002) { C.position.x += (Math.random() - 0.5) * this.shk; C.position.y += (Math.random() - 0.5) * this.shk; this.shk *= Math.exp(-dt * 10); } },
@@ -12262,17 +12280,29 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
     const q = clamp(0.25 + 0.2 * (off < 0.15 ? 1 : off < 0.3 ? 0.5 : 0) + 0.2 * (R > 0.32 && R < 0.66 ? 1 : R > 0.2 ? 0.5 : 0) + 0.25 * (heart ? (dist < R * 0.3 ? 1 : 0.6) : 0) + 0.1 * (A.rev >= 6 ? 1 : A.rev >= 2 ? 0.5 : 0), 0.2, 1);
     this.lastArtQ = q; this.stamp(q); this.say(heart && q >= 0.85 ? '하트가 예쁘게 나왔어요 💗' : heart ? '하트 모양이 나왔어요! 가운데로 곧게 끌면 더 예뻐요' : R > 0.2 ? '동그라미가 나왔어요 · 끝에 위로 끌어올리면 하트가 돼요' : '반쯤 찼을 때 낮게 붓고 흔들어 봐요', 1);
     this.pitchTo('home'); this.pitcher.userData.milk.visible = false; this.stopStreams(); this.artShow = { t: 1.8, q }; this.ui(true); },
+  /* v368: 안내 화살표 — 위가 막혀 있으면(그라인더 · 스팀 완드 · 피처 아래) 앞쪽 옆에서 가리킴 */
+  arOk(o, root) { if (!o.isMesh) return false; for (let p = o; p; p = p.parent) { if (p === root || p === this.arrow || p === this.cupRing) return false; if (!p.visible) return false; } const m = o.material; return !(m && m.transparent && m.opacity < 0.35); },
+  arrowTick(tg) { const A = this.arrow; if (!(tg && tg.o)) { A.visible = false; return; } A.visible = !this.hold && !this.busy && !this.artH && !(this.drg && this.drg.on !== false); if (!A.visible) return;
+    const b = new THREE.Box3().setFromObject(tg.o), c = b.getCenter(new THREE.Vector3()), now = app.t;
+    if (!this._arC || this._arC.o !== tg.o || now - this._arC.t > 0.3) { const rc = this._arRc ||= new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0); rc.far = 0.17; rc.camera = this.cam; let hit = false;
+      for (const [dx, dz] of [[0, 0], [0.03, 0], [-0.03, 0], [0, 0.03], [0, -0.03]]) { rc.set(new THREE.Vector3(c.x + dx, b.max.y + 0.004, c.z + dz), up); if (rc.intersectObjects(this.scene.children, true).some(h => this.arOk(h.object, tg.o))) { hit = true; break; } }
+      this._arC = { o: tg.o, t: now, side: hit }; }
+    const bob = Math.sin(now * 5) * 0.012;
+    if (!this._arC.side) { A.position.set(c.x, b.max.y + 0.07 + bob, c.z); A.quaternion.identity(); }
+    else { const d = new THREE.Vector3(1, 0, 0).applyQuaternion(this.cam.quaternion); d.y = 0; if (d.lengthSq() < 1e-6) d.set(1, 0, 0); d.normalize(); const r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2;
+      A.position.copy(c).addScaledVector(d, Math.min(r, 0.09) + 0.07 + bob); A.position.y = Math.min(c.y, b.min.y + 0.06); A.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.negate().add(new THREE.Vector3(0, -0.35, 0)).normalize()); } },
   tick364(dt, ct, H, Bs) { const pf = this.pf, t = app.t;
-    const KA = this.knockA; if (KA) { KA.t += dt; const p = Math.min(1, KA.t / 0.42), dn = p < 0.45 ? p / 0.45 : Math.max(0, 1 - (p - 0.45) / 0.55); pf.rotation.set(0.3 + dn * dn * 0.8, 0, 0); pf.position.set(-1.06, 1.085 - dn * 0.03, -0.8);
-      if (p >= 0.45 && !KA.hit) { KA.hit = 1; this.sfx('thud'); this.haptic(40); this.shake(0.012); if (KA.n >= 2 && this.puck && !this.puck.visible) { this.puck.visible = true; this.puck.position.y = 0.13; this.puckV = 0; pf.userData.gr.visible = false; } }
+    const KA = this.knockA; if (KA) { KA.t += dt; const p = Math.min(1, KA.t / 0.42), dn = p < 0.45 ? p / 0.45 : Math.max(0, 1 - (p - 0.45) / 0.55); pf.rotation.set(-0.15 - dn * dn * 0.32, 0, Math.PI); pf.position.set(-1.06, 1.095 - dn * 0.028, -0.8);
+      if (p >= 0.45 && !KA.hit) { KA.hit = 1; this.sfx('thud'); this.haptic(40); this.shake(0.012); if (KA.n >= 2 && this.puck && !this.puck.visible) { this.puck.visible = true; this.puck.position.set(0, 0.155, 0.04); this.puck.rotation.set(0, 0, 0); this.puckV = -0.3; this.puckR = 0; pf.userData.gr.visible = false; } }
       if (p >= 1) { this.knockA = null; const s = KA.s; if (this.tapN >= s.taps && this.step() === s) { this.tapQ = 0; this.stamp(1); this.pfAt('hand'); this.next(1); } else if (this.tapQ > 0 && this.step() === s) { this.tapQ--; this.knockTap(s); } else this.ui(true); } }
-    if (this.puck && this.puck.visible && this.puck.position.y > 0.03) { this.puckV = (this.puckV || 0) - 3 * dt; this.puck.position.y = Math.max(0.03, this.puck.position.y + this.puckV * dt); }
+    if (this.puck && this.puck.visible && this.puck.position.y > 0.1295) { this.puckV = (this.puckV || 0) - 3 * dt; const pk = this.puck; pk.position.y = Math.max(0.1295, pk.position.y + this.puckV * dt); pk.rotation.x = Math.min(0.14, pk.rotation.x + dt * 0.9); pk.rotation.z = Math.max(-0.08, pk.rotation.z - dt * 0.5); if (pk.position.y <= 0.1295) { pk.rotation.set(0.05, 0.4, -0.03); this.sfx('thud'); } }
     const DA = this.drgAuto; if (DA) { if (this.step() !== DA.s) this.drgAuto = null; else { DA.t += dt; const v = this.drgV ||= { tw: 0, push: 0, lock: 0 }, s = DA.s, p = DA.t / 0.9;
       if (s.drag === 'pfOut') v.tw = Math.min(1, p); else if (s.drag === 'pfIn') { v.push = Math.min(1, p * 2); if (p > 0.5 && !DA.seat) { DA.seat = 1; this.sfx('seat'); } v.lock = clamp(p * 2 - 1, 0, 1); } else if (s.drag === 'cup' && this.cup) this.cup.to = new THREE.Vector3(-0.4, 0.975, -0.52);
       this.dragApply(s); if (p >= 1) this.dragDone(s); } }
     if (!this.cupRing) { const m = new THREE.Mesh(new THREE.RingGeometry(0.048, 0.058, 36), this.M('#5fd27f', 0.4, 0, { emissive: '#3fbf6a', emissiveIntensity: 0.9, transparent: true, opacity: 0.85, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(-0.4, 0.957, -0.52); this.scene.add(m); this.cupRing = m; }
     { const s = this.step(), on = !!(s && s.drag === 'cup'); this.cupRing.visible = on; if (on) this.cupRing.scale.setScalar(1 + Math.sin(t * 5) * 0.08); }
     if (H && ct === 'tamp') this.shake(0.0018);
+    if (H && ct === 'wand' && this.pitcher.userData.milk) this.pitcher.userData.milk.rotation.z += dt * (4 + H.v * 0.05);
     if (this.artShow) { this.artShow.t -= dt; if (this.artShow.t <= 0) { const q = this.artShow.q; this.artShow = null; this.next(q); } }
     this.dripTick(dt, ct, H, Bs); this.artTick(dt); },
   /* ── 매 프레임 ── */
@@ -12282,7 +12312,7 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
     this.hand.position.y = Math.sin(app.t * 2) * 0.004;
     if (!this.order) { this.wait -= dt; if (this.wait <= 0) this.spawnOrder(); }
     const s = this.step(), tg = s ? this.T[s.t === 'cup' ? 'cup' : s.t] : null;
-    if (tg && tg.o) { const b = new THREE.Box3().setFromObject(tg.o), c = b.getCenter(new THREE.Vector3()); this.arrow.visible = !this.hold && !this.busy; this.arrow.position.set(c.x, b.max.y + 0.08 + Math.sin(app.t * 5) * 0.02, c.z); } else this.arrow.visible = false;
+    this.arrowTick(tg);
     // 누르고 있는 동안
     const H = this.hold; if (H) { const m = H.s.m; H.v = Math.min(m.max, H.v + m.rate * dt); H.s.on && H.s.on(H.v); if (H.v >= m.max) this.release(); }
     // 진행 중인 자동 단계
