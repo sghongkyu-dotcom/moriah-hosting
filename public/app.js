@@ -9392,12 +9392,12 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
   const npc = (id, x, z, ry, clip = 'idle', y = 0) => spawnChibiNpc(ctx, g, id, x, z, ry, clip, y);   // v56: 귀여운 캐릭터
   /* v84: 서 있기만 하던 손님 둘 + 홀 청소 직원 — 주문 → 기다림 → 커피 받기 → 자리/밖으로, 테이블 닦기 */
   { const D = RX + CWX, W = -Math.PI / 2, N = Math.PI, S = 0, Ea = Math.PI / 2;
-    spawnCafeStaff(ctx, g, { o: custLook(1), x: 2.0, y: 0, z: -16.4, ry: N, steps: [
+    spawnCafeStaff(ctx, g, { nm: 'seoyeon', o: custLook(1), x: 2.0, y: 0, z: -16.4, ry: N, steps: [
       { act: 'out', dur: 4, hide: true }, { walk: [2.0, -14.6] }, { walk: [-0.65 + 0 * D, -12.9] },
       { act: 'order', dur: 3.2, ry: W }, { act: 'waitc', dur: 2.5, ry: W }, { walk: [-0.65, -11.9] }, { act: 'waitc', dur: 4.5, ry: W },
       { act: 'take', dur: 1.0, ry: W, show: { cup: 1 } }, { walk: [0.2, -11.6], cup: 1 }, { walk: [1.25, -12.1], cup: 1 },
       { act: 'sip', dur: 9, ry: W, show: { cup: 1 } }, { walk: [1.6, -14.3], cup: 1 }, { walk: [2.0, -16.4], cup: 1 }] });
-    spawnCafeStaff(ctx, g, { o: custLook(7), x: -0.85, y: 0, z: -10.3, ry: W, steps: [
+    spawnCafeStaff(ctx, g, { nm: 'jiho', o: custLook(7), x: -0.85, y: 0, z: -10.3, ry: W, steps: [
       { act: 'browse', dur: 5, ry: W }, { walk: [-0.4, -10.6] }, { walk: [-0.65, -13.7] }, { act: 'order', dur: 3, ry: W },
       { walk: [0.1, -14.6] }, { act: 'phone', dur: 6, ry: N, show: { phone: 1 } }, { walk: [-0.65, -14.6] }, { act: 'take', dur: 1.0, ry: W, show: { cup: 1 } },
       { walk: [0.0, -13.3], cup: 1 }, { walk: [0.0, -11.3], cup: 1 }, { walk: [1.9, -11.15], cup: 1 }, { walk: [2.1, -10.4], cup: 1 }, { act: 'sip', dur: 10, ry: W, show: { cup: 1 } },
@@ -18358,6 +18358,8 @@ const CS_P = {
   doyun: { n: '도윤', r: '취업 준비생', em: '📱', d: '면접 준비 중인 취업 준비생', l: ['다음 주에 면접이 있어요. 기도해 주세요 🙏', '자기소개서만 10번째 고치는 중이에요…', '여기 오면 마음이 좀 편해져요.'] },
   kim: { n: '김집사님', r: '단골', em: '💻', d: '늘 창가 같은 자리에서 노트북을 하는 단골', l: ['또 만났네요! 저는 늘 이 자리예요 😊', '창밖 보면서 일하면 기분이 좋아요.', '여기 커피는 10년째 마시는 중이에요.'],
     story: ['사실 저, 이 카페 처음 생길 때부터 왔어요. 그땐 테이블이 세 개뿐이었죠 ☕', '힘들 때 Mr. Lee가 커피 한 잔 그냥 내어 주신 적이 있어요. 그때 참 위로가 됐어요.', '그 뒤로 저도 누군가에게 커피 한 잔 사 주는 사람이 되기로 했답니다 😊', '오늘 혹시 지친 사람이 보이면, 따뜻한 말 한마디 건네 보세요. 그게 시작이에요 💛'] },
+  seoyeon: { n: '서연', r: '테이크아웃 단골', em: '🥤', cust: 1, d: '출근길마다 들러 커피를 받아 가는 회사원', l: ['오늘도 아이스 아메리카노 하나요! 🧊', '출근 전에 여기 들르는 게 하루의 시작이에요.', '진동벨 울리면 바로 가야 해요, 버스 시간이… 😅'] },   // v363
+  jiho: { n: '지호', r: '고등학생', em: '🎒', cust: 1, d: '메뉴판 앞에서 늘 한참 고민하는 고등학생', l: ['딸기라떼 할까, 초코라떼 할까… 매일 고민돼요 🤔', '용돈 받는 날이라 오늘은 케이크도 살 거예요!', '시험 끝나서 친구 기다리는 중이에요 📚'] },
   eunhye: { n: '은혜', r: '청년부', em: '📖', d: '성경공부 모임 리더', l: ['오늘은 요한복음을 같이 읽고 있어요!', '같이 성경공부 하실래요? 😊', '말씀 나누면 커피가 더 맛있어요.'] },
   yosep: { n: '요셉', r: '청년부', em: '📖', d: '성경공부 모임 막내', l: ['형, 누나들한테 많이 배우고 있어요 🙏', '오늘 나눔 시간에 제가 기도 맡았어요!', '여기 소금빵 진짜 맛있어요.'] },
 };
@@ -18459,7 +18461,7 @@ const CAFE358 = { t: 30, cur: null, near: null, open: false, last: '', talkN: {}
       const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0.3, 1.0, 2.2); cam.lookAt(0, 0.85, 0); const m = makeChibi(x.a.sp.o); m.rotation.y = -0.35; animChibi(m.userData.chibi, 0.016, 'idle'); sc.add(m); r2.render(sc, cam); x.th = r2.domElement.toDataURL('image/png'); } catch (_) { x.th = ''; } return x.th; },
   card(x) { const p = CS_P[x.nm]; if (!p) return; let C = $('csCard'); if (!C) { C = document.createElement('div'); C.id = 'csCard'; document.body.appendChild(C);
       C.addEventListener('click', e => { if (e.target === C) return this.closeCard(); const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c, y = this.cardX; if (k === 'x') return this.closeCard(); if (k === 'talk' && y) { this.closeCard(); return this.tkStart(y); } if (k === 'help') { this.closeCard(); this.openP(); } }); }
-    this.cardX = x; const hot = this.cur && this.cur.x === x && !this.cur.done, n = this.talkN[x.nm] || 0, staff = x.kind === 's';
+    this.cardX = x; const hot = this.cur && this.cur.x === x && !this.cur.done, n = this.talkN[x.nm] || 0, staff = x.kind === 's' && !p.cust;
     C.innerHTML = `<div class="nbIn"><button class="cX" data-c="x">✕</button><div class="nbPf"><img src="${this.thumb(x)}" alt=""><div><b>${esc(p.n)}</b><span>${p.em} ${esc(p.r)}</span><small>☕ 카페 모리아 ${staff ? '직원' : '손님'}</small><em${n ? '' : ' class="new"'}>${n ? `💬 ${n}번 이야기 나눔` : '처음 만나는 사람'}</em></div></div>
       <div class="nbQ">${esc(p.d)}</div>${hot ? `<div class="csHot">${this.cur.S.em} 지금 <b>${esc(this.cur.S.t)}</b> 상황이에요!</div>` : ''}${p.story ? `<div class="nbNote">💡 자주 이야기를 나누면 들려주는 이야기가 있어요</div>` : ''}
       ${x.a.sick ? `<div class="csHot">${SICK_K[x.a.sick.k]?.em || '🤒'} 몸이 안 좋아 보여요. 대화하며 도와드릴 수 있어요</div>` : ''}<div class="csCA">${hot ? '<button data-c="help">🤝 상황 돕기</button>' : ''}<button data-c="talk" class="pri">💬 대화하기</button></div></div>`;
@@ -18473,7 +18475,7 @@ const CAFE358 = { t: 30, cur: null, near: null, open: false, last: '', talkN: {}
     this.tk = { x, p, q: [], k: 0, from: camera.position.clone(), look0: (app.camCtl.target || W).clone() }; app.input.enabled = false; app.input.keys?.clear?.(); document.body.classList.add('nbTalking');
     const B = $('nbTalk'); if (!this.tkBound) { this.tkBound = 1; B.addEventListener('click', e => { if (!this.tk) return; const c = e.target.closest('[data-k]'); if (c) { e.stopPropagation(); if (!c.disabled) this.tkPick(c.dataset.k); return; } this.tkTap(); }); }
     const hot = this.cur && this.cur.x === x && !this.cur.done, sk = x.a.sick;
-    const first = hot ? this.cur.S.s : sk ? (SICK_K[sk.k]?.say[1] || '으… 몸이 좀 안 좋네요…') : (this.talkN[x.nm] ? p.l[(this.talkN[x.nm]) % p.l.length] : ({ s: '어서 오세요! 무엇을 도와드릴까요? 😊', g: '아, 안녕하세요! 😊' })[x.kind]);
+    const first = hot ? this.cur.S.s : sk ? (SICK_K[sk.k]?.say[1] || '으… 몸이 좀 안 좋네요…') : (this.talkN[x.nm] ? p.l[(this.talkN[x.nm]) % p.l.length] : (x.kind === 's' && !p.cust ? '어서 오세요! 무엇을 도와드릴까요? 😊' : '아, 안녕하세요! 😊'));
     this.tk.q.push({ who: `${p.em} ${p.r} ${p.n}`, t: first }); B.classList.add('show'); this.tkNext(); },
   tkNext() { const T = this.tk; if (!T) return; const L = T.q.shift(); if (!L) return this.tkChoices();
     $('ntWho').textContent = L.who || ''; $('ntWho').className = L.me ? 'me' : ''; const box = $('ntTxt'); box.className = L.who ? '' : 'nar'; $('ntCh').innerHTML = ''; $('ntGo').style.display = '';
@@ -18488,7 +18490,7 @@ const CAFE358 = { t: 30, cur: null, near: null, open: false, last: '', talkN: {}
     C.push('<button data-k="hi">👋 안부 묻기</button>', '<button data-k="story">📖 이야기 듣기</button>');
     $('ntCh').innerHTML = C.join('') + '<button data-k="bye" class="bye">🙏 축복하며 인사하기</button>'; },
   tkPick(k) { const T = this.tk; if (!T) return; const x = T.x, p = T.p, who = `${p.em} ${p.r} ${p.n}`, Q = T.q; $('ntCh').innerHTML = '';
-    if (k === 'bye') { Q.push({ who: '나', me: 1, t: '오늘도 좋은 하루 되세요. 축복해요! 🙏' }, { who, t: x.kind === 's' ? '감사합니다! 또 오세요 😊' : '고마워요! 또 봐요 😊', em: '😊' }); T.end = true; return this.tkNext(); }
+    if (k === 'bye') { Q.push({ who: '나', me: 1, t: '오늘도 좋은 하루 되세요. 축복해요! 🙏' }, { who, t: x.kind === 's' && !p.cust ? '감사합니다! 또 오세요 😊' : '고마워요! 또 봐요 😊', em: '😊' }); T.end = true; return this.tkNext(); }
     if (k === 'hi') { const n = (this.talkN[x.nm] = (this.talkN[x.nm] || 0) + 1); Q.push({ who: '나', me: 1, t: ['안녕하세요! 오늘 어떠세요?', '요즘 어떻게 지내세요?', '오늘도 반가워요!'][n % 3] }, { who, t: p.l[(n - 1) % p.l.length], em: '😊' }); return this.tkNext(); }
     if (k === 'story') { const n = (this.talkN[x.nm] = (this.talkN[x.nm] || 0) + 1), S = p.story; Q.push({ who: '나', me: 1, t: '이야기 좀 들려주실래요?' });
       if (S) { const j = (T.sj = (this.storyN ||= {})[x.nm] = ((this.storyN[x.nm] || 0) + 1)); Q.push({ who: '', t: '(잠시 창밖을 보다가 이야기를 꺼내요)' }, { who: `📖 ${p.n}의 이야기 ${Math.min(j, S.length)}장`, t: S[(j - 1) % S.length], em: '💧' }); }
