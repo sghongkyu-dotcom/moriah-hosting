@@ -1118,6 +1118,64 @@
   }
   @media (prefers-reduced-motion:reduce){#bUse.spark,#orderChip.ready,#bUse.spark::before,#bUse.spark::after{animation:none!important}}
 </style>
+<style id="gd364css">
+/* v364: MORIAH GOODS 굿즈 화면 */
+#shop.gd364{width:min(640px,96vw);padding:18px 18px 14px}
+#shop.gd364 .mHead{align-items:center;margin-bottom:12px}
+#shop.gd364 .mHead b{display:flex;align-items:center;gap:9px;font-size:17px;letter-spacing:1.5px;font-family:"Space Grotesk","Noto Sans KR",sans-serif}
+#shop.gd364 .mHead b small{font-size:11.5px;letter-spacing:0;font-weight:500;opacity:.6;font-family:"Noto Sans KR",sans-serif}
+#shop .gdLogo{width:26px;height:26px;border-radius:50%;background:#2f5a46;box-shadow:inset 0 0 0 2px #e6c27a;position:relative;flex:none}
+#shop .gdLogo:before,#shop .gdLogo:after{content:"";position:absolute;background:#f6efe0;left:50%;top:50%;transform:translate(-50%,-50%)}
+#shop .gdLogo:before{width:3px;height:14px}#shop .gdLogo:after{width:10px;height:3px;margin-top:-2px}
+#shop.gd364 #shopBal{flex:1;display:flex;justify-content:flex-end;opacity:1}
+#shop .gdBal{display:inline-flex;align-items:center;gap:5px;font-size:15px;font-weight:800;color:#ffd665;background:rgba(255,214,101,.1);border:1px solid rgba(255,214,101,.3);padding:5px 11px;border-radius:999px}
+#shop .gdBal em{font-style:normal;font-size:10.5px;font-weight:500;color:rgba(255,236,190,.7);margin-left:2px}
+#gdTabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+#gdTabs:empty{display:none}
+#gdTabs button{font:inherit;font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit;cursor:pointer}
+#gdTabs button.on{background:#e6c27a;border-color:#e6c27a;color:#231a0e;font-weight:800}
+.gdGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.gdCard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));color:inherit;cursor:pointer;text-align:left;font:inherit;transition:transform .15s,border-color .15s,background .15s}
+.gdCard:hover{transform:translateY(-2px);border-color:rgba(230,194,122,.6);background:linear-gradient(180deg,rgba(230,194,122,.16),rgba(255,255,255,.04))}
+.gdCard b{font-size:12.5px;line-height:1.3;word-break:keep-all;padding:0 2px;min-height:2.6em}
+.gdCard .gdP{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800;color:#ffd665;padding:0 2px}
+.gdCard.poor .gdP{color:rgba(255,214,101,.5)}
+.gdTh,.gdBig{width:100%;aspect-ratio:1/1;border-radius:10px;background:radial-gradient(circle at 50% 38%,#fbf6ec 0%,#efe5d3 58%,#d9cab0 100%);background-size:cover;background-position:center;display:grid;place-items:center;position:relative;overflow:hidden;box-shadow:inset 0 -14px 24px rgba(120,90,50,.18)}
+.gdTh.ok,.gdBig.ok{background-color:#f3ead9;background-size:cover}
+.gdTh span,.gdBig span{font-size:34px;opacity:.55;filter:grayscale(.3)}
+.gdTh.ok span,.gdBig.ok span{display:none}
+.gdTh:not(.ok):after,.gdBig:not(.ok):after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);animation:gdSh 1.2s infinite}
+@keyframes gdSh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.gdTag{position:absolute;left:12px;top:12px;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;z-index:1}
+.gdTag.x{background:#c8202f;color:#fff}.gdTag.n{background:#2f5a46;color:#f6efe0}
+.gdOwn{position:absolute;right:12px;top:12px;font-style:normal;font-size:10.5px;font-weight:800;background:#7fe0c2;color:#10251f;border-radius:999px;padding:2px 7px;z-index:1}
+.gdFoot{margin-top:12px;font-size:11.5px;opacity:.6;text-align:center}
+.gdBack{font:inherit;font-size:12.5px;background:none;border:0;color:#e6c27a;cursor:pointer;padding:2px 0 10px}
+.gdDet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:520px){.gdDet{grid-template-columns:1fr}.gdBig{max-width:260px;margin:0 auto}}
+.gdBig{border-radius:16px}
+.gdInfo{position:relative;display:flex;flex-direction:column;gap:8px}
+.gdInfo .gdTag{position:static;align-self:flex-start}
+.gdInfo h3{margin:0;font-size:19px;line-height:1.3;word-break:keep-all}
+.gdInfo p{margin:0;font-size:12.5px;line-height:1.55;opacity:.78;word-break:keep-all}
+.gdPrice{display:flex;align-items:center;gap:6px;font-size:13px;color:#ffd665}.gdPrice b{font-size:24px}
+.gdCalc{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 11px;display:flex;flex-direction:column;gap:4px;background:rgba(0,0,0,.18)}
+.gdCalc div{display:flex;justify-content:space-between;font-size:12.5px}.gdCalc span{opacity:.7}
+.gdCalc div:last-child{border-top:1px dashed rgba(255,255,255,.18);padding-top:5px;margin-top:2px;font-weight:800;color:#7fe0c2}
+.gdCalc div.bad{color:#ff8a8a}
+.gdHave{font-size:12px;color:#7fe0c2}
+.gdBuy,.gdWear{font:inherit;font-weight:800;font-size:14.5px;padding:12px;border-radius:12px;border:0;cursor:pointer}
+.gdBuy{background:linear-gradient(180deg,#f0cf86,#d9ac55);color:#2a1d08;box-shadow:0 4px 14px rgba(217,172,85,.35)}
+.gdBuy:disabled{background:rgba(255,255,255,.1);color:rgba(255,255,255,.55);box-shadow:none;cursor:default}
+.gdWear{background:rgba(127,224,194,.16);color:#7fe0c2;border:1px solid rgba(127,224,194,.45)}
+.gdNote{font-size:11.5px;opacity:.6;word-break:keep-all}
+#shop.gdOk .gdBig{animation:gdPop .6s ease}
+@keyframes gdPop{0%{transform:scale(1)}35%{transform:scale(1.05);box-shadow:0 0 0 4px rgba(230,194,122,.7)}100%{transform:scale(1)}}
+#shop.gd364 .mHead span.gdBal{flex:none;opacity:1;font-size:15px}
+#shop.gd364 .gdBal .coin{flex:none;width:16px;height:16px}
+#shop.gd364 .mHead b small{flex:none}
+@media (max-width:520px){#shop.gd364 .mHead b small,#shop .gdBal em{display:none}#shop.gd364{padding:14px 12px 12px}.gdGrid{grid-template-columns:1fr 1fr;gap:8px}}
+</style>
 </head>
 <body>
 <script>
@@ -1430,6 +1488,6 @@
 <div id="ldr"><div id="ldrB"></div><div class="card"><canvas id="ldrCv" width="260" height="210"></canvas><div id="ldrT"></div><div id="ldrS"></div><div class="dots"><i></i><i></i><i></i></div></div></div>
 
 <script src="install.js?v=300" defer></script>
-<script type="module" src="app.js?v=365"></script>
+<script type="module" src="app.js?v=366"></script>
 </body>
 </html>

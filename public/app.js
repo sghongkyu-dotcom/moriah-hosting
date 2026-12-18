@@ -17463,6 +17463,281 @@ const KR360 = {
     const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.065), new THREE.MeshStandardMaterial({ roughness: 0.8, map: canvasTex(320, 80, (c, w, h) => { c.fillStyle = '#f6efe0'; c.fillRect(0, 0, w, h); c.fillStyle = '#e0475e'; c.fillRect(0, 0, 66, h);
       c.fillStyle = '#fff'; c.font = '900 26px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NEW', 33, h / 2 + 1); c.fillStyle = '#3a2a1e'; c.font = '800 25px "Noto Sans KR",sans-serif'; c.fillText('키링 · 캔뱃지', 193, h / 2 + 1); }) }));
     tag.position.set(0, -0.085, 0.011); bd.add(tag); bd.traverse(o => { if (o.isMesh) o.castShadow = true; }); } };
+/* ── v364: 🛍 MORIAH GOODS 부티크 진열장 — 3칸 원목 벽장 · 브랜드 그린 뒷판 · 황동 장식 · LED 선반 조명 · 상품마다 진열 소품 · 가격표
+   · 굿즈 화면: 실제 3D 상품 사진 카드 · 분류 탭 · 상품 상세(설명 · 구매 후 남는 달란트 · 바로 착용) ── */
+const GD364 = {
+  POS: { x: -0.53, z: -16.5 },
+  W: 2.14, D: 0.42,
+  M(c, r = 0.6, x) { return chibiM(c, r, x); },
+  brass() { return chibiM('#c9a35a', 0.32, { metalness: 0.85 }); },
+  steel() { return chibiM('#d6d9de', 0.3, { metalness: 0.85 }); },
+  oak() { return this._oak ||= new THREE.MeshStandardMaterial({ map: canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#c99f6e'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { const y = Math.random() * h; c.strokeStyle = `rgba(${90 + Math.random() * 40},${55 + Math.random() * 25},25,${0.08 + Math.random() * 0.12})`; c.lineWidth = 0.6 + Math.random() * 1.8; c.beginPath(); c.moveTo(0, y);
+      for (let x = 0; x <= w; x += 32) c.lineTo(x, y + Math.sin(x * 0.02 + i) * 2.5); c.stroke(); } }), roughness: 0.55 }); },
+  walnut() { return this._wal ||= new THREE.MeshStandardMaterial({ map: canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#4a3020'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { const y = Math.random() * h; c.strokeStyle = `rgba(${20 + Math.random() * 30},${10 + Math.random() * 15},5,${0.15 + Math.random() * 0.2})`; c.lineWidth = 0.6 + Math.random() * 2; c.beginPath(); c.moveTo(0, y);
+      for (let x = 0; x <= w; x += 32) c.lineTo(x, y + Math.sin(x * 0.015 + i * 1.7) * 3); c.stroke(); } }), roughness: 0.5 }); },
+  led() { return this._led ||= nightGlow(new THREE.MeshStandardMaterial({ color: '#fff1d6', emissive: '#ffd9a0', emissiveIntensity: 2.2, roughness: 0.4 }), 2.2, 3.2); },
+  glowMat() { return this._glow ||= new THREE.MeshBasicMaterial({ map: canvasTex(64, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,214,150,0.95)'); g.addColorStop(0.35, 'rgba(255,200,130,0.35)'); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }),
+    transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }); },
+  clear() { return this._clr ||= new THREE.MeshStandardMaterial({ color: '#f4fbff', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false }); },
+  box(w, h, d, m, x = 0, y = 0, z = 0) { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); return k; },
+  rbox(w, h, d, r, m, x = 0, y = 0, z = 0) { const k = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2) * 0.999), m); k.position.set(x, y, z); return k; },
+  cyl(r1, r2, h, m, x = 0, y = 0, z = 0, s = 20) { const k = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, s), m); k.position.set(x, y, z); return k; },
+  // 모델을 원하는 크기로 맞추고 바닥 가운데를 원점에 (w: 가로 · h: 높이 · m: 가장 긴 변)
+  fit(o, { w, h, m } = {}) { const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const k = w ? w / s.x : h ? h / s.y : m ? m / Math.max(s.x, s.y, s.z) : 1, g = new THREE.Group(); o.position.sub(new THREE.Vector3(c.x, b.min.y, c.z)); g.add(o); g.scale.setScalar(k); const r = new THREE.Group(); r.add(g); return r; },
+  at(p, o, x, y, z, ry = 0, rx = 0, rz = 0) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); p.add(o); return o; },
+  logoTex() { return KR360.T('logo', (c, w, h) => KR360.logoDraw(c, w, h)); },
+  /* ── 상품 모델 (진열 · 사진 공용) ── */
+  item(id) { const M = (c, r) => this.M(c, r);
+    if (id === 'mug') { const m = NP.mug('#2f5a46'); if (m.userData.coffee) m.userData.coffee.visible = false; const lg = new THREE.Mesh(new THREE.CircleGeometry(0.03, 28), new THREE.MeshStandardMaterial({ map: this.logoTex(), roughness: 0.4 })); lg.position.set(0, 0.06, 0.0565); m.add(lg); return this.fit(m, { h: 0.1 }); }
+    if (id === 'bib') { const g = new THREE.Group(), lea = M('#2b1d16', 0.55), pg = M('#f3ecdc', 0.85), gd = this.brass();
+      g.add(this.rbox(0.15, 0.21, 0.042, 0.006, lea, 0, 0.105, 0)); g.add(this.box(0.142, 0.198, 0.034, pg, 0.006, 0.105, 0)); g.add(this.box(0.012, 0.21, 0.044, lea, -0.07, 0.105, 0));
+      g.add(this.box(0.012, 0.075, 0.002, gd, 0, 0.13, 0.0215)); g.add(this.box(0.045, 0.012, 0.002, gd, 0, 0.145, 0.0215)); g.add(this.box(0.006, 0.05, 0.002, M('#9b1f2a', 0.6), 0.03, -0.012, 0.012));
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.022), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.4, map: this.textTex('HOLY BIBLE', '#c9a35a', 'rgba(0,0,0,0)', 300, 60, '700 34px "Noto Serif KR",serif') })); t.position.set(0, 0.07, 0.0216); g.add(t); return g; }
+    if (id === 'umb') return this.umbrella();
+    if (id === 'bal') { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 18), M('#ff6b8b', 0.18)); b.scale.y = 1.15; b.position.y = 0.36; g.add(b);
+      g.add(this.cyl(0.006, 0.012, 0.016, M('#ff6b8b', 0.3), 0, 0.27, 0, 10)); g.add(this.cyl(0.0012, 0.0012, 0.27, M('#ffffff', 0.5), 0, 0.135, 0, 4)); g.add(this.cyl(0.022, 0.026, 0.022, M('#e8c25a', 0.35), 0, 0.011, 0)); return g; }
+    if (id === 'bpk') return this.backpack();
+    if (id === 'bag') return this.tote();
+    if (id === 'scf') return this.scarf();
+    if (id === 'jkt') return this.jacketForm();
+    if (KR360.is(id)) { if (id.startsWith('btn_')) { const b = KR360.button(id); return this.fit(b, { w: 0.06 }); } return this.fit(KR360.charm(id), { h: 0.12 }); }
+    if (['cap', 'bean', 'santa', 'santaG', 'santaW'].includes(id)) return this.fit(makeEquip(id), { w: 0.22 });
+    if (id === 'gls') { const g = makeEquip('gls'); return this.fit(g, { w: 0.13 }); }
+    if (id === 'rib' || id === 'sakura') { const g = makeEquip(id); return this.fit(g, { w: 0.07 }); }
+    return this.fit(makeEquip(id), { m: 0.2 }); },
+  textTex(t, fg, bg, w, h, font) { return canvasTex(w, h, (c) => { if (bg) { c.fillStyle = bg; c.fillRect(0, 0, w, h); } c.fillStyle = fg; c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, w / 2, h / 2 + 2); }); },
+  umbrella() { const g = new THREE.Group(), cl = new THREE.MeshStandardMaterial({ color: '#cfeef6', roughness: 0.25, transparent: true, opacity: 0.6, depthWrite: false }), mt = this.steel(), gp = this.M('#315e55', 0.45);
+    const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(0.004 + Math.sin(t * Math.PI) ** 0.7 * 0.03 * (1 - t * 0.35), 0.06 + t * 0.44)); }
+    const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), cl); g.add(body);
+    g.add(this.cyl(0.0035, 0.002, 0.06, mt, 0, 0.03, 0, 8)); g.add(this.cyl(0.004, 0.004, 0.08, mt, 0, 0.53, 0, 8));
+    g.add(this.box(0.032, 0.014, 0.004, gp, 0, 0.3, 0.026));
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 18, Math.PI), gp); h.position.set(-0.03, 0.57, 0); g.add(h); g.add(this.cyl(0.009, 0.009, 0.05, gp, 0, 0.57 - 0.025 + 0.025, 0, 10)); return g; },
+  backpack() { const g = new THREE.Group(), bl = this.M('#2e6f8e', 0.75), dk = this.M('#245a74', 0.8), zp = this.M('#1c2a33', 0.4), lt = this.M('#c9a35a', 0.35);
+    g.add(this.rbox(0.24, 0.3, 0.12, 0.05, bl, 0, 0.15, 0)); g.add(this.rbox(0.18, 0.12, 0.05, 0.025, dk, 0, 0.085, 0.07));
+    g.add(this.box(0.15, 0.004, 0.003, zp, 0, 0.14, 0.096)); g.add(this.box(0.2, 0.004, 0.003, zp, 0, 0.27, 0.058));
+    g.add(this.box(0.012, 0.022, 0.006, lt, 0.06, 0.135, 0.098)); g.add(this.box(0.012, 0.022, 0.006, lt, -0.07, 0.265, 0.06));
+    const hd = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 8, 16, Math.PI), dk); hd.position.set(0, 0.3, -0.01); g.add(hd);
+    for (const s of [-1, 1]) { const st = this.rbox(0.035, 0.24, 0.015, 0.007, dk, s * 0.07, 0.15, -0.066); st.rotation.x = 0.06; g.add(st); }
+    const lg = new THREE.Mesh(new THREE.CircleGeometry(0.022, 24), new THREE.MeshStandardMaterial({ map: this.logoTex(), roughness: 0.5 })); lg.position.set(0, 0.2, 0.0612); g.add(lg); return g; },
+  toteTex() { return this._tt ||= canvasTex(256, 320, (c, w, h) => { c.fillStyle = '#ece3cf'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1600; i++) { c.fillStyle = `rgba(120,100,70,${Math.random() * 0.08})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    c.fillStyle = '#2f5a46'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 46px "Space Grotesk","Noto Sans KR",sans-serif'; c.fillText('MORIAH', w / 2, 150); c.fillRect(w / 2 - 6, 60, 12, 54); c.fillRect(w / 2 - 22, 74, 44, 11);
+    c.font = '700 20px "Noto Sans KR",sans-serif'; c.fillText('TOWN · 낙성대', w / 2, 192); c.font = '600 15px "Noto Sans KR",sans-serif'; c.fillStyle = '#6d8a7a'; c.fillText('since 2026', w / 2, 222); }); },
+  tote(fold) { const g = new THREE.Group(), cv = this.M('#e6dcc6', 0.95), side = new THREE.MeshStandardMaterial({ map: this.toteTex(), roughness: 0.95 });
+    if (fold) { g.add(this.rbox(0.2, 0.025, 0.16, 0.008, cv, 0, 0.0125, 0)); const t = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.13), side); t.rotation.x = -Math.PI / 2; t.position.y = 0.0256; g.add(t); return g; }
+    g.add(this.rbox(0.25, 0.29, 0.02, 0.006, cv, 0, 0.145, 0)); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.28), side); f.position.set(0, 0.145, 0.0102); g.add(f);
+    for (const s of [-1, 1]) { const hd = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.0055, 6, 18, Math.PI), this.M('#d8cbae', 0.9)); hd.position.set(0, 0.29, s * 0.005); hd.scale.y = 1.35; g.add(hd); } return g; },
+  knit(col) { const k = 'kn' + col; return this[k] ||= new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(128, 128, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2.5;
+    for (let x = 0; x < w; x += 8) for (let y = 0; y < h; y += 8) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 4, y + 8); c.lineTo(x + 8, y); c.stroke(); } c.fillStyle = 'rgba(255,255,255,.18)'; for (let y = 18; y < h; y += 40) c.fillRect(0, y, w, 5); }) }); },
+  scarf(n = 1) { const g = new THREE.Group(), m = this.knit('#c0392b');
+    for (let i = 0; i < n; i++) g.add(this.rbox(0.16, 0.034, 0.11, 0.014, m, 0, 0.017 + i * 0.034, 0));
+    const tl = this.rbox(0.065, 0.12, 0.012, 0.005, m, 0.035, n * 0.034 - 0.055, 0.061); tl.rotation.z = 0.06; g.add(tl);
+    for (const y of [-0.085, -0.07]) g.add(this.box(0.066, 0.008, 0.013, this.M('#f2e8d6', 0.95), 0.035, n * 0.034 + y, 0.061));
+    for (let i = 0; i < 6; i++) g.add(this.box(0.004, 0.022, 0.004, this.M('#f2e8d6', 0.95), 0.009 + i * 0.0105, n * 0.034 - 0.126, 0.061)); return g; },
+  // 야구잠바 진열용 (실제 점퍼 모양: 어깨 · 몸판 · 래글런 소매 · 시보리) — 바닥 가운데가 원점, 밑단~목 0.62m
+  varsity() { const g = new THREE.Group(), th = 2.3, cream = this.M(JKT.C, 0.85), rib = jktRib(), H = 0.6;
+    const prof = [[0.0, 0.158], [0.06, 0.162], [0.18, 0.17], [0.3, 0.182], [0.4, 0.188], [0.47, 0.186], [0.52, 0.17], [0.56, 0.14], [0.585, 0.105], [0.6, 0.072]];
+    const body = new THREE.Mesh(new THREE.LatheGeometry(prof.map(([y, r]) => new THREE.Vector2(r, y)), 48, -Math.PI / 2), jktBodyMat(th)); body.scale.set(1.12, 1, 0.68); g.add(body);
+    const ins = new THREE.Mesh(new THREE.CircleGeometry(0.157, 32), this.M('#1d3a27', 0.9)); ins.rotation.x = Math.PI / 2; ins.position.y = 0.02; ins.scale.set(1.12, 0.68, 1); g.add(ins);
+    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.163, 0.161, 0.05, 40, 1, true), rib); hem.scale.set(1.12, 1, 0.69); hem.position.y = 0.0; g.add(hem);
+    const col = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.022, 12, 32), rib); col.rotation.x = Math.PI / 2; col.scale.set(1.15, 0.78, 1); col.position.y = 0.6; g.add(col);
+    g.add(this.cyl(0.05, 0.058, 0.08, this.M('#e9dcc4', 0.7), 0, 0.64, 0, 20));   // 마네킹 목
+    for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * 0.185, 0.52, 0); a.rotation.z = s * 0.16; g.add(a);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 20, 12), cream); cap.scale.set(1, 0.9, 0.85); a.add(cap);
+      const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.052, 0.42, 24, 1, true), jktSleeveMat(s)); sl.position.y = -0.21; sl.scale.z = 0.85; a.add(sl);
+      const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.049, 0.05, 24, 1, true), rib); cf.position.y = -0.445; cf.scale.z = 0.85; a.add(cf);
+      const en = new THREE.Mesh(new THREE.CircleGeometry(0.049, 20), this.M('#1d3a27', 0.9)); en.rotation.x = Math.PI / 2; en.position.y = -0.469; en.scale.set(1, 0.85, 1); a.add(en); }
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; },
+  jacketForm() { return this.fit(this.varsity(), { h: 0.34 }); },
+  mannequin(ctx) { const mq = new THREE.Group(), wd = this.walnut(); mq.position.set(-1.82, 0, -16.92); mq.rotation.y = 0.4; ctx.g.add(mq);
+    mq.add(this.cyl(0.2, 0.22, 0.035, wd, 0, 0.018, 0, 32)); mq.add(this.cyl(0.21, 0.21, 0.006, this.brass(), 0, 0.038, 0, 32)); mq.add(this.cyl(0.014, 0.014, 0.6, this.brass(), 0, 0.34, 0, 10));
+    const v = this.varsity(); v.position.y = 0.62; mq.add(v);
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshStandardMaterial({ roughness: 0.8, map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#f6efe0'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f5a3c'; c.fillRect(0, 0, w, 10); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '800 30px "Noto Sans KR",sans-serif'; c.fillText('FOREST 3040', w / 2, 44); c.fillStyle = '#5b4330'; c.font = '600 22px "Noto Sans KR",sans-serif'; c.fillText('야구잠바 · 2,500 달란트', w / 2, 88); }) }));
+    card.position.set(0, 0.12, 0.2); card.rotation.x = -0.7; mq.add(card); mq.traverse(o => { if (o.isMesh) o.castShadow = true; }); },
+  /* ── 가격표 (한 장의 그림에 모두 그려서 나눠 쓰기) ── */
+  labelAtlas() { if (this._la) return this._la; const L = GOODS.filter(g => !g.hide && g.p > 0), cv = document.createElement('canvas'); cv.width = 1024; cv.height = 64 * Math.ceil(L.length / 4); const c = cv.getContext('2d'), cells = {};
+    L.forEach((g, i) => { const x = (i % 4) * 256, y = Math.floor(i / 4) * 64; cells[g.id] = [x / 1024, y / cv.height, 256 / 1024, 64 / cv.height];
+      c.fillStyle = '#fbf8f1'; c.fillRect(x + 2, y + 2, 252, 60); c.fillStyle = '#2f5a46'; c.fillRect(x + 2, y + 2, 8, 60);
+      c.fillStyle = '#2a211b'; c.textBaseline = 'middle'; c.textAlign = 'left'; let fs = 23; c.font = `800 ${fs}px "Noto Sans KR",sans-serif`; while (c.measureText(g.name).width > 228 && fs > 12) c.font = `800 ${--fs}px "Noto Sans KR",sans-serif`; c.fillText(g.name, x + 18, y + 21);
+      c.fillStyle = '#b8862a'; c.beginPath(); c.arc(x + 26, y + 46, 8, 0, 7); c.fill(); c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(x + 26, y + 46, 4, 0, 7); c.fill();
+      c.fillStyle = '#7a5a1c'; c.font = '800 21px "Noto Sans KR",sans-serif'; c.fillText(fmtT(g.p) + ' 달란트', x + 40, y + 47); if (g.xs) { c.fillStyle = '#c8202f'; c.font = '800 16px "Noto Sans KR",sans-serif'; c.textAlign = 'right'; c.fillText('성탄 한정', x + 246, y + 47); } });
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this._la = { mat: new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), cells }; return this._la; },
+  label(id, w = 0.1) { const A = this.labelAtlas(), c = A.cells[id]; if (!c) return new THREE.Group(); const geo = new THREE.PlaneGeometry(w, w / 4), uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, c[0] + uv.getX(i) * c[2], 1 - (c[1] + (1 - uv.getY(i)) * c[3])); return new THREE.Mesh(geo, A.mat); },
+  /* ── 뒷판 · 간판 그림 ── */
+  backTex() { const W = 1024, H = 880; return canvasTex(W, H, (c) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2c5646'); g.addColorStop(1, '#1d3d31'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (let x = 0; x < W; x += 16) { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(x, 0, 2, H); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x + 2, 0, 1, H); }
+    const bx = u => (u + 1.07) / 2.14 * W, by = v => (1.83 - v) / 1.83 * H;   // 진열장 좌표 → 그림 좌표
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    [['WEAR', '모자 · 패션', -0.71], ['MORIAH ORIGINAL', '머그 · 성경 · 키링', 0], ['BAG & GIFT', '가방 · 소품', 0.71]].forEach(([t, s, u]) => {
+      c.fillStyle = '#d8b46a'; c.font = '700 22px "Space Grotesk","Noto Sans KR",sans-serif'; c.fillText(t, bx(u), by(1.765)); c.fillStyle = 'rgba(232,214,170,.75)'; c.font = '500 14px "Noto Sans KR",sans-serif'; c.fillText(s, bx(u), by(1.735)); });
+    c.fillStyle = 'rgba(0,0,0,.35)'; for (let x = bx(-0.33); x < bx(0.33); x += 13) for (let y = by(0.97); y < by(0.6); y += 13) { c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); }   // 가운데 칸 타공판
+  }); },
+  signTex(emis) { return canvasTex(1024, 120, (c, w, h) => { if (!emis) { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1f3f33'); g.addColorStop(1, '#16302a'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a35a'; c.lineWidth = 3; c.strokeRect(10, 10, w - 20, h - 20); } else { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); }
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = emis ? '#ffd998' : '#e6c27a'; c.font = '700 58px "Space Grotesk","Noto Sans KR",sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '8px'; c.fillText('MORIAH GOODS', w / 2, h / 2 + 3);
+    if ('letterSpacing' in c) c.letterSpacing = '0px'; c.font = '500 19px "Noto Sans KR",sans-serif'; c.fillStyle = emis ? '#5a4628' : '#c7b48a'; c.fillText('모리아 오리지널', 105, h / 2 + 2); c.fillText('달란트 굿즈샵', w - 100, h / 2 + 2);
+    c.fillStyle = emis ? '#8a6a38' : '#c9a35a'; for (const x of [200, w - 200]) { c.beginPath(); c.arc(x, h / 2 + 2, 4, 0, 7); c.fill(); } }); },
+  /* ── 진열장 짓기 ── */
+  build(ctx) { const root = new THREE.Group(); root.position.set(-0.53, 0, -17.13); ctx.g.add(root);
+    const st = new THREE.Group(), live = new THREE.Group(); root.add(st, live);   // st: 합쳐서 그리기 · live: 투명 · 빛나는 것
+    const oak = this.oak(), wal = this.walnut(), br = this.brass(), W = this.W, D = this.D, hw = W / 2;
+    const B = [{ cx: -0.71, w: 0.66 }, { cx: 0, w: 0.7 }, { cx: 0.71, w: 0.66 }];
+    // 몸체: 걸레받이 · 아래 수납장 · 옆판 · 칸막이 · 선반 · 윗판 · 간판
+    st.add(this.box(W - 0.04, 0.07, D - 0.05, this.M('#1e1612', 0.7), 0, 0.035, -0.02));
+    st.add(this.box(W, 0.47, D - 0.01, wal, 0, 0.07 + 0.235, -0.005));
+    for (const b of B) { const n = b.w > 0.68 ? 3 : 2, dw = (b.w - 0.02) / n;
+      for (let i = 0; i < n; i++) { const x = b.cx - b.w / 2 + 0.01 + dw * (i + 0.5); st.add(this.rbox(dw - 0.012, 0.43, 0.02, 0.004, oak, x, 0.305, D / 2 - 0.005));
+        st.add(this.box(dw - 0.06, 0.37, 0.004, this.M('#b88f5f', 0.6), x, 0.305, D / 2 + 0.006)); const pl = this.cyl(0.005, 0.005, 0.09, br, x, 0.47, D / 2 + 0.026, 10); pl.rotation.z = Math.PI / 2; st.add(pl);
+        for (const s of [-1, 1]) st.add(this.cyl(0.004, 0.004, 0.02, br, x + s * 0.04, 0.47, D / 2 + 0.014, 8).rotateX(Math.PI / 2)); } }
+    st.add(this.rbox(W + 0.02, 0.035, D + 0.02, 0.006, oak, 0, 0.5575, 0));   // 진열대 윗판
+    st.add(this.box(W, 1.3, 0.02, this.M('#1d3d31', 0.8), 0, 0.575 + 0.65, -D / 2 + 0.01));
+    const bk = new THREE.Mesh(new THREE.PlaneGeometry(W, 1.83), new THREE.MeshStandardMaterial({ map: this.backTex(), roughness: 0.75 })); bk.position.set(0, 1.83 / 2, -D / 2 + 0.021); st.add(bk);
+    for (const s of [-1, 1]) { st.add(this.box(0.03, 2.1, D + 0.02, wal, s * (hw + 0.005), 1.05, 0)); st.add(this.box(0.008, 1.2, 0.008, br, s * (hw - 0.012), 1.18, D / 2 + 0.008)); }
+    for (const x of [-0.365, 0.365]) st.add(this.box(0.03, 1.25, 0.31, this.M('#b88d5c', 0.55), x, 0.575 + 0.625, -D / 2 + 0.165));
+    const shelves = [[1.0, [0, 1]], [1.42, [0, 1, 2]], [1.83, [0, 1, 2]]];
+    for (const [y, bays] of shelves) for (const i of bays) { const b = B[i]; st.add(this.box(b.w, 0.03, 0.31, oak, b.cx, y - 0.015, -D / 2 + 0.175)); st.add(this.box(b.w, 0.008, 0.006, br, b.cx, y - 0.004, -D / 2 + 0.333));
+      live.add(this.box(b.w - 0.04, 0.006, 0.012, this.led(), b.cx, y - 0.034, -D / 2 + 0.3)); const gl = new THREE.Mesh(new THREE.PlaneGeometry(b.w - 0.02, 0.34), this.glowMat()); gl.position.set(b.cx, y - 0.03 - 0.17, -D / 2 + 0.024); live.add(gl); }
+    { const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.34), this.glowMat()); gl.position.set(0.71, 1.0 - 0.2, -D / 2 + 0.024); gl.scale.y = 0.6; live.add(gl); }
+    // 간판 (빛나는 글자)
+    st.add(this.box(W + 0.06, 0.27, D + 0.07, wal, 0, 1.83 + 0.135, 0.02));
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.02, 0.235), nightGlow(new THREE.MeshStandardMaterial({ map: this.signTex(false), emissiveMap: this.signTex(true), emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.45 }), 0.9, 1.6));
+    sg.position.set(0, 1.83 + 0.135, D / 2 + 0.056); live.add(sg);
+    live.add(this.box(W - 0.06, 0.006, 0.012, this.led(), 0, 1.83 - 0.002, D / 2 + 0.03));
+    const lab = (id, x, y, z, w = 0.1) => { const l = this.label(id, w); l.position.set(x, y, z); st.add(l); };
+    const fz = -D / 2 + 0.3305, put = (id, o, x, y, z, ry = 0) => { this.at(st, o, x, y, z, ry); return o; };
+    const xs = XM_SALE350;
+    // ── 1칸: WEAR ──
+    { const cx = -0.71, stand = (x, y, z, hid, h = 0.11) => { st.add(this.cyl(0.04, 0.045, 0.012, wal, x, y + 0.006, z)); st.add(this.cyl(0.005, 0.005, h, br, x, y + 0.012 + h / 2, z, 8)); const dm = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.M('#efe6d6', 0.8)); dm.position.set(x, y + 0.012 + h - 0.005, z); dm.scale.y = 0.75; st.add(dm); put(hid, this.item(hid), x, y + 0.012 + h - 0.02, z, 0.25 * Math.sign(-x + cx + 0.0001)); };
+      const top = xs ? ['santa', 'santaG', 'santaW'] : ['cap', 'bean', 'cap'];
+      stand(cx - 0.21, 1.42, -0.02, top[0]); stand(cx, 1.42, -0.1, top[1], 0.15); stand(cx + 0.21, 1.42, -0.02, top[2]);
+      if (xs) { lab('santa', cx - 0.21, 1.405, fz + 0.001, 0.1); lab('santaG', cx, 1.405, fz + 0.001, 0.1); lab('santaW', cx + 0.21, 1.405, fz + 0.001, 0.1); } else { lab('cap', cx - 0.15, 1.405, fz + 0.001); lab('bean', cx + 0.12, 1.405, fz + 0.001); }
+      stand(cx - 0.2, 1.0, -0.04, 'cap', 0.12); stand(cx + 0.06, 1.0, -0.06, 'bean', 0.12);
+      for (let i = 0; i < 3; i++) { const fb = this.rbox(0.13, 0.03, 0.11, 0.014, this.knit('#7b5ea7'), cx + 0.235, 1.0 + 0.015 + i * 0.03, 0.0); fb.rotation.y = (i - 1) * 0.06; st.add(fb); }
+      st.add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), this.M('#e8ddf6', 0.95)).translateX(cx + 0.235).translateY(1.115).translateZ(0.03));
+      lab('cap', cx - 0.2, 0.985, fz + 0.001); lab('bean', cx + 0.13, 0.985, fz + 0.001);
+      // 진열대 윗판: 목도리 · 안경 · 리본 핀
+      put('scf', this.scarf(3), cx - 0.2, 0.575, 0.02, 0.12);
+      { const rs = new THREE.Group(); [[0.0, 0.0], [0.045, 0.06]].forEach(([hz, hy], i) => { rs.add(this.box(0.17, 0.006, 0.05, this.clear(), 0, hy + 0.003, -hz)); if (hy) rs.add(this.box(0.17, hy, 0.005, this.clear(), 0, hy / 2, -hz + 0.025)); const gl = this.item('gls'); gl.rotation.x = -0.3; gl.position.set(0, hy + 0.007, -hz); rs.add(gl); });
+        rs.position.set(cx + 0.05, 0.575, 0.05); live.add(rs); }
+      { const cd = new THREE.Group(); cd.add(this.box(0.11, 0.14, 0.008, this.M('#f2e9db', 0.9), 0, 0.07, 0)); cd.add(this.box(0.016, 0.1, 0.03, wal, 0, 0.05, -0.02).rotateX(-0.3));
+        const tt = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.025), new THREE.MeshStandardMaterial({ map: this.textTex('RIBBON PIN', '#c84a6c', '#f2e9db', 200, 50, '800 26px "Space Grotesk",sans-serif') })); tt.position.set(0, 0.125, 0.0045); cd.add(tt);
+        [[-0.025, 0.08], [0.025, 0.08], [-0.025, 0.035], [0.025, 0.035]].forEach(([x, y]) => { const r = this.item('rib'); r.scale.multiplyScalar(0.75); r.position.set(x, y - 0.012, 0.004); cd.add(r); });
+        cd.position.set(cx + 0.23, 0.575, 0.03); cd.rotation.x = -0.12; st.add(cd); }
+      lab('scf', cx - 0.2, 0.55, D / 2 + 0.0105); lab('gls', cx + 0.03, 0.55, D / 2 + 0.0105); lab('rib', cx + 0.23, 0.55, D / 2 + 0.0105); }
+    // ── 2칸: MORIAH ORIGINAL ──
+    { const cx = 0;
+      st.add(this.cyl(0.065, 0.07, 0.04, oak, cx - 0.22, 1.44, -0.02)); st.add(this.cyl(0.07, 0.07, 0.004, br, cx - 0.22, 1.461, -0.02, 28)); put('mug', this.item('mug'), cx - 0.22, 1.463, -0.02, 0.5);
+      const mbox = () => { const g = new THREE.Group(); g.add(this.box(0.12, 0.12, 0.12, [this.mugBoxMat(0), this.mugBoxMat(0), this.mugBoxMat(2), this.mugBoxMat(2), this.mugBoxMat(1), this.mugBoxMat(1)])); g.children[0].position.y = 0.06; return g; };
+      put('', mbox(), cx - 0.02, 1.42, -0.08, 0.05); put('', mbox(), cx - 0.02, 1.54, -0.08, -0.08); put('', mbox(), cx + 0.1, 1.42, -0.07, 0.1);
+      put('mug', this.item('mug'), cx + 0.2, 1.42, 0.03, -0.6); put('mug', this.item('mug'), cx + 0.26, 1.42, -0.06, -0.9);
+      lab('mug', cx - 0.1, 1.405, fz + 0.001, 0.12);
+      for (let i = 0; i < 3; i++) { const b = this.item('bib'); b.rotation.set(-Math.PI / 2, 0, (i - 1) * 0.08); b.position.set(cx - 0.22, 1.0 + 0.021 + i * 0.042, 0.06); st.add(b); }
+      { const ez = new THREE.Group(); ez.add(this.box(0.012, 0.2, 0.012, wal, 0, 0.1, -0.03).rotateX(0.3)); ez.add(this.box(0.16, 0.012, 0.03, wal, 0, 0.012, 0.03)); const b = this.item('bib'); b.position.set(0, 0.018, 0.02); b.rotation.x = -0.18; ez.add(b); ez.position.set(cx + 0.0, 1.0, -0.02); st.add(ez); }
+      for (let i = 0; i < 3; i++) { const b = this.item('bib'); for (const y of [0.035, 0.175]) b.add(this.box(0.002, 0.008, 0.03, br, -0.0765, y, 0)); b.add(this.box(0.002, 0.03, 0.022, this.M('#9b1f2a', 0.6), -0.0765, 0.12, 0)); b.rotation.set(0, Math.PI / 2, 0); b.position.set(cx + 0.18 + i * 0.044, 1.0, -0.06); st.add(b); }
+      st.add(this.box(0.006, 0.12, 0.1, br, cx + 0.15, 1.06, -0.06)); st.add(this.box(0.006, 0.12, 0.1, br, cx + 0.3, 1.06, -0.06));
+      lab('bib', cx - 0.02, 0.985, fz + 0.001, 0.12);
+      // 타공판 키링 걸이: 고리마다 포장된 키링 3개씩
+      const krs = ['kr_lamb', 'kr_logo', 'kr_cross', 'kr_bun', 'kr_cup', 'kr_star'];
+      krs.forEach((id, i) => { const x = cx - 0.27 + i * 0.108, y = 0.935; const hk = this.cyl(0.0025, 0.0025, 0.13, this.steel(), x, y, -D / 2 + 0.085, 6); hk.rotation.x = Math.PI / 2; st.add(hk);
+        const tag = this.label(id, 0.08); tag.position.set(x, y + 0.012, -D / 2 + 0.152); tag.rotation.x = -0.25; st.add(tag);
+        for (let k = 0; k < 3; k++) { const pk = this.pack(id); pk.position.set(x, y - 0.004, -D / 2 + 0.135 - k * 0.028); (id === 'kr_logo' || id === 'kr_star' ? live : st).add(pk); } });
+      // 캔뱃지 진열 쟁반 (기울여서)
+      { const tr = new THREE.Group(), btns = ['btn_logo', 'btn_love', 'btn_xmas']; tr.add(this.box(0.5, 0.012, 0.13, wal, 0, 0, 0)); tr.add(this.box(0.5, 0.025, 0.008, wal, 0, 0.012, 0.061)); tr.add(this.box(0.5, 0.025, 0.008, wal, 0, 0.012, -0.061));
+        for (const x of [-0.25, -0.083, 0.083, 0.25]) tr.add(this.box(0.008, 0.025, 0.13, wal, x, 0.012, 0));
+        tr.add(this.box(0.49, 0.002, 0.12, this.M('#2a4a3c', 1), 0, 0.007, 0));
+        btns.forEach((id, i) => { const x0 = -0.166 + i * 0.166; for (let k = 0; k < 4; k++) { const b = KR360.button(id); b.rotation.x = -Math.PI / 2; b.position.set(x0 + (k % 2 - 0.5) * 0.068, 0.012 + k * 0.0015, (Math.floor(k / 2) - 0.5) * 0.058); b.rotation.z = (k - 1.5) * 0.25; tr.add(b); }
+          const l = this.label(id, 0.09); l.position.set(x0, 0.012, 0.0655); tr.add(l); });
+        tr.position.set(cx, 0.6, 0.11); tr.rotation.x = 0.32; st.add(tr); }
+      { const sgn = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.05), new THREE.MeshStandardMaterial({ roughness: 0.6, map: canvasTex(400, 100, (c, w, h) => { c.fillStyle = '#e0475e'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 40px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NEW 키링 · 캔뱃지', w / 2, h / 2 + 2); }) }));
+        sgn.position.set(cx, 0.955, -D / 2 + 0.024); st.add(sgn); } }
+    // ── 3칸: BAG & GIFT ──
+    { const cx = 0.71;
+      put('bpk', this.backpack(), cx - 0.17, 1.42, -0.03, 0.25); lab('bpk', cx - 0.17, 1.405, fz + 0.001);
+      { const wt = this.cyl(0.026, 0.03, 0.03, this.M('#e8c25a', 0.35), cx + 0.18, 1.435, 0.0); st.add(wt);
+        [[-0.05, 0.27, 0.0, '#ff6b8b'], [0.045, 0.3, -0.03, '#ff6b8b'], [0.0, 0.22, 0.04, '#ff8fa6']].forEach(([dx, h, dz, col]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.068, 22, 16), this.M(col, 0.16)); b.scale.y = 1.15; b.position.set(cx + 0.18 + dx, 1.45 + h, dz); live.add(b);
+          const kn = this.cyl(0.005, 0.01, 0.014, this.M(col, 0.3), cx + 0.18 + dx, 1.45 + h - 0.08, dz, 8); live.add(kn);
+          const dv = new THREE.Vector3(dx, h - 0.09, dz), L = dv.length(), s = this.cyl(0.0011, 0.0011, L, this.M('#ffffff', 0.5), cx + 0.18 + dx / 2, 1.45 + (h - 0.09) / 2, dz / 2, 4); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.normalize()); live.add(s); });
+        lab('bal', cx + 0.18, 1.405, fz + 0.001); }
+      st.add(this.cyl(0.006, 0.006, 0.56, br, cx - 0.04, 1.33, -D / 2 + 0.07, 10).rotateZ(Math.PI / 2));
+      for (const s of [-1, 1]) st.add(this.box(0.012, 0.04, 0.06, br, cx - 0.04 + s * 0.28, 1.33, -D / 2 + 0.045));
+      [[-0.2, -0.13, 0.12], [-0.06, -0.1, -0.08]].forEach(([dx, z, r]) => { const t = this.tote(); t.position.set(cx + dx, 1.33 - 0.355, -D / 2 + 0.07 + 0.012 + (z + 0.13) * 0.3); t.rotation.set(0.04, r, 0); st.add(t); });
+      for (let i = 0; i < 3; i++) put('', this.tote(true), cx - 0.16, 0.575 + i * 0.026, 0.1, (i - 1) * 0.05);
+      lab('bag', cx - 0.13, 0.55, D / 2 + 0.0105);
+      { const bk = new THREE.Group(); bk.add(this.cyl(0.075, 0.065, 0.3, this.steel(), 0, 0.15, 0, 24)); bk.add(this.cyl(0.077, 0.077, 0.012, br, 0, 0.3, 0, 24)); bk.add(this.cyl(0.077, 0.077, 0.012, br, 0, 0.012, 0, 24));
+        [[-0.03, 0.02, -0.08], [0.03, -0.015, 0.1], [0.0, 0.035, 0.0]].forEach(([x, z, r]) => { const u = this.umbrella(); u.position.set(x, 0.02, z); u.rotation.set(r, x * 8, -x * 2); bk.add(u); });
+        bk.position.set(cx + 0.17, 0.575, -0.02); live.add(bk); }
+      lab('umb', cx + 0.17, 0.55, D / 2 + 0.0105); }
+    // 합치기: 같은 재질끼리 하나로 (그리기 횟수 줄이기)
+    this.merge(st); root.traverse(o => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
+    ctx.colliders.push({ x1: -1.64, z1: -17.37, x2: 0.58, z2: -16.88 });
+    SHOP.POS = this.POS; this.root = root; return root; },
+  mugBoxMat(face) { const k = '_mb' + face; return this[k] ||= new THREE.MeshStandardMaterial({ roughness: 0.7, map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = face === 0 ? '#2f5a46' : '#f4efe4'; c.fillRect(0, 0, w, h);
+    if (face === 1) { c.drawImage(this.logoTex().image, 78, 40, 100, 100); c.fillStyle = '#2f5a46'; c.font = '900 30px "Space Grotesk","Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('MORIAH MUG', w / 2, 180); c.font = '600 18px "Noto Sans KR",sans-serif'; c.fillStyle = '#7a8f84'; c.fillText('세라믹 · 350ml', w / 2, 212); }
+    if (face === 2) { c.fillStyle = '#2f5a46'; c.fillRect(0, h - 40, w, 40); c.fillStyle = '#c9a35a'; c.fillRect(0, h - 44, w, 4); }
+    if (face === 0) { c.strokeStyle = '#c9a35a'; c.lineWidth = 6; c.strokeRect(14, 14, w - 28, h - 28); } }) }); },
+  // 키링 포장: 크라프트 헤더카드 + 투명 봉투 + 안의 키링
+  pack(id) { const g = new THREE.Group(), card = this._kc ||= new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvasTex(128, 80, (c, w, h) => { c.fillStyle = '#c8a77a'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f5a46'; c.fillRect(0, h - 22, w, 22);
+      c.fillStyle = '#f6efe0'; c.font = '800 15px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MORIAH', w / 2, h - 11); c.fillStyle = '#5b4330'; c.beginPath(); c.arc(w / 2, 18, 8, 0, 7); c.fill(); }) });
+    g.add(this.box(0.06, 0.038, 0.003, card, 0, -0.019, 0)); g.add(this.box(0.058, 0.092, 0.011, this.clear(), 0, -0.038 - 0.046, 0));
+    const ch = KR360.charm(id); ch.scale.setScalar(0.85); ch.position.y = -0.03; g.add(ch); return g; },
+  merge(grp) { grp.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(grp.matrixWorld).invert(), by = new Map(), drop = [];
+    grp.traverse(o => { if (!o.isMesh || o.material.transparent || Array.isArray(o.material)) return; let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); if (!g.attributes.normal) g.computeVertexNormals();
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(g); drop.push(o); });
+    for (const o of drop) o.parent.remove(o);
+    const keep = []; grp.traverse(o => { if (o !== grp && o.isMesh) keep.push(o); });   // 투명 · 여러 재질 상자는 그대로
+    for (const o of keep) { const m = o.matrixWorld.clone(); o.parent.remove(o); m.premultiply(inv); m.decompose(o.position, o.quaternion, o.scale); grp.add(o); }
+    for (const c of [...grp.children]) if (!c.isMesh) grp.remove(c);
+    for (const [m, L] of by) { const mg = mergeGeometries(L, false); L.forEach(g => g.dispose()); if (!mg) continue; const k = new THREE.Mesh(mg, m); k.userData.gd364 = 1; grp.add(k); } },
+  /* ── 굿즈 화면: 3D 상품 사진 ── */
+  thumbs: {}, _q: [],
+  thumb(id) { if (this.thumbs[id] !== undefined) return this.thumbs[id]; try { const r2 = this.r2 ||= (() => { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(384, 384); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; return r; })();
+      const sc = this.tsc ||= (() => { const s = new THREE.Scene(); s.add(new THREE.HemisphereLight('#fff7ea', '#b9a58c', 1.9)); const k = new THREE.DirectionalLight('#fff3e0', 2.6); k.position.set(1.2, 2.2, 2.4); s.add(k); const f = new THREE.DirectionalLight('#dbe8ff', 0.9); f.position.set(-2, 0.6, 1.2); s.add(f); const rm = new THREE.DirectionalLight('#ffffff', 1.4); rm.position.set(-0.5, 1.5, -2.5); s.add(rm); return s; })();
+      const o = this.item(id), piv = new THREE.Group(); piv.add(o); piv.rotation.y = { bpk: 0.5, bag: 0.35, jkt: 0.45, umb: 0.5, bal: 0, mug: 0.55, bib: 0.35, scf: 0.4, gls: 0.3 }[id] ?? (id.startsWith('btn_') ? 0.2 : id.startsWith('kr_') ? 0.35 : 0.55);
+      sc.add(piv); const b = new THREE.Box3().setFromObject(piv), sp = b.getBoundingSphere(new THREE.Sphere()), cam = new THREE.PerspectiveCamera(26, 1, 0.01, 50), el = id.startsWith('btn_') ? 0.12 : 0.32, d = sp.radius / Math.sin(13 * Math.PI / 180) * 1.02;
+      cam.position.set(sp.center.x, sp.center.y + Math.sin(el) * d, sp.center.z + Math.cos(el) * d); cam.lookAt(sp.center); r2.setClearColor(0x000000, 0); r2.render(sc, cam); this.thumbs[id] = r2.domElement.toDataURL('image/png'); sc.remove(piv); } catch (e) { console.warn('[G364] thumb', e); this.thumbs[id] = ''; } return this.thumbs[id]; },
+  pump() { if (this._pumping) return; this._pumping = 1; const step = () => { const id = this._q.shift(); if (!id) { this._pumping = 0; if (this.r2) { this.r2.dispose(); this.r2.forceContextLoss?.(); this.r2 = null; } return; } const u = this.thumb(id);
+      document.querySelectorAll(`#shop [data-th="${id}"]`).forEach(el => { if (u) { el.style.backgroundImage = `url(${u})`; el.classList.add('ok'); } }); setTimeout(step, 16); }; setTimeout(step, 30); },
+  want(ids) { for (const id of ids) if (this.thumbs[id] === undefined && !this._q.includes(id)) this._q.push(id); this.pump(); },
+  /* ── 굿즈 화면 ── */
+  CATS: [['all', '전체'], ['xmas', '🎄 성탄 한정'], ['wear', '모자 · 패션'], ['bag', '가방 · 키링'], ['prop', '소품']],
+  cat: 'all', sel: null,
+  catOf(g) { return g.xs ? 'xmas' : ['head', 'pin', 'face', 'neck', 'top'].includes(g.k) ? 'wear' : ['back', 'charm', 'btn'].includes(g.k) ? 'bag' : 'prop'; },
+  list() { const mon = new Date().getMonth() + 1; return GOODS.filter(g => !g.hide && g.p > 0 && goodsOn350(g, mon)); },
+  where(g) { return EQ_SLOTS360.includes(g.k) ? '구매 후 🎒 가방 › 꾸미기에서 착용할 수 있어요' : '구매 후 🎒 가방 › 소품에서 손에 들 수 있어요'; },
+  show() { const P = $('shop'); P.classList.add('gd364'); if (!$('gdBody')) { $('shopList').outerHTML = '<div id="gdTabs"></div><div id="gdBody"></div>'; const m = P.querySelector('.muted'); if (m) m.remove(); P.querySelector('.mHead b').innerHTML = '<i class="gdLogo"></i>MORIAH GOODS<small>모리아 오리지널 굿즈</small>'; }
+    this.sel = null; this.render(); $('shop').classList.add('show'); app.menuOpen = true; },
+  render() { const L = this.list(), C = this.CATS.filter(([k]) => k === 'all' || L.some(g => this.catOf(g) === k)); if (!C.some(([k]) => k === this.cat)) this.cat = 'all';
+    $('shopBal').innerHTML = `<span class="gdBal">${COIN} ${fmtT(WAL.d.bal)}<em>보유 달란트</em></span>`;
+    $('gdTabs').innerHTML = this.sel ? '' : C.map(([k, n]) => `<button data-c="${k}" class="${k === this.cat ? 'on' : ''}">${n}</button>`).join('');
+    $('gdTabs').querySelectorAll('button').forEach(b => b.onclick = () => { this.cat = b.dataset.c; this.render(); });
+    const B = $('gdBody'); if (this.sel) return this.detail(B);
+    const S = L.filter(g => this.cat === 'all' || this.catOf(g) === this.cat), th = id => this.thumbs[id] ? ` ok" style="background-image:url(${this.thumbs[id]})` : '';
+    B.innerHTML = `<div class="gdGrid">${S.map(g => { const n = INV.n(g.id), poor = g.p > WAL.d.bal; return `<button class="gdCard${poor ? ' poor' : ''}" data-id="${g.id}"><div class="gdTh${th(g.id)}" data-th="${g.id}"><span>${g.em}</span></div>
+      ${g.xs ? '<i class="gdTag x">성탄 한정</i>' : KR360.is(g.id) ? '<i class="gdTag n">NEW</i>' : ''}${n ? `<i class="gdOwn">보유 ${n}</i>` : ''}<b>${esc(g.name)}</b><span class="gdP">${COIN}${fmtT(g.p)}</span></button>`; }).join('')}</div>
+      <div class="gdFoot">상품을 누르면 자세히 볼 수 있어요 · 산 물건은 🎒 가방에 담겨요</div>`;
+    B.querySelectorAll('.gdCard').forEach(b => b.onclick = () => { this.sel = b.dataset.id; this.render(); }); this.want(S.map(g => g.id)); },
+  detail(B) { const g = GOODS.find(x => x.id === this.sel); if (!g) { this.sel = null; return this.render(); } const n = INV.n(g.id), bal = WAL.d.bal, left = bal - g.p, eq = INV.slotOf(g.id), on = INV.d.eq.includes(g.id), th = this.thumbs[g.id];
+    B.innerHTML = `<button class="gdBack">← 전체 굿즈</button><div class="gdDet"><div class="gdBig${th ? ' ok' : ''}" data-th="${g.id}" style="${th ? `background-image:url(${th})` : ''}"><span>${g.em}</span></div>
+      <div class="gdInfo">${g.xs ? '<i class="gdTag x">성탄 한정 · 12/31까지</i>' : KR360.is(g.id) ? '<i class="gdTag n">NEW</i>' : ''}<h3>${esc(g.name)}</h3><p>${esc(g.d || '')}</p>
+      <div class="gdPrice">${COIN}<b>${fmtT(g.p)}</b> 달란트</div>
+      <div class="gdCalc"><div><span>지금 보유</span><b>${fmtT(bal)}</b></div><div><span>구매 가격</span><b>− ${fmtT(g.p)}</b></div><div class="${left < 0 ? 'bad' : ''}"><span>${left < 0 ? '부족한 달란트' : '구매 후 남는 달란트'}</span><b>${fmtT(Math.abs(left))}</b></div></div>
+      ${n ? `<div class="gdHave">🎒 이미 ${n}개 가지고 있어요</div>` : ''}
+      <button class="gdBuy" ${left < 0 ? 'disabled' : ''}>${left < 0 ? `달란트가 ${fmtT(-left)} 부족해요` : `${fmtT(g.p)} 달란트로 사기`}</button>
+      ${n && eq ? `<button class="gdWear">${on ? '착용 중 · 벗기' : '지금 착용하기'}</button>` : ''}
+      <div class="gdNote">${left < 0 ? '출석 도장 · 알바 · 이벤트로 달란트를 모을 수 있어요' : this.where(g)}</div></div></div>`;
+    B.querySelector('.gdBack').onclick = () => { this.sel = null; this.render(); };
+    const bb = B.querySelector('.gdBuy'); if (bb) bb.onclick = () => this.buy(g.id);
+    const wb = B.querySelector('.gdWear'); if (wb) wb.onclick = () => { INV.toggleEq(g.id); this.render(); };
+    this.want([g.id]); },
+  async buy(id) { const g = GOODS.find(x => x.id === id); if (!g) return; if (WAL.d.bal < g.p) { ui.toast(`달란트가 ${fmtT(g.p - WAL.d.bal)} 부족해요`); return; }
+    if (!(await ask(`${g.name}을(를) ${fmtT(g.p)} 달란트에 살까요? (구매 후 남는 달란트 ${fmtT(WAL.d.bal - g.p)})`, { ok: '사기' }))) return; if (!WAL.spend(g.p)) { ui.toast(`달란트가 ${fmtT(g.p - WAL.d.bal)} 부족해요`); return; }
+    INV.add(id, 1, INV.slotOf(id) ? '아래 [지금 착용하기]로 바로 써 볼 수 있어요' : '가방에서 손에 들 수 있어요'); this.sel = id; this.render(); const P = $('shop'); P.classList.remove('gdOk'); void P.offsetWidth; P.classList.add('gdOk'); }
+};
 const BADGES = [
   { id: 'nbmz', em: '🚪', name: '마중지기', d: '교회를 찾아온 이웃을 마중했어요' }, { id: 'nbpin', em: '🙏', name: '마음에 품은 사람', d: '거리의 이웃을 태신자로 품었어요' },
   { id: 'arch', em: '🏗', name: '모리아 건축가', d: '내가 제보한 사진으로 공간이 지어졌어요' },
@@ -17725,28 +18000,8 @@ function placeTreasures(ctx, lv) {
   const put = (key, yBase, yMax) => { const lec = key === 3 && ctx.lectern361, p = lec ? lec.clone() : findSpot(ctx, lv, 7919 * (key + 5) + 31, yBase, yMax); if (!p) return; const o = makeCrossObj(); o.position.copy(p); ctx.g.add(o);
     const t = { kind: 'cross', key, obj: o, x: p.x, y: p.y + levelY(lv) - (lec ? 0.5 : 0), z: p.z };   /* v361: 강대상 안 십자가는 무대 위에서 줍기 높이가 맞도록 */ ctx.treasures.push(t); o.visible = !INV.d.cr[key]; };
   if (lv === 1) {   // 굿즈 진열대 (카운터 북쪽 벽 앞)
-    const sg = new THREE.Group(), W = chibiM('#c9a77c', 0.7), D = chibiM('#5b4330', 0.7); sg.position.set(-0.75, 0, -17.08); ctx.g.add(sg);
-    sg.add(pBox(1.2, 1.6, 0.04, D, 0, 0.8, -0.14)); for (const s2 of [-1, 1]) sg.add(pBox(0.04, 1.6, 0.32, D, s2 * 0.6, 0.8, 0));
-    for (const y of [0.05, 0.55, 1.05, 1.55]) sg.add(pBox(1.2, 0.035, 0.32, W, 0, y, 0));
-    const put2 = (o, x, y, sc = 1.35) => { o.scale.setScalar(sc); o.position.set(x, y, 0); sg.add(o); };
-    put2(makeProp('mug'), -0.35, 1.07); put2(makeProp('mug'), -0.15, 1.07); put2(makeProp('bib'), 0.25, 1.07);
-    KR360.rack(sg);   // v360: 키링 걸이 · 캔뱃지 판
-    put2(makeEquip('cap'), -0.3, 0.2, 0.9); put2(makeEquip('bean'), 0.25, 0.2, 0.9); put2(makeEquip('bpk'), 0.0, 0.08, 1.2);
-    const um = makeProp('umb'); um.rotation.z = 0.4; put2(um, 0.45, 1.57, 0.8);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.22), new THREE.MeshBasicMaterial({ map: canvasTex(440, 88, (c, w, h) => { c.fillStyle = '#2f5a46'; c.fillRect(0, 0, w, h); c.fillStyle = '#f6efe0'; c.font = '700 44px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MORIAH GOODS', w / 2, h / 2 + 2); }) }));
-    sign.position.set(0, 1.8, -0.1); sg.add(sign); sg.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    ctx.colliders.push({ x1: -1.4, z1: -17.3, x2: -0.1, z2: -16.86 });
-    { const mq = new THREE.Group(), mw = chibiM('#e9dcc4', 0.7), wd = chibiM('#5b4330', 0.7); mq.position.set(-1.82, 0, -16.92); mq.rotation.y = 0.4; ctx.g.add(mq);   // v165: FOREST 3040 야구잠바 마네킹 (진열대 서쪽)
-      mq.add(pCyl(0.2, 0.22, 0.04, wd, 0, 0.02, 0, 28)); mq.add(pCyl(0.018, 0.018, 0.62, chibiM('#2a2a2a', 0.4), 0, 0.33, 0));
-      const tg = new THREE.Group(); tg.position.y = 0.42; tg.scale.setScalar(1.35); mq.add(tg); const bodyG = new THREE.Group(); tg.add(bodyG);   // 캐릭터와 같은 몸 크기
-      const tor = new THREE.Mesh(cGeo('mqT', () => new THREE.SphereGeometry(0.2, 24, 16)), mw); tor.position.y = 0.36; tor.scale.set(1, 1.12, 0.85); bodyG.add(tor);
-      const nk = new THREE.Mesh(cGeo('mqN', () => new THREE.SphereGeometry(0.07, 16, 10)), mw); nk.position.y = 0.58; nk.scale.set(1, 0.8, 1); bodyG.add(nk);
-      const arms = [-1, 1].map(s2 => { const a = new THREE.Group(); a.position.set(s2 * 0.19, 0.5, 0); a.rotation.z = s2 * 0.28; bodyG.add(a); const hd = new THREE.Mesh(cGeo('mqH', () => new THREE.SphereGeometry(0.048, 14, 10)), mw); hd.position.y = -0.2; a.add(hd); return a; });
-      applyEquip({ bodyG, head: bodyG, arms, opt: {} }, ['jkt']);
-      const card = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15), new THREE.MeshStandardMaterial({ roughness: 0.8, map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#f6efe0'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f5a3c'; c.fillRect(0, 0, w, 10); c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.font = '800 30px "Noto Sans KR",sans-serif'; c.fillText('FOREST 3040', w / 2, 44); c.fillStyle = '#5b4330'; c.font = '600 22px "Noto Sans KR",sans-serif'; c.fillText('야구잠바 · 2,500 달란트', w / 2, 88); }) }));
-      card.position.set(0, 0.12, 0.2); card.rotation.x = -0.7; mq.add(card);
-      mq.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+    GD364.build(ctx);   // v364: MORIAH GOODS 부티크 진열장
+    GD364.mannequin(ctx);   // v366: 야구잠바 마네킹
     ctx.colliders.push({ x1: -2.08, z1: -17.18, x2: -1.56, z2: -16.66 }); }
   put(lv, 0, 1.6); if (lv === 1) put(2, FH, 1.2);
   const day = dayKey(), ds = [...day].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7), gl = CROSS_LV.filter(l => l !== 2)[Math.abs(ds) % 14];
@@ -17825,6 +18080,7 @@ const SHOP = { POS: { x: -0.75, z: -16.45 },
   close() { $('shop').classList.remove('show'); app.menuOpen = false; },
   async buy(id) { const g = GOODS.find(x => x.id === id); if (!g) return; if (!(await ask(`${g.em} ${g.name}을(를) ${fmtT(g.p)} 달란트에 살까요?`, { ok: '사기' }))) return; if (!WAL.spend(g.p)) { ui.toast(`달란트가 ${fmtT(g.p - WAL.d.bal)} 부족해요`); return; }
     INV.add(id, 1, '가방에서 착용하거나 들 수 있어요'); this.show(); } };
+Object.assign(SHOP, { POS: GD364.POS, show: () => GD364.show(), buy: id => GD364.buy(id) });   // v364
 /* ── 가방 화면 ── */
 const BTABS2 = [{ k: 'food', n: '🍞 음식' }, { k: 'deco', n: '🎀 꾸미기' }, { k: 'prop', n: '🎒 소품' }, { k: 'coupon', n: '🎟️ 쿠폰' }, { k: 'badge', n: '🏅 배지' }, { k: 'cross', n: '✝️ 십자가' }];
 const BAG = { open: false, tab: 'food', sel: null, giftTo: null,
