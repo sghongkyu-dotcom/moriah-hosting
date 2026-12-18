@@ -5258,7 +5258,7 @@ class Exterior {
       for (let f = 1; f < 5; f++) front(new THREE.PlaneGeometry(1.6, 0.5), sign('STUDIO', '#8e9296', '#ffffff', 1.6, 0.5, 'n'), x1 - 1.2, f * 3.3 + 1.7, FZ + 0.09);
       bx(g, x1 - x0, 3.1, 0.2, darkTile, (x0 + x1) / 2 + 0.2, 1.55, FZ + 0.08);   // 1층 짙은 타일 띠
       bx(g, x1 - x0 - 3.6, 2.3, 0.1, warm, (x0 + x1) / 2 + 1.0, 1.25, FZ + 0.19, E);
-      front(new THREE.PlaneGeometry(4.0, 0.65), sign('모리아 운전학원', '#f2c230', '#173a2a', 4.0, 0.65), (x0 + x1) / 2 - 0.4, 2.75, FZ + 0.2);
+      front(new THREE.PlaneGeometry(4.0, 0.65), sign('카케어 · 썬팅', '#1c2e6e', '#ffffff', 4.0, 0.65), (x0 + x1) / 2 - 0.4, 2.75, FZ + 0.2);
       front(new THREE.PlaneGeometry(4.8, 0.6), sign('댄스 아트 스튜디오', '#efe9e1', '#5b4a3e', 4.8, 0.6, 'n'), (x0 + x1) / 2 + 1.0, 3.7, FZ + 0.09);
       roofTop(x0 + r, x1, H, { cap: brownTile, ac: 2, tank: true });
       this.colliders.push({ x1: x0, x2: x1, z1: BZ, z2: FZ + 0.25 }); this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x0, 0, BZ), new THREE.Vector3(x1, H, FZ + 0.25))); }
@@ -5273,7 +5273,7 @@ class Exterior {
       roofTop(x0, x1, H, { ac: 3 });
       this.colliders.push({ x1: x0, x2: x1, z1: BZ, z2: FZ + 0.25 }); this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x0, 0, BZ), new THREE.Vector3(x1, H, FZ + 0.25))); }
     // Details on the restaurant and studio row next to Moriah Hall.
-    for(const [x,title,sub,i] of [[27.1,'삼계탕','포장 주문',0],[32.27,'설렁탕','식사 메뉴',1],[36.1,'운전학원','수강생 모집',2],[41.9,'스튜디오','댄스 클래스',3]]){
+    for(const [x,title,sub,i] of [[27.1,'삼계탕','포장 주문',0],[32.27,'설렁탕','식사 메뉴',1],[36.1,'카케어','썬팅 상담',2],[41.9,'스튜디오','댄스 클래스',3]]){
       poster343(g,x,1.45,FZ+.236,0,.76,1.19,title,sub,i);
       bx(g,.83,1.26,.095,mat('studioFrame343',{color:0x382e28}),x,1.45,FZ+.178,E);
       for(const y of [4.02,7.41,10.8]){
@@ -13701,7 +13701,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
       { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
-      { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 38.4, z: 11.6, c: '#c99a00' },
+      { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 47.5, z: 11.6, c: '#c99a00' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '남부순환로 버스정류장', e: '🚌', x: 40, z: BW1 - 1.6, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
     try { const T = XMAS_ON && XMAS.wpos(); if (T) L.push({ n: '성탄 트리', e: '🎄', x: T.x, z: T.z, c: '#2f6a4a' }); } catch (_) {}
@@ -22750,7 +22750,7 @@ const DRV_QB = [
 ];
 
 const DRC = { R: 3.5, RC: 8, LANE: 1.7, HILL: { z0: 30, z1: 37, z2: 44, z3: 51, H: 1.1, b0: 41.0, b1: 43.6 }, BAY: { x1: 28.5, x2: 31.5, z1: 79.5, z2: 85.3, lw: 0.15 }, CROSS: { x1: 44, x2: 80, z1: 34.5, z2: 41.5 }, STOP_Z: 45.4, FIN_X: 14 };
-const DRV = { on: false, busy: false, view: 'room', near: false, tk: {}, keys: new Set(), cv: 0, voice: true, DOOR: { x: 38.4, z: HZ + 1.15 },
+const DRV = { on: false, busy: false, view: 'room', near: false, tk: {}, keys: new Set(), cv: 0, voice: true, DOOR: { x: 47.5, z: HZ + 1.15 },
   get st() { return INV.d.drv369 ||= {}; },
   passOf(k) { return k === '1' ? 70 : 60; },
   lesDone() { const L = this.st.les || {}; return DRV_LES.filter(c => L[c.id]).length; },
@@ -22759,21 +22759,35 @@ const DRV = { on: false, busy: false, view: 'room', near: false, tk: {}, keys: n
     const yel = mat('dvYel', { color: '#f2c230', roughness: 0.5 }), grn = mat('dvGrn', { color: '#1f6b47', roughness: 0.5 }), frame = mat('dvFrame', { color: '#2a2d31', roughness: 0.45, metalness: 0.5 }), glass = new THREE.MeshStandardMaterial({ color: '#9fc4dc', roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.45 });
     const txt = (w, h, draw, x, y, z, ry = 0, o = {}) => { const t = canvasTex(Math.round(256 * w), Math.round(256 * h), draw); const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, transparent: !!o.tr, side: o.ds ? THREE.DoubleSide : THREE.FrontSide, ...(o.glow ? { emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.25 } : {}) }); if (o.glow) nightGlow(m, 0.25, 1.1); const p = plane(g, w, h, m, x, y, z, ry); p.castShadow = false; return p; };
     const X = this.DOOR.x;
+    // v369: 화강석 7층 건물(x 43.7~55) 1층 필로티 앞에 학원 가게 앞면 — 불 켜진 안쪽 · 유리 벽 · 노란 간판 띠
+    { const x0 = 44.15, x1 = 50.95, W = x1 - x0, cx = (x0 + x1) / 2;
+      const inT = canvasTex(1024, 320, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff3d6'); gr.addColorStop(1, '#e9d2a4'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#c99a5a'; c.fillRect(0, h * 0.8, w, h * 0.2);
+        c.fillStyle = '#1f6b47'; c.fillRect(w * 0.06, h * 0.16, w * 0.24, h * 0.34); c.fillStyle = '#fff'; c.font = '900 30px "Noto Sans KR",sans-serif'; c.fillText('오늘의 학과', w * 0.08, h * 0.28); c.font = '700 22px "Noto Sans KR",sans-serif'; c.fillText('① 신호와 표지', w * 0.08, h * 0.38); c.fillText('② 안전 운전', w * 0.08, h * 0.46);
+        for (let i = 0; i < 5; i++) { c.fillStyle = ['#f2c230', '#9fd1b5', '#f6b3a8', '#a8c8f0', '#f2c230'][i]; c.fillRect(w * (0.62 + i * 0.065), h * 0.2, w * 0.05, h * 0.16); c.fillStyle = '#5a4630'; c.fillRect(w * (0.62 + i * 0.065), h * 0.2 + h * 0.16, w * 0.05, 4); }
+        c.fillStyle = '#f2c230'; c.fillRect(w * 0.34, h * 0.56, w * 0.22, h * 0.24); c.fillStyle = '#173a2a'; c.font = '900 28px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('접수 · 상담', w * 0.45, h * 0.71); });
+      const inM = nightGlow(new THREE.MeshStandardMaterial({ map: inT, emissive: '#ffffff', emissiveMap: inT, emissiveIntensity: 0.35, roughness: 0.8 }), 0.35, 1.0);
+      const back = plane(g, W, 2.5, inM, cx, 1.27, FZ + 0.08); back.castShadow = false;
+      bx(g, W, 2.5, 0.03, glass, cx, 1.27, FZ + 0.16, E);
+      for (let x = x0; x <= x1 + 0.01; x += W / 6) bx(g, 0.07, 2.56, 0.1, frame, x, 1.28, FZ + 0.18, E);
+      bx(g, W + 0.1, 0.08, 0.12, frame, cx, 0.04, FZ + 0.18, E);
+      const sT = canvasTex(1400, 128, (c, w, h) => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6b47'; c.fillRect(0, h - 14, w, 14); c.fillStyle = '#173a2a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 76px "Noto Sans KR",sans-serif'; c.fillText('🚗 모리아 운전학원', w * 0.42, h * 0.48); c.font = '800 34px "Noto Sans KR",sans-serif'; c.fillText('MORIAH DRIVING SCHOOL', w * 0.82, h * 0.5); });
+      const sM = nightGlow(new THREE.MeshStandardMaterial({ map: sT, emissive: '#ffffff', emissiveMap: sT, emissiveIntensity: 0.2, roughness: 0.5 }), 0.2, 1.1);
+      bx(g, W + 0.2, 0.62, 0.14, yel, cx, 2.76, FZ + 0.12); const sp = plane(g, W + 0.1, 0.56, sM, cx, 2.76, FZ + 0.2); sp.castShadow = false; }
     // 유리문 (양쪽으로 여는 문 두 짝) + 문틀
     bx(g, 1.7, 2.3, 0.08, frame, X, 1.15, FZ + 0.27, E); for (const s of [-1, 1]) { bx(g, 0.74, 2.12, 0.04, glass, X + s * 0.39, 1.1, FZ + 0.33, E); bx(g, 0.04, 0.5, 0.06, mat('dvSteel', { color: '#d9dde1', roughness: 0.2, metalness: 1 }), X + s * 0.1, 1.05, FZ + 0.38, E); }
     txt(0.62, 0.2, (c, w, h) => { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6b47'; c.font = `900 ${h * 0.6}px "Noto Sans KR",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PUSH 미세요', w / 2, h * 0.55); }, X - 0.39, 1.45, FZ + 0.36, 0, { tr: 1 });
     txt(0.62, 0.2, (c, w, h) => { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6b47'; c.font = `900 ${h * 0.6}px "Noto Sans KR",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('어서 오세요', w / 2, h * 0.55); }, X + 0.39, 1.45, FZ + 0.36, 0, { tr: 1 });
     // 노란 차양 (문 위)
-    { const aw = canvasTex(256, 64, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff6d6' : '#f2c230'; c.fillRect(i * w / 8, 0, w / 8, h); } }); const m = new THREE.MeshStandardMaterial({ map: aw, roughness: 0.7, side: THREE.DoubleSide }); const a = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.0), m); a.position.set(X, 2.33, FZ + 0.72); a.rotation.x = -Math.PI / 2 + 0.36; a.castShadow = true; g.add(a);
-      bx(g, 2.4, 0.16, 0.04, grn, X, 2.12, FZ + 1.2, E); }
+    { const aw = canvasTex(256, 64, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff6d6' : '#f2c230'; c.fillRect(i * w / 8, 0, w / 8, h); } }); const m = new THREE.MeshStandardMaterial({ map: aw, roughness: 0.7, side: THREE.DoubleSide }); const a = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.0), m); a.position.set(X, 2.27, FZ + 0.72); a.rotation.x = -Math.PI / 2 + 0.36; a.castShadow = true; g.add(a);
+      bx(g, 2.4, 0.16, 0.04, grn, X, 2.06, FZ + 1.2, E); }
     // 유리창 시트 (학과 · 기능 · 면허)
-    txt(2.0, 1.25, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.9)'; c.font = `900 ${h * 0.15}px "Noto Sans KR",sans-serif`; c.textAlign = 'center'; c.fillText('학과 · 기능 · 면허', w / 2, h * 0.24); c.fillStyle = '#f2c230'; c.font = `900 ${h * 0.24}px "Noto Sans KR",sans-serif`; c.fillText('수강생 모집', w / 2, h * 0.56); c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `700 ${h * 0.11}px "Noto Sans KR",sans-serif`; c.fillText('1종 보통 · 2종 보통 · 초보 연수', w / 2, h * 0.8); }, 40.7, 1.35, FZ + 0.3, 0, { tr: 1 });
-    txt(1.0, 1.0, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(242,194,48,.92)'; c.beginPath(); c.arc(w / 2, h / 2, w * 0.46, 0, 7); c.fill(); c.fillStyle = '#1d3b2a'; c.textAlign = 'center'; c.font = `900 ${h * 0.14}px "Noto Sans KR",sans-serif`; c.fillText('합격을', w / 2, h * 0.42); c.fillText('축하합니다', w / 2, h * 0.6); c.font = `${h * 0.16}px sans-serif`; c.fillText('🎉', w / 2, h * 0.26); }, 36.3, 1.45, FZ + 0.3, 0, { tr: 1 });
+    txt(1.6, 1.0, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.9)'; c.font = `900 ${h * 0.15}px "Noto Sans KR",sans-serif`; c.textAlign = 'center'; c.fillText('학과 · 기능 · 면허', w / 2, h * 0.24); c.fillStyle = '#f2c230'; c.font = `900 ${h * 0.24}px "Noto Sans KR",sans-serif`; c.fillText('수강생 모집', w / 2, h * 0.56); c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `700 ${h * 0.11}px "Noto Sans KR",sans-serif`; c.fillText('1종 보통 · 2종 보통 · 초보 연수', w / 2, h * 0.8); }, 45.75, 1.4, FZ + 0.22, 0, { tr: 1 });
+    txt(1.0, 1.0, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(242,194,48,.92)'; c.beginPath(); c.arc(w / 2, h / 2, w * 0.46, 0, 7); c.fill(); c.fillStyle = '#1d3b2a'; c.textAlign = 'center'; c.font = `900 ${h * 0.14}px "Noto Sans KR",sans-serif`; c.fillText('합격을', w / 2, h * 0.42); c.fillText('축하합니다', w / 2, h * 0.6); c.font = `${h * 0.16}px sans-serif`; c.fillText('🎉', w / 2, h * 0.26); }, 49.7, 1.45, FZ + 0.22, 0, { tr: 1 });
     // 돌출 간판 (밤에 빛나요)
     { const t = canvasTex(160, 640, (c, w, h) => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6b47'; c.fillRect(8, 8, w - 16, h - 16); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '900 74px "Noto Sans KR",sans-serif'; ['운', '전', '학', '원'].forEach((ch, i) => c.fillText(ch, w / 2, 170 + i * 118)); c.font = '64px sans-serif'; c.fillText('🚗', w / 2, 92); });
-      const m = nightGlow(new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.3, roughness: 0.5 }), 0.25, 1.3); bx(g, 0.86, 3.6, 0.24, yel, 43.15, 5.6, FZ + 0.85); for (const s of [-1, 1]) { const p = plane(g, 0.78, 3.46, m, 43.15 + s * 0.125, 5.6, FZ + 0.85, s * Math.PI / 2); p.castShadow = false; } for (const y of [4.2, 7.0]) bx(g, 0.06, 0.06, 0.7, frame, 43.15, y, FZ + 0.4, E); }
+      const m = nightGlow(new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.3, roughness: 0.5 }), 0.25, 1.3); bx(g, 0.86, 3.6, 0.24, yel, 44.45, 5.2, FZ + 0.85); for (const s of [-1, 1]) { const p = plane(g, 0.78, 3.46, m, 44.45 + s * 0.125, 5.2, FZ + 0.85, s * Math.PI / 2); p.castShadow = false; } for (const y of [3.8, 6.6]) bx(g, 0.06, 0.06, 0.7, frame, 44.45, y, FZ + 0.4, E); }
     // 보도 위 X배너
-    { const bxX = 36.0, bz = FZ + 1.7; const t = canvasTex(200, 520, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1f6b47'); gr.addColorStop(1, '#14462f'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, 120); c.fillStyle = '#1d3b2a'; c.textAlign = 'center'; c.font = '900 40px "Noto Sans KR",sans-serif'; c.fillText('모리아', w / 2, 52); c.fillText('운전학원', w / 2, 100);
+    { const bxX = 44.6, bz = FZ + 1.1; const t = canvasTex(200, 520, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1f6b47'); gr.addColorStop(1, '#14462f'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, 120); c.fillStyle = '#1d3b2a'; c.textAlign = 'center'; c.font = '900 40px "Noto Sans KR",sans-serif'; c.fillText('모리아', w / 2, 52); c.fillText('운전학원', w / 2, 100);
         c.fillStyle = '#fff'; c.font = '800 30px "Noto Sans KR",sans-serif'; ['📝 수강 등록', '📚 학과 교육', '🚗 기능 연습장', '🪪 사진 면허증'].forEach((s, i) => c.fillText(s, w / 2, 180 + i * 62)); c.fillStyle = '#f2c230'; c.font = '900 34px "Noto Sans KR",sans-serif'; c.fillText('안으로 E', w / 2, 480); });
       const p = plane(g, 0.6, 1.56, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, side: THREE.DoubleSide }), bxX, 1.0, bz, 0.25); p.castShadow = true; const st = mat('dvStand', { color: '#c8ccd0', roughness: 0.4, metalness: 0.7 }); rod(g, [bxX - 0.32, 0.02, bz - 0.25], [bxX + 0.3, 1.8, bz + 0.1], 0.012, st); rod(g, [bxX + 0.32, 0.02, bz - 0.25], [bxX - 0.3, 1.8, bz + 0.1], 0.012, st);
       app.world.ext.colliders.push({ x1: bxX - 0.35, x2: bxX + 0.35, z1: bz - 0.3, z2: bz + 0.2 }); }
@@ -22798,7 +22812,7 @@ const DRV = { on: false, busy: false, view: 'room', near: false, tk: {}, keys: n
     if (!this.st.v) { this.st.v = Date.now(); INV.save(); } },
   async exit() { if (!this.on || this.busy) return; this.busy = 1; $('fade').classList.add('on'); await wait(380); this.on = false; app.state = 'play'; app.jobMod = null; app.input.enabled = true; app.input.keys.clear(); app.input.consumeUse && app.input.consumeUse();
     document.body.classList.remove('job', 'drvOn'); $('dvUI').classList.remove('show'); $('dvHud').classList.remove('show'); this.closeM(); try { speechSynthesis.cancel(); } catch (_) {}
-    const pl = app.player, x = this.DOOR.x, z = this.DOOR.z + 0.9; pl.pos.set(x, app.world.groundAt(x, z, 2), z); pl.vel.set(0, 0, 0); pl.root.rotation.y = 0; app.camCtl.yaw = Math.PI;
+    const pl = app.player, x = this.DOOR.x, z = this.DOOR.z + 0.9; pl.pos.set(x, (app.world.groundAt(x, z, SITE_Y + 2) ?? SITE_Y), z); pl.vel.set(0, 0, 0); pl.root.rotation.y = 0; app.camCtl.yaw = 0;
     await nextFrame(); $('fade').classList.remove('on'); this.busy = 0; ui.toast('🚗 또 오세요! 모리아 운전학원은 늘 열려 있어요'); },
   render() { const S = this.view === 'course' ? this.cs : this.rs; if (S) renderer.render(S.scene, this.cam); },
   /* job 모드 매 프레임 (app.jobMod.tick) */
