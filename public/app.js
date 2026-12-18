@@ -15179,10 +15179,10 @@ const FEED = { L: [], seen: 0, q: [], cool: {}, pend: {}, react: {}, started: fa
     requestAnimationFrame(() => el.classList.add('in')); setTimeout(() => { el.classList.remove('in'); setTimeout(() => { el.remove(); this.next(); }, 350); }, this.q.length > 2 ? 2600 : 4200); },
   dot() { const d = $('fDot'); if (d) { d.textContent = this.seen > 9 ? '9+' : this.seen; d.classList.toggle('on', this.seen > 0); } },
   /* 소식 창 */
-  open() { if (app.state !== 'play') return; TAL.close(); GAMES.close?.(); setPanel(false); this.seen = 0; this.dot(); app.menuOpen = true; this.render(); $('feedP').classList.add('show'); },
+  open() { if (app.state !== 'play') return; TAL.close(); NEWS.close(); GAMES.close?.(); setPanel(false); this.seen = 0; this.dot(); app.menuOpen = true; this.render(); $('feedP').classList.add('show'); },
   close() { $('feedP').classList.remove('show'); app.menuOpen = false; },
   render() { const L = this.L.filter(v => v.uid === net.uid || this.ok(v)); $('fdList').innerHTML = L.length ? L.map(v => { const me = v.uid === net.uid, r = this.react[v.id];
-      return `<div class="fdI${me ? ' me' : ''}"><div class="fdE">${{ job: '💼', pray: '🙏', badge: '🏅', att: '🔥', new: '🎉', serve: '🙌', game: '🎮', rank: '🏆' }[v.k] || '📣'}</div><div class="fdT"><b class="${me ? '' : 'fdU'}" data-u="${me ? '' : v.uid}" data-id="${v.id}">${this.esc(v.n)}</b>${!me && FRIEND.map[v.uid] ? ' 💛' : ''}님이 ${this.safe(v.x)}<small>${this.ago(v.t)}${me ? ' · 내 소식' : ''}</small></div>${me ? '' : `<div class="fdR">${FRIEND.map[v.uid] ? '' : `<button class="fr${FRIEND.sent[v.uid] ? ' sent' : ''}" data-f="${v.uid}" data-id="${v.id}" title="친구 신청">${FRIEND.incoming[v.uid] ? '🤝 수락' : FRIEND.sent[v.uid] ? '✓ 신청함' : '🤝 친구'}</button>`}<button data-r="👏" data-id="${v.id}" ${r ? 'disabled' : ''}>👏</button><button data-r="🙏" data-id="${v.id}" ${r ? 'disabled' : ''}>🙏</button></div>`}</div>`; }).join('') : '<p class="fdNo">아직 오늘 소식이 없어요</p>';
+      return `<div class="fdI${me ? ' me' : ''}"><div class="fdE">${{ news: '📰', job: '💼', pray: '🙏', badge: '🏅', att: '🔥', new: '🎉', serve: '🙌', game: '🎮', rank: '🏆' }[v.k] || '📣'}</div><div class="fdT"><b class="${me ? '' : 'fdU'}" data-u="${me ? '' : v.uid}" data-id="${v.id}">${this.esc(v.n)}</b>${!me && FRIEND.map[v.uid] ? ' 💛' : ''}님이 ${this.safe(v.x)}<small>${this.ago(v.t)}${me ? ' · 내 소식' : ''}</small></div>${me ? '' : `<div class="fdR">${FRIEND.map[v.uid] ? '' : `<button class="fr${FRIEND.sent[v.uid] ? ' sent' : ''}" data-f="${v.uid}" data-id="${v.id}" title="친구 신청">${FRIEND.incoming[v.uid] ? '🤝 수락' : FRIEND.sent[v.uid] ? '✓ 신청함' : '🤝 친구'}</button>`}<button data-r="👏" data-id="${v.id}" ${r ? 'disabled' : ''}>👏</button><button data-r="🙏" data-id="${v.id}" ${r ? 'disabled' : ''}>🙏</button></div>`}</div>`; }).join('') : '<p class="fdNo">아직 오늘 소식이 없어요</p>';
     const C = this.cfg; for (const b of document.querySelectorAll('#fdCfg [data-c]')) { const [k, v] = b.dataset.c.split(':'); b.classList.toggle('on', String(C[k]) === v); } },
   cheer(id, e) { const v = this.L.find(x => x.id === id); if (!v || this.react[id]) return; this.react[id] = e; net.D.push(net.D.ref(net.db, 'pokes/' + v.uid), { n: net.name, t: net.D.serverTimestamp(), e, m: e === '🙏' ? '함께 기도한다고 응원했어요' : '소식에 박수를 보냈어요' }).catch(() => {}); ui.toast(`${e} ${v.n}님에게 응원을 보냈어요`); this.render(); },
   init() { $('feedBtn').onclick = () => $('feedP').classList.contains('show') ? this.close() : this.open(); $('fdX').onclick = () => this.close(); $('fdRank').onclick = () => { this.close(); TAL.open(); };
@@ -15192,6 +15192,172 @@ const FEED = { L: [], seen: 0, q: [], cool: {}, pend: {}, react: {}, started: fa
       const b = e.target.closest('[data-r]'); if (b) this.cheer(b.dataset.id, b.dataset.r); };
     $('fdCfg').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const [k, v] = b.dataset.c.split(':'); this.cfg[k] = v === 'true' ? true : v === 'false' ? false : v; this.saveCfg(); this.render(); TAL.pub(); };
     addEventListener('keydown', e => { if (e.code === 'Escape') { if ($('feedP').classList.contains('show')) this.close(); if ($('talP').classList.contains('show')) TAL.close(); } }); },
+};
+/* ── 📰 v363: 모리아 일보 (신문사) ──
+   자동 기사: feed(24시간) · rk(계단 레이스) · tal(이번 주 달란트) · olymHall(올림피아드)을 모아 매일 한 호씩
+   주민 기사: news/q(편집국 대기함 · 운영자와 쓴 사람만 읽기) → 운영자가 승인하면 news/art(발행)로 옮김
+   news/my/{uid}: 내 기사 상태 · news/img: 기사 사진 · news/ed/{날짜}: 1면 · 오늘의 한 줄 · newsC: 댓글 */
+const NEWS_CAT = { town: '🏘 동네', church: '⛪ 교회', sports: '🏃 스포츠·게임', cafe: '☕ 카페·시장', culture: '🎨 문화', talk: '🎤 인터뷰' };
+const NEWS_VERSE = [['여호와는 나의 목자시니 내가 부족함이 없으리로다', '시편 23:1'], ['항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라', '데살로니가전서 5:16-18'],
+  ['내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라', '빌립보서 4:13'], ['사람이 마음으로 자기의 길을 계획할지라도 그 걸음을 인도하는 자는 여호와시니라', '잠언 16:9'],
+  ['하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니', '요한복음 3:16'], ['수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라', '마태복음 11:28'], ['너희는 세상의 빛이라', '마태복음 5:14']];
+const NEWS_D0 = new Date(2026, 11, 18).getTime();   // 창간일 (제1호)
+const NEWS_BAD = /(씨발|시발|ㅅㅂ|병신|ㅂㅅ|개새|좆|존나|지랄|꺼져|죽어|미친놈|미친년)/;
+const NEWS_PII = /(01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}|\d{2,3}-\d{3,4}-\d{4}|[\w.]+@[\w.]+\.\w+|\d+동\s?\d+호|초등학교|중학교|고등학교)/;
+const NEWS = { tab: 'today', open: false, arts: [], q: [], my: {}, ed: {}, auto: null, view: null, img: null, started: false, cUnsub: null, aUnsub: null,
+  ref(p) { return net.D.ref(net.db, p); },
+  dk() { return dayKey(); },
+  no() { return Math.max(1, Math.floor((Date.now() - NEWS_D0) / 864e5) + 1); },
+  dateStr() { const d = new Date(); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`; },
+  start() { if (this.started || !net.joined) return; this.started = true;
+    net.D.onValue(this.ref('news/my/' + net.uid), s => { this.my = s.val() || {}; this.pay(); if (this.open && this.tab === 'mine') this.render(); }, () => {});
+    net.D.onValue(net.D.query(this.ref('news/art'), net.D.orderByChild('t'), net.D.limitToLast(60)), s => { const L = []; s.forEach(c => { L.push({ id: c.key, ...c.val() }); }); this.arts = L.reverse();
+      const seen = +localStorage.getItem('moriahNewsSeen') || 0, n = L.filter(a => (a.pt || a.t) > seen && a.uid !== net.uid).length; this.dot(n); if (this.open) this.render(); }, () => {});
+    net.D.onValue(this.ref('news/ed/' + this.dk()), s => { this.ed = s.val() || {}; if (this.open && this.tab === 'today') this.render(); }, () => {}); },
+  dot(n) { const d = $('nDot'); if (d) { d.textContent = n > 9 ? '9+' : n; d.classList.toggle('on', n > 0); } },
+  /* 발행된 내 기사 → 달란트 (한 번씩) */
+  pay() { const P = WAL.d.newsPaid ||= {}; let ch = false;
+    for (const [id, m] of Object.entries(this.my)) { if (!m || m.st !== 'p') continue;
+      if (!P[id]) { const first = !Object.keys(P).length; P[id] = 1; ch = true; WAL.add(first ? 50 : 30, first ? '모리아 일보 첫 기사 발행' : '모리아 일보 기사 발행'); FEED.post('news', `📰 모리아 일보에 기사 <b>「${String(m.ti).slice(0, 30)}」</b>가 실렸어요`); ui.toast(`📰 내 기사가 모리아 일보에 실렸어요! · ${m.ti}`); }
+      if (m.hd && P[id] !== 2) { P[id] = 2; ch = true; WAL.add(100, '모리아 일보 1면 선정'); ui.toast('🗞 내 기사가 1면 머리기사가 됐어요!'); } }
+    if (ch) WAL.save(); },
+  show(tab) { if (app.state !== 'play') return; FEED.close(); TAL.close(); GAMES.close?.(); setPanel(false); this.open = true; app.menuOpen = true; if (tab) this.tab = tab;
+    $('newsP').classList.add('show'); localStorage.setItem('moriahNewsSeen', String(Date.now() + (net.skew || 0))); this.dot(0); this.go(this.tab); },
+  close() { this.open = false; $('newsP').classList.remove('show'); app.menuOpen = false; this.closeView(); if (this.aUnsub) { this.aUnsub(); this.aUnsub = null; } },
+  toggle() { this.open ? this.close() : this.show(); },
+  async go(k) { this.tab = k; $('nwTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); $('nwAdmT').style.display = SOC.admin ? '' : 'none'; this.closeView();
+    if (!net.joined && k !== 'write') { $('nwBody').innerHTML = '<p class="nwNo">온라인에 연결되면 신문을 볼 수 있어요</p>'; return; }
+    if (k === 'today') { if (!this.auto || Date.now() - this.auto.at > 120000) { $('nwBody').innerHTML = '<p class="nwNo">윤전기 돌리는 중… 🗞</p>'; await this.build(); } }
+    if (k === 'desk' && SOC.admin) { if (this.aUnsub) this.aUnsub(); this.aUnsub = net.D.onValue(net.D.query(this.ref('news/q'), net.D.orderByChild('t'), net.D.limitToLast(50)), s => { const L = []; s.forEach(c => { L.push({ id: c.key, ...c.val() }); }); this.q = L.reverse(); if (this.tab === 'desk') this.render(); }, () => {}); }
+    this.render(); },
+  /* ── 자동 기사 만들기 ── */
+  async build() { const D = net.D, now = Date.now() + (net.skew || 0); let F = [];
+    try { const s = await D.get(D.query(this.ref('feed'), D.orderByChild('t'), D.startAt(now - 864e5), D.limitToLast(400))); s.forEach(c => { F.push(c.val()); }); } catch (_) { F = FEED.L.slice(); }
+    const [rd, rw, tal, olym] = await Promise.all([RK.load('d').catch(() => null), RK.load('w').catch(() => null), TAL.load().catch(() => []), D.get(D.query(this.ref('olymHall'), D.limitToLast(5))).then(s => { const L = []; s.forEach(g => { g.forEach(u => { L.push(u.val()); }); }); return L; }).catch(() => [])]);
+    const by = k => F.filter(v => v && v.k === k), uniq = L => [...new Map(L.map(v => [v.uid, v])).values()], num = (x, re) => { const m = String(x).replace(/<[^>]+>/g, '').match(re); return m ? +m[1].replace(/,/g, '') : 0; };
+    const att = uniq(by('att')), nw = uniq(by('new')), jobs = by('job'), pray = by('pray'), serve = by('serve'), ev = by('ev'), bd = by('badge'), gm = by('game');
+    const town = [], church = [], sport = [];
+    if (att.length) { const top = att.map(v => ({ n: v.n, d: num(v.x, /(\d+)일 연속/) })).sort((a, b) => b.d - a.d)[0]; town.push(`하루 동안 <b>${att.length}명</b>의 주민이 출석 도장을 찍었어요.${top && top.d > 1 ? ` 가장 긴 연속 출석은 <b>${esc(top.n)}</b>님의 <b>${top.d}일</b>이에요.` : ''}`); }
+    if (nw.length) town.push(`새 이웃 <b>${nw.length}명</b>이 모리아에 처음 왔어요. ${nw.slice(0, 4).map(v => esc(v.n)).join(', ')}${nw.length > 4 ? ' 외' : ''}님, 반가워요!`);
+    if (jobs.length) { const S = {}; let tot = 0; for (const v of jobs) { const a = num(v.x, /([\d,]+) 달란트/); tot += a; const lb = Object.values(FEED_JOB).find(l => String(v.x).startsWith(l)) || '알바'; (S[lb] ||= { c: 0, a: 0 }).c++; S[lb].a += a; }
+      const best = Object.entries(S).sort((a, b) => b[1].c - a[1].c)[0]; town.push(`주민들이 알바로 번 달란트는 모두 <b>${fmtT(tot)}</b>이에요. 가장 바빴던 곳은 <b>${best[0]}</b>(${best[1].c}건)였어요.`); }
+    if (bd.length) town.push(`새 배지 <b>${bd.length}개</b>가 주인을 찾았어요. ${bd.slice(0, 3).map(v => `${esc(v.n)}님 ${FEED.safe(String(v.x).replace(/배지를 받았어요/, '배지'))}`).join(' · ')}`);
+    if (pray.length) { const m = pray.reduce((s, v) => s + num(v.x, /(\d+)분/), 0); church.push(`함께 기도한 시간은 모두 <b>${m}분</b>, <b>${pray.length}번</b>의 기도가 이어졌어요.`); }
+    if (ev.length) church.push(`거리에서 만난 이웃 <b>${ev.length}명</b>이 새가족이 되었어요 🕊`);
+    if (serve.length) church.push(`주차 봉사로 섬긴 주민 <b>${uniq(serve).length}명</b>, 고맙습니다 🙌`);
+    if (this.ed.ws) church.push(esc(this.ed.ws));
+    const R = (L, t) => L && L.length ? `${t} ${L.slice(0, 3).map((x, i) => `${['🥇', '🥈', '🥉'][i]} <b>${esc(x.n)}</b> ${fmtSec(x.t)}`).join(' · ')}` : '';
+    if (rd && rd.length) sport.push(R(rd, '🪜 오늘 계단 레이스'));
+    if (rw && rw.length && rw[0]) sport.push(`이번 주 계단 레이스 1위는 <b>${esc(rw[0].n)}</b>님 (${fmtSec(rw[0].t)}) 이에요.`);
+    const wk = weekKey(), tw = (tal || []).filter(x => x.wk === wk && x.w > 0).sort((a, b) => b.w - a.w).slice(0, 3);
+    if (tw.length) sport.push(`이번 주 달란트 왕 후보: ${tw.map((x, i) => `${['🥇', '🥈', '🥉'][i]} <b>${esc(x.n)}</b> ${fmtT(x.w)}`).join(' · ')}`);
+    const hs = gm.filter(v => /숨바꼭질/.test(v.x)); if (hs.length) sport.push(`숨바꼭질 승리 <b>${hs.length}번</b>! ${uniq(hs).slice(0, 3).map(v => esc(v.n)).join(', ')}님이 이겼어요.`);
+    const ol = (olym || []).filter(x => x && x.t > now - 7 * 864e5).sort((a, b) => (b.s || 0) - (a.s || 0))[0]; if (ol) sport.push(`🧠 올림피아드 명예의 전당에 <b>${esc(ol.n)}</b>님이 올랐어요${ol.ti ? ` (${esc(ol.ti)})` : ''}.`);
+    /* 기사가 없을 때 1면 머리기사 */
+    let head = null;
+    if (ev.length) head = { ti: `새가족 ${ev.length}명, 모리아홀에 오다`, sub: '거리에서 만난 이웃들이 함께 예배하는 가족이 되었어요', body: church.join(' ') };
+    else if (nw.length >= 2) head = { ti: `새 이웃 ${nw.length}명, 모리아에 첫발`, sub: '반갑게 인사하고 동네를 안내해 주세요', body: town.join(' ') };
+    else if (att.length) head = { ti: `주민 ${att.length}명 출석, 오늘도 북적이는 모리아`, sub: jobs.length ? '알바와 게임으로 바빴던 하루' : '함께 모여 더 즐거운 하루', body: town.join(' ') };
+    else head = { ti: '조용한 하루, 모리아에 첫 기사를 써 주세요', sub: '주민 기자를 기다려요 · 기사가 실리면 달란트를 드려요', body: '' };
+    this.auto = { at: Date.now(), town, church, sport, head }; },
+  pickHead() { const A = this.arts.filter(a => !this.hid(a)); if (this.ed.head) { const a = A.find(x => x.id === this.ed.head); if (a) return a; }
+    const now = Date.now() + (net.skew || 0), rec = A.filter(a => (a.pt || a.t) > now - 3 * 864e5); return rec.sort((a, b) => this.lk(b) - this.lk(a) || (b.pt || b.t) - (a.pt || a.t))[0] || null; },
+  lk(a) { return a.lk ? Object.keys(a.lk).length : 0; },
+  hid(a) { return a.rp && Object.keys(a.rp).length >= 3 && !SOC.admin; },
+  verse() { const v = NEWS_VERSE[Math.floor((Date.now() + 9 * 36e5) / 864e5) % NEWS_VERSE.length]; return v; },
+  para(t) { return esc(t).split(/\n+/).filter(Boolean).map(p => `<p>${p}</p>`).join(''); },
+  /* ── 그리기 ── */
+  render() { const B = $('nwBody'); if (this.tab === 'today') B.innerHTML = this.paper(); else if (this.tab === 'write') { B.innerHTML = this.form(); this.bindForm(); } else if (this.tab === 'mine') B.innerHTML = this.mine(); else if (this.tab === 'desk') B.innerHTML = this.desk();
+    if (this.tab === 'desk') { const n = this.q.filter(x => x.st === 'w').length; $('nwAdmT').textContent = `🛠 편집국${n ? ` (${n})` : ''}`; }
+    this.loadImgs(); },
+  paper() { const A = this.auto || { town: [], church: [], sport: [], head: null }, H = this.pickHead(), rest = this.arts.filter(a => !this.hid(a) && (!H || a.id !== H.id)).slice(0, 12), [vx, vr] = this.verse();
+    const sec = (t, L, e) => `<section class="nwSec"><h4>${t}</h4>${L.length ? `<ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>` : `<p class="nwNo">${e}</p>`}</section>`;
+    const head = H ? `<article class="nwHead" data-a="${H.id}">${H.img ? `<div class="nwImg" data-img="${H.id}"></div>` : ''}<span class="nwCat">${NEWS_CAT[H.cat] || '📰'}</span><h2>${esc(H.ti)}</h2>${H.sub ? `<h3>${esc(H.sub)}</h3>` : ''}<p class="nwBy">${esc(H.n)} 기자 · 👏 ${this.lk(H)}</p><div class="nwLead">${this.para(String(H.body).slice(0, 220) + (H.body.length > 220 ? '…' : ''))}</div></article>`
+      : `<article class="nwHead auto"><span class="nwCat">🗞 오늘의 소식</span><h2>${esc(A.head?.ti || '')}</h2><h3>${esc(A.head?.sub || '')}</h3>${A.head?.body ? `<div class="nwLead"><p>${A.head.body}</p></div>` : ''}<p class="nwBy">모리아 일보 편집국</p></article>`;
+    return `<div class="nwMast"><b>모리아 일보</b><span>${this.dateStr()} · 제${this.no()}호</span></div>${head}
+      <div class="nwCols">${sec('🏘 동네 소식', A.town, '오늘은 아직 조용해요')}${sec('⛪ 교회 소식', A.church, '함께 기도하고 섬긴 소식이 여기 실려요')}${sec('🏃 스포츠 · 게임', A.sport, '계단 레이스와 게임 기록이 여기 실려요')}</div>
+      <section class="nwSec nwOp"><h4>✍️ 주민 기고</h4>${rest.length ? rest.map(a => `<div class="nwCard" data-a="${a.id}">${a.img ? `<div class="nwTh" data-img="${a.id}"></div>` : ''}<div><span class="nwCat">${NEWS_CAT[a.cat] || '📰'}</span><b>${esc(a.ti)}</b><small>${esc(a.n)} 기자 · ${fmtD(a.pt || a.t)} · 👏 ${this.lk(a)}${a.cn ? ` · 💬 ${a.cn}` : ''}</small></div></div>`).join('') : '<p class="nwNo">아직 실린 주민 기사가 없어요 · 첫 기사의 주인공이 되어 보세요!</p>'}<button class="nwGo" data-go="write">✍️ 기사 쓰러 가기</button></section>
+      <div class="nwLine">“${esc(this.ed.line || vx)}” <i>${this.ed.line ? '편집장' : vr}</i></div>`; },
+  form() { const d = this.draft || {}; return `<form id="nwF" autocomplete="off"><p class="nwTip">📝 기사는 편집국(운영자)이 확인한 뒤 실려요. 실리면 <b>30 달란트</b> (첫 기사 50) · 1면이 되면 <b>+100</b>!</p>
+      <div class="nwCatSel">${Object.entries(NEWS_CAT).map(([k, v]) => `<button type="button" data-cat="${k}" class="${(d.cat || 'town') === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+      <input id="nwTi" maxlength="40" placeholder="제목 (40자)" value="${esc(d.ti || '')}"><input id="nwSub" maxlength="60" placeholder="부제 · 한 줄 요약 (선택)" value="${esc(d.sub || '')}">
+      <details id="nwHelp"${d.help ? ' open' : ''}><summary>🧭 처음이라면: 육하원칙 도우미</summary><div class="nwSix">${[['when', '언제', '오늘 오후'], ['where', '어디서', '카페 모리아 1층'], ['who', '누가', '바리스타 알바생 ○○님이'], ['what', '무엇을', '손님 100명에게 커피를'], ['how', '어떻게', '웃는 얼굴로 빠르게'], ['why', '왜', '성탄 주간 할인 행사라서']].map(([k, l, p]) => `<label>${l}<input data-six="${k}" maxlength="40" placeholder="${p}"></label>`).join('')}</div><button type="button" id="nwSixGo">문장으로 만들기 ↓</button></details>
+      <textarea id="nwBodyIn" maxlength="1000" placeholder="본문 (1000자) · 실제 이름·학교·전화번호 대신 게임 닉네임을 써 주세요">${esc(d.body || '')}</textarea><div class="nwCnt"><span id="nwCnt">${(d.body || '').length}</span>/1000</div>
+      <div class="nwPh"><button type="button" id="nwShot">📸 지금 화면 넣기</button><label class="nwPick">🖼 사진 고르기<input type="file" id="nwFile" accept="image/*"></label><span id="nwPrev">${this.img ? `<img src="${this.img}" alt=""><button type="button" id="nwImgX">✕</button>` : ''}</span></div>
+      <div class="nwAct"><button type="button" id="nwSave">임시 저장</button><button type="submit" class="pri">편집국에 보내기 ✉️</button></div></form>`; },
+  bindForm() { const f = $('nwF'); if (!f) return; let cat = (this.draft && this.draft.cat) || 'town';
+    f.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; f.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === b)); });
+    const body = $('nwBodyIn'); body.oninput = () => { $('nwCnt').textContent = body.value.length; };
+    $('nwSixGo').onclick = () => { const v = {}; f.querySelectorAll('[data-six]').forEach(i => v[i.dataset.six] = i.value.trim()); if (!v.who || !v.what) return ui.toast('누가 · 무엇을 칸은 꼭 채워 주세요');
+      const s = `${v.when ? v.when + ' ' : ''}${v.where ? v.where + '에서 ' : ''}${v.who} ${v.how ? v.how + ' ' : ''}${v.what} 했어요.${v.why ? ` ${v.why} 그랬다고 해요.` : ''}`.replace(/\s+/g, ' ');
+      body.value = (body.value ? body.value + '\n' : '') + s; body.oninput(); if (!$('nwTi').value && v.who && v.what) $('nwTi').value = `${v.who.replace(/(이|가|은|는)$/, '')}, ${v.what.replace(/(을|를)$/, '')}`.slice(0, 40); };
+    $('nwShot').onclick = () => BOARD.shot.call({ shrink: BOARD.shrink, setImg: d => this.setImg(d) });
+    $('nwFile').onchange = e => { const x = e.target.files[0]; if (!x) return; if (!/^image\//.test(x.type)) return ui.toast('사진 파일만 올릴 수 있어요'); const r = new FileReader(); r.onload = () => BOARD.shrink(r.result, d => this.setImg(d)); r.readAsDataURL(x); };
+    if ($('nwImgX')) $('nwImgX').onclick = () => this.setImg(null);
+    const grab = () => ({ id: this.draft?.id, cat, ti: $('nwTi').value.trim(), sub: $('nwSub').value.trim(), body: body.value.trim() });
+    $('nwSave').onclick = () => { this.draft = grab(); try { localStorage.setItem('moriahNewsDraft', JSON.stringify(this.draft)); } catch (_) {} ui.toast('💾 임시 저장했어요'); };
+    f.onsubmit = e => { e.preventDefault(); this.send(grab()); }; },
+  setImg(d) { this.img = d; const p = $('nwPrev'); if (p) { p.innerHTML = d ? `<img src="${d}" alt=""><button type="button" id="nwImgX">✕</button>` : ''; if (d) $('nwImgX').onclick = () => this.setImg(null); } },
+  async send(a) { if (!net.joined) return ui.toast('온라인에 연결되면 보낼 수 있어요'); if (a.ti.length < 4) return ui.toast('제목을 4자 이상 써 주세요'); if (a.body.length < 30) return ui.toast('본문을 30자 이상 써 주세요');
+    const all = `${a.ti} ${a.sub} ${a.body}`; if (NEWS_BAD.test(all)) return ui.toast('🙅 고운 말로 다시 써 주세요');
+    if (NEWS_PII.test(all)) { const ok = await ask('전화번호·주소·학교 이름 같은 개인정보가 들어 있는 것 같아요.\n그대로 보낼까요? (편집국에서 가릴 수 있어요)', { ok: '그대로 보내기', no: '고치기' }); app.menuOpen = true; if (!ok) return; }
+    const D = net.D, id = a.id && this.my[a.id] && this.my[a.id].st !== 'p' ? a.id : D.push(this.ref('news/q')).key;
+    const v = { uid: net.uid, n: (net.name || '주민').slice(0, 20), c: net.char || '', cat: a.cat, ti: a.ti.slice(0, 40), sub: a.sub.slice(0, 60), body: a.body.slice(0, 1000), img: !!this.img, st: 'w', t: D.serverTimestamp() };
+    try { if (this.img) await D.set(this.ref('news/img/' + id), { uid: net.uid, d: this.img }); else await D.remove(this.ref('news/img/' + id)).catch(() => {});
+      await D.set(this.ref('news/q/' + id), v); await D.set(this.ref(`news/my/${net.uid}/${id}`), { ti: v.ti, st: 'w', t: D.serverTimestamp() });
+      this.draft = null; this.img = null; localStorage.removeItem('moriahNewsDraft'); ui.toast('✉️ 편집국에 기사를 보냈어요! 실리면 알려 드릴게요'); this.go('mine'); }
+    catch (e) { console.warn(e); ui.toast('보내지 못했어요 · 잠시 뒤 다시 해 주세요'); } },
+  mine() { const L = Object.entries(this.my).map(([id, m]) => ({ id, ...m })).sort((a, b) => (b.t || 0) - (a.t || 0)), S = { w: ['⏳', '편집국 검토 중'], p: ['✅', '발행됨'], r: ['↩', '돌려받음'] };
+    const n = L.filter(x => x.st === 'p').length, rank = n >= 5 ? '📛 정기자' : '🔰 수습기자';
+    return `<div class="nwPress"><b>${rank}</b> ${esc(net.name || '주민')} · 발행 ${n}편${n < 5 ? ` · ${5 - n}편 더 실리면 정기자!` : ''}</div>` + (L.length ? L.map(x => `<div class="nwMy"><span class="nwSt ${x.st}">${S[x.st]?.[0] || ''} ${S[x.st]?.[1] || ''}</span><b>${esc(x.ti)}</b>${x.why ? `<small>편집국: ${esc(x.why)}</small>` : ''}${x.hd ? '<small>🗞 1면 머리기사!</small>' : ''}<div>${x.st === 'p' ? `<button data-open="${x.id}">읽기</button>` : `<button data-edit="${x.id}">고치기</button><button data-del="${x.id}">지우기</button>`}</div></div>`).join('') : '<p class="nwNo">아직 쓴 기사가 없어요</p>') + '<button class="nwGo" data-go="write">✍️ 새 기사 쓰기</button>'; },
+  desk() { const W = this.q.filter(x => x.st === 'w'), R = this.q.filter(x => x.st === 'r');
+    return `<form id="nwLineF" class="nwLineF"><input id="nwLineIn" maxlength="120" placeholder="오늘의 한 줄 (비우면 오늘의 말씀)" value="${esc(this.ed.line || '')}"><input id="nwWsIn" maxlength="120" placeholder="교회 소식 한 줄 (예: 이번 주일 11시 3층 모리아홀 성탄 예배)" value="${esc(this.ed.ws || '')}"><button>저장</button></form>
+      <h4 class="nwDh">검토 대기 ${W.length}건</h4>${W.length ? W.map(x => `<div class="nwQ" data-q="${x.id}"><span class="nwCat">${NEWS_CAT[x.cat] || ''}</span><h3>${esc(x.ti)}</h3>${x.sub ? `<p class="nwSubT">${esc(x.sub)}</p>` : ''}${x.img ? `<div class="nwImg" data-img="${x.id}"></div>` : ''}<div class="nwTxt">${this.para(x.body)}</div><p class="nwBy">${esc(x.n)} · ${fmtD(x.t)}</p>
+        <div class="nwAct"><button class="pri" data-ok="${x.id}">✅ 발행</button><button data-ok="${x.id}" data-hd="1">🗞 발행 + 1면</button><button data-rej="${x.id}">↩ 돌려보내기</button><button data-qdel="${x.id}">🗑</button></div></div>`).join('') : '<p class="nwNo">검토할 기사가 없어요</p>'}
+      ${R.length ? `<h4 class="nwDh">돌려보낸 기사 ${R.length}건</h4>${R.map(x => `<div class="nwMy"><b>${esc(x.ti)}</b><small>${esc(x.n)} · ${esc(x.why || '')}</small></div>`).join('')}` : ''}
+      <h4 class="nwDh">발행된 기사</h4>${this.arts.slice(0, 20).map(a => `<div class="nwMy"><b>${esc(a.ti)}</b><small>${esc(a.n)} · 👏 ${this.lk(a)}${a.rp ? ` · 🚩 ${Object.keys(a.rp).length}` : ''}${this.ed.head === a.id ? ' · 🗞 오늘 1면' : ''}</small><div><button data-open="${a.id}">읽기</button><button data-head="${a.id}">1면으로</button><button data-adel="${a.id}">내리기</button></div></div>`).join('')}`; },
+  async approve(id, hd) { const x = this.q.find(q => q.id === id); if (!x) return; const D = net.D, { st, why, ...art } = x; delete art.id;
+    try { await D.set(this.ref('news/art/' + id), { ...art, pt: D.serverTimestamp() }); await D.set(this.ref(`news/my/${x.uid}/${id}`), { ti: x.ti, st: 'p', t: D.serverTimestamp(), ...(hd ? { hd: true } : {}) });
+      if (hd) await D.update(this.ref('news/ed/' + this.dk()), { head: id }); await D.remove(this.ref('news/q/' + id)); ui.toast(hd ? '🗞 1면으로 발행했어요' : '✅ 발행했어요'); this.auto = null; } catch (e) { console.warn(e); ui.toast('발행하지 못했어요 (운영자 권한 확인)'); } },
+  async reject(id) { const x = this.q.find(q => q.id === id); if (!x) return; const why = await ask('돌려보내는 이유를 한 줄로 알려 주세요', { input: '', ph: '예: 친구 실명을 닉네임으로 바꿔 주세요', ok: '돌려보내기' }); app.menuOpen = true; if (why == null) return;
+    const w = (why || '조금만 더 다듬어 주세요').slice(0, 80); try { await net.D.update(this.ref('news/q/' + id), { st: 'r', why: w }); await net.D.set(this.ref(`news/my/${x.uid}/${id}`), { ti: x.ti, st: 'r', why: w, t: net.D.serverTimestamp() }); ui.toast('↩ 돌려보냈어요'); } catch (_) { ui.toast('처리하지 못했어요'); } },
+  /* ── 기사 읽기 ── */
+  openView(id) { const a = this.arts.find(x => x.id === id); if (!a) return; this.view = a; const V = $('nwView'); const me = a.lk && a.lk[net.uid];
+    V.innerHTML = `<button id="nwVX" class="nwBack">← 신문으로</button><article class="nwFull"><span class="nwCat">${NEWS_CAT[a.cat] || '📰'}</span><h2>${esc(a.ti)}</h2>${a.sub ? `<h3>${esc(a.sub)}</h3>` : ''}<p class="nwBy">${esc(a.n)} 기자 · ${fmtD(a.pt || a.t)}</p>${a.img ? `<img id="nwVImg" alt="">` : ''}<div class="nwTxt">${this.para(a.body)}</div></article>
+      <div class="nwReact"><button id="nwLk" class="${me ? 'on' : ''}">👏 공감 ${this.lk(a)}</button><button id="nwRp">🚩 신고</button>${SOC.admin ? `<button data-head="${a.id}">🗞 1면으로</button><button data-adel="${a.id}">내리기</button>` : ''}</div>
+      <div id="nwCm"><p class="nwNo">댓글 불러오는 중…</p></div><form id="nwCF" autocomplete="off"><input id="nwCIn" maxlength="200" placeholder="댓글 달기 (고운 말로 💛)"><button>등록</button></form>`;
+    V.classList.add('show'); V.scrollTop = 0;
+    if (a.img) this.getImg(id).then(d => { if (d && $('nwVImg')) $('nwVImg').src = d; });
+    $('nwVX').onclick = () => this.closeView();
+    $('nwLk').onclick = () => { const r = this.ref(`news/art/${id}/lk/${net.uid}`); (a.lk && a.lk[net.uid] ? net.D.remove(r) : net.D.set(r, true)).then(() => { a.lk ||= {}; if (a.lk[net.uid]) delete a.lk[net.uid]; else a.lk[net.uid] = true; $('nwLk').textContent = `👏 공감 ${this.lk(a)}`; $('nwLk').classList.toggle('on', !!a.lk[net.uid]); }).catch(() => ui.toast('잠시 뒤 다시 해 주세요')); };
+    $('nwRp').onclick = async () => { const ok = await ask('이 기사를 신고할까요?\n신고가 3번 모이면 편집국이 확인할 때까지 가려져요.', { ok: '신고하기' }); app.menuOpen = true; if (ok) net.D.set(this.ref(`news/art/${id}/rp/${net.uid}`), true).then(() => ui.toast('🚩 신고했어요 · 고마워요')).catch(() => {}); };
+    if (this.cUnsub) this.cUnsub();
+    this.cUnsub = net.D.onValue(net.D.query(this.ref('newsC/' + id), net.D.orderByChild('t'), net.D.limitToLast(50)), s => { const L = []; s.forEach(c => { L.push({ id: c.key, ...c.val() }); });
+      if (!$('nwCm')) return; $('nwCm').innerHTML = L.length ? L.map(c => `<div class="nwC"><b>${esc(c.n)}</b> ${esc(c.x)}<small>${fmtD(c.t)}${c.uid === net.uid || SOC.admin ? ` <button data-cdel="${c.id}">지우기</button>` : ''}</small></div>`).join('') : '<p class="nwNo">첫 댓글을 남겨 보세요</p>'; }, () => {});
+    $('nwCF').onsubmit = e => { e.preventDefault(); const x = $('nwCIn').value.trim(); if (!x) return; if (NEWS_BAD.test(x)) return ui.toast('🙅 고운 말로 써 주세요');
+      net.D.push(this.ref('newsC/' + id), { uid: net.uid, n: (net.name || '주민').slice(0, 20), x: x.slice(0, 200), t: net.D.serverTimestamp() }).then(() => { $('nwCIn').value = ''; net.D.set(this.ref(`news/art/${id}/cn`), (a.cn || 0) + 1).catch(() => {}); a.cn = (a.cn || 0) + 1; }).catch(() => ui.toast('댓글을 달지 못했어요')); }; },
+  closeView() { this.view = null; $('nwView')?.classList.remove('show'); if (this.cUnsub) { this.cUnsub(); this.cUnsub = null; } },
+  imgC: {},
+  getImg(id) { if (this.imgC[id]) return Promise.resolve(this.imgC[id]); return net.D.get(this.ref('news/img/' + id)).then(s => { const v = s.val(); if (v && v.d) this.imgC[id] = v.d; return v && v.d; }).catch(() => null); },
+  loadImgs() { $('nwBody').querySelectorAll('[data-img]').forEach(el => this.getImg(el.dataset.img).then(d => { if (d) el.style.backgroundImage = `url(${d})`; })); },
+  init() { $('newsBtn').onclick = () => this.toggle(); $('nwX').onclick = () => this.close();
+    try { this.draft = JSON.parse(localStorage.getItem('moriahNewsDraft') || 'null'); } catch (_) {}
+    $('nwTabs').onclick = e => { const b = e.target.closest('[data-k]'); if (b) this.go(b.dataset.k); };
+    const act = async e => { const t = e.target, g = s => t.closest(s);
+      let b; if ((b = g('[data-go]'))) return this.go(b.dataset.go);
+      if ((b = g('[data-open]'))) return this.openView(b.dataset.open);
+      if ((b = g('[data-ok]'))) return this.approve(b.dataset.ok, !!b.dataset.hd);
+      if ((b = g('[data-rej]'))) return this.reject(b.dataset.rej);
+      if ((b = g('[data-qdel]'))) { if (await ask('이 기사를 지울까요?', { ok: '지우기' })) { const x = this.q.find(q => q.id === b.dataset.qdel); await net.D.remove(this.ref('news/q/' + b.dataset.qdel)).catch(() => {}); if (x) net.D.remove(this.ref(`news/my/${x.uid}/${x.id}`)).catch(() => {}); } app.menuOpen = true; return; }
+      if ((b = g('[data-head]'))) { await net.D.update(this.ref('news/ed/' + this.dk()), { head: b.dataset.head }).then(() => ui.toast('🗞 오늘 1면으로 올렸어요')).catch(() => ui.toast('운영자만 할 수 있어요')); const a = this.arts.find(x => x.id === b.dataset.head); if (a) net.D.update(this.ref(`news/my/${a.uid}/${a.id}`), { hd: true }).catch(() => {}); return; }
+      if ((b = g('[data-adel]'))) { if (await ask('이 기사를 신문에서 내릴까요?', { ok: '내리기' })) { const a = this.arts.find(x => x.id === b.dataset.adel); await net.D.remove(this.ref('news/art/' + b.dataset.adel)).catch(() => {}); if (a) net.D.update(this.ref(`news/my/${a.uid}/${a.id}`), { st: 'r', why: '편집국에서 내렸어요' }).catch(() => {}); this.closeView(); } app.menuOpen = true; return; }
+      if ((b = g('[data-cdel]')) && this.view) return net.D.remove(this.ref(`newsC/${this.view.id}/${b.dataset.cdel}`)).catch(() => {});
+      if ((b = g('[data-edit]'))) { const id = b.dataset.edit; try { const v = (await net.D.get(this.ref('news/q/' + id))).val(); if (!v) return ui.toast('기사를 찾지 못했어요'); this.draft = { id, cat: v.cat, ti: v.ti, sub: v.sub || '', body: v.body }; this.img = v.img ? await this.getImg(id) : null; this.go('write'); } catch (_) { ui.toast('불러오지 못했어요'); } return; }
+      if ((b = g('[data-del]'))) { if (await ask('이 기사를 지울까요?', { ok: '지우기' })) { const id = b.dataset.del; await net.D.remove(this.ref('news/q/' + id)).catch(() => {}); net.D.remove(this.ref('news/img/' + id)).catch(() => {}); net.D.remove(this.ref(`news/my/${net.uid}/${id}`)).catch(() => {}); } app.menuOpen = true; return; }
+      if ((b = g('[data-a]'))) return this.openView(b.dataset.a); };
+    $('nwBody').onclick = act; $('nwView').onclick = e => { if (e.target.closest('[data-head],[data-adel],[data-cdel]')) act(e); };
+    $('nwBody').onsubmit = e => { if (e.target.id !== 'nwLineF') return; e.preventDefault(); net.D.update(this.ref('news/ed/' + this.dk()), { line: $('nwLineIn').value.trim().slice(0, 120), ws: $('nwWsIn').value.trim().slice(0, 120) }).then(() => { ui.toast('저장했어요'); this.auto = null; }).catch(() => ui.toast('운영자만 할 수 있어요')); };
+    addEventListener('keydown', e => { if (e.code === 'Escape' && this.open) { if (this.view) this.closeView(); else this.close(); } }); },
 };
 /* ── 🏆 달란트 순위 (번 달란트 기준) ── */
 const TAL = { tab: 'w', all: null, king: null, kingN: '', pubT: 0,
@@ -16244,7 +16410,7 @@ const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
     D.onValue(D.ref(db, 'roster'), s => { const prev = this.roster, first = !this.rInit; this.roster = s.val() || {}; this.rInit = true; if (!first) FRIEND.arrive(prev, this.roster); this.chip(); if (this.open) this.render(); FRIEND.renderMe(); }, e => console.warn('명단을 못 받았어요 (규칙 확인)', e));
     D.onChildAdded(D.ref(db, 'pokes/' + net.uid), s => { const v = s.val(); D.remove(s.ref).catch(() => {}); if (!v || Date.now() + net.skew - (v.t || 0) > 60000) return; ui.toast(v.e ? `${v.e} ${v.n}님이 ${v.m || '응원을 보냈어요'}` : `👋 ${v.n}님이 손을 흔들었어요!`); app.player.cheer && (app.player.cheerT = 0); }, () => {});
     D.get(D.ref(db, 'admins/' + net.uid)).then(s => this.setAdmin(s.exists())).catch(() => {});
-    FRIEND.start(); FEED.start(); TAL.start(); HSRK.start();
+    FRIEND.start(); FEED.start(); NEWS.start(); TAL.start(); HSRK.start();
     BOARD.watchNotice();
     OLY.start();   // v171
     WSH.start();   // v172
@@ -18887,13 +19053,13 @@ async function logoutTown() {
 function buildMobileUI() {
   $('mMenuBtn').onclick = () => { closeMobileActivity(); const menu = $('mMenu'), on = !menu.classList.contains('open'); menu.classList.toggle('open', on); if (on) syncMobileAvatar(); app.menuOpen = on; };
   $('mMenu').querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { const a = b.dataset.mm; closeMobileMenu();
-    if (a === 'people') SOC.show(); else if (a === 'board') BOARD.show(); else if (a === 'profile') ME.show('info'); else if (a === 'activity') openMobileActivity(); else if (a === 'games') GAMES.open('game'); else if (a === 'jobs') GAMES.open('job'); else if (a === 'feed') FEED.open(); else if (a === 'rank') TAL.open(); else if (a === 'logout') logoutTown(); });
+    if (a === 'people') SOC.show(); else if (a === 'board') BOARD.show(); else if (a === 'profile') ME.show('info'); else if (a === 'activity') openMobileActivity(); else if (a === 'games') GAMES.open('game'); else if (a === 'jobs') GAMES.open('job'); else if (a === 'feed') FEED.open(); else if (a === 'news') NEWS.show(); else if (a === 'rank') TAL.open(); else if (a === 'logout') logoutTown(); });
   $('mActivityX').onclick = closeMobileActivity; $('mGames').onclick = () => { closeMobileActivity(); GAMES.open('game'); }; $('mJobs').onclick = () => { closeMobileActivity(); GAMES.open('job'); };
   $('mWave').onclick = () => { closeMobileActivity(); app.player?.cheer(); ui.toast('👋 반갑게 인사했어요'); };
   $('seatToggle').onclick = () => { const on = !$('seatUi').classList.contains('open'); $('seatUi').classList.toggle('open', on); $('seatToggle').textContent = on ? '활동⌃' : '활동⌄'; };
   $('seatActs').querySelectorAll('[data-seat-act]').forEach((b, k) => { b.onclick = () => chooseSeatActivity(b.dataset.seatAct); if (!IS_TOUCH) b.insertAdjacentHTML('beforeend', `<i>${k + 1}</i>`); });
   addEventListener('keydown', e => { if (IS_TOUCH || !app.player?.seat || app.menuOpen || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return; const m = /^Digit([1-7])$/.exec(e.code); if (!m) return; const b = $('seatActs').querySelectorAll('[data-seat-act]')[+m[1] - 1]; if (b) { e.preventDefault(); chooseSeatActivity(b.dataset.seatAct); } });   // v173: PC 단축키 1~7
-  $('seatStand').onclick = () => app.player?.standUp(); PRAY.init(); MED.init(); MEET.init(); DESK.init(); LOST.init(); GAMES.init(); FEED.init(); TAL.init(); HSRK.init();
+  $('seatStand').onclick = () => app.player?.standUp(); PRAY.init(); MED.init(); MEET.init(); DESK.init(); LOST.init(); GAMES.init(); FEED.init(); NEWS.init(); TAL.init(); HSRK.init();
   $('chatFold').onclick = () => document.body.classList.toggle('chat-fold');
   $('chatMode').onclick = () => $('chatIn').focus();
 }

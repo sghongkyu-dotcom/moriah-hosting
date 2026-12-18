@@ -463,6 +463,80 @@
       "$other": {
         ".validate": false
       }
+    },
+    "news": {
+      "q": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+        ".indexOn": [
+          "t"
+        ],
+        "$id": {
+          ".read": "auth != null && data.child('uid').val() === auth.uid",
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.child('st').val() === 'w') || (data.exists() && data.child('uid').val() === auth.uid && (!newData.exists() || (newData.child('uid').val() === auth.uid && newData.child('st').val() === 'w'))) || root.child('admins').child(auth.uid).val() === '8369')",
+          ".validate": "!newData.exists() || (newData.hasChildren(['uid','n','cat','ti','body','st','t']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('cat').isString() && newData.child('cat').val().length <= 12 && newData.child('ti').isString() && newData.child('ti').val().length <= 40 && newData.child('body').isString() && newData.child('body').val().length <= 1000 && (!newData.child('sub').exists() || newData.child('sub').isString() && newData.child('sub').val().length <= 60) && (newData.child('st').val() === 'w' || newData.child('st').val() === 'r'))"
+        }
+      },
+      "art": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "t"
+        ],
+        "$id": {
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+          ".validate": "!newData.exists() || (newData.hasChildren(['uid','n','cat','ti','body','t']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('cat').isString() && newData.child('cat').val().length <= 12 && newData.child('ti').isString() && newData.child('ti').val().length <= 40 && newData.child('body').isString() && newData.child('body').val().length <= 1000 && (!newData.child('sub').exists() || newData.child('sub').isString() && newData.child('sub').val().length <= 60))",
+          "lk": {
+            "$u": {
+              ".write": "auth != null && auth.uid === $u",
+              ".validate": "newData.val() === true"
+            }
+          },
+          "rp": {
+            "$u": {
+              ".write": "auth != null && auth.uid === $u",
+              ".validate": "newData.val() === true"
+            }
+          },
+          "cn": {
+            ".write": "auth != null && data.parent().exists()",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+          }
+        }
+      },
+      "img": {
+        ".read": "auth != null",
+        "$id": {
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).val() === '8369')",
+          ".validate": "!newData.exists() || (newData.hasChildren(['uid','d']) && newData.child('d').isString() && newData.child('d').val().length <= 400000 && newData.child('d').val().beginsWith('data:image/'))"
+        }
+      },
+      "my": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || newData.child('st').val() === 'w') && (!data.exists() || data.child('st').val() !== 'p')) || root.child('admins').child(auth.uid).val() === '8369')",
+            ".validate": "!newData.exists() || (newData.child('ti').isString() && newData.child('ti').val().length <= 40)"
+          }
+        }
+      },
+      "ed": {
+        ".read": "auth != null",
+        "$day": {
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+          ".validate": "!newData.exists() || ((!newData.child('line').exists() || (newData.child('line').isString() && newData.child('line').val().length <= 120)) && (!newData.child('ws').exists() || (newData.child('ws').isString() && newData.child('ws').val().length <= 120)))"
+        }
+      }
+    },
+    "newsC": {
+      "$aid": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "t"
+        ],
+        "$cid": {
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).val() === '8369')",
+          ".validate": "!newData.exists() || (newData.hasChildren(['uid','n','x','t']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('x').isString() && newData.child('x').val().length > 0 && newData.child('x').val().length <= 200)"
+        }
+      }
     }
   }
 }
