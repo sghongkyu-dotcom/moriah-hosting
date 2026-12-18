@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/icons/moriah-crayon-180.png" sizes="180x180">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --panel: rgba(12,16,22,.62);
@@ -784,11 +784,27 @@
   /* v178: 바리스타 알바 */
   body.job #hud,body.job #tSound,body.job #touch,body.job #labels,body.job #prompt,body.job #meetBar,body.job #wshBar,body.job #wshChip,body.job .cream{display:none!important}
   #bar{position:fixed;inset:0;z-index:40;pointer-events:none;display:none;font-family:"Noto Sans KR";color:#fff}#bar.show{display:block}#bar>*{pointer-events:auto}#bar #barSay,#bar #barRes,#bar #barTip{pointer-events:none}
-  #barTop{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(30,20,14,.85);border:1px solid rgba(255,200,140,.35);border-radius:999px;padding:7px 16px;font-size:13px;white-space:nowrap}#barTop b{color:#ffd28a}
-  #barOrd{position:absolute;top:12px;left:12px;width:236px;background:rgba(251,246,236,.96);color:#3a2a20;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:12px}
-  #barOrd .boH{font-weight:700;color:#8a6a4a;font-size:11.5px}#barOrd .boN{font-weight:900;font-size:16px;margin:3px 0 8px}#barOrd .boN i{font-style:normal;font-size:10.5px;background:#e8553f;color:#fff;border-radius:6px;padding:1px 6px;vertical-align:2px}#barOrd .boN i.ic{background:#3f8fd1}
-  #barOrd ol{margin:0;padding-left:18px;line-height:1.75}#barOrd li.dn{color:#a89a8c;text-decoration:line-through}#barOrd li.on{font-weight:900;color:#c05a1a}
-  #barBot{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,94vw);display:flex;flex-direction:column;gap:8px;align-items:center}
+  #barTop{position:absolute;bottom:22px;left:14px;background:rgba(30,20,14,.85);border:1px solid rgba(255,200,140,.35);border-radius:999px;padding:7px 16px;font-size:13px;white-space:nowrap}#barTop b{color:#ffd28a}
+  #barOrd{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(390px,76vw);background:#fbf6ea;color:#2e2018;border-radius:3px 3px 0 0;padding:13px 18px 12px;box-shadow:0 10px 24px rgba(0,0,0,.3);font-size:12px;font-family:"Noto Serif KR","Noto Sans KR",serif;cursor:pointer}
+#barOrd::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:8px;background:radial-gradient(circle at 6px 0,#fbf6ea 6px,transparent 6.6px) 0 0/12px 8px repeat-x;filter:drop-shadow(0 3px 2px rgba(0,0,0,.18))}
+#barOrd .ocPin{position:absolute;top:-6px;left:50%;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff9a8a,#c0352c 58%,#7a1d17);box-shadow:0 2px 3px rgba(0,0,0,.4);transform:translateX(-50%)}
+#barOrd .ocH{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 11.5px "Noto Sans KR",sans-serif;color:#6b4a33}#barOrd .ocH b{font:900 14px "Noto Serif KR",serif;color:#b8322a}
+#barOrd .ocH u{text-decoration:none;background:#e8553f;color:#fff;border-radius:5px;padding:0 5px;font-size:10px;vertical-align:1px}#barOrd .ocH u.ic{background:#3f8fd1}
+#barOrd .ocT{font-weight:900;font-size:22px;line-height:1.25;margin:3px 0 5px;word-break:keep-all;letter-spacing:-.3px}
+#barOrd .ocA{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:2px solid #b8322a;padding-bottom:7px}#barOrd .ocA span{color:#b8322a;font-weight:900;font-size:13.5px}
+#barOrd .ocA em{display:flex;gap:2px;flex-shrink:0}#barOrd .ocA em i{width:9px;height:9px;border:1.5px solid #b8322a;box-sizing:border-box;background:#fff}#barOrd .ocA em i.dn{background:#b8322a}#barOrd .ocA em i.on{border:2px solid #2e2018}
+#barOrd ol{display:none;margin:8px 0 0;padding-left:20px;line-height:1.7;font:500 12px "Noto Sans KR",sans-serif}#barOrd.open ol{display:block}
+#barOrd li.dn{color:#a89a8c;text-decoration:line-through}#barOrd li.on{font-weight:900;color:#c05a1a}#barOrd .ocMore{text-align:center;font:600 10.5px "Noto Sans KR",sans-serif;color:#a08a74;margin-top:5px}
+#barRing{position:absolute;width:108px;height:108px;left:0;top:0;transform:translate(-50%,-50%);pointer-events:none!important;display:none;filter:drop-shadow(0 5px 12px rgba(0,0,0,.4))}#barRing.show{display:block}#barRing svg{position:absolute;inset:0;width:100%;height:100%}
+#barRing .rgT{fill:#2b211b;stroke:#4a3b30;stroke-width:13}#rgZ{fill:none;stroke:#46c46e;stroke-width:11}#rgO{fill:none;stroke:#c0453a;stroke-width:11;opacity:.85}#rgF{fill:none;stroke:#f4ead8;stroke-width:5;stroke-linecap:round}#rgK{fill:#fff;stroke:#2b211b;stroke-width:2}
+#rgC{position:absolute;inset:21px;border-radius:50%;background:#fbf6ea;color:#2e2018;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Noto Serif KR",serif;transition:background .12s,transform .12s;text-align:center}
+#rgL{font-weight:900;font-size:14px;line-height:1.1;word-break:keep-all}#rgV{font:700 9.5px "Space Grotesk","Noto Sans KR",sans-serif;color:#6b4a33;margin-top:2px}
+#barRing.go #rgC,#barRing.dn #rgC{background:#5fd27f;color:#0f2a17;transform:scale(1.06)}#barRing.go #rgV,#barRing.dn #rgV{color:#0f2a17}
+#barStamp{position:absolute;right:15%;top:30%;width:136px;height:136px;pointer-events:none!important;opacity:0;--ink:#c8322a}#barStamp.g3{--ink:#5f6670}
+#barStamp>div{position:absolute;inset:0;border-radius:50%;border:5px solid var(--ink);box-shadow:inset 0 0 0 4px rgba(251,246,234,.9),inset 0 0 0 7px var(--ink);background:rgba(251,246,234,.86);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Noto Serif KR",serif}
+#barStamp b{font-weight:900;font-size:21px;line-height:1.1;letter-spacing:-.5px}#barStamp span{font:800 11px "Space Grotesk",sans-serif;letter-spacing:2px;margin-top:5px;border-top:1.5px solid var(--ink);padding-top:3px}
+#barStamp.show{animation:stp363 1.5s ease-out forwards}@keyframes stp363{0%{opacity:0;transform:scale(2.3) rotate(-28deg)}40%{opacity:1;transform:scale(.9) rotate(-13deg)}55%{transform:scale(1.05) rotate(-13deg)}70%{transform:scale(1) rotate(-13deg)}88%{opacity:1}100%{opacity:0;transform:scale(1) rotate(-13deg)}}
+#barBot{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,94vw);display:flex;flex-direction:column;gap:8px;align-items:center}
   #barHint{background:rgba(30,20,14,.88);border-radius:14px;padding:9px 16px;font-weight:800;font-size:14.5px;text-align:center;word-break:keep-all}
   #barMeter{position:relative;width:100%;height:30px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden;display:none;border:2px solid rgba(255,255,255,.5)}#barMeter.show{display:block}
   #bmZone{position:absolute;top:0;bottom:0;background:rgba(90,220,140,.55);border-left:2px solid #5ad88c;border-right:2px solid #5ad88c}#bmFill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c58a4a,#ffcf7a);opacity:.85}
@@ -796,11 +812,11 @@
   .bbRow{display:flex;gap:8px}#bar button{border:0;border-radius:999px;font:800 14px "Noto Sans KR";cursor:pointer;padding:11px 16px;background:rgba(255,255,255,.16);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
   #barAct{background:#ffb35a!important;color:#2a1600!important;min-width:180px;font-size:15px!important}#barAct:disabled{opacity:.5}
   #barExit{position:absolute;top:12px;right:12px;background:rgba(30,20,14,.85)!important;border:1px solid rgba(255,200,140,.35)!important;font-size:12.5px!important;padding:8px 14px!important}
-  #barSay{position:absolute;left:50%;top:64px;transform:translate(-50%,-6px);background:#fffdf6;color:#3a2a20;border-radius:14px;padding:8px 14px;font-weight:800;font-size:13.5px;opacity:0;transition:.25s;max-width:90vw;text-align:center}#barSay.show{opacity:1;transform:translate(-50%,0)}
+  #barSay{position:absolute;left:50%;top:146px;transform:translate(-50%,-6px);background:#fffdf6;color:#3a2a20;border-radius:14px;padding:8px 14px;font-weight:800;font-size:13.5px;opacity:0;transition:.25s;max-width:90vw;text-align:center}#barSay.show{opacity:1;transform:translate(-50%,0)}
   #barRes{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.8);background:rgba(30,20,14,.92);border:2px solid #ffd28a;border-radius:20px;padding:18px 28px;text-align:center;opacity:0;transition:.35s cubic-bezier(.2,1.4,.4,1);font-size:28px;color:#ffd666}
   #barRes.show{opacity:1;transform:translate(-50%,-50%) scale(1)}#barRes b{display:block;font-size:17px;color:#fff;margin-top:4px}#barRes span{display:block;font-size:13px;color:#e6d6c2;margin-top:4px}#barRes em{display:block;font-style:normal;font-size:16px;color:#7fe0c2;font-weight:900;margin-top:8px}
   #barTip{position:fixed;background:rgba(0,0,0,.75);border-radius:8px;padding:4px 9px;font-size:12px;opacity:0;transition:opacity .15s;white-space:nowrap}#barTip.show{opacity:1}
-  @media (max-width:700px){#barOrd{width:176px;padding:9px 11px;font-size:11px;top:54px}#barOrd .boN{font-size:14px}#barTop{font-size:11.5px;top:10px;left:10px;transform:none}#barExit{top:10px}}
+  @media (max-width:700px){#barOrd{top:52px;padding:11px 13px 10px}#barOrd .ocT{font-size:18px}#barOrd .ocA span{font-size:12px;white-space:nowrap}#barOrd .ocA em{gap:1px}#barOrd .ocA em i{width:7px;height:7px}#barRing{width:96px;height:96px}#barStamp{width:108px;height:108px;right:6%}#barStamp b{font-size:17px}#barSay{top:178px}#barTop{font-size:11.5px;top:10px;left:10px;bottom:auto;transform:none}#barExit{top:10px}}
   /* v175: 아이야홀 회의 */
   #meetBar{position:fixed;left:50%;bottom:18px;transform:translate(-50%,14px);z-index:30;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;background:rgba(14,28,44,.9);color:#dbe8f5;border:1px solid rgba(127,224,194,.4);border-radius:18px;padding:8px 10px;font:700 12.5px "Noto Sans KR";opacity:0;pointer-events:none;transition:.25s;max-width:96vw}
   #meetBar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}#meetBar .mtT{padding:0 6px}#meetBar b{color:#fff}#meetBar button{border:0;border-radius:999px;padding:8px 13px;background:rgba(255,255,255,.12);color:#fff;font:800 12.5px "Noto Sans KR";cursor:pointer}#meetBar button.pri{background:#7fe0c2;color:#0b2a20}
@@ -1309,7 +1325,7 @@
 <div id="wshV"><iframe id="wshF" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="기도회 실시간"></iframe><div class="wsC"><button id="wshBig">⛶</button><a id="wshYT" target="_blank" rel="noopener">유튜브에서 열기 ↗</a><button id="wshX">✕</button></div></div>
 <div id="olyP"><div id="olyH1"></div><div id="olyBar"><i id="olyBarI"></i></div><p id="olyQ"></p><div id="olyA"></div><div id="olyMsg"></div></div>
 <div id="olyBell"></div>
-<div id="bar"><div id="barTop"></div><div id="barOrd"></div><div id="barSay"></div><div id="barRes"></div><div id="barTip"></div>
+<div id="bar"><div id="barTop"></div><div id="barOrd"></div><div id="barSay"></div><div id="barRes"></div><div id="barTip"></div><div id="barStamp"></div><div id="barRing"><svg viewBox="0 0 100 100"><circle class="rgT" cx="50" cy="50" r="40"/><path id="rgZ"/><path id="rgO"/><path id="rgF"/><circle id="rgK" r="5" cx="50" cy="50"/></svg><div id="rgC"><b id="rgL">꾹</b><span id="rgV"></span></div></div>
   <div id="barBot"><div id="barHint"></div><div id="barMeter"><div id="bmZone"></div><div id="bmFill"></div><span id="bmTxt"></span></div>
   <div class="bbRow"><button id="barL">◀ 드립</button><button id="barAct">하기</button><button id="barR">바 ▶</button></div></div><button id="barExit">근무 마치기</button></div>
 <div id="lostP" class="cream"><button id="lsClose" class="cX">✕</button><div class="lsL">
@@ -1414,6 +1430,6 @@
 <div id="ldr"><div id="ldrB"></div><div class="card"><canvas id="ldrCv" width="260" height="210"></canvas><div id="ldrT"></div><div id="ldrS"></div><div class="dots"><i></i><i></i><i></i></div></div></div>
 
 <script src="install.js?v=300" defer></script>
-<script type="module" src="app.js?v=362"></script>
+<script type="module" src="app.js?v=363"></script>
 </body>
 </html>

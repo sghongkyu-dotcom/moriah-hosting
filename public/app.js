@@ -11721,7 +11721,13 @@ function seatTaken(st) { for (const r of net.others.values()) { const d = r.d; i
    ========================================================= */
 const BAR_CAP = 300;
 const BAR_MENU = { ame: { n: '아메리카노', em: '☕', hot: true }, ice: { n: '아이스 아메리카노', em: '🧊', hot: false }, lat: { n: '카페라떼', em: '🥛', hot: true }, drip: { n: '핸드드립 · 오늘의 원두', em: '🫖', hot: true } };
-const BAR_ST = { drip: -2.15, esp: -0.55, bar: 0.95 };   // 카메라가 서는 자리 (x)
+const BAR_ST = { drip: -2.15, esp: -0.55, bar: 0.95 };
+const BAR_CAM = {   // v363: 단계별 카메라 [위치, 바라보는 곳]
+  grinder: [[-1.24, 1.38, -0.12], [-1.4, 1.1, -0.72]], knock: [[-0.98, 1.32, -0.32], [-1.06, 1.02, -0.8]], tamp: [[-0.9, 1.28, -0.17], [-1.0, 0.97, -0.6]],
+  group: [[-0.15, 1.25, -0.1], [-0.4, 1.04, -0.6]], cupesp: [[-0.17, 1.23, -0.1], [-0.42, 1.01, -0.58]], water: [[-0.55, 1.27, -0.06], [-0.63, 1.0, -0.55]],
+  milk: [[0.8, 1.42, -0.1], [0.72, 1.04, -0.68]], wand: [[0.37, 1.3, -0.08], [0.27, 1.04, -0.56]], hotcup: [[1.05, 1.36, -0.26], [1.08, 1.0, -0.8]], icecup: [[1.12, 1.36, -0.26], [1.12, 1.0, -0.8]],
+  ice: [[1.15, 1.42, -0.12], [1.13, 0.98, -0.62]], cupbar: [[1.15, 1.4, -0.14], [1.13, 0.99, -0.64]], pass: [[1.4, 1.36, -0.12], [1.48, 1.02, -0.66]],
+  dgrind: [[-2.6, 1.38, -0.26], [-2.7, 1.1, -0.76]], filters: [[-2.32, 1.38, -0.22], [-2.38, 1.02, -0.76]], drip: [[-2.1, 1.42, -0.12], [-2.18, 1.07, -0.64]], cupdrip: [[-2.3, 1.36, -0.12], [-2.38, 1.0, -0.56]] };   // 카메라가 서는 자리 (x)
 const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0, hold: null, look: { yaw: 0, pitch: 0 }, camX: BAR_ST.esp, spots: [], seq: 0, wait: 0, msgT: 0,
   /* ── 타운 쪽: 안내판 · 시작 ── */
   sign(ctx, g, x, z, ry, lv) { const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = ry; g.add(s);
@@ -11738,7 +11744,7 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
     ctx.colBox(x, z, 0.6, 0.35); this.spots.push({ lv, x, z }); },
   signUpd() { for (const S of this.signs || []) { const c = S.tex.image.getContext('2d'); S.draw(c, 256, 352); S.tex.needsUpdate = true; } },
   near(p) { const lv = app.bld.current; return this.spots.some(s => s.lv === lv && Math.hypot(p.x - s.x, p.z - s.z) < 1.3 && Math.abs(p.y - levelY(lv)) < 0.8); },
-  reset() { if (this.cup) { this.scene.remove(this.cup.g); this.cup = null; } this.pfAt('group'); this.pf.userData.gr.visible = false; this.pitchTo('home'); this.pitcher.userData.milk.visible = false; this.kettleTo(false);
+  reset() { this.reset363 && this.reset363(); if (this.cup) { this.scene.remove(this.cup.g); this.cup = null; } this.pfAt('group'); this.pf.userData.gr.visible = false; this.pitchTo('home'); this.pitcher.userData.milk.visible = false; this.kettleTo(false);
     this.filter.visible = this.bed.visible = false; this.svFill(0); this.dgPile.scale.y = 1; this.hold = null; this.busy = null; this.lastV = 0; this.D.grind.show('0.0g'); this.D.scale.show('0.0 g'); },
   enter() { if (this.on) return; this.build(); this.reset(); this.on = true; this.prev = app.state; app.state = 'job'; app.input.enabled = false; app.input.keys.clear();
     document.body.classList.add('job'); $('bar').classList.add('show'); this.served = 0; this.earned = 0; this.camX = BAR_ST.esp; this.look.yaw = this.look.pitch = 0; this.newOrder(1.2); this.ui(true);
@@ -11781,41 +11787,7 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
     const marbleT = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#ece8e2'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(150,145,140,.35)'; for (let i = 0; i < 14; i++) { c.lineWidth = 0.5 + Math.random() * 1.5; c.beginPath(); let x = Math.random() * w, y = 0; c.moveTo(x, y); while (y < h) { x += (Math.random() - 0.5) * 40; y += 20; c.lineTo(x, y); } c.stroke(); } }, { repeat: true }); marbleT.repeat.set(3, 1);
     box(4.8, 0.88, 0.7, M('#5b4030', 0.6), -0.65, 0.44, -0.82); box(4.84, 0.04, 0.74, M('#fff', 0.25, 0, { map: marbleT }), -0.65, 0.9, -0.81);
     for (let x = -2.9; x < 1.5; x += 0.65) box(0.6, 0.7, 0.01, M('#6d4d38', 0.55), x + 0.3, 0.44, -0.464);
-    // ① 그라인더 (에스프레소)
-    { const g = new THREE.Group(); g.position.set(-1.4, 0.92, -0.78); S.add(g); rbox(0.2, 0.06, 0.24, 0.01, black, 0, 0.03, 0, g); rbox(0.17, 0.36, 0.2, 0.02, black, 0, 0.24, -0.03, g);
-      rbox(0.12, 0.05, 0.03, 0.008, steel, 0, 0.14, 0.085, g); for (const sx of [-1, 1]) box(0.01, 0.012, 0.08, steel, sx * 0.03, 0.13, 0.13, g);   // 포터필터 걸이
-      cy(0.012, 0.016, 0.04, steel, 0, 0.2, 0.08, g, 12);   // 배출구
-      lathe([[0.03, 0], [0.09, 0.18], [0.092, 0.2], [0.086, 0.2], [0.026, 0.02], [0, 0.02]], M('#b9d2d8', 0.05, 0, { transparent: true, opacity: 0.35, side: THREE.DoubleSide }), 0, 0.42, -0.03, g);
-      lathe([[0, 0], [0.04, 0.02], [0.075, 0.13], [0, 0.14]], M('#3a2312', 0.9), 0, 0.43, -0.03, g); cy(0.095, 0.095, 0.02, black, 0, 0.63, -0.03, g);
-      const d = this.disp('grind', 128, 64); mesh(new THREE.PlaneGeometry(0.08, 0.04), d.m, 0, 0.33, 0.071, g); this.grindPile = cy(0.0001, 0.02, 0.02, M('#3d2716', 1), 0, 0.12, 0.13, g, 10); this.grindPile.visible = false;
-      T('grinder', g, 'esp', '그라인더 (꾹 눌러 갈기)'); }
-    // ② 넉박스 · 탬핑 매트 · 탬퍼
-    { const k = cy(0.07, 0.07, 0.1, black, -1.06, 0.97, -0.82); cy(0.008, 0.008, 0.14, rubber, -1.06, 1.0, -0.82, S, 8).rotation.z = Math.PI / 2; T('knock', k, 'esp', '넉박스 (커피 털기)');
-      const mat = rbox(0.16, 0.012, 0.16, 0.005, rubber, -1.0, 0.926, -0.56); const tp = new THREE.Group(); tp.position.set(-0.86, 0.92, -0.6); S.add(tp); cy(0.029, 0.029, 0.014, steel, 0, 0.007, 0, tp);
-      lathe([[0, 0], [0.012, 0], [0.01, 0.02], [0.022, 0.06], [0.026, 0.085], [0.015, 0.1], [0, 0.1]], wood, 0, 0.014, 0, tp); this.tamper = tp; T('tamp', mat, 'esp', '탬핑 매트 · 탬퍼'); tp.traverse(o => o.userData.tg = 'tamp'); }
-    // ③ 에스프레소 머신
-    { const g = new THREE.Group(); g.position.set(-0.2, 0.92, -0.78); S.add(g);
-      rbox(0.8, 0.42, 0.46, 0.03, steel, 0, 0.28, 0, g); box(0.82, 0.04, 0.48, black, 0, 0.065, 0, g); rbox(0.8, 0.05, 0.03, 0.01, M('#b5332a', 0.4, 0.3), 0, 0.42, 0.225, g);
-      rbox(0.74, 0.03, 0.18, 0.01, steel, 0, 0.03, 0.27, g); for (let i = 0; i < 12; i++) box(0.003, 0.004, 0.16, black, -0.33 + i * 0.06, 0.047, 0.27, g);   // 물받이
-      box(0.7, 0.02, 0.4, steel, 0, 0.5, 0, g); for (let i = 0; i < 5; i++) { const c = this.mugMesh(); c.position.set(-0.28 + i * 0.13, 0.51, 0.02 * (i % 2)); c.rotation.x = Math.PI; c.position.y = 0.6; g.add(c); }   // 컵 데우는 판
-      this.gauge = []; for (const gx of [-0.12, 0.12]) { cy(0.045, 0.045, 0.02, chrome, gx, 0.33, 0.232, g).rotation.x = Math.PI / 2; const face = mesh(new THREE.CircleGeometry(0.038, 24), M('#fbfaf5', 0.4), gx, 0.33, 0.243, g);
-        const nd = box(0.003, 0.03, 0.002, M('#c0302a', 0.4), 0, 0.012, 0.001, face); const pv = new THREE.Group(); face.add(pv); pv.add(nd); nd.position.set(0, 0.014, 0.002); pv.rotation.z = 1.2; this.gauge.push(pv); }
-      for (const [k, gx] of [[0, -0.2], [1, 0.2]]) { const gh = new THREE.Group(); gh.position.set(gx, 0.2, 0.23); g.add(gh); cy(0.045, 0.04, 0.05, chrome, 0, 0, 0, gh); cy(0.036, 0.036, 0.02, black, 0, -0.033, 0, gh);
-        const pan = mesh(new THREE.PlaneGeometry(0.11, 0.035), this.btnTex(), gx, 0.36, 0.2251, g); if (k === 0) { this.groupHead = gh; T('group', gh, 'esp', '그룹헤드 (포터필터)'); T('brew', pan, 'esp', '추출 버튼 (꾹 눌러 추출)'); } }
-      const wp = new THREE.CatmullRomCurve3([new THREE.Vector3(0.4, 0.34, 0.12), new THREE.Vector3(0.47, 0.34, 0.16), new THREE.Vector3(0.49, 0.25, 0.22), new THREE.Vector3(0.48, 0.12, 0.27)]);
-      const wand = new THREE.Group(); g.add(wand); mesh(new THREE.TubeGeometry(wp, 20, 0.008, 8), chrome, 0, 0, 0, wand); cy(0.02, 0.02, 0.05, black, 0.43, 0.4, 0.1, wand); cy(0.012, 0.009, 0.02, chrome, 0.48, 0.11, 0.27, wand); T('wand', wand, 'bar', '스팀 완드 (꾹 눌러 스팀)');
-      const hw = new THREE.Group(); g.add(hw); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.4, 0.3, 0.1), new THREE.Vector3(-0.46, 0.3, 0.16), new THREE.Vector3(-0.47, 0.2, 0.25)]), 12, 0.008, 8), chrome, 0, 0, 0, hw);
-      cy(0.02, 0.02, 0.05, black, -0.42, 0.4, 0.1, hw); rbox(0.13, 0.02, 0.13, 0.006, steel, -0.47, 0.01, 0.3, hw); T('water', hw, 'esp', '온수 (꾹 눌러 물 붓기)'); }
-    // ④ 우유 · 피처 · 컵 · 얼음 · 픽업대
-    { const mk = new THREE.Group(); mk.position.set(0.62, 0.92, -0.9); S.add(mk); box(0.09, 0.2, 0.09, M('#f5f7fa', 0.6), 0, 0.1, 0, mk); box(0.092, 0.07, 0.092, M('#2f6fb0', 0.6), 0, 0.12, 0, mk);
-      const roof = box(0.09, 0.03, 0.065, M('#f5f7fa', 0.6), 0, 0.215, 0, mk); roof.rotation.x = 0.6; T('milk', mk, 'bar', '우유');
-      this.pitcher = this.pitcherMesh(); this.pitcher.position.set(0.8, 0.92, -0.6); S.add(this.pitcher);
-      const hs = new THREE.Group(); hs.position.set(0.98, 0.92, -0.86); S.add(hs); for (let i = 0; i < 4; i++) { const c = this.mugMesh(); c.position.y = i * 0.028; hs.add(c); } T('hotcup', hs, 'bar', '머그컵');
-      const is = new THREE.Group(); is.position.set(1.2, 0.92, -0.86); S.add(is); for (let i = 0; i < 6; i++) { const c = this.iceCupMesh(); c.position.y = i * 0.02; is.add(c); } T('icecup', is, 'bar', '아이스 컵');
-      const ib = new THREE.Group(); ib.position.set(1.06, 0.92, -0.58); S.add(ib); rbox(0.3, 0.06, 0.22, 0.01, steel, 0, 0.01, 0, ib); const cube = new THREE.BoxGeometry(0.03, 0.03, 0.03), im = M('#e6f4fa', 0.05, 0, { transparent: true, opacity: 0.75 });
-      for (let i = 0; i < 30; i++) { const c = mesh(cube, im, (Math.random() - 0.5) * 0.25, 0.045, (Math.random() - 0.5) * 0.17, ib); c.rotation.set(Math.random(), Math.random(), 0); } T('ice', ib, 'bar', '얼음');
-      const ps = new THREE.Group(); ps.position.set(1.52, 0.92, -0.64); S.add(ps); box(0.36, 0.08, 0.36, wood, 0, 0.04, 0, ps); const pt = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#1d2220'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd666'; c.font = '800 34px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.fillText('PICK UP', w / 2, 44); });
-      const pl = mesh(new THREE.PlaneGeometry(0.34, 0.085), M('#fff', 0.5, 0, { map: pt, emissive: '#fff', emissiveMap: pt, emissiveIntensity: 0.4 }), 0, 0.3, -0.16, ps); cy(0.006, 0.006, 0.22, black, 0, 0.19, -0.17, ps, 6); T('pass', ps, 'bar', '픽업대'); }
+    this.build363(S, T, { M, mesh, box, rbox, cy, lathe, steel, black, chrome, wood, rubber });   // v363: 정밀 작업대
     // ⑤ 핸드드립 스테이션: 드립 그라인더 · 필터 · 저울 + 서버 + 드리퍼 · 구스넥 주전자
     { const dg = new THREE.Group(); dg.position.set(-2.72, 0.92, -0.78); S.add(dg); rbox(0.14, 0.3, 0.16, 0.02, M('#c9ccd0', 0.3, 0.7), 0, 0.15, 0, dg); lathe([[0.02, 0], [0.06, 0.1], [0.055, 0.1], [0, 0.01]], M('#b9d2d8', 0.05, 0, { transparent: true, opacity: 0.35, side: THREE.DoubleSide }), 0, 0.3, 0, dg);
       cy(0.04, 0.04, 0.06, M('#cfe3e6', 0.05, 0, { transparent: true, opacity: 0.4 }), 0, 0.05, 0.1, dg); this.dgPile = cy(0.035, 0.035, 0.001, M('#4a2c18', 1), 0, 0.025, 0.1, dg); T('dgrind', dg, 'drip', '드립용 그라인더 (꾹 눌러 갈기)');
@@ -11839,28 +11811,9 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
     d.show(id === 'scale' ? '0.0 g' : '0.0g'); (this.D ||= {})[id] = d; return d; },
   btnTex() { const t = canvasTex(128, 40, (c, w, h) => { c.fillStyle = '#20232a'; c.fillRect(0, 0, w, h); ['1', '2', '∞', '◼'].forEach((s, i) => { c.fillStyle = i === 1 ? '#ff9b3d' : '#cfd6de'; c.beginPath(); c.arc(16 + i * 32, 20, 11, 0, 7); c.fill(); c.fillStyle = '#20232a'; c.font = '800 13px sans-serif'; c.textAlign = 'center'; c.fillText(s, 16 + i * 32, 25); }); });
     return new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.35, roughness: 0.4 }); },
-  mugMesh() { const g = new THREE.Group(), m = this.M('#f7f5f0', 0.25), { lathe, mesh } = this.mk; lathe([[0, 0], [0.032, 0], [0.036, 0.004], [0.042, 0.065], [0.045, 0.085], [0.041, 0.085], [0.037, 0.064], [0.031, 0.008], [0, 0.008]], m, 0, 0, 0, g);
-    const h = mesh(new THREE.TorusGeometry(0.022, 0.006, 8, 16, Math.PI), m, 0.043, 0.045, 0, g); h.rotation.z = -Math.PI / 2; return g; },
-  iceCupMesh() { const g = new THREE.Group(); this.mk.lathe([[0, 0], [0.034, 0], [0.046, 0.14], [0.048, 0.142], [0.044, 0.142], [0.032, 0.004], [0, 0.004]], this.M('#e8f4f8', 0.05, 0, { transparent: true, opacity: 0.35, side: THREE.DoubleSide }), 0, 0, 0, g); return g; },
-  pitcherMesh() { const g = new THREE.Group(), st = this.M('#dfe3e8', 0.18, 0.95, { side: THREE.DoubleSide }), { lathe, mesh } = this.mk; lathe([[0, 0], [0.042, 0], [0.046, 0.012], [0.046, 0.075], [0.04, 0.11], [0.043, 0.118]], st, 0, 0, 0, g);
-    const h = mesh(new THREE.TorusGeometry(0.03, 0.007, 8, 14, Math.PI), st, -0.046, 0.06, 0, g); h.rotation.z = Math.PI / 2; const sp = mesh(new THREE.ConeGeometry(0.014, 0.03, 10, 1, true), st, 0.046, 0.112, 0, g); sp.rotation.z = -Math.PI / 2 - 0.4;
-    const mk = this.mk.cy(0.04, 0.04, 0.001, this.M('#fbf7ee', 0.4), 0, 0.03, 0, g); mk.visible = false; g.userData.milk = mk; return g; },
   kettleMesh() { const g = new THREE.Group(), m = this.M('#2a2b2e', 0.35, 0.6), { lathe, mesh, cy } = this.mk; lathe([[0, 0], [0.06, 0], [0.066, 0.02], [0.064, 0.1], [0.05, 0.13], [0.02, 0.14], [0, 0.14]], m, 0, 0, 0, g);
     mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.05, 0.02, 0), new THREE.Vector3(0.1, 0.05, 0), new THREE.Vector3(0.13, 0.14, 0), new THREE.Vector3(0.17, 0.19, 0), new THREE.Vector3(0.2, 0.185, 0)]), 24, 0.0055, 8), m, 0, 0, 0, g);
     const h = mesh(new THREE.TorusGeometry(0.05, 0.009, 8, 16, Math.PI * 1.1), this.M('#6b4a33', 0.5), -0.07, 0.08, 0, g); h.rotation.z = Math.PI / 2 + 0.2; cy(0.012, 0.016, 0.02, this.M('#6b4a33', 0.5), 0, 0.15, 0, g); return g; },
-  pfMesh() { const g = new THREE.Group(), { cy, mesh } = this.mk; cy(0.034, 0.03, 0.028, this.M('#eef1f4', 0.08, 1), 0, 0, 0, g); for (const s of [-1, 1]) cy(0.005, 0.004, 0.018, this.M('#eef1f4', 0.1, 1), s * 0.009, -0.022, 0.01, g, 8);
-    const hd = cy(0.011, 0.013, 0.15, this.M('#1b1b1d', 0.4), 0, -0.004, 0.105, g, 12); hd.rotation.x = Math.PI / 2 - 0.12;
-    const gr = cy(0.03, 0.03, 0.016, this.M('#3d2716', 1), 0, 0.006, 0, g, 18); gr.scale.y = 0.001; gr.visible = false; g.userData.gr = gr; this.scene.add(g); return g; },
-  pfAt(w) { const p = this.pf; p.userData.at = w; if (p.parent !== this.scene && w !== 'hand') this.scene.add(p);
-    if (w === 'group') { p.position.set(-0.4, 1.085, -0.55); p.rotation.set(0, 0, 0); } else if (w === 'grinder') { p.position.set(-1.4, 1.03, -0.67); p.rotation.set(0, 0, 0); }
-    else if (w === 'mat') { p.position.set(-1.0, 0.95, -0.56); p.rotation.set(0, 0, 0); } else if (w === 'knock') { p.position.set(-1.06, 1.06, -0.78); p.rotation.set(0.3, 0, 0); }
-    else if (w === 'hand') { this.hand.add(p); p.position.set(0.16, -0.2, -0.42); p.rotation.set(0.5, -0.4, 0); } },
-  // 컵 (주문마다 새로)
-  newCup(ice) { if (this.cup) this.cup.g.parent && this.cup.g.parent.remove(this.cup.g); const g = ice ? this.iceCupMesh() : this.mugMesh(), { cy } = this.mk;
-    const liq = cy(ice ? 0.04 : 0.038, ice ? 0.033 : 0.031, 1, this.M('#3b2414', 0.25, 0, { transparent: !!ice, opacity: ice ? 0.88 : 1 }), 0, 0.008, 0, g); liq.scale.y = 0.0001; liq.visible = false;
-    const top = this.mk.mesh(new THREE.CircleGeometry(ice ? 0.042 : 0.04, 24), this.M('#b07a45', 0.5), 0, 0.01, 0, g); top.rotation.x = -Math.PI / 2; top.visible = false;
-    const ic = new THREE.Group(); g.add(ic); ic.visible = false; const cube = new THREE.BoxGeometry(0.026, 0.026, 0.026), im = this.M('#e6f4fa', 0.05, 0, { transparent: true, opacity: 0.7 }); for (let i = 0; i < 6; i++) { const c = this.mk.mesh(cube, im, (Math.random() - 0.5) * 0.04, 0.03 + i * 0.016, (Math.random() - 0.5) * 0.04, ic); c.rotation.set(i, i * 2, 0); }
-    this.cup = { g, liq, top, ic, ice, lv: 0, h: ice ? 0.13 : 0.075 }; this.scene.add(g); g.traverse(o => o.userData.tg = 'cup'); this.T.cup = { o: g, st: 'esp', lbl: '컵' }; return this.cup; },
   cupAt(x, y, z, st) { const c = this.cup; if (!c) return; c.to = new THREE.Vector3(x, y, z); if (!c.g.parent) this.scene.add(c.g); if (c.g.parent === this.hand) { this.scene.add(c.g); } this.T.cup.st = st || this.T.cup.st; },
   cupFill(lv, col, crema) { const c = this.cup; if (!c) return; c.lv = clamp(lv, 0, 0.95); const h = c.h * c.lv; c.liq.visible = h > 0.001; c.liq.scale.y = Math.max(0.0001, h); c.liq.position.y = 0.008 + h / 2; if (col) c.liq.material.color.set(col);
     c.top.visible = h > 0.004; c.top.position.y = 0.009 + h; if (crema) c.top.material.color.set(crema); },
@@ -11891,37 +11844,36 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
       { t: 'pass', h: '픽업대에 올려요', a: () => B.serve() }];
     const E = [
       { t: ice ? 'icecup' : 'hotcup', alt: ice ? 'hotcup' : 'icecup', h: ice ? '아이스 컵을 꺼내요 (주문: 아이스!)' : '머그컵을 꺼내요', a: () => { B.newCup(ice); B.cup.g.position.set(ice ? 1.2 : 0.98, 1.05, -0.8); B.cupAt(ice ? 1.2 : 0.98, 0.92, -0.62, 'bar'); } },
-      ...(ice ? [{ t: 'ice', h: '얼음을 컵 가득 담아요', a: () => { B.cup.ic.visible = true; } }] : []),
+      ...(ice ? [{ t: 'ice', h: '얼음을 떠서 담아요 · 3번 톡톡', taps: 3 }] : []),
       { t: 'group', h: '머신에서 포터필터를 빼요', a: () => B.pfAt('hand') },
       { t: 'knock', h: '넉박스에 지난 커피 퍽을 털어요', auto: 0.7, a: () => { B.pfAt('knock'); B.pf.userData.gr.visible = false; }, e: () => B.pfAt('hand') },
-      { t: 'grinder', h: '원두 18g을 갈아요 · 꾹 누르고 있다가 초록 칸에서 떼요', m: { from: 0, max: 24, rate: 4.2, zone: [17.5, 18.5], u: 'g', d: 1 }, s: () => B.pfAt('grinder'), on: v => { const gr = B.pf.userData.gr; gr.visible = true; gr.scale.y = Math.max(0.001, v / 18) * 1.4; gr.material.color.set('#4a2c18'); B.D.grind.show(v.toFixed(1) + 'g'); } },
-      { t: 'tamp', h: '평평하게 탬핑해요 · 15kg 정도로 꾹 누르기', m: { from: 0, max: 26, rate: 12, zone: [13, 17], u: 'kg', d: 0 }, s: () => B.pfAt('mat'), on: v => { B.tamper.position.set(-1.0, 0.98 - Math.min(v, 18) * 0.0006, -0.56); B.pf.userData.gr.scale.y = 1.4 - Math.min(1, v / 15) * 0.6; } , e: () => { B.tamper.position.set(-0.86, 0.92, -0.6); B.pf.userData.gr.material.color.set('#3a2212'); B.pfAt('hand'); } },
+      { t: 'grinder', h: '원두 18g을 갈아요 · 꾹 누르고 있다가 초록 칸에서 떼요', m: { from: 0, max: 24, rate: 4.2, zone: [17.5, 18.5], u: 'g', d: 1 }, s: () => B.pfAt('grinder'), on: v => { const gr = B.pf.userData.gr; gr.visible = true; gr.scale.y = Math.max(0.001, v / 18) * 1.4; gr.material.color.set('#4a2c18'); B.D.grind.show(v.toFixed(1) + 'g'); B.beanLv(v); } },
+      { t: 'tamp', h: '평평하게 탬핑해요 · 15kg 정도로 꾹 누르기', m: { from: 0, max: 26, rate: 12, zone: [13, 17], u: 'kg', d: 0 }, s: () => B.pfAt('mat'), on: v => { B.tamperTo.set(-1.0, 0.992 - Math.min(v, 18) * 0.0008, -0.56); B.pf.userData.gr.scale.y = 1.4 - Math.min(1, v / 15) * 0.6; } , e: () => { B.tamperTo.copy(B.tamperHome); B.pf.userData.gr.material.color.set('#3a2212'); B.pfAt('hand'); } },
       { t: 'group', h: '포터필터를 그룹헤드에 끼워요', a: () => B.pfAt('group') },
       { t: 'cup', h: ice ? '얼음 컵을 추출구 아래에 놓아요' : '컵을 추출구 아래에 놓아요', a: () => B.cupAt(-0.4, 0.95, -0.52, 'esp') },
-      { t: 'brew', h: '추출! 25~30초에서 멈춰요 · 꾹 누르기', m: { from: 0, max: 42, rate: 6.5, zone: [25, 30], u: '초', d: 0 }, pour: 2, on: v => { B.cupFill(Math.min(0.32, v / 28 * 0.3), '#3b2414', '#b07a45'); B.gauge.forEach(gz => gz.rotation.z = 1.2 - Math.min(1, v / 6) * 2.2); }, e: () => B.gauge.forEach(gz => gz.rotation.z = 1.2) }];
+      { t: 'brew', h: '추출! 25~30초에서 멈춰요 · 꾹 누르기', m: { from: 0, max: 42, rate: 6.5, zone: [25, 30], u: '초', d: 0 }, pour: 2, on: v => { B.cupFill(Math.min(0.32, v / 28 * 0.3), '#3b2414', '#b07a45'); B.gauge.forEach(gz => gz.rotation.z = 2.36 - Math.min(1, v / 6) * 2.65 + Math.sin(v * 7) * 0.02); }, e: () => B.gauge.forEach(gz => gz.rotation.z = 2.36) }];
     if (k === 'ame' || k === 'ice') E.push({ t: 'water', h: ice ? '시원한 물을 부어요 · 선까지 꾹 누르기' : '뜨거운 물을 부어요 · 꾹 누르기', s: () => B.cupAt(-0.67, 0.935, -0.48, 'esp'), m: { from: 0, max: 320, rate: 75, zone: [180, 220], u: 'ml', d: 0 }, pour: 3, on: v => B.cupFill(0.3 + v / 200 * 0.55, ice ? '#4a2a16' : '#3d2213', '#7a4a28') });
-    if (k === 'lat') E.push({ t: 'milk', h: '피처에 우유를 따라요', a: () => { B.pitcher.userData.milk.visible = true; B.pitcher.userData.milk.scale.y = 1; B.pitcher.userData.milk.position.y = 0.05; } },
-      { t: 'wand', h: '스팀! 60℃ 근처에서 멈춰요 · 꾹 누르기', s: () => B.pitchTo('wand'), m: { from: 20, max: 85, rate: 9, zone: [56, 65], u: '℃', d: 0 }, on: v => { B.pitcher.userData.milk.position.y = 0.05 + (v - 20) * 0.0005; }, e: () => B.pitchTo('hand') },
+    if (k === 'lat') E.push({ t: 'milk', h: '피처에 우유를 따라요', auto: 1.8, a: () => { B.thermo(20); }, e: () => { const mk = B.pitcher.userData.milk; mk.visible = true; mk.position.y = 0.052; } },
+      { t: 'wand', h: '스팀! 60℃ 근처에서 멈춰요 · 꾹 누르기', s: () => B.pitchTo('wand'), m: { from: 20, max: 85, rate: 9, zone: [56, 65], u: '℃', d: 0 }, on: v => { B.pitcher.userData.milk.position.y = 0.05 + (v - 20) * 0.0005; B.thermo(v); }, e: () => B.pitchTo('hand') },
       { t: 'cup', h: '컵 가운데로 우유를 부으며 하트를 그려요', auto: 1.6, s: () => B.cupAt(-0.4, 0.95, -0.52, 'esp'), a: () => B.pitchTo('pour'), e: () => { B.cupFill(0.86, '#c89a6a'); B.latteArt(B.avg()); B.pitchTo('home'); B.pitcher.userData.milk.visible = false; } });
     E.push({ t: 'pass', h: '완성! 픽업대에 올려요', a: () => B.serve() }); return E; },
   avg() { const o = this.order; if (!o || !o.sc.length) return 1; return o.sc.reduce((a, b) => a + b, 0) / o.sc.length; },
   dripShow(v) { this.D.scale.show(v.toFixed(0) + ' g'); this.bed.scale.y = 0.6 + Math.min(0.5, v / 120); this.svFill(Math.max(0, (v - 40) / 300)); },
   svFill(k) { const l = this.svLiq; l.visible = k > 0.01; l.scale.y = Math.max(0.0001, k * 80); l.position.y = 0.03 + k * 0.04; },
   kettleTo(on) { const k = this.kettle; if (on) { k.position.set(-2.33, 1.12, -0.62); k.rotation.set(0, 0, -0.55); } else { k.position.copy(this.kettleHome); k.rotation.set(0, 0, 0); } },
-  pitchTo(w) { const p = this.pitcher; if (p.parent !== this.scene) this.scene.add(p); if (w === 'wand') { p.position.set(0.27, 0.93, -0.53); p.rotation.set(0, 0, 0.15); } else if (w === 'pour') { p.position.set(-0.33, 1.07, -0.52); p.rotation.set(0, 0, 0.9); }
-    else if (w === 'hand') { this.hand.add(p); p.position.set(0.17, -0.2, -0.42); p.rotation.set(0.2, 0, 0); } else { p.position.set(0.8, 0.92, -0.6); p.rotation.set(0, 0, 0); } },
   step() { const o = this.order; return o ? o.steps[o.i] : null; },
-  goStep() { const s = this.step(); if (!s) return; s.done = false; const st = s.t === 'cup' ? this.T.cup?.st : (this.T[s.t] || {}).st; if (st) this.camX = BAR_ST[st]; if (s.s) s.s(); this.ui(true); if (s.auto && s.wait) this.doStep(); },
+  goStep() { const s = this.step(); if (!s) return; s.done = false; this.camOv = 0; this.tapN = 0; const st = s.t === 'cup' ? this.T.cup?.st : (this.T[s.t] || {}).st; if (st) this.camX = BAR_ST[st]; if (s.s) s.s(); this.ui(true); if (s.auto && s.wait) this.doStep(); },
   next(score) { const o = this.order, s = this.step(); if (!o || !s) { this.hold = null; this.snd(null); this.stopStreams(); return; } if (score != null) o.sc.push(score); if (s.e && !s.auto) s.e(); o.i++; this.hold = null; this.snd(null); this.stopStreams(); if (o.i < o.steps.length) this.goStep(); },
-  doStep() { const s = this.step(); if (!s || this.busy) return; if (s.auto) { this.busy = { t: s.auto, s }; s.a && s.a(); if (s.t === 'kettle' || s.t === 'server') this.snd('pour'); if (s.t === 'knock') this.snd('knock'); return; } s.a && s.a(); this.next(1); },
+  doStep() { const s = this.step(); if (!s || this.busy) return; if (s.auto) { this.busy = { t: s.auto, s }; s.a && s.a(); if (s.t === 'kettle' || s.t === 'server' || s.t === 'milk') this.snd('pour'); if (s.t === 'knock') this.snd('knock'); return; } s.a && s.a(); this.next(1); },
   // 클릭/누르기
   press(name) { const s = this.step(); if (!s || this.busy || this.hold) return;
     if (name && name !== s.t) { if (s.alt && name === s.alt) { this.order.wrong++; return this.say('앗, 주문을 다시 봐요 · ' + (this.order.k === 'ice' ? '아이스예요!' : '따뜻한 거예요!'), 1); } if (this.T[name]) this.say(`지금은 "${this.T[s.t === 'cup' ? 'cup' : s.t]?.lbl || s.t}" 차례예요`, 1); return; }
+    if (s.taps) return this.tapStep(s);
     if (s.m) { const from = s.m.from === 'prev' ? this.lastV || 0 : s.m.from; this.hold = { s, v: from, from }; this.snd(s.t === 'wand' ? 'steam' : s.t === 'grinder' || s.t === 'dgrind' ? 'grind' : s.t === 'tamp' ? null : 'pour'); return; }
     this.doStep(); },
   release(silent) { const H = this.hold; if (!H) return; this.hold = null; this.snd(null); this.stopStreams(); if (silent) return; const z = H.s.m.zone, v = H.v, w = z[1] - z[0];
     const dist = v < z[0] ? z[0] - v : v > z[1] ? v - z[1] : 0, sc = dist === 0 ? 1 : Math.max(0.2, 1 - dist / (w * 2.2)); this.lastV = v;
-    this.say(dist === 0 ? '👌 딱 좋아요!' : v < z[0] ? (sc > 0.6 ? '조금 모자라요' : '너무 적어요…') : (sc > 0.6 ? '조금 넘쳤어요' : '너무 많아요…'), 1); if (H.s.t === 'brew') this.cupFill(0.3, '#3b2414', '#b07a45'); this.next(sc); },
+    this.stamp(sc); this.ringDn = 0.6; this.lastS = H.s; if (dist) this.say(v < z[0] ? (sc > 0.6 ? '조금 모자라요' : '너무 적어요…') : (sc > 0.6 ? '조금 넘쳤어요' : '너무 많아요…'), 1); if (H.s.t === 'brew') this.cupFill(0.3, '#3b2414', '#b07a45'); this.next(sc); },
   stopStreams() { this.stream.visible = this.stream2.visible = false; },
   serve() { const o = this.order, B = this; let q = this.avg() - o.wrong * 0.05; q = clamp(q, 0.2, 1); const sec = (performance.now() - o.t0) / 1000, [rk, mul] = this.rank();
     const base = Math.round((12 + 16 * q) * mul), tip = q >= 0.9 ? 6 : q >= 0.75 ? 3 : 0, used = this.used(), give = Math.max(0, Math.min(base + tip, BAR_CAP - used));
@@ -11945,24 +11897,251 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
     el.addEventListener('pointermove', e => { if (!this.on) return; if (drag) { this.look.yaw = clamp(drag.yaw - (e.clientX - drag.x) * 0.004, -0.7, 0.7); this.look.pitch = clamp(drag.pitch - (e.clientY - drag.y) * 0.004, -0.35, 0.35); }
       const tg = this.pick(e), tip = $('barTip'); el.style.cursor = tg ? 'pointer' : drag ? 'grabbing' : 'grab'; if (tg && this.T[tg]) { tip.textContent = this.T[tg].lbl; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px'; tip.classList.add('show'); } else tip.classList.remove('show'); });
     addEventListener('keydown', e => { if (!this.on || e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Space') { e.preventDefault(); e.stopPropagation(); this.press(null); } if (e.code === 'Escape') this.exit();
-      if (e.code === 'KeyA' || e.code === 'ArrowLeft') this.camX = this.camX > BAR_ST.esp + 0.1 ? BAR_ST.esp : BAR_ST.drip; if (e.code === 'KeyD' || e.code === 'ArrowRight') this.camX = this.camX < BAR_ST.esp - 0.1 ? BAR_ST.esp : BAR_ST.bar; }, true);
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') this.camOv = 1, this.camX = this.camX > BAR_ST.esp + 0.1 ? BAR_ST.esp : BAR_ST.drip; if (e.code === 'KeyD' || e.code === 'ArrowRight') this.camOv = 1, this.camX = this.camX < BAR_ST.esp - 0.1 ? BAR_ST.esp : BAR_ST.bar; }, true);
     addEventListener('keyup', e => { if (this.on && e.code === 'Space') { e.stopPropagation(); this.release(); } }, true);
     const act = $('barAct'); act.addEventListener('pointerdown', e => { e.preventDefault(); this.press(null); }); act.addEventListener('pointerup', () => this.release()); act.addEventListener('pointerleave', () => this.release());
-    $('barExit').onclick = () => this.exit(); $('barL').onclick = () => { this.camX = this.camX > BAR_ST.esp + 0.1 ? BAR_ST.esp : BAR_ST.drip; }; $('barR').onclick = () => { this.camX = this.camX < BAR_ST.esp - 0.1 ? BAR_ST.esp : BAR_ST.bar; }; },
+    $('barExit').onclick = () => this.exit(); $('barL').onclick = () => { this.camOv = 1, this.camX = this.camX > BAR_ST.esp + 0.1 ? BAR_ST.esp : BAR_ST.drip; }; $('barR').onclick = () => { this.camOv = 1, this.camX = this.camX < BAR_ST.esp - 0.1 ? BAR_ST.esp : BAR_ST.bar; }; },
   /* ── 화면 ── */
   say(t, short) { const el = $('barSay'); el.textContent = t; el.classList.add('show'); clearTimeout(this.sayT); this.sayT = setTimeout(() => el.classList.remove('show'), short ? 1600 : 3200); },
   result(html) { const el = $('barRes'); el.innerHTML = html; el.classList.add('show'); clearTimeout(this.resT); this.resT = setTimeout(() => el.classList.remove('show'), 2800); },
   ui(force) { const o = this.order, s = this.step(), used = this.used(), [rk] = this.rank();
     $('barTop').innerHTML = `<b>☕ ${rk}</b> · 오늘 ${this.served}잔 · <b>+${this.earned}</b> · 급여 ${used}/${BAR_CAP}`;
-    $('barOrd').innerHTML = o ? `<div class="boH">주문 #${o.no} · ${esc(o.who)}님</div><div class="boN">${BAR_MENU[o.k].em} ${BAR_MENU[o.k].n}${BAR_MENU[o.k].hot ? ' <i>HOT</i>' : ' <i class="ic">ICE</i>'}</div><ol>${o.steps.map((x, i) => `<li class="${i < o.i ? 'dn' : i === o.i ? 'on' : ''}">${esc(x.h.split(' · ')[0])}</li>`).join('')}</ol>`
-      : `<div class="boH">다음 손님을 기다리는 중…</div>`;
-    $('barHint').textContent = s ? s.h : ''; $('barAct').textContent = s ? (s.m ? '꾹 누르기 (스페이스)' : s.auto && s.wait ? '기다리는 중…' : '하기 (스페이스)') : '…'; $('barAct').disabled = !s || !!(s.auto && s.wait); },
-  meterUi() { const H = this.hold, s = this.step(), el = $('barMeter'), show = !!(s && s.m); el.classList.toggle('show', show); if (!show) return; const m = s.m, from = m.from === 'prev' ? this.lastV || 0 : m.from, span = m.max - from, v = H ? H.v : from;
-    const pc = x => clamp((x - from) / span * 100, 0, 100); $('bmZone').style.left = pc(m.zone[0]) + '%'; $('bmZone').style.width = (pc(m.zone[1]) - pc(m.zone[0])) + '%'; $('bmFill').style.width = pc(v) + '%';
-    $('bmTxt').textContent = `${v.toFixed(m.d)} ${m.u}  ·  목표 ${m.zone[0]}~${m.zone[1]} ${m.u}`; },
+    const el = $('barOrd'); el.classList.toggle('open', !!this.ordOpen);
+    if (o && s) { const M0 = BAR_MENU[o.k], n = o.steps.length, cls = i => i < o.i ? 'dn' : i === o.i ? 'on' : '';
+      el.innerHTML = `<i class="ocPin"></i><div class="ocH"><span>${M0.em} ${M0.n} <u class="${M0.hot ? '' : 'ic'}">${M0.hot ? 'HOT' : 'ICE'}</u> · #${o.no} ${esc(o.who)}님</span><b>${o.i + 1}/${n}</b></div><div class="ocT">${esc(s.h.split(' · ')[0])}</div><div class="ocA"><span>${this.actTxt(s)}${s.taps ? ` (${this.tapN || 0}/${s.taps})` : ''}</span><em>${o.steps.map((x, i) => `<i class="${cls(i)}"></i>`).join('')}</em></div><ol>${o.steps.map((x, i) => `<li class="${cls(i)}">${esc(x.h.split(' · ')[0])}</li>`).join('')}</ol><div class="ocMore">${this.ordOpen ? '접기 ▲' : '전체 순서 ▼'}</div>`; }
+    else el.innerHTML = `<i class="ocPin"></i><div class="ocH"><span>MORIAH COFFEE</span></div><div class="ocT">${o ? '완성!' : '다음 손님을 기다리는 중…'}</div>`;
+    $('barHint').textContent = s ? s.h : ''; $('barAct').textContent = s ? (s.m ? '꾹 누르기 (스페이스)' : s.taps ? `톡톡 ${this.tapN || 0}/${s.taps} (스페이스)` : s.auto && s.wait ? '기다리는 중…' : '하기 (스페이스)') : '…'; $('barAct').disabled = !s || !!(s.auto && s.wait); },
+  meterUi(dt = 0.016) { const el = $('barRing'); if (!el) return; $('barMeter').classList.remove('show');
+    if (this.ringDn > 0) { this.ringDn -= dt; el.classList.add('show', 'dn'); el.classList.remove('go'); $('rgL').textContent = '완료'; $('rgV').textContent = ''; this.ringPos(el); return; } el.classList.remove('dn');
+    const H = this.hold, s = this.step(), show = !!(s && s.m) && !this.busy; el.classList.toggle('show', show); if (!show) return;
+    const m = s.m, from = m.from === 'prev' ? this.lastV || 0 : m.from, span = m.max - from, v = H ? H.v : from, f = x => clamp((x - from) / span, 0, 1), key = m.zone + '|' + from;
+    if (this._rgKey !== key) { this._rgKey = key; $('rgZ').setAttribute('d', this.rgArc(f(m.zone[0]), f(m.zone[1]))); $('rgO').setAttribute('d', this.rgArc(f(m.zone[1]), 1)); }
+    $('rgF').setAttribute('d', this.rgArc(0, Math.max(0.004, f(v)))); const kp = this.rgPt(f(v)); $('rgK').setAttribute('cx', kp[0].toFixed(2)); $('rgK').setAttribute('cy', kp[1].toFixed(2));
+    const inZ = v >= m.zone[0] && v <= m.zone[1]; el.classList.toggle('go', !!H && inZ); $('rgL').textContent = H ? (inZ ? '지금 떼요!' : v > m.zone[1] ? '넘쳤어요' : '꾹…') : '꾹 누르기'; $('rgV').textContent = `${v.toFixed(m.d)}${m.u} · ${m.zone[0]}~${m.zone[1]}`; this.ringPos(el); },
+  /* ── v363: 정밀 작업대 (크림 래커 머신 · 원두 보이는 그라인더 · 원목 손잡이 도구 · 온도계 피처 · 유리 우유병 · 얼음통/스쿱) ── */
+  build363(S, T, K) { const { M, mesh, box, rbox, cy, lathe, chrome, rubber } = K, B = this;
+    const P = o => new THREE.MeshPhysicalMaterial(Object.assign({ roughness: 0.4, metalness: 0 }, o));
+    const cream = P({ color: '#efe5cf', roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.2 }), cream2 = P({ color: '#e2d3b4', roughness: 0.45, clearcoat: 0.4 });
+    const brushed = M('#c9cdd2', 0.3, 0.9), gold = M('#c8a35c', 0.26, 0.95), dark = M('#2b2522', 0.5, 0.1), walnut = this.walnutM();
+    const glass = this.glassM(), ice = this.iceM(); this.cream = cream;
+    { const pl = new THREE.PointLight('#ffd6a0', 0.7, 3.2); pl.position.set(-0.4, 2.0, 0.3); S.add(pl); }
+    /* ① 그라인더 */
+    { const g = new THREE.Group(); g.position.set(-1.4, 0.92, -0.78); S.add(g); this.grinderG = g; this.grinderHome = g.position.clone();
+      rbox(0.22, 0.035, 0.28, 0.01, walnut, 0, 0.0175, 0.01, g);                                   // 원목 받침
+      rbox(0.15, 0.3, 0.17, 0.05, cream, 0, 0.185, -0.045, g);                                      // 몸통
+      for (const s of [-1, 1]) box(0.004, 0.22, 0.006, gold, s * 0.0755, 0.19, 0.02, g);
+      const ringT = canvasTex(512, 32, (c, w, h) => { c.fillStyle = '#e9edf0'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a3330'; for (let i = 0; i < 64; i++) c.fillRect(i * 8, 0, 1.6, i % 4 ? 10 : 18); c.font = '700 11px "Space Grotesk",sans-serif'; for (let i = 0; i < 8; i++) c.fillText(String(i * 5), i * 64 + 3, 29); });
+      cy(0.074, 0.074, 0.024, M('#fff', 0.25, 0.7, { map: ringT }), 0, 0.348, -0.045, g, 48);     // 분쇄도 다이얼 링
+      cy(0.06, 0.068, 0.012, chrome, 0, 0.33, -0.045, g, 32); cy(0.032, 0.042, 0.032, chrome, 0, 0.375, -0.045, g, 24);   // 목
+      mesh(new THREE.SphereGeometry(0.009, 12, 8), walnut, 0.078, 0.35, -0.045, g);               // 다이얼 손잡이
+      lathe([[0.03, 0], [0.086, 0.17], [0.09, 0.19], [0.086, 0.19], [0.027, 0.006], [0, 0.006]], glass, 0, 0.392, -0.045, g);   // 유리 호퍼
+      lathe([[0, 0.022], [0.05, 0.02], [0.092, 0.006], [0.094, 0], [0, 0]], walnut, 0, 0.582, -0.045, g); mesh(new THREE.SphereGeometry(0.014, 14, 10), walnut, 0, 0.61, -0.045, g);
+      // 호퍼 안 원두 (아래부터 쌓고 위에서 줄어듦)
+      const bg = new THREE.SphereGeometry(1, 9, 6); bg.scale(0.0078, 0.0052, 0.011); const N = 300, im = new THREE.InstancedMesh(bg, M('#4a2a16', 0.5), N), d = new THREE.Object3D(), arr = [];
+      for (let i = 0; i < N; i++) { const y = 0.012 + Math.pow(Math.random(), 0.8) * 0.15, r = Math.max(0.004, 0.024 + 0.055 * (y / 0.17) - 0.01) * Math.sqrt(Math.random()), a = Math.random() * 6.283; arr.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
+      arr.sort((p, q) => p[1] - q[1]); arr.forEach((p, i) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+      im.position.set(0, 0.392, -0.045); g.add(im); this.beans = { im, N };
+      // 배출구 · 포터필터 걸이 · 가루 받침
+      rbox(0.04, 0.03, 0.06, 0.008, chrome, 0, 0.235, 0.06, g); cy(0.013, 0.017, 0.04, chrome, 0, 0.205, 0.095, g, 16);
+      for (const s of [-1, 1]) rbox(0.008, 0.01, 0.08, 0.003, chrome, s * 0.037, 0.118, 0.1, g); rbox(0.082, 0.012, 0.014, 0.004, chrome, 0, 0.118, 0.055, g);
+      cy(0.046, 0.04, 0.008, brushed, 0, 0.04, 0.1, g, 28);
+      const d1 = this.disp('grind', 128, 64); mesh(new THREE.PlaneGeometry(0.07, 0.035), d1.m, 0, 0.3, 0.041, g);
+      const sw = rbox(0.016, 0.026, 0.012, 0.004, dark, 0.06, 0.27, 0.035, g); sw.rotation.x = 0.3;
+      this.grindPile = cy(0.0001, 0.02, 0.02, M('#3d2716', 1), 0, 0.12, 0.13, g, 10); this.grindPile.visible = false;
+      this.gStream = mesh(new THREE.CylinderGeometry(0.0035, 0.005, 1, 8), M('#4a2c18', 0.9), 0, 0, 0); this.gStream.visible = false;
+      this.dust = []; for (let i = 0; i < 16; i++) { const p = mesh(new THREE.SphereGeometry(0.0022, 5, 4), M('#3d2716', 1), 0, 0, 0); p.visible = false; p.userData.o = i / 16; this.dust.push(p); }
+      T('grinder', g, 'esp', '그라인더 (꾹 눌러 갈기)'); }
+    /* ② 넉박스 · 탬핑 매트 · 탬퍼 */
+    { const kb = new THREE.Group(); kb.position.set(-1.06, 0.92, -0.82); S.add(kb); this.knockG = kb;
+      rbox(0.15, 0.12, 0.15, 0.025, dark, 0, 0.06, 0, kb); box(0.118, 0.002, 0.118, M('#0d0b0a', 0.95), 0, 0.1205, 0, kb);
+      for (const s of [-1, 1]) box(0.008, 0.004, 0.13, gold, s * 0.071, 0.1, 0, kb);
+      const bar = cy(0.009, 0.009, 0.15, rubber, 0, 0.126, 0, kb, 14); bar.rotation.z = Math.PI / 2;
+      this.puck = cy(0.03, 0.03, 0.016, M('#3a2212', 1), 0, 0.14, 0.02, kb, 18); this.puck.visible = false;
+      T('knock', kb, 'esp', '넉박스 (커피 털기)');
+      const matT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#1f1d1c'; c.fillRect(0, 0, w, h); c.fillStyle = '#34302d'; for (let y = 4; y < h; y += 8) for (let x = 4 + (y / 8 % 2) * 4; x < w; x += 8) { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); } });
+      const mat = new THREE.Group(); mat.position.set(-1.0, 0.92, -0.56); S.add(mat); rbox(0.18, 0.012, 0.18, 0.005, M('#fff', 0.9, 0, { map: matT }), 0, 0.006, 0, mat); rbox(0.05, 0.026, 0.18, 0.008, M('#1f1d1c', 0.9), 0.065, 0.013, 0, mat);
+      const tp = new THREE.Group(); tp.position.set(-0.86, 0.92, -0.6); S.add(tp);
+      lathe([[0, 0], [0.0285, 0], [0.0295, 0.002], [0.0295, 0.012], [0.027, 0.016], [0.012, 0.019], [0, 0.019]], chrome, 0, 0, 0, tp);
+      lathe([[0, 0], [0.011, 0], [0.009, 0.012], [0.011, 0.03], [0.02, 0.055], [0.026, 0.078], [0.024, 0.094], [0.014, 0.104], [0, 0.106]], walnut, 0, 0.018, 0, tp);
+      this.tamper = tp; this.tamperHome = tp.position.clone(); this.tamperTo = tp.position.clone();
+      T('tamp', mat, 'esp', '탬핑 매트 · 탬퍼'); tp.traverse(o => o.userData.tg = 'tamp'); }
+    /* ③ 에스프레소 머신 (크림 래커 · 원목 옆판 · 크롬 · 금색 링) */
+    { const g = new THREE.Group(); g.position.set(-0.2, 0.92, -0.78); S.add(g); this.machineG = g;
+      rbox(0.86, 0.06, 0.5, 0.02, cream2, 0, 0.03, 0, g); for (const [fx, fz] of [[-0.39, -0.2], [0.39, -0.2], [-0.39, 0.2], [0.39, 0.2]]) cy(0.018, 0.022, 0.012, chrome, fx, -0.004, fz, g, 14);
+      rbox(0.82, 0.42, 0.44, 0.07, cream, 0, 0.27, -0.02, g); for (const sx of [-1, 1]) rbox(0.012, 0.34, 0.36, 0.006, walnut, sx * 0.414, 0.28, -0.02, g);
+      rbox(0.7, 0.16, 0.03, 0.012, brushed, 0, 0.22, 0.2, g); for (const y of [0.135, 0.305]) box(0.72, 0.007, 0.008, chrome, 0, y, 0.214, g);
+      const badge = canvasTex(256, 48, (c, w, h) => { c.fillStyle = '#3a2a20'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c8a35c'; c.lineWidth = 3; c.strokeRect(3, 3, w - 6, h - 6); c.fillStyle = '#e8c77e'; c.font = '700 26px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MORIAH', w / 2, h / 2 + 1); });
+      const bp = mesh(new THREE.PlaneGeometry(0.15, 0.028), M('#fff', 0.35, 0.3, { map: badge }), 0, 0.447, 0.19, g); bp.rotation.x = -0.55;
+      // 압력계 2개 (눈금 · 숫자 · 유리)
+      const dialT = (lbl, mx) => canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#fbf7ec'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.translate(128, 128);
+        for (let i = 0; i <= 40; i++) { const a = -Math.PI * 1.25 + i / 40 * Math.PI * 1.5; c.save(); c.rotate(a); c.fillStyle = mx > 2 && i >= 20 && i <= 27 ? '#3a9a5a' : '#2a2220'; c.fillRect(i % 5 ? 104 : 94, -1.3, i % 5 ? 12 : 22, i % 5 ? 2.6 : 4.6); c.restore(); }
+        c.fillStyle = '#2a2220'; c.font = '700 24px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let k = 0; k <= 4; k++) { const a = -Math.PI * 1.25 + k / 4 * Math.PI * 1.5; c.fillText(String(k * mx / 4), Math.cos(a) * 70, Math.sin(a) * 70); }
+        c.font = '700 20px "Noto Sans KR",sans-serif'; c.fillStyle = '#8a6a4a'; c.fillText(lbl, 0, 50); c.font = '600 15px "Space Grotesk",sans-serif'; c.fillText('BAR', 0, 76); });
+      this.gauge = []; [['추출 압력', 16, -0.075, 2.36], ['보일러', 2, 0.075, 0.3]].forEach(([lbl, mx, gx, r0], k) => {
+        mesh(new THREE.TorusGeometry(0.047, 0.007, 10, 36), chrome, gx, 0.38, 0.205, g); cy(0.047, 0.047, 0.012, chrome, gx, 0.38, 0.2, g, 32).rotation.x = Math.PI / 2;
+        const face = mesh(new THREE.CircleGeometry(0.044, 36), M('#fff', 0.5, 0, { map: dialT(lbl, mx) }), gx, 0.38, 0.2065, g);
+        const pv = new THREE.Group(); pv.position.z = 0.002; face.add(pv); box(0.0035, 0.034, 0.0015, M('#c0302a', 0.4), 0, 0.013, 0, pv); cy(0.005, 0.005, 0.004, M('#2a2220', 0.4), 0, 0, 0.003, face, 12).rotation.x = Math.PI / 2;
+        mesh(new THREE.CircleGeometry(0.044, 36), M('#ffffff', 0.04, 0, { transparent: true, opacity: 0.1 }), gx, 0.38, 0.213, g); pv.rotation.z = r0; if (k === 0) this.gauge.push(pv); else this.boilG = pv; });
+      // 추출 버튼 (금색 링 · "추출") · 그룹헤드
+      const btnT = canvasTex(128, 128, (c, w, h) => { const gr = c.createRadialGradient(52, 46, 6, 64, 64, 66); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(1, '#e3d7bf'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#b8322a'; c.font = '900 36px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('추출', 64, 66); });
+      const screenT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#b9bec4'; c.fillRect(0, 0, w, h); c.fillStyle = '#4a4f55'; for (let y = 6; y < h; y += 7) for (let x = 6 + (y % 2) * 3; x < w; x += 7) if (Math.hypot(x - 64, y - 64) < 58) { c.beginPath(); c.arc(x, y, 1.3, 0, 7); c.fill(); } });
+      this.brewBtn = [];
+      for (const [k, gx] of [[0, -0.2], [1, 0.2]]) { const bg = new THREE.Group(); bg.position.set(gx, 0.38, 0.2); g.add(bg); bg.userData.z0 = 0.2;
+        mesh(new THREE.TorusGeometry(0.033, 0.007, 10, 30), gold, 0, 0, 0.005, bg); cy(0.03, 0.03, 0.016, cream2, 0, 0, 0.008, bg, 28).rotation.x = Math.PI / 2; mesh(new THREE.CircleGeometry(0.029, 28), M('#fff', 0.35, 0, { map: btnT }), 0, 0, 0.0165, bg);
+        this.brewBtn.push(bg); if (k === 0) T('brew', bg, 'esp', '추출 버튼 (꾹 눌러 추출)');
+        const gh = new THREE.Group(); gh.position.set(gx, 0.2, 0.235); g.add(gh); cy(0.03, 0.03, 0.05, chrome, 0, 0.012, -0.03, gh, 18).rotation.x = Math.PI / 2;
+        lathe([[0, -0.026], [0.036, -0.026], [0.04, -0.022], [0.047, -0.016], [0.048, 0.0], [0.043, 0.02], [0.03, 0.032], [0, 0.036]], chrome, 0, 0, 0, gh);
+        mesh(new THREE.TorusGeometry(0.048, 0.005, 8, 32), gold, 0, -0.012, 0, gh).rotation.x = Math.PI / 2;
+        mesh(new THREE.CircleGeometry(0.033, 28), M('#fff', 0.3, 0.8, { map: screenT }), 0, -0.0265, 0, gh).rotation.x = Math.PI / 2;
+        for (const s of [-1, 1]) rbox(0.016, 0.008, 0.012, 0.003, chrome, s * 0.05, -0.02, 0, gh);
+        if (k === 0) { this.groupHead = gh; T('group', gh, 'esp', '그룹헤드 (포터필터)'); } }
+      // 물받이 (스테인리스 · 그릴)
+      rbox(0.74, 0.03, 0.2, 0.01, brushed, 0, 0.015, 0.27, g); box(0.7, 0.002, 0.18, M('#18181a', 0.6), 0, 0.029, 0.27, g); for (let i = 0; i < 12; i++) box(0.7, 0.005, 0.0065, chrome, 0, 0.032, 0.184 + i * 0.0156, g);
+      // 컵 데우는 판 · 난간 · 엎어 둔 잔
+      box(0.74, 0.01, 0.36, brushed, 0, 0.487, -0.02, g); for (const z of [-0.2, 0.16]) cy(0.004, 0.004, 0.72, chrome, 0, 0.525, z, g, 8).rotation.z = Math.PI / 2;
+      for (const x of [-0.36, 0.36]) cy(0.004, 0.004, 0.36, chrome, x, 0.525, -0.02, g, 8).rotation.x = Math.PI / 2; for (const x of [-0.36, 0.36]) for (const z of [-0.2, 0.16]) cy(0.004, 0.004, 0.035, chrome, x, 0.507, z, g, 8);
+      for (let i = 0; i < 5; i++) { const c = this.mugMesh(); c.rotation.x = Math.PI; c.position.set(-0.26 + i * 0.13, 0.578, -0.02 + 0.02 * (i % 2)); g.add(c); }
+      // 스팀 완드 (볼 조인트 · 4구 팁 · 고무 그립) · 노브
+      const wp = new THREE.CatmullRomCurve3([new THREE.Vector3(0.37, 0.35, 0.12), new THREE.Vector3(0.45, 0.35, 0.16), new THREE.Vector3(0.48, 0.26, 0.22), new THREE.Vector3(0.48, 0.13, 0.27)]);
+      const wand = new THREE.Group(); g.add(wand); mesh(new THREE.TubeGeometry(wp, 36, 0.0075, 10), chrome, 0, 0, 0, wand); mesh(new THREE.SphereGeometry(0.015, 14, 10), chrome, 0.37, 0.35, 0.12, wand);
+      cy(0.0115, 0.0115, 0.045, M('#2a2220', 0.85), 0.474, 0.3, 0.19, wand, 12).rotation.x = 0.55; cy(0.011, 0.0085, 0.022, chrome, 0.48, 0.118, 0.27, wand, 12);
+      const knob = (x, tg) => { const kn = new THREE.Group(); kn.position.set(x, 0.4, 0.2); g.add(kn); cy(0.017, 0.017, 0.01, chrome, 0, 0, 0.004, kn, 18).rotation.x = Math.PI / 2; cy(0.006, 0.006, 0.026, chrome, 0, 0, 0.018, kn, 10).rotation.x = Math.PI / 2;
+        const ball = mesh(new THREE.SphereGeometry(0.02, 16, 12), walnut, 0, 0, 0.038, kn); ball.scale.z = 0.8; box(0.04, 0.009, 0.012, walnut, 0, 0, 0.036, kn); kn.traverse(o => o.userData.tg = tg); return kn; };
+      T('wand', wand, 'bar', '스팀 완드 (꾹 눌러 스팀)'); this.steamKnob = knob(0.33, 'wand');
+      const hw = new THREE.Group(); g.add(hw); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.38, 0.3, 0.12), new THREE.Vector3(-0.45, 0.3, 0.17), new THREE.Vector3(-0.47, 0.24, 0.26), new THREE.Vector3(-0.47, 0.2, 0.3)]), 24, 0.0085, 10), chrome, 0, 0, 0, hw);
+      cy(0.012, 0.01, 0.02, chrome, -0.47, 0.19, 0.3, hw, 12); rbox(0.13, 0.02, 0.13, 0.006, brushed, -0.47, 0.01, 0.3, hw); T('water', hw, 'esp', '온수 (꾹 눌러 물 붓기)'); this.waterKnob = knob(-0.33, 'water'); }
+    /* ④ 우유병 · 피처 · 컵 · 얼음통/스쿱 · 픽업대 */
+    { const mk = new THREE.Group(); mk.position.set(0.62, 0.92, -0.9); S.add(mk); this.milkG = mk; this.milkHome = mk.position.clone();
+      lathe([[0, 0], [0.042, 0], [0.046, 0.006], [0.046, 0.14], [0.036, 0.175], [0.022, 0.2], [0.02, 0.225], [0.023, 0.23], [0.02, 0.236]], glass, 0, 0, 0, mk);
+      this.milkIn = lathe([[0, 0.004], [0.0415, 0.004], [0.0415, 0.14], [0.033, 0.17], [0.018, 0.185], [0, 0.185]], M('#fbf8f1', 0.45), 0, 0, 0, mk);
+      const lbT = canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8322a'; c.fillRect(0, 6, w, 7); c.fillRect(0, h - 13, w, 7); c.beginPath(); c.arc(w / 2 - 92, 64, 20, 0, 7); c.fill(); c.fillStyle = '#fbf6ea'; c.font = '900 22px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('♥', w / 2 - 92, 65);
+        c.fillStyle = '#3a2a20'; c.font = '900 34px "Noto Sans KR",sans-serif'; c.fillText('모리아 우유', w / 2 + 18, 56); c.font = '700 16px "Space Grotesk",sans-serif'; c.fillStyle = '#b8322a'; c.fillText('MORIAH MILK · 1L', w / 2 + 18, 88); });
+      const lb = mesh(new THREE.CylinderGeometry(0.0468, 0.0468, 0.07, 36, 1, true), M('#fff', 0.6, 0, { map: lbT }), 0, 0.08, 0, mk); lb.rotation.y = Math.PI;
+      cy(0.024, 0.024, 0.018, M('#c0352c', 0.45), 0, 0.243, 0, mk, 20); mesh(new THREE.CircleGeometry(0.018, 20), M('#fbf6ea', 0.5), 0, 0.2525, 0, mk).rotation.x = -Math.PI / 2;
+      T('milk', mk, 'bar', '우유');
+      this.pitcher = this.pitcherMesh(); S.add(this.pitcher); this.pitcher.position.set(0.8, 0.92, -0.6);
+      const hs = new THREE.Group(); hs.position.set(0.98, 0.92, -0.86); S.add(hs); for (let i = 0; i < 4; i++) { const c = this.mugMesh(); c.position.y = i * 0.03; hs.add(c); } T('hotcup', hs, 'bar', '머그컵');
+      const is = new THREE.Group(); is.position.set(1.2, 0.92, -0.86); S.add(is); for (let i = 0; i < 5; i++) { const c = this.iceCupMesh(); c.position.y = i * 0.022; is.add(c); } T('icecup', is, 'bar', '아이스 컵');
+      // 얼음통: 열린 스테인리스 통 + 둥근 얼음 + 스쿱
+      const ib = new THREE.Group(); ib.position.set(1.06, 0.92, -0.58); S.add(ib); const W = 0.3, D = 0.22, Hh = 0.085, th = 0.008;
+      box(W, th, D, brushed, 0, th / 2, 0, ib); for (const s of [-1, 1]) { box(W, Hh, th, brushed, 0, Hh / 2, s * (D / 2 - th / 2), ib); box(th, Hh, D, brushed, s * (W / 2 - th / 2), Hh / 2, 0, ib); }
+      for (const s of [-1, 1]) { cy(0.006, 0.006, W, chrome, 0, Hh, s * D / 2, ib, 8).rotation.z = Math.PI / 2; cy(0.006, 0.006, D, chrome, s * W / 2, Hh, 0, ib, 8).rotation.x = Math.PI / 2; }
+      const cg = new RoundedBoxGeometry(0.028, 0.028, 0.028, 2, 0.006); this.iceGeo = cg;
+      for (let i = 0; i < 46; i++) { const c = mesh(cg, ice, (Math.random() - 0.5) * 0.24, 0.022 + Math.random() * 0.045, (Math.random() - 0.5) * 0.16, ib); c.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3); }
+      T('ice', ib, 'bar', '얼음 (3번 톡톡)');
+      const sc = new THREE.Group(); S.add(sc); const scm = M('#dfe3e8', 0.18, 0.95, { side: THREE.DoubleSide });
+      const tr = mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.085, 18, 1, true, 0, Math.PI), scm, 0, 0, 0, sc); tr.rotation.set(0, 0, Math.PI / 2); tr.rotation.y = 0;
+      const cap = mesh(new THREE.CircleGeometry(0.032, 18, 0, Math.PI), scm, -0.0425, 0, 0, sc); cap.rotation.set(0, Math.PI / 2, Math.PI / 2);
+      const hd = cy(0.007, 0.008, 0.07, walnut, -0.08, 0.006, 0, sc, 10); hd.rotation.z = Math.PI / 2;
+      const load = new THREE.Group(); sc.add(load); for (let i = 0; i < 2; i++) { const c = mesh(cg, ice, -0.01 + i * 0.026, -0.012, 0.004 * i, load); c.rotation.set(i, i * 2, 0.4); } load.visible = false; sc.userData.load = load;
+      sc.position.set(1.12, 0.985, -0.6); sc.rotation.set(0, 0.5, 0.25); this.scoop = sc; this.scoopHome = { p: sc.position.clone(), q: sc.quaternion.clone() }; sc.traverse(o => o.userData.tg = 'ice');
+      const ps = new THREE.Group(); ps.position.set(1.52, 0.92, -0.64); S.add(ps); rbox(0.36, 0.06, 0.36, 0.01, walnut, 0, 0.03, 0, ps);
+      const pt = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#3a2a20'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8c77e'; c.font = '800 30px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('픽업 PICK UP', w / 2, 43); });
+      mesh(new THREE.PlaneGeometry(0.3, 0.075), M('#fff', 0.5, 0, { map: pt, emissive: '#fff', emissiveMap: pt, emissiveIntensity: 0.35 }), 0, 0.3, -0.16, ps); cy(0.005, 0.005, 0.22, gold, 0, 0.19, -0.17, ps, 8); T('pass', ps, 'bar', '픽업대'); }
+    $('barOrd').onclick = () => { this.ordOpen = !this.ordOpen; this.ui(true); }; },
+  walnutM() { if (this._wal) return this._wal; const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#74462a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 80; i++) { c.strokeStyle = `rgba(${38 + (i % 4) * 14},${18 + (i % 3) * 9},8,${0.15 + Math.random() * 0.28})`; c.lineWidth = 0.6 + Math.random() * 2.4; c.beginPath(); const y = Math.random() * h; c.moveTo(0, y); for (let x = 0; x <= w; x += 16) c.lineTo(x, y + Math.sin(x * 0.03 + i) * 3); c.stroke(); } }, { repeat: true });
+    return (this._wal = new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 })); },
+  glassM() { return (this._gl ||= new THREE.MeshPhysicalMaterial({ color: '#eef8fc', roughness: 0.04, transparent: true, opacity: 0.26, clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.DoubleSide, depthWrite: false })); },
+  iceM() { return (this._ice ||= new THREE.MeshPhysicalMaterial({ color: '#e4f3fa', roughness: 0.08, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.05, emissive: '#9fc8d8', emissiveIntensity: 0.08 })); },
+  mugMesh() { const g = new THREE.Group(), { lathe, mesh } = this.mk;
+    const t = this._mugT ||= canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#f6f1e6'; c.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(90,70,55,${0.15 + Math.random() * 0.3})`; c.fillRect(Math.random() * w, Math.random() * h, 1.2, 1.2); } }, { repeat: true });
+    const m = this._mugM ||= new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 }), rim = this._rimM ||= this.M('#c8a35c', 0.3, 0.9);
+    lathe([[0, 0], [0.032, 0], [0.036, 0.004], [0.042, 0.065], [0.045, 0.085], [0.041, 0.085], [0.037, 0.064], [0.031, 0.008], [0, 0.008]], m, 0, 0, 0, g);
+    mesh(new THREE.TorusGeometry(0.043, 0.0016, 6, 32), rim, 0, 0.085, 0, g).rotation.x = Math.PI / 2;
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.04, 0.07, 0), new THREE.Vector3(0.066, 0.068, 0), new THREE.Vector3(0.07, 0.04, 0), new THREE.Vector3(0.058, 0.02, 0), new THREE.Vector3(0.038, 0.018, 0)]), 16, 0.0055, 8), m, 0, 0, 0, g); return g; },
+  iceCupMesh() { const g = new THREE.Group(), { lathe, mesh } = this.mk; lathe([[0, 0], [0.034, 0], [0.0345, 0.012], [0.046, 0.14], [0.048, 0.142], [0.044, 0.142], [0.0325, 0.014], [0, 0.014]], this.glassM(), 0, 0, 0, g);
+    mesh(new THREE.TorusGeometry(0.046, 0.0016, 6, 32), this._rimG ||= this.M('#ffffff', 0.05, 0, { transparent: true, opacity: 0.45, depthWrite: false }), 0, 0.142, 0, g).rotation.x = Math.PI / 2; return g; },
+  pitcherMesh() { const g = new THREE.Group(), st = this.M('#e3e7ec', 0.18, 0.95, { side: THREE.DoubleSide }), { lathe, mesh, cy } = this.mk;
+    lathe([[0, 0], [0.04, 0], [0.045, 0.004], [0.047, 0.02], [0.047, 0.07], [0.043, 0.1], [0.041, 0.112], [0.0435, 0.12]], st, 0, 0, 0, g);
+    const sp = mesh(new THREE.ConeGeometry(0.016, 0.034, 12, 1, true), st, 0.046, 0.113, 0, g); sp.rotation.z = -Math.PI / 2 - 0.45;
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.044, 0.1, 0), new THREE.Vector3(-0.074, 0.092, 0), new THREE.Vector3(-0.078, 0.06, 0), new THREE.Vector3(-0.066, 0.03, 0), new THREE.Vector3(-0.045, 0.024, 0)]), 20, 0.006, 8), st, 0, 0, 0, g);
+    // 온도계 (다이얼 · 바늘 · 클립)
+    const thT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#fbf7ec'; c.beginPath(); c.arc(64, 64, 63, 0, 7); c.fill(); c.translate(64, 64); for (let i = 0; i <= 20; i++) { const a = -Math.PI * 1.25 + i / 20 * Math.PI * 1.5; c.save(); c.rotate(a); c.fillStyle = i >= 11 && i <= 13 ? '#2f9a55' : i > 13 ? '#c0302a' : '#2a2220'; c.fillRect(46, -1.2, i % 5 ? 8 : 14, i % 5 ? 2.4 : 3.6); c.restore(); }
+      c.fillStyle = '#2a2220'; c.font = '700 15px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('℃', 0, 26); });
+    const th = new THREE.Group(); th.position.set(0.0, 0.082, 0.05); g.add(th); this.mk.cy(0.018, 0.018, 0.006, this.M('#f2f4f6', 0.08, 1), 0, 0, 0, th, 20).rotation.x = Math.PI / 2;
+    mesh(new THREE.CircleGeometry(0.016, 24), this.M('#fff', 0.5, 0, { map: thT }), 0, 0, 0.0032, th); const pv = new THREE.Group(); pv.position.z = 0.0036; th.add(pv); this.mk.box(0.0018, 0.013, 0.001, this.M('#c0302a', 0.4), 0, 0.005, 0, pv); pv.rotation.z = 2.36; g.userData.thermo = pv;
+    this.mk.box(0.004, 0.05, 0.003, this.M('#f2f4f6', 0.1, 1), 0, 0.11, 0.046, g);
+    const swT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#fbf7ee'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(205,190,165,.55)'; c.lineWidth = 2; c.beginPath(); for (let a = 0; a < 40; a += 0.15) { const r = a * 1.5; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.stroke(); });
+    const mk = mesh(new THREE.CircleGeometry(0.044, 28), this.M('#fff', 0.4, 0, { map: swT }), 0, 0.03, 0, g); mk.rotation.x = -Math.PI / 2; mk.visible = false; g.userData.milk = mk; return g; },
+  pfMesh() { const g = new THREE.Group(), { cy, mesh, lathe, box } = this.mk, ch = this.M('#eef1f4', 0.08, 1);
+    lathe([[0, -0.014], [0.03, -0.014], [0.034, -0.008], [0.035, 0.012], [0.038, 0.013], [0.038, 0.016], [0.031, 0.016], [0.03, 0.012], [0.028, -0.008], [0, -0.008]], ch, 0, 0, 0, g);
+    for (const s of [-1, 1]) this.mk.rbox(0.014, 0.006, 0.012, 0.002, ch, s * 0.041, 0.012, 0, g);
+    cy(0.013, 0.017, 0.012, ch, 0, -0.02, 0, g, 16); for (const s of [-1, 1]) { const sp = cy(0.0045, 0.0035, 0.016, ch, s * 0.009, -0.032, 0, g, 8); sp.rotation.z = s * 0.25; }
+    const nk = cy(0.009, 0.011, 0.03, ch, 0, -0.003, 0.045, g, 12); nk.rotation.x = Math.PI / 2 - 0.12; cy(0.0125, 0.0125, 0.012, this.M('#c8a35c', 0.28, 0.95), 0, -0.006, 0.064, g, 14).rotation.x = Math.PI / 2 - 0.12;
+    const hg = new THREE.Group(); hg.position.set(0, -0.007, 0.068); hg.rotation.x = Math.PI / 2 - 0.12; g.add(hg); lathe([[0, 0], [0.011, 0], [0.013, 0.03], [0.0135, 0.08], [0.012, 0.1], [0.008, 0.108], [0, 0.11]], this.walnutM(), 0, 0, 0, hg);
+    const grT = canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#4a2c18'; c.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '20,10,5' : '110,70,40'},.5)`; c.fillRect(Math.random() * w, Math.random() * h, 1, 1); } });
+    const gr = lathe([[0, 0.02], [0.012, 0.019], [0.022, 0.013], [0.028, 0.004], [0.029, 0], [0, 0]], this.M('#fff', 1, 0, { map: grT }), 0, -0.007, 0, g); gr.scale.y = 0.001; gr.visible = false; g.userData.gr = gr; this.scene.add(g); return g; },
+  /* ── 도구 위치: 목표만 정하고 매 프레임 부드럽게 옮김 ── */
+  pfAt(w) { const p = this.pf; p.userData.at = w; if (p.parent !== this.scene) this.scene.add(p);
+    if (w === 'hand') { const c = (this.pfTo ? this.pfTo.p : p.position).clone(); c.y += 0.09; c.z += 0.06; this.pfTo = { p: c, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.25, -0.25, 0)) }; }
+    else { const A = { group: [-0.4, 1.085, -0.55, 0], grinder: [-1.4, 1.03, -0.67, 0], mat: [-1.0, 0.95, -0.56, 0], knock: [-1.06, 1.085, -0.8, 0.3] }[w] || [-0.4, 1.085, -0.55, 0]; this.pfTo = { p: new THREE.Vector3(A[0], A[1], A[2]), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(A[3], 0, 0)) }; }
+    if (!this.on) { p.position.copy(this.pfTo.p); p.quaternion.copy(this.pfTo.q); } },
+  pitchTo(w) { const p = this.pitcher; if (p.parent !== this.scene) this.scene.add(p); const A = { wand: [0.27, 0.93, -0.53, 0, 0, 0.15], pour: [-0.28, 1.03, -0.52, 0, Math.PI, -0.35], hand: [0.36, 1.06, -0.42, 0.15, 0, 0] }[w] || [0.8, 0.92, -0.6, 0, 0, 0];
+    this.pitchW = w; this.pTo = { p: new THREE.Vector3(A[0], A[1], A[2]), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(A[3], A[4], A[5])) }; if (!this.on) { p.position.copy(this.pTo.p); p.quaternion.copy(this.pTo.q); } },
+  thermo(v) { const pv = this.pitcher && this.pitcher.userData.thermo; if (pv) pv.rotation.z = 2.36 - clamp(v, 0, 100) / 100 * 4.71; },
+  beanLv(v) { if (this.beans) this.beans.im.count = this.beans.N - Math.round(Math.min(v, 24) / 24 * 120); },
+  reset363() { this.tapQ = 0; this.beanLv(0); if (this.puck) this.puck.visible = false; this.thermo(20); this.scoopA = null; this.tapN = 0; if (this.milkG) { this.milkG.position.copy(this.milkHome); this.milkG.rotation.set(0, 0, 0); } if (this.tamper) { this.tamper.position.copy(this.tamperHome); this.tamperTo.copy(this.tamperHome); } },
+  // 컵 (주문마다 새로) · 아이스는 얼음을 직접 떠 넣음
+  newCup(ice) { if (this.cup) this.cup.g.parent && this.cup.g.parent.remove(this.cup.g); const g = ice ? this.iceCupMesh() : this.mugMesh(), { cy } = this.mk;
+    const liq = cy(ice ? 0.04 : 0.038, ice ? 0.033 : 0.031, 1, this.M('#3b2414', 0.25, 0, { transparent: !!ice, opacity: ice ? 0.86 : 1 }), 0, 0.008, 0, g); liq.scale.y = 0.0001; liq.visible = false;
+    const top = this.mk.mesh(new THREE.CircleGeometry(ice ? 0.042 : 0.04, 24), this.M('#b07a45', 0.5), 0, 0.01, 0, g); top.rotation.x = -Math.PI / 2; top.visible = false;
+    const ic = new THREE.Group(); g.add(ic); for (let i = 0; i < 6; i++) { const c = this.mk.mesh(this.iceGeo || new THREE.BoxGeometry(0.026, 0.026, 0.026), this.iceM(), 0, 0, 0, ic); c.userData.p0 = new THREE.Vector3((i % 2 ? 1 : -1) * 0.011 + (Math.random() - 0.5) * 0.006, 0.03 + i * 0.016, (Math.random() - 0.5) * 0.022); c.position.copy(c.userData.p0); c.rotation.set(i * 0.7, i * 1.9, 0.3); c.scale.setScalar(0.92); c.visible = false; }
+    this.cup = { g, liq, top, ic, ice, lv: 0, h: ice ? 0.13 : 0.075 }; this.scene.add(g); g.traverse(o => o.userData.tg = 'cup'); this.T.cup = { o: g, st: 'esp', lbl: '컵' }; return this.cup; },
+  dropIce(n) { const c = this.cup; if (!c) return; c.ic.children.forEach((k, i) => { if (Math.floor(i / 2) === n - 1) { k.visible = true; k.position.set(k.userData.p0.x * 0.5, 0.2 + i * 0.01, k.userData.p0.z * 0.5); k.userData.vy = 0; k.userData.fall = 1; } }); },
+  tapStep(s) { if (this.scoopA) { if ((this.tapN || 0) + (this.tapQ || 0) < s.taps) this.tapQ = (this.tapQ || 0) + 1; return; } this.tapN = (this.tapN || 0) + 1; this.scoopA = { t: 0, n: this.tapN, s }; this.ui(true); },
+  /* ── 화면: 원형 게이지 · 도장 ── */
+  rgPt(f, r = 40) { const a = (135 + 270 * f) * Math.PI / 180; return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; },
+  rgArc(f0, f1) { const [x0, y0] = this.rgPt(f0), [x1, y1] = this.rgPt(f1); return `M${x0.toFixed(2)} ${y0.toFixed(2)} A40 40 0 ${(f1 - f0) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; },
+  ringPos(el) { const s = this.step() || this.lastS, tg = s && (s.t === 'cup' ? this.T.cup : this.T[s.t]); if (!tg || !tg.o) return; const b = new THREE.Box3().setFromObject(tg.o), c = b.getCenter(new THREE.Vector3()).project(this.cam);
+    const W = innerWidth, H = innerHeight, x = clamp((c.x + 1) / 2 * W - Math.min(150, W * 0.16), 64, W - 64), y = clamp((1 - c.y) / 2 * H, W < 700 ? 190 : 170, H - 190); el.style.left = x + 'px'; el.style.top = y + 'px'; },
+  stamp(sc) { const el = $('barStamp'); if (!el) return; const gr = sc >= 0.95 ? 1 : sc >= 0.6 ? 2 : 3; el.className = ''; void el.offsetWidth;
+    el.innerHTML = `<div><b>${['', '참 잘했어요', '잘했어요', '아쉬워요'][gr]}</b><span>${['', 'PERFECT', 'GOOD', 'TRY AGAIN'][gr]}</span></div>`; el.className = 'show g' + gr; },
+  /* ── 매 프레임: 도구 움직임 ── */
+  tick363(dt) { const k8 = 1 - Math.exp(-dt * 8), k6 = 1 - Math.exp(-dt * 6), H = this.hold, Bs = this.busy, cur = (H && H.s) || (Bs && Bs.s), ct = cur && cur.t, prog = Bs ? 1 - Bs.t / (Bs.s.auto || 1) : 0, t = app.t;
+    // 포터필터 (넉박스에서는 탁탁 털기)
+    const pf = this.pf; if (this.pfTo) { pf.position.lerp(this.pfTo.p, k8); pf.quaternion.slerp(this.pfTo.q, k8); }
+    if (Bs && ct === 'knock') { const sw = Math.abs(Math.sin(prog * Math.PI * 3)); pf.rotation.x = 0.3 + sw * 0.55; pf.position.y = 1.085 - sw * 0.012; if (prog > 0.35 && this.puck) { this.puck.visible = true; this.puck.position.y = Math.max(0.03, 0.14 - (prog - 0.35) * 0.4); } }
+    // 피처 (붓는 동안 점점 기울이고 좌우로 흔들어 하트)
+    const pc = this.pitcher; if (this.pTo) { pc.position.lerp(this.pTo.p, k6); pc.quaternion.slerp(this.pTo.q, k6); }
+    if (Bs && ct === 'cup' && this.pitchW === 'pour') { const e = Math.sin(Math.min(1, prog * 1.6) * Math.PI / 2); pc.rotation.set(0, Math.PI + (prog > 0.25 && prog < 0.85 ? Math.sin(t * 22) * 0.07 : 0), -0.35 - e * 0.75); }
+    if (pc.userData.milk) { if (ct === 'wand') { pc.userData.milk.rotation.z += dt * 14; pc.position.x += Math.sin(t * 9) * 0.0006; } }
+    // 탬퍼 (매트 위로 떠서 기다리다 누르기)
+    if (this.tamper) { const s = this.step(); if (s && s.t === 'tamp' && !H) this.tamperTo.set(-1.0, 1.035 + Math.sin(t * 3) * 0.004, -0.56); this.tamper.position.lerp(this.tamperTo, H && ct === 'tamp' ? 0.6 : k6); }
+    // 그라인더 (모터 떨림 · 가루 줄기 · 가루 알갱이)
+    const gOn = !!(H && ct === 'grinder'); if (this.grinderG) { this.grinderG.position.copy(this.grinderHome); if (gOn) this.grinderG.position.add(new THREE.Vector3((Math.random() - 0.5) * 0.0016, (Math.random() - 0.5) * 0.001, (Math.random() - 0.5) * 0.0016)); }
+    if (this.gStream) { const y1 = 1.105, y2 = pf.position.y + 0.012 + (pf.userData.gr.visible ? 0.02 * pf.userData.gr.scale.y : 0); this.gStream.visible = gOn && y1 > y2; if (gOn) { this.gStream.position.set(-1.4, (y1 + y2) / 2, -0.68); this.gStream.scale.y = Math.max(0.001, y1 - y2); }
+      for (const d of this.dust) { d.visible = gOn; if (gOn) { const u = (t * 2.2 + d.userData.o) % 1; d.position.set(-1.4 + Math.sin(d.userData.o * 40) * 0.006 * u, y1 - (y1 - y2) * u, -0.68 + Math.cos(d.userData.o * 33) * 0.006 * u); } } }
+    // 추출 버튼 눌림 · 스팀/온수 노브 돌리기 · 보일러 바늘
+    if (this.brewBtn) this.brewBtn[0].position.z = 0.2 - (H && ct === 'brew' ? 0.006 : 0);
+    if (this.steamKnob) this.steamKnob.rotation.z += ((ct === 'wand' ? -1.3 : 0) - this.steamKnob.rotation.z) * k8;
+    if (this.waterKnob) this.waterKnob.rotation.z += ((ct === 'water' ? 1.3 : 0) - this.waterKnob.rotation.z) * k8;
+    if (this.boilG) this.boilG.rotation.z = 0.3 + Math.sin(t * 0.7) * 0.03 - (ct === 'wand' ? 0.25 : 0);
+    // 우유병: 들어서 기울여 피처에 따르기
+    if (this.milkG) { const mg = this.milkG, mk = pc.userData.milk; if (Bs && ct === 'milk') { const po = new THREE.Vector3(0.6, 1.17, -0.6), up = prog < 0.25 ? prog / 0.25 : prog > 0.78 ? 1 - (prog - 0.78) / 0.22 : 1, e = up * up * (3 - 2 * up);
+        mg.position.lerpVectors(this.milkHome, po, e); mg.position.y += Math.sin(e * Math.PI) * 0.03 * (prog < 0.25 ? 1 : 0); mg.rotation.set(0, 0, -2.0 * e);
+        const fl = clamp((prog - 0.28) / 0.48, 0, 1); mk.visible = fl > 0; mk.position.y = 0.012 + fl * 0.04; this.milkIn.scale.y = 1 - fl * 0.25;
+        if (prog > 0.26 && prog < 0.78) { const S1 = this.stream, my = mg.position.y - 0.098, ly = pc.position.y + mk.position.y; S1.visible = true; S1.position.set(0.8 + 0.014, (my + ly) / 2, -0.6); S1.scale.set(2.4, Math.max(0.001, my - ly), 2.4); S1.material.color.set('#fbf6ec'); } }
+      else { mg.position.lerp(this.milkHome, k6); mg.rotation.z += (0 - mg.rotation.z) * k6; } }
+    // 얼음 스쿱 (떠서 → 컵 위로 → 기울여 쏟기 → 제자리)
+    const sc = this.scoop; if (sc) { const A = this.scoopA; if (!A) { sc.position.lerp(this.scoopHome.p, k8); sc.quaternion.slerp(this.scoopHome.q, k8); sc.userData.load.visible = false; }
+      else { A.t += dt; const p = Math.min(1, A.t / 0.65), c = this.cup, bin = new THREE.Vector3(1.06, 0.965, -0.58), top = c ? c.g.position.clone().add(new THREE.Vector3(-0.07, 0.2, 0.0)) : bin;
+        if (p < 0.3) { const k = p / 0.3; sc.position.lerpVectors(this.scoopHome.p, bin, k); sc.position.y -= Math.sin(k * Math.PI) * 0.025; sc.rotation.set(0, 0, 0.1); sc.userData.load.visible = k > 0.6; }
+        else if (p < 0.66) { const k = (p - 0.3) / 0.36; sc.position.lerpVectors(bin, top, k); sc.position.y += Math.sin(k * Math.PI) * 0.06; sc.rotation.set(0, 0, 0.1 - k * 1.5); if (k > 0.82 && !A.drop) { A.drop = 1; sc.userData.load.visible = false; this.dropIce(A.n); this.snd('knock'); } }
+        else { const k = (p - 0.66) / 0.34; sc.position.lerpVectors(top, this.scoopHome.p, k); sc.rotation.set(0, 0, -1.4 * (1 - k)); }
+        if (p >= 1) { this.scoopA = null; const s = A.s; if (this.tapN >= s.taps && this.step() === s) { this.tapQ = 0; this.stamp(1); this.next(1); } else if (this.tapQ > 0 && this.step() === s) { this.tapQ--; this.tapStep(s); } else this.ui(true); } } }
+    // 컵 속 얼음 떨어지기 (살짝 튕김)
+    if (this.cup) for (const k of this.cup.ic.children) { const u = k.userData; if (!u.fall) continue; u.vy -= 3.2 * dt; k.position.y += u.vy * dt; k.position.x += (u.p0.x - k.position.x) * k8; k.position.z += (u.p0.z - k.position.z) * k8; k.rotation.x += dt * 4;
+      if (k.position.y <= u.p0.y) { k.position.y = u.p0.y; if (Math.abs(u.vy) > 0.25) u.vy = -u.vy * 0.3; else { u.vy = 0; u.fall = 0; } } } },
+  /* ── 카메라: 단계마다 해당 장비로 다가가기 (◀ ▶ 누르면 예전처럼 넓게) ── */
+  camTick363(C, dt) { const s = this.step(); let pp = null, ll = null;
+    if (!this.camOv && s) { let k = s.t; if (k === 'cup') k = 'cup' + ((this.T.cup && this.T.cup.st) || 'esp'); else if (/^(scale|dripper|server|kettle)$/.test(k)) k = 'drip'; else if (k === 'brew') k = 'group'; const c = BAR_CAM[k]; if (c) { pp = c[0]; ll = c[1]; } }
+    if (!pp) { pp = [this.camX, 1.58, 0.36]; ll = [this.camX, 1.1, -0.52]; }
+    const P = this._cp ||= new THREE.Vector3(this.camX, 1.58, 0.36), L = this._cl ||= new THREE.Vector3(this.camX, 1.1, -0.52), tp = new THREE.Vector3(pp[0], pp[1], pp[2]), tl = new THREE.Vector3(ll[0], ll[1], ll[2]);
+    if (C.aspect < 1) tp.sub(tl).multiplyScalar(1.5).add(tl); const k = 1 - Math.exp(-dt * 3.2); P.lerp(tp, k); L.lerp(tl, k); C.position.copy(P); C.lookAt(L); C.rotateY(this.look.yaw * 0.7); C.rotateX(this.look.pitch * 0.7); },
+  actTxt(s) { return s.m ? '꾹 누르다 초록에서 떼기' : s.taps ? `${s.taps}번 톡톡` : s.auto && s.wait ? '기다리기' : '눌러서 하기'; },
   /* ── 매 프레임 ── */
   tick(dt) { if (!this.on) return; const C = this.cam; C.aspect = innerWidth / innerHeight; C.fov = C.aspect < 1 ? 72 : 56; C.updateProjectionMatrix();
-    const x = C.position.x + (this.camX - C.position.x) * Math.min(1, dt * 4); C.position.set(x, 1.58, 0.36); const yaw = this.look.yaw, pitch = -0.5 + this.look.pitch; C.rotation.set(pitch, yaw, 0, 'YXZ');
+    this.camTick363(C, dt);
     if (!this.hold) { this.look.yaw *= 1 - Math.min(1, dt * 0.6); }
     this.hand.position.y = Math.sin(app.t * 2) * 0.004;
     if (!this.order) { this.wait -= dt; if (this.wait <= 0) this.spawnOrder(); }
@@ -11980,15 +12159,16 @@ const BAR = { on: false, built: false, T: {}, order: null, served: 0, earned: 0,
       else if (t === 'water') ln(S1, -0.67, 1.12, cy, -0.48, '#cfe6f0', 1.6);
       else if ((t === 'dripper' && cur.pour) || t === 'kettle') { if (this.kettle.position.distanceTo(this.kettleHome) < 0.01) this.kettleTo(true); const a = app.t * 3, r = 0.018; ln(S1, -2.15 + Math.cos(a) * r, 1.15, 1.08, -0.62 + Math.sin(a) * r, '#d8eef6', 1.4); this.kettle.position.x = -2.33 + Math.cos(a) * r; this.kettle.position.z = -0.62 + Math.sin(a) * r; }
       else if (t === 'server') ln(S1, this.cup.g.position.x, 1.07, cy, this.cup.g.position.z, '#5a2e12', 1.6);
-      else if (t === 'cup' && this.order && this.order.k === 'lat') ln(S1, -0.38, 1.08, cy, -0.52, '#fbf6ec', 2.2); }
+      else if (t === 'cup' && this.order && this.order.k === 'lat') ln(S1, -0.39, 1.075, cy, -0.52, '#fbf6ec', 2.2); }
     if (!cur || !(cur.t === 'dripper' && cur.pour) && cur.t !== 'kettle') { if (this.kettle.position.distanceTo(this.kettleHome) > 0.01 && !(this.busy && this.busy.s.t === 'kettle')) this.kettleTo(false); }
     const stOn = !!(cur && cur.t === 'wand'); for (const sp of this.steam) { const u = (app.t * 0.9 + sp.userData.o) % 1; sp.position.set(0.28 + Math.sin(u * 9 + sp.userData.o * 5) * 0.03, 1.08 + u * 0.3, -0.5); sp.scale.setScalar(0.04 + u * 0.12); sp.material.opacity = stOn ? Math.sin(u * Math.PI) * 0.5 : Math.max(0, sp.material.opacity - dt); }
     // 컵 · 서버 이동
     if (this.cup && this.cup.to) this.cup.g.position.lerp(this.cup.to, Math.min(1, dt * 8));
     if (this.svPour) { this.svPour = 0; }
+    this.tick363(dt);
     // 손님
     if (this.cust) { const c = this.cust, ch = c.m.userData.chibi; if (c.out) { c.out += dt; c.m.position.z += dt * 1.2; c.m.rotation.y = 0; animChibi(ch, dt, 'walk', 1); if (c.out > 2.5) { this.scene.remove(c.m); this.cust = null; } } else animChibi(ch, dt, this.order && this.order.i === 0 && performance.now() - this.order.t0 < 1500 ? 'wave' : 'idle'); }
-    this.meterUi(); if ((this.uT = (this.uT || 0) - dt) <= 0) { this.uT = 0.5; this.ui(); } } };
+    this.meterUi(dt); if ((this.uT = (this.uT || 0) - dt) <= 0) { this.uT = 0.5; this.ui(); } } };
 
 /* =========================================================
    v180: 🐑 잃어버린 양을 찾아라 — 1인칭 목자 · 혼자 모드 (NPC 어린 양)
