@@ -5258,7 +5258,7 @@ class Exterior {
       for (let f = 1; f < 5; f++) front(new THREE.PlaneGeometry(1.6, 0.5), sign('STUDIO', '#8e9296', '#ffffff', 1.6, 0.5, 'n'), x1 - 1.2, f * 3.3 + 1.7, FZ + 0.09);
       bx(g, x1 - x0, 3.1, 0.2, darkTile, (x0 + x1) / 2 + 0.2, 1.55, FZ + 0.08);   // 1층 짙은 타일 띠
       bx(g, x1 - x0 - 3.6, 2.3, 0.1, warm, (x0 + x1) / 2 + 1.0, 1.25, FZ + 0.19, E);
-      front(new THREE.PlaneGeometry(4.0, 0.65), sign('카케어 · 썬팅', '#1c2e6e', '#ffffff', 4.0, 0.65), (x0 + x1) / 2 - 0.4, 2.75, FZ + 0.2);
+      front(new THREE.PlaneGeometry(4.0, 0.65), sign('모리아 운전학원', '#f2c230', '#173a2a', 4.0, 0.65), (x0 + x1) / 2 - 0.4, 2.75, FZ + 0.2);
       front(new THREE.PlaneGeometry(4.8, 0.6), sign('댄스 아트 스튜디오', '#efe9e1', '#5b4a3e', 4.8, 0.6, 'n'), (x0 + x1) / 2 + 1.0, 3.7, FZ + 0.09);
       roofTop(x0 + r, x1, H, { cap: brownTile, ac: 2, tank: true });
       this.colliders.push({ x1: x0, x2: x1, z1: BZ, z2: FZ + 0.25 }); this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x0, 0, BZ), new THREE.Vector3(x1, H, FZ + 0.25))); }
@@ -5273,7 +5273,7 @@ class Exterior {
       roofTop(x0, x1, H, { ac: 3 });
       this.colliders.push({ x1: x0, x2: x1, z1: BZ, z2: FZ + 0.25 }); this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x0, 0, BZ), new THREE.Vector3(x1, H, FZ + 0.25))); }
     // Details on the restaurant and studio row next to Moriah Hall.
-    for(const [x,title,sub,i] of [[27.1,'삼계탕','포장 주문',0],[32.27,'설렁탕','식사 메뉴',1],[36.1,'카케어','썬팅 상담',2],[41.9,'스튜디오','댄스 클래스',3]]){
+    for(const [x,title,sub,i] of [[27.1,'삼계탕','포장 주문',0],[32.27,'설렁탕','식사 메뉴',1],[36.1,'운전학원','수강생 모집',2],[41.9,'스튜디오','댄스 클래스',3]]){
       poster343(g,x,1.45,FZ+.236,0,.76,1.19,title,sub,i);
       bx(g,.83,1.26,.095,mat('studioFrame343',{color:0x382e28}),x,1.45,FZ+.178,E);
       for(const y of [4.02,7.41,10.8]){
@@ -13701,7 +13701,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
       { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
-      { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' },
+      { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 38.4, z: 11.6, c: '#c99a00' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '남부순환로 버스정류장', e: '🚌', x: 40, z: BW1 - 1.6, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
     try { const T = XMAS_ON && XMAS.wpos(); if (T) L.push({ n: '성탄 트리', e: '🎄', x: T.x, z: T.z, c: '#2f6a4a' }); } catch (_) {}
@@ -18116,15 +18116,16 @@ const BAG = { open: false, tab: 'food', sel: null, giftTo: null,
   },
   detail() { const el = $('bagDet'), id = this.sel, f = id && itemInfo(id); if (!f) { el.innerHTML = this.tab === 'badge' ? '<div class="muted2">받은 배지를 누르면 대표 배지가 돼요</div>' : ''; return; }
     const pl = app.player, btn = [];
-    if (this.giftTo) btn.push(`<button data-a="gift" class="cBig">🎁 ${esc(this.giftTo.n)}님에게 선물하기</button>`);
+    if (this.giftTo && id !== 'lic369') btn.push(`<button data-a="gift" class="cBig">🎁 ${esc(this.giftTo.n)}님에게 선물하기</button>`);
     else { if (f.k === 'food') btn.push(`<button data-a="eat" class="cBig">${pl.seat ? '꺼내서 먹기' : '자리에 앉으면 먹을 수 있어요'}</button>`);
       if (INV.slotOf(id)) btn.push(`<button data-a="eq" class="cBig">${INV.d.eq.includes(id) ? '벗기' : '착용하기'}</button>`);
       if (f.k === 'prop') btn.push(`<button data-a="hold" class="cBig">${pl.hand && pl.hand.t === 'prop' && pl.hand.id === id ? '손에서 내려놓기' : '손에 들기'}</button>`);
-      if (f.k === 'coupon') btn.push('<div class="muted2">포스에서 결제할 때 쓸 수 있어요</div>'); }
+      if (id === 'lic369') btn.push('<button data-a="lic" class="cBig">🪪 면허증 보기</button>'); else if (f.k === 'coupon') btn.push('<div class="muted2">포스에서 결제할 때 쓸 수 있어요</div>'); }
     el.innerHTML = `<div class="dHd"><span>${f.em}</span><div><b>${f.name}</b><i>${f.d || ''}</i></div></div><div class="dBtns">${btn.join('')}</div>`;
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => this.act(b.dataset.a, id));
   },
   act(a, id) { const pl = app.player;
+    if (a === 'lic') { this.close(); DRV.showCard(); return; }
     if (a === 'eq') { INV.toggleEq(id); this.render(); return; }
     if (a === 'hold') { if (pl.hand && pl.hand.t === 'prop' && pl.hand.id === id) pl.setHand(null); else { if (pl.hand && pl.hand.t !== 'prop') { ui.toast('손에 든 것을 먼저 정리해 주세요'); return; } pl.setHand({ t: 'prop', id }); } this.render(); return; }
     if (a === 'eat') { if (!pl.seat) { ui.toast('자리에 앉아서 꺼내 먹어요 🪑'); return; } if (pl.hand && pl.hand.t !== 'prop') { ui.toast('먼저 앞에 있는 음식을 다 드시거나 정리해 주세요'); return; }
@@ -22525,6 +22526,667 @@ const EVP_CSS356 = `#evp356{position:fixed;inset:0;z-index:80;display:none;align
 @media (max-width:520px){.rqF .raRow{flex-direction:column;gap:0}.rqHead{flex-wrap:wrap}.rqWrite{width:100%}}`;
 
 const TICK_ERR = {}, TICKS = [['xtree', dt => XTREE.tick(dt)], ['cln', dt => CLN.tick(dt)], ['pharm', dt => PHARM.tick(dt)], ['rec', dt => REC.tick(dt)], ['help', dt => HELP.tick(dt)], ['cafe358', dt => CAFE358.tick(dt)], ['hsHost', dt => HS.hostTick(dt)], ['hs', dt => HS.tick(dt)], ['hss', dt => HSS.tick(dt)]];
+const DRV_CSS = `
+#drvBtn{display:none;position:fixed;left:50%;bottom:172px;transform:translateX(-50%);z-index:27;border:0;border-radius:99px;padding:11px 20px;font:inherit;font-size:15px;font-weight:800;background:linear-gradient(135deg,#1f6b47,#2f8a5e);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3),inset 0 0 0 2px #f2c230;cursor:pointer}#drvBtn.show{display:block}#drvBtn kbd{font-size:11px;background:rgba(255,255,255,.25);border-radius:5px;padding:1px 5px;margin-left:4px}
+body.drvOn #rideBtn,body.drvOn #nbNear,body.drvOn #hlBtn{display:none!important}
+#dvUI{display:none;position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:40;padding:18px;box-sizing:border-box;overflow:auto;pointer-events:auto}#dvUI.show{display:block}
+.dvP{background:rgba(255,253,246,.96);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;color:#1d2b24;backdrop-filter:blur(6px)}
+.dvHd{display:flex;align-items:center;gap:12px;padding:16px 18px;background:linear-gradient(135deg,#1f6b47,#2f8a5e);color:#fff}.dvHd .lg{font-size:30px;background:#f2c230;border-radius:14px;width:48px;height:48px;display:grid;place-items:center}.dvHd b{display:block;font-size:20px;font-weight:900}.dvHd i{font-style:normal;font-size:11px;letter-spacing:.18em;opacity:.8}.dvHd div{flex:1}
+.dvX{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:99px;padding:8px 12px;font:inherit;font-weight:800;cursor:pointer}
+.dvSay{display:flex;gap:10px;align-items:flex-start;padding:14px 16px 4px}.dvSay span{font-size:30px}.dvSay p{margin:0;background:#fff;border-radius:4px 16px 16px 16px;padding:10px 13px;box-shadow:0 2px 8px rgba(0,0,0,.08);font-size:14px;line-height:1.55}.dvSay p b{display:block;font-size:12px;color:#1f6b47}
+.dvSteps{padding:10px 14px 6px;display:grid;gap:8px}.dvStep{display:flex;align-items:center;gap:11px;background:#fff;border-radius:14px;padding:10px 12px;border:2px solid transparent;cursor:pointer;transition:transform .15s}.dvStep:hover{transform:translateY(-1px)}
+.dvStep .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#e9efe9;font-weight:900;font-size:14px;flex:none}.dvStep .tx{flex:1;min-width:0}.dvStep b{display:block;font-size:15px}.dvStep i{font-style:normal;font-size:12px;color:#6b7a72}
+.dvStep button{border:0;border-radius:99px;padding:8px 12px;font:inherit;font-weight:800;font-size:13px;background:#eef3ef;color:#1f6b47;cursor:pointer;white-space:nowrap}.dvStep.now{border-color:#f2c230;background:#fffbea}.dvStep.now .n{background:#f2c230;color:#1d3b2a}.dvStep.now button{background:#1f6b47;color:#fff}.dvStep.done .n{background:#1f6b47;color:#fff}.dvStep.lock{opacity:.5;cursor:default}
+.dvNext{margin:6px 14px 14px;padding:10px 12px;border-radius:12px;background:#eef4fb;font-size:12.5px;color:#34465a}.dvNext em{font-style:normal;background:#2f6fb0;color:#fff;border-radius:99px;padding:1px 8px;margin-left:4px;font-size:11px}
+#dvM{display:none;position:fixed;inset:0;z-index:62;background:rgba(10,20,15,.55);align-items:center;justify-content:center;padding:14px;box-sizing:border-box}#dvM.show{display:flex}
+.dvMc{background:#fffdf6;border-radius:22px;max-width:560px;width:100%;max-height:calc(100vh - 28px);overflow:auto;padding:20px 22px;box-sizing:border-box;color:#1d2b24;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:dvIn .25s ease}#dvM.wide .dvMc{max-width:820px}#dvM.card .dvMc{max-width:760px;background:transparent;box-shadow:none;padding:6px}
+@keyframes dvIn{from{transform:translateY(14px) scale(.98);opacity:0}}
+.dvMc h3{margin:0 0 8px;font-size:21px;font-weight:900}.dvMc h3 small{font-size:13px;color:#1f6b47;margin-left:6px}.mut{color:#5d6b63;font-size:14px;line-height:1.6;margin:6px 0 12px}.big{font-size:16px;font-weight:800;color:#1f6b47;text-align:center;margin:12px 0}
+.mBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}.mBtns button,.lsNav button,.lsHd button{border:0;border-radius:99px;padding:11px 18px;font:inherit;font-weight:800;font-size:14px;background:#eceee9;color:#1d2b24;cursor:pointer}.mBtns .pri,.lsNav .pri{background:linear-gradient(135deg,#1f6b47,#2f8a5e);color:#fff;box-shadow:0 4px 12px rgba(31,107,71,.3)}button:disabled{opacity:.45;cursor:default}
+.rgK{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rgK button{border:2px solid #e3e6df;background:#fff;border-radius:16px;padding:14px;text-align:left;font:inherit;cursor:pointer}.rgK button.on{border-color:#1f6b47;background:#f0f8f2;box-shadow:0 0 0 3px rgba(31,107,71,.15)}.rgK b{display:block;font-size:18px;font-weight:900}.rgK i{display:block;font-style:normal;font-size:13px;color:#5d6b63;margin:4px 0}.rgK em{font-style:normal;font-size:12px;color:#2f6fb0;font-weight:800}
+.rgCard{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#f2c230,#ffe27a);border-radius:16px;padding:12px 14px;margin:6px 0 10px}.rgCard span{font-size:30px}.rgCard b{display:block;font-weight:900}.rgCard i{font-style:normal;font-size:13px}
+.lsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.lsGrid button{position:relative;border:0;background:#fff;border-radius:16px;padding:14px 12px 12px;text-align:left;font:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.07);transition:transform .15s}.lsGrid button:hover{transform:translateY(-2px)}.lsGrid .em{font-size:30px;display:block}.lsGrid b{display:block;font-size:15px;margin:4px 0 2px}.lsGrid i{font-style:normal;font-size:12px;color:#6b7a72;display:block}.lsGrid em{position:absolute;top:10px;right:10px;font-style:normal;font-size:11px;font-weight:800;background:#eef3ef;color:#1f6b47;border-radius:99px;padding:2px 8px}.lsGrid .done{background:#f0f8f2}.lsGrid .done em{background:#1f6b47;color:#fff}
+.lsHd{display:flex;align-items:center;gap:10px}.lsHd b{flex:1;font-size:16px;font-weight:900}.lsHd span{font-size:13px;color:#6b7a72;font-weight:800}.lsHd button{padding:7px 12px;font-size:13px}
+.lsBar{height:6px;background:#e6ebe6;border-radius:99px;margin:10px 0 14px;overflow:hidden}.lsBar i{display:block;height:100%;background:linear-gradient(90deg,#f2c230,#1f6b47);border-radius:99px;transition:width .3s}
+.lsBody{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:18px;align-items:center}.lsFig{background:#fff;border-radius:18px;padding:14px;box-shadow:inset 0 0 0 2px #eef1ec;display:grid;place-items:center}.lsFig svg,.qFig svg{width:100%;height:auto;max-height:240px}
+.lsTxt h4{margin:0 0 8px;font-size:20px;font-weight:900;color:#1f6b47}.lsTxt p{margin:0;font-size:15.5px;line-height:1.75}.lsTxt b{color:#c0392b}.lsTip{margin-top:12px;background:#fff7d6;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.55}
+.lsNav{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+.qBox{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:16px;align-items:center}.qBox .qFig{background:#fff;border-radius:16px;padding:12px;box-shadow:inset 0 0 0 2px #eef1ec}.qR h4{margin:0 0 12px;font-size:18px;line-height:1.5}
+.qOpts{display:grid;gap:8px}.qOpts button{border:2px solid #e3e6df;background:#fff;border-radius:14px;padding:12px 14px;text-align:left;font:inherit;font-size:15px;cursor:pointer;display:flex;gap:8px;align-items:center}.qOpts button:hover:not(:disabled){border-color:#1f6b47}.qOpts span{color:#1f6b47;font-weight:900}.qOpts.ox{grid-template-columns:1fr 1fr}.qOpts.ox button{justify-content:center;font-size:34px;padding:16px}
+.qOpts .right{border-color:#1f9d55;background:#e9f9ef}.qOpts .wrong{border-color:#d0342c;background:#fdecea}.qOpts .pick{border-color:#1f6b47;background:#f0f8f2}
+.qEx{display:none;margin-top:12px;border-radius:12px;padding:11px 13px;font-size:14px;line-height:1.6}.qEx.show{display:block}.qEx.ok{background:#e9f9ef}.qEx.no{background:#fdecea}
+.lsEnd{text-align:center;padding:10px}.lsEnd>span{font-size:56px}.lsEnd h3{margin:6px 0}
+.exIntro{display:flex;gap:10px;justify-content:center;margin:12px 0}.exIntro div{background:#fff;border-radius:16px;padding:12px 18px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06)}.exIntro b{display:block;font-size:30px;font-weight:900;color:#1f6b47}.exIntro i{font-style:normal;font-size:12px;color:#6b7a72}
+.exRes{position:relative;text-align:center;padding:18px;border-radius:18px;background:#f4f7f3}.exRes b{font-size:58px;font-weight:900}.exRes b small{font-size:22px}.exRes i{display:block;font-style:normal;color:#5d6b63}.exRes.ok{background:#eaf8ef}.exRes.no{background:#fdf1ef}
+.drStamp{position:absolute;top:14px;right:16px;border:4px solid currentColor;border-radius:12px;padding:2px 12px;font-size:24px;font-weight:900;transform:rotate(-12deg);color:#1f9d55}.no .drStamp{color:#d0342c}.pr .drStamp{color:#2f6fb0}
+.wrH{margin:16px 0 8px}.wrL{display:grid;gap:8px;max-height:280px;overflow:auto}.wr{background:#fff;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5}.wr b{display:block}.wr span{display:block;color:#6b7a72}.wr em{font-style:normal;color:#1f9d55;font-weight:800}.wr i{display:block;font-style:normal;color:#34465a;margin-top:3px}
+.pbRow{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center}.pbPrev{position:relative;width:200px;height:250px;border-radius:16px;overflow:hidden;background:#eef1ec;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.15)}.pbPrev img{width:100%;height:100%;object-fit:cover}.pbPrev span{color:#8a968f;font-size:13px}
+.pbPrev .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.pbPrev .flash.on{animation:dvFlash .5s ease}@keyframes dvFlash{0%{opacity:.95}100%{opacity:0}}
+.pbOpt{display:grid;gap:10px}.pbOpt .pri,.pbUp{border:0;border-radius:14px;padding:13px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;text-align:center}.pbOpt .pri{background:linear-gradient(135deg,#1f6b47,#2f8a5e);color:#fff}.pbUp{background:#eef4fb;color:#2f6fb0}.pbUp input{display:none}.pbOpt small{color:#6b7a72;font-size:12px}
+.pbBg{display:flex;align-items:center;gap:7px}.pbBg span{font-size:13px;font-weight:800;color:#5d6b63;margin-right:4px}.pbBg button{width:30px;height:30px;border-radius:50%;border:2px solid #d6dad3;cursor:pointer}.pbBg button.on{border-color:#1f6b47;box-shadow:0 0 0 3px rgba(31,107,71,.2)}
+.lcWrap{perspective:1200px;padding:10px}.lcCard{position:relative;border-radius:4.2% / 6.6%;overflow:hidden;box-shadow:0 22px 50px rgba(0,0,0,.4);transition:transform .12s;transform-style:preserve-3d;--sx:50%;--sy:50%}.lcCard img{display:block;width:100%}
+.lcHolo{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,154,213,.28) 42%,rgba(154,216,255,.3) 50%,rgba(166,255,203,.28) 58%,transparent 70%);background-size:220% 220%;background-position:var(--sx) var(--sy);mix-blend-mode:color-dodge;pointer-events:none;animation:dvHolo 5s ease-in-out infinite alternate}
+.lcShine{position:absolute;inset:0;background:radial-gradient(circle at var(--sx) var(--sy),rgba(255,255,255,.35),transparent 45%);pointer-events:none}@keyframes dvHolo{to{background-position:100% 0}}
+.lcWrap.fresh .lcCard{animation:dvCard .9s cubic-bezier(.2,1.4,.4,1)}@keyframes dvCard{0%{transform:rotateY(-90deg) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+#dvM.card .mBtns button{background:rgba(255,255,255,.92)}#dvM.card .mBtns .pri{background:linear-gradient(135deg,#1f6b47,#2f8a5e)}#dvM.card .big{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+#dvHud{display:none;position:fixed;inset:0;z-index:40;pointer-events:none;color:#fff;font-weight:700}#dvHud.show{display:block}#dvHud button{pointer-events:auto;font:inherit;cursor:pointer}
+.dhInfo{position:absolute;left:14px;top:14px;background:rgba(14,30,22,.78);border-radius:16px;padding:10px 14px;display:grid;grid-template-columns:auto auto;gap:2px 12px;align-items:baseline;min-width:170px}.dhMode{font-size:12px;background:#f2c230;color:#1d3b2a;border-radius:99px;padding:2px 9px;justify-self:start}.dhScore{font-size:24px;font-weight:900;justify-self:end}.dhSec{font-style:normal;font-size:14px;color:#9bf5c0}.dhTime{font-style:normal;font-size:13px;opacity:.8;justify-self:end}
+#dvAnn{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:min(620px,calc(100% - 420px));background:rgba(255,253,246,.95);color:#1d2b24;border-radius:16px;padding:11px 18px;font-size:16px;font-weight:800;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);line-height:1.45}#dvAnn:empty{display:none}#dvAnn.pop{animation:dvPop .3s ease}@keyframes dvPop{0%{transform:translateX(-50%) scale(.92)}}
+.dhR{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}#dvMap{width:170px;height:190px;border-radius:14px}.dhBtns{display:flex;flex-direction:column;gap:6px}.dhBtns button{border:0;border-radius:99px;padding:8px 12px;background:rgba(14,30,22,.78);color:#fff;font-size:13px;text-align:left}.dhBtns kbd{font-size:10px;background:rgba(255,255,255,.2);border-radius:4px;padding:0 4px}#dvHud[data-m="test"] .prOnly{display:none}
+#dvJump{display:none;position:absolute;right:196px;top:120px;background:rgba(255,253,246,.96);color:#1d2b24;border-radius:16px;padding:12px;pointer-events:auto;flex-direction:column;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.25)}#dvJump.show{display:flex}#dvJump button{border:0;border-radius:10px;padding:8px 12px;background:#eef3ef;text-align:left;font-weight:800}
+.dhKeys{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);font-size:12px;background:rgba(14,30,22,.6);border-radius:99px;padding:5px 14px;white-space:nowrap;opacity:.85}
+.dhDash{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:rgba(14,30,22,.84);border-radius:22px;padding:10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.dhSpd{text-align:center;min-width:62px}.dhSpd b{display:block;font-size:34px;font-weight:900;line-height:1;font-family:"Space Grotesk",sans-serif}.dhSpd i{font-style:normal;font-size:11px;opacity:.7}.dhSpd.fast b{color:#9bf5c0}
+.dhGear{display:flex;gap:4px;background:#0c1712;border-radius:12px;padding:4px}.dhGear button{border:0;width:34px;height:38px;border-radius:9px;background:#26332c;color:#9aa69f;font-weight:900;font-size:16px}.dhGear button.on{background:#f2c230;color:#1d3b2a}
+.dhIco{display:flex;gap:5px}.dhIco button{border:0;width:40px;height:40px;border-radius:12px;background:#26332c;color:#fff;font-size:18px;opacity:.55}.dhIco button.on{opacity:1;background:#3b5a47;box-shadow:0 0 0 2px #f2c230}.dhIco .hz.on{background:#7a1f1a;box-shadow:0 0 0 2px #ff6b5e}
+.dhSteer,.dhPed{position:absolute;bottom:14px;display:none;gap:10px}.dhSteer{left:14px}.dhPed{right:14px}.dhSteer button,.dhPed button{border:0;width:78px;height:78px;border-radius:22px;background:rgba(14,30,22,.72);color:#fff;font-size:30px;touch-action:none;user-select:none;-webkit-user-select:none}.dhPed button{font-size:15px;font-weight:900}.dhPed .gas{height:96px;background:rgba(31,107,71,.85)}.dhPed .brk{background:rgba(160,40,34,.85)}.dhSteer button.on,.dhPed button.on{transform:scale(.94);filter:brightness(1.3)}
+body.touch .dhSteer,body.touch .dhPed{display:flex}body.touch .dhKeys{display:none}body.touch .dhDash{bottom:auto;top:auto;bottom:110px;padding:8px 10px;gap:8px}body.touch .dhIco button{width:34px;height:34px;font-size:15px}body.touch .dhGear button{width:30px;height:34px}
+#dvRes{display:none;position:absolute;inset:0;background:rgba(10,20,15,.55);pointer-events:auto;align-items:center;justify-content:center}#dvRes.show{display:flex}
+.drCard{position:relative;background:#fffdf6;color:#1d2b24;border-radius:22px;padding:22px 24px;width:min(440px,calc(100% - 28px));box-shadow:0 24px 60px rgba(0,0,0,.4);text-align:center;animation:dvIn .3s ease}.drScore{display:block;font-size:60px;font-weight:900}.drScore small{font-size:22px}.drCard>i{display:block;font-style:normal;color:#6b7a72;font-size:13px}
+.drCard ul{list-style:none;padding:0;margin:14px 0;text-align:left;max-height:220px;overflow:auto;display:grid;gap:5px}.drCard li{background:#f4f6f2;border-radius:10px;padding:8px 10px;font-size:14px;display:flex;gap:10px}.drCard li span{color:#d0342c;font-weight:900;min-width:30px}.drCard li.clean span{color:#1f9d55}
+.drBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.drBtns button{border:0;border-radius:99px;padding:11px 16px;font-weight:800;background:#eceee9}.drBtns .pri{background:linear-gradient(135deg,#1f6b47,#2f8a5e);color:#fff}
+@media (max-width:760px){#dvUI{top:auto;height:58%;width:100%;padding:8px}.lsBody,.qBox,.pbRow{grid-template-columns:1fr}.lsFig{max-width:220px;margin:0 auto}.qBox .qFig{max-width:150px;margin:0 auto}.pbPrev{margin:0 auto}#dvAnn{top:auto;bottom:208px;max-width:calc(100% - 24px);font-size:14px}.dhR{top:14px}#dvMap{width:120px;height:134px}.dhBtns button{padding:6px 10px;font-size:12px}#dvJump{right:12px;top:auto;bottom:220px}.dhInfo{min-width:0}}
+`;
+/* =========================================================
+   v369: 🚗 모리아 운전학원 — 수강 등록 · 학과 교육(8단원 그림 강의) · 학과 시험(문제은행) · 기능 연습장(따로 된 공간) · 기능 시험 · 사진 운전면허증
+   - 학원: 카셰어 주차칸 바로 뒤 갈색 5층 건물 1층 (남부순환로 건너 버스정류장 맞은편)
+   - 기능 연습장: 문을 열면 화면이 바뀌며 넓은 야외 시험장으로 (실제 장내기능시험 항목을 본뜸)
+   ========================================================= */
+const DRV_SVG = (() => {
+  const W = (b, vb = '0 0 120 120') => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+  const T = (x, y, s, t, c = '#111', w = 900) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="${w}" text-anchor="middle" fill="${c}" font-family="Noto Sans KR,sans-serif">${t}</text>`;
+  const kid = (x, y, s = 1, c = '#111') => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cx="0" cy="-16" r="6"/><path d="M-6 -8h12l3 16h-5l-1 14h-6l-1-14h-5z"/></g>`;
+  const lamp = (x, c, on, arrow) => `<circle cx="${x}" cy="20" r="12" fill="${on ? c : '#2b2f33'}"${on ? ` filter="url(#gl)"` : ''}/>${arrow ? `<path d="M${x + 6} 20h-11m4-6-6 6 6 6" stroke="${on ? '#08260f' : '#555'}" stroke-width="3.2" fill="none" stroke-linecap="round"/>` : ''}`;
+  const TL = (on = [], lbl = '') => W(`<defs><filter id="gl"><feGaussianBlur stdDeviation="2.2"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="4" y="4" width="112" height="32" rx="9" fill="#14171a"/>${lamp(19, '#ff3b30', on.includes('r'))}${lamp(46, '#ffcc00', on.includes('y'))}${lamp(73, '#22d36b', on.includes('a'), true)}${lamp(100, '#22d36b', on.includes('g'))}<rect x="56" y="36" width="8" height="30" fill="#3a3f45"/>${lbl ? T(60, 96, 11, lbl, '#1d2b24', 800) : ''}`, '0 0 120 108');
+  const circle = (inner, bg = '#fff', bd = '#d42020') => W(`<circle cx="60" cy="60" r="54" fill="${bg}" stroke="${bd}" stroke-width="10"/>${inner}`);
+  const tri = (inner) => W(`<path d="M60 8 114 104H6z" fill="#ffd21a" stroke="#d42020" stroke-width="8" stroke-linejoin="round"/>${inner}`);
+  const blue = (inner, sq) => W(sq ? `<rect x="8" y="8" width="104" height="104" rx="10" fill="#1f5fbf" stroke="#fff" stroke-width="4"/>${inner}` : `<circle cx="60" cy="60" r="54" fill="#1f5fbf" stroke="#fff" stroke-width="4"/>${inner}`);
+  const carTop = (x, y, r = 0, c = '#f2c230') => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-9" y="-16" width="18" height="32" rx="5" fill="${c}" stroke="#333" stroke-width="1.5"/><rect x="-7" y="-9" width="14" height="7" rx="2" fill="#9cc7e8"/><rect x="-7" y="6" width="14" height="5" rx="2" fill="#9cc7e8"/></g>`;
+  const road = (b) => W(`<rect width="120" height="120" fill="#cfe6b8"/>${b}`);
+  return {
+    TL,
+    sp30: circle(T(60, 76, 46, '30')), sp50: circle(T(60, 76, 46, '50')),
+    stop: W(`<path d="M8 14h104L60 110z" fill="#d42020" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>${T(60, 54, 27, '정지', '#fff')}`),
+    slow: W(`<path d="M8 14h104L60 110z" fill="#fff" stroke="#d42020" stroke-width="9" stroke-linejoin="round"/>${T(60, 50, 22, '천천히')}`),
+    kids: tri(`${kid(48, 88, 1.1)}${kid(72, 92, 0.9)}`),
+    cross: blue(`<g fill="#fff"><rect x="24" y="84" width="72" height="8"/><rect x="24" y="70" width="72" height="6" opacity=".7"/>${kid(60, 64, 1.5, '#fff')}</g>`, 1),
+    curve: tri(`<path d="M50 96V70q0-14 16-20l8-4" stroke="#111" stroke-width="8" fill="none"/><path d="m68 38 14 6-10 11z" fill="#111"/>`),
+    rail: tri(`<path d="M34 96 86 50M34 50l52 46" stroke="#111" stroke-width="8"/>`),
+    nopark: circle(`${T(60, 80, 54, 'P', '#1f5fbf')}<path d="M24 24 96 96" stroke="#d42020" stroke-width="10"/>`),
+    noentry: circle(`<rect x="22" y="50" width="76" height="20" fill="#fff"/>`, '#d42020', '#d42020'),
+    noleft: circle(`<path d="M74 92V56H44m10-14L40 56l14 14" stroke="#111" stroke-width="9" fill="none"/><path d="M24 24 96 96" stroke="#d42020" stroke-width="10"/>`),
+    right: blue(`<path d="M46 96V58h32m-12-16 16 16-16 16" stroke="#fff" stroke-width="10" fill="none" stroke-linejoin="round"/>`),
+    straight: blue(`<path d="M60 98V34M42 52l18-18 18 18" stroke="#fff" stroke-width="10" fill="none" stroke-linejoin="round"/>`),
+    bike: blue(`<g stroke="#fff" stroke-width="5" fill="none"><circle cx="38" cy="74" r="14"/><circle cx="84" cy="74" r="14"/><path d="M38 74 54 48h24l6 26M54 48l12 26h18M50 42h10"/></g>`),
+    oneway: blue(`<path d="M18 60h70m-14-16 18 16-18 16" stroke="#fff" stroke-width="10" fill="none"/>${T(52, 98, 16, '일방통행', '#fff', 800)}`, 1),
+    sub: W(`<rect x="6" y="34" width="108" height="52" rx="6" fill="#fff" stroke="#222" stroke-width="4"/>${T(60, 70, 20, '08:00~20:00', '#111', 800)}`),
+    gear: W(`<rect x="34" y="6" width="52" height="108" rx="14" fill="#2a2f35"/>${['P', 'R', 'N', 'D'].map((g, i) => `<rect x="44" y="${14 + i * 24}" width="32" height="20" rx="5" fill="${g === 'D' ? '#22d36b' : '#3b424a'}"/>${T(60, 30 + i * 24, 15, g, '#fff')}`).join('')}`),
+    pedal: W(`<rect width="120" height="120" rx="12" fill="#30353b"/><rect x="18" y="40" width="48" height="40" rx="8" fill="#9aa1a8"/>${T(42, 66, 13, '브레이크', '#111', 800)}<rect x="80" y="26" width="24" height="70" rx="6" fill="#9aa1a8"/>${T(92, 112, 11, '가속', '#ddd', 800)}<path d="M18 104h48" stroke="#ff8a65" stroke-width="3"/>${T(42, 34, 10, '오른발로만!', '#ffd54f', 800)}`),
+    mirror: road(`<rect x="44" y="0" width="32" height="120" fill="#7d8389"/><path d="M60 0v120" stroke="#fff" stroke-width="2" stroke-dasharray="8 8"/>${carTop(60, 70)}<path d="M51 62 20 24M69 62l31-38" stroke="#4ea1ff" stroke-width="2"/><path d="M51 62 20 24 6 40zM69 62l31-38 14 16z" fill="#4ea1ff" opacity=".25"/>${T(14, 112, 11, '사각지대', '#c0392b', 800)}<circle cx="24" cy="96" r="10" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="3 3"/>`),
+    belt: W(`<rect width="120" height="120" rx="14" fill="#fff4d6"/><circle cx="60" cy="30" r="14" fill="#f2c39a"/><path d="M36 112V60q0-14 24-14t24 14v52z" fill="#5b8def"/><path d="M40 52 84 100" stroke="#222" stroke-width="8"/><path d="M40 100h44" stroke="#222" stroke-width="6"/><circle cx="84" cy="100" r="6" fill="#bbb"/>`),
+    zebra: road(`<rect x="0" y="40" width="120" height="44" fill="#7d8389"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${12 + i * 17}" y="42" width="9" height="40" fill="#fff"/>`).join('')}${kid(60, 78, 1.1, '#e74c3c')}${carTop(102, 108, 0)}<path d="M92 92h20" stroke="#d42020" stroke-width="4"/>${T(30, 112, 12, '일시정지!', '#c0392b', 900)}`),
+    rturn: road(`<rect x="44" y="0" width="32" height="120" fill="#7d8389"/><rect x="0" y="44" width="120" height="32" fill="#7d8389"/>${[0, 1, 2, 3].map(i => `<rect x="${78 + i * 9}" y="46" width="5" height="28" fill="#fff"/>`).join('')}<path d="M44 86h32" stroke="#fff" stroke-width="3"/>${carTop(68, 100)}<path d="M70 86q2-20 40-25" stroke="#22a85b" stroke-width="3" fill="none" stroke-dasharray="5 4"/>${kid(96, 66, .8, '#e74c3c')}<circle cx="20" cy="20" r="11" fill="#ff3b30"/>${T(20, 24, 10, '적색', '#fff')}`),
+    bus: road(`<rect x="0" y="50" width="120" height="40" fill="#7d8389"/><rect x="18" y="56" width="62" height="28" rx="5" fill="#f5b800"/><rect x="24" y="60" width="44" height="10" fill="#9cc7e8"/>${T(49, 81, 9, '어린이통학버스', '#111', 800)}<circle cx="22" cy="54" r="4" fill="#ff3b30"/><circle cx="76" cy="54" r="4" fill="#ff3b30"/>${carTop(104, 70, 90, '#ddd')}<path d="M94 58v24" stroke="#d42020" stroke-width="3"/>${kid(40, 104, .7)}`),
+    dist: road(`<rect x="44" y="0" width="32" height="120" fill="#7d8389"/>${carTop(60, 24, 0, '#5b8def')}${carTop(60, 96)}<path d="M84 40v42" stroke="#111" stroke-width="2"/><path d="m80 46 4-6 4 6M80 76l4 6 4-6" fill="none" stroke="#111" stroke-width="2"/>${T(100, 66, 15, '2초', '#c0392b', 900)}`),
+    phone: W(`<rect width="120" height="120" rx="14" fill="#fff"/><rect x="40" y="18" width="40" height="76" rx="7" fill="#2a2f35"/><rect x="45" y="26" width="30" height="56" fill="#7cc0ff"/><circle cx="60" cy="60" r="50" fill="none" stroke="#d42020" stroke-width="9"/><path d="M25 25 95 95" stroke="#d42020" stroke-width="9"/>`),
+    soju: W(`<rect width="120" height="120" rx="14" fill="#fff"/><path d="M52 18h16v14l8 10v58H44V42l8-10z" fill="#5fbf77"/><rect x="46" y="56" width="28" height="22" fill="#fff"/><circle cx="60" cy="60" r="50" fill="none" stroke="#d42020" stroke-width="9"/><path d="M25 25 95 95" stroke="#d42020" stroke-width="9"/>`),
+    rain: road(`<rect x="0" y="70" width="120" height="50" fill="#5d6268"/>${carTop(60, 96, 90)}${Array.from({ length: 22 }, (_, i) => `<path d="M${(i * 23) % 120} ${(i * 37) % 60}l-4 10" stroke="#4ea1ff" stroke-width="2"/>`).join('')}${T(60, 30, 16, '−20%', '#1f5fbf', 900)}`),
+    tri3: W(`<rect width="120" height="120" rx="14" fill="#e8eef3"/><path d="M60 18 100 92H20z" fill="none" stroke="#e53935" stroke-width="12" stroke-linejoin="round"/><path d="M60 40 82 82H38z" fill="none" stroke="#ffb74d" stroke-width="4"/><path d="M40 108h40" stroke="#555" stroke-width="5"/>`),
+    hazard: W(`<rect width="120" height="120" rx="14" fill="#2a2f35"/><rect x="20" y="20" width="80" height="80" rx="16" fill="#3b424a"/><path d="M60 36 86 82H34z" fill="none" stroke="#ff3b30" stroke-width="8" stroke-linejoin="round"/><path d="M60 52 72 74H48z" fill="none" stroke="#ff3b30" stroke-width="5"/>`),
+    siren: road(`<rect x="44" y="0" width="32" height="120" fill="#7d8389"/><rect x="50" y="10" width="20" height="36" rx="4" fill="#fff" stroke="#d42020" stroke-width="3"/><rect x="52" y="8" width="7" height="5" fill="#ff3b30"/><rect x="61" y="8" width="7" height="5" fill="#2f7de1"/>${carTop(70, 92, 0)}<path d="M72 78q8-6 2-18" stroke="#22a85b" stroke-width="3" fill="none" marker-end=""/>${T(22, 70, 10, '오른쪽', '#1d2b24', 800)}${T(22, 84, 10, '가장자리', '#1d2b24', 800)}`),
+    lane: road(`<rect x="20" y="0" width="80" height="120" fill="#7d8389"/><path d="M58 0v120M62 0v120" stroke="#ffcc00" stroke-width="3"/><path d="M40 0v120" stroke="#fff" stroke-width="2.5" stroke-dasharray="10 9"/><path d="M80 0v120" stroke="#fff" stroke-width="2.5"/>${T(40, 112, 9, '점선 OK', '#fff', 800)}${T(80, 112, 9, '실선 X', '#fff', 800)}${T(60, 12, 9, '중앙선', '#ffcc00', 800)}`),
+    church: road(`<rect x="0" y="66" width="120" height="30" fill="#7d8389"/><path d="M14 66V30l18-14 18 14v36z" fill="#f4efe6" stroke="#7a3b2e" stroke-width="2"/><path d="M32 4v14M26 9h12" stroke="#7a3b2e" stroke-width="3"/>${kid(70, 62, .9, '#e67e22')}${kid(84, 64, .7, '#8e44ad')}${carTop(104, 82, 90, '#f4f4f0')}${T(60, 112, 12, '주일 아침은 아주 천천히', '#1d2b24', 800)}`),
+    van: W(`<rect width="120" height="120" rx="14" fill="#e9f3ec"/><rect x="10" y="40" width="100" height="44" rx="9" fill="#f4f4f0" stroke="#2f5a46" stroke-width="3"/><rect x="18" y="47" width="70" height="14" rx="3" fill="#9cc7e8"/><rect x="92" y="47" width="12" height="16" rx="3" fill="#9cc7e8"/><rect x="10" y="66" width="100" height="8" fill="#f2c230"/><circle cx="30" cy="86" r="9" fill="#222"/><circle cx="90" cy="86" r="9" fill="#222"/>${T(60, 30, 14, '15인승 = 1종 보통', '#2f5a46', 900)}${T(60, 110, 11, '2종 보통은 10인승까지', '#555', 700)}`),
+    beginner: W(`<rect width="120" height="120" rx="14" fill="#fff"/><rect x="12" y="30" width="96" height="60" rx="8" fill="#ffe14d" stroke="#e5a400" stroke-width="3"/>${T(60, 58, 18, '초보운전', '#c0392b', 900)}${T(60, 80, 11, '천천히 갈게요 🙏', '#333', 700)}`),
+    tunnel: W(`<rect width="120" height="120" rx="14" fill="#2b2f36"/><path d="M10 110V60a50 50 0 0 1 100 0v50z" fill="#4a5059"/><path d="M30 110V64a30 30 0 0 1 60 0v46z" fill="#111"/><circle cx="50" cy="96" r="5" fill="#fff6c8"/><circle cx="70" cy="96" r="5" fill="#fff6c8"/><path d="M50 96 30 70M70 96l20-26" stroke="#fff6c8" stroke-width="2" opacity=".6"/>`),
+    hill: W(`<rect width="120" height="120" rx="14" fill="#cfe6b8"/><path d="M0 100h20l40-36h20l40 36z" fill="#7d8389"/>${carTop(66, 60, 90)}<path d="M54 78l-10 9" stroke="#c0392b" stroke-width="3"/>${T(30, 40, 12, '뒤로 밀리지', '#c0392b', 800)}${T(30, 54, 12, '않게!', '#c0392b', 800)}`),
+    park: W(`<rect width="120" height="120" rx="14" fill="#7d8389"/><path d="M40 10v52h40V10" stroke="#ffcc00" stroke-width="4" fill="none"/>${carTop(60, 36, 0)}<path d="M20 100q24-6 34-40" stroke="#fff" stroke-width="3" stroke-dasharray="5 4" fill="none"/>${T(84, 100, 12, '후진(R)으로', '#fff', 800)}`)
+  };
+})();
+
+/* 학과 교육 — 8단원 (단원마다 그림 강의 + 확인 문제) */
+const DRV_LES = [
+  { id: 'car', em: '🚗', t: '자동차와 친해지기', sub: '운전석 · 페달 · 기어 · 거울 · 안전띠', s: [
+    { h: '운전석에 앉으면 제일 먼저', i: 'belt', p: '<b>①</b> 의자를 당겨 브레이크를 끝까지 밟을 수 있게 맞추고 <b>②</b> 룸미러 · 양쪽 사이드미러를 맞춘 뒤 <b>③</b> 안전띠를 매요.<br>안전띠는 <b>앞자리 · 뒷자리 모두</b> 매야 해요. 어린아이는 카시트에 앉혀요.', tip: '안전띠는 어깨에서 가슴, 골반을 지나게 매요. 목에 걸리면 위험해요.' },
+    { h: '페달은 두 개, 발은 하나', i: 'pedal', p: '왼쪽 넓은 페달이 <b>브레이크</b>, 오른쪽 길쭉한 페달이 <b>가속 페달</b>이에요.<br>자동 변속기 차는 <b>오른발 하나로</b> 두 페달을 번갈아 밟아요. 왼발은 쉬어요.', tip: '헷갈리면 일단 브레이크! 발뒤꿈치를 바닥에 대고 앞꿈치로 옮겨 밟아요.' },
+    { h: '기어 P · R · N · D', i: 'gear', p: '<b>P</b> 주차 (바퀴가 잠겨요) · <b>R</b> 후진 · <b>N</b> 중립 (힘이 안 걸려요) · <b>D</b> 전진.<br>기어를 바꿀 때는 <b>브레이크를 밟고 차를 완전히 멈춘 다음</b> 바꿔요. 시동도 브레이크를 밟고 P에서 걸어요.', tip: '모리아 기능 연습장 단축키: P · R · N 은 그 글자, D 는 F 키예요.' },
+    { h: '거울과 사각지대', i: 'mirror', p: '거울에 보이지 않는 곳을 <b>사각지대</b>라고 해요. 차로를 바꾸거나 출발할 때는 거울을 본 다음 <b>고개를 돌려</b> 한 번 더 확인해요.', tip: '오토바이 · 자전거는 사각지대에 쏙 숨어요.' },
+    { h: '등화 장치 · 와이퍼', i: 'hazard', p: '<b>방향지시등(깜빡이)</b> 으로 갈 방향을 알리고, 어두울 때 · 터널 · 비 오는 날은 <b>전조등</b>을 켜요. 비가 오면 <b>와이퍼</b>, 갑자기 서야 하거나 고장 나면 <b>비상등</b>(빨간 삼각형 버튼)을 켜요.', tip: '기능시험의 첫 항목 "기기 조작"이 바로 이 장치들을 켜고 끄는 거예요.' }
+  ], q: [0, 1, 2] },
+  { id: 'sig', em: '🚦', t: '신호등 읽기', sub: '빨강 · 노랑 · 초록 · 화살표 · 점멸', s: [
+    { h: '빨간불 · 노란불 · 초록불', i: () => DRV_SVG.TL(['g'], '초록불'), p: '<b>초록(녹색)</b>: 직진할 수 있어요.<br><b>노랑(황색)</b>: 정지선 앞이면 멈추고, 이미 교차로에 들어갔으면 빨리 빠져나가요.<br><b>빨강(적색)</b>: 정지선 앞에 멈춰요.', tip: '노란불은 "서둘러!"가 아니라 "멈출 준비!"예요.' },
+    { h: '초록 화살표 (좌회전)', i: () => DRV_SVG.TL(['r', 'a'], '빨강 + 화살표'), p: '초록 <b>화살표</b>가 켜지면 화살표 방향으로만 갈 수 있어요. 빨간불과 함께 켜지면 <b>직진은 안 되고 좌회전만</b> 돼요.', tip: '"비보호" 표지가 있는 곳은 초록불일 때 반대편 차가 없으면 조심히 좌회전해요. 빨간불엔 안 돼요.' },
+    { h: '깜빡이는 신호 (점멸)', i: () => DRV_SVG.TL(['y'], '깜빡깜빡'), p: '<b>노란불 점멸</b>: 다른 차와 사람을 살피며 <b>천천히</b> 지나가요.<br><b>빨간불 점멸</b>: 정지선에서 <b>일단 멈춘 다음</b> 살피고 지나가요.', tip: '밤늦게 신호등이 깜빡이기만 하는 교차로가 많아요.' },
+    { h: '우회전도 신호를 봐요', i: 'rturn', p: '앞 신호가 <b>빨간불</b>일 때 우회전하려면 <b>정지선 앞에서 꼭 한 번 멈춘 뒤</b> 천천히 돌아요. 우회전 신호등이 따로 있으면 <b>초록 화살표</b>일 때만 돌아요.', tip: '돌고 나면 바로 횡단보도가 나와요. 건너는 사람이 있으면 또 멈춰요.' },
+    { h: '정지선은 약속선', i: 'stop', p: '멈출 때는 차의 앞부분이 <b>정지선을 넘지 않게</b> 세워요. 앞이 막혀 교차로 안에서 서게 될 것 같으면 초록불이어도 <b>들어가지 않아요</b>(꼬리 물기 금지).', tip: '기능시험 신호교차로에서 빨간불에 정지선을 넘으면 크게 감점돼요.' }
+  ], q: [5, 6, 7] },
+  { id: 'sign', em: '🛑', t: '교통안전표지', sub: '주의 · 규제 · 지시 · 보조 표지', s: [
+    { h: '노란 세모 = 주의 표지', i: 'kids', p: '<b>노란 바탕 · 빨간 테두리 세모</b>는 "앞에 이런 게 있으니 조심해요"라는 뜻이에요.<br>어린이 보호, 굽은 길, 철길 건널목 같은 것들이 있어요.', tip: '세모 안 그림을 보면 무엇을 조심할지 알 수 있어요.' },
+    { h: '빨간 동그라미 = 규제 표지', i: 'sp30', p: '<b>빨간 테두리 동그라미</b>는 "하지 마세요" · "이것보다 빠르면 안 돼요" 같은 규칙이에요.<br>숫자가 있으면 <b>최고 속도</b>(km/h)예요.', tip: '빨간 줄이 그어져 있으면 그 행동을 하면 안 돼요 (주차 금지 · 좌회전 금지 …).' },
+    { h: '거꾸로 세모 "정지" · "천천히"', i: 'stop', p: '<b>빨간 거꾸로 세모 "정지"</b>: 반드시 <b>일시정지</b> 했다가 살피고 가요.<br><b>"천천히"(서행)</b>: 바로 멈출 수 있을 만큼 천천히 가요.', tip: '이면도로 · 골목 끝에 많아요.' },
+    { h: '파란 표지 = 지시 표지', i: 'right', p: '<b>파란 바탕</b>은 "이렇게 가세요" · "여기는 이런 길이에요"라고 알려 줘요.<br>우회전 · 직진 · 자전거 전용 · 횡단보도 · 일방통행 같은 것들이에요.', tip: '횡단보도 표지는 파란 네모에 걷는 사람 그림이에요.' },
+    { h: '흰 네모 = 보조 표지', i: 'sub', p: '다른 표지 <b>아래에 붙어서</b> 시간 · 거리 · 대상을 더 알려 줘요. 예: "08:00~20:00" 이면 그 시간에만 규칙이 적용돼요.', tip: '어린이 보호구역 표지 아래 시간이 적혀 있기도 해요.' }
+  ], q: [10, 11, 12, 13] },
+  { id: 'road', em: '🛣', t: '도로 위의 약속', sub: '차로 · 중앙선 · 속도 · 교차로 · 방향지시등', s: [
+    { h: '중앙선과 차선', i: 'lane', p: '<b>노란 선(중앙선)</b>은 넘으면 안 돼요. 흰 <b>점선</b>은 조심해서 차로를 바꿀 수 있고, 흰 <b>실선</b>에서는 바꾸면 안 돼요.', tip: '기능시험 "차로 준수" 구간에서 바퀴가 선을 밟으면 감점돼요.' },
+    { h: '안전속도 5030', i: 'sp50', p: '도시의 일반 도로는 <b>시속 50km</b>, 주택가 · 이면도로 · 어린이 보호구역은 <b>시속 30km</b>가 기본이에요. 표지판에 다른 숫자가 있으면 그걸 따라요.', tip: '속도를 조금만 줄여도 사고가 나면 다치는 정도가 훨씬 줄어요.' },
+    { h: '깜빡이는 미리', i: 'right', p: '방향을 바꾸거나 차로를 옮길 때는 일반 도로에서 <b>30m 전</b>부터 방향지시등을 켜요. (고속도로는 100m 전)', tip: '모리아 연습장: 왼쪽 깜빡이 Q · 오른쪽 깜빡이 E.' },
+    { h: '교차로 양보 순서', i: 'rturn', p: '<b>이미 교차로에 들어가 있는 차</b>가 먼저예요. 신호 없는 교차로에 동시에 들어가려 하면 <b>더 넓은 길</b>의 차, 길이 같으면 <b>오른쪽 길</b>의 차에게 양보해요.', tip: '좌회전할 때는 반대편에서 직진 · 우회전하는 차에게 양보해요.' },
+    { h: '주차 · 정차 금지 장소', i: 'nopark', p: '<b>교차로 · 횡단보도 · 버스정류장 근처, 소화전 앞</b>, 어린이 보호구역 정문 앞 같은 곳에는 차를 세우면 안 돼요. 빨간 연석 · 노란 실선 겹선 옆도 마찬가지예요.', tip: '불이 났을 때 소방차가 소화전을 바로 써야 해요.' }
+  ], q: [15, 16, 17, 18] },
+  { id: 'ped', em: '🧒', t: '보행자와 어린이 지키기', sub: '횡단보도 · 어린이 보호구역 · 통학버스', s: [
+    { h: '건너려는 사람이 보이면 멈춤', i: 'zebra', p: '횡단보도에 사람이 <b>건너고 있을 때</b>뿐 아니라 <b>건너려고 할 때</b>도 정지선 앞에서 <b>일시정지</b>해요.', tip: '사람이 다 건널 때까지 기다리고, 경적은 울리지 않아요.' },
+    { h: '어린이 보호구역(스쿨존)', i: 'kids', p: '학교 · 유치원 · 어린이집 근처는 <b>어린이 보호구역</b>이에요. 대부분 <b>시속 30km 이하</b>이고, 신호등이 없는 횡단보도 앞에서는 사람이 없어도 <b>무조건 한 번 멈춰요</b>.', tip: '아이들은 키가 작아 차 사이에서 갑자기 나와요.' },
+    { h: '어린이 통학버스', i: 'bus', p: '노란 통학버스가 서서 <b>빨간 점멸등</b>을 켜면, 같은 쪽 차로와 바로 옆 차로의 차는 <b>일시정지</b> 후 확인하고 천천히 지나가요. 달리는 통학버스는 <b>앞지르면 안 돼요</b>.', tip: '중앙선이 없는 좁은 길에서는 반대쪽에서 오는 차도 멈춰요.' },
+    { h: '어르신 · 장애인 보호구역', i: 'cross', p: '노인 보호구역 · 장애인 보호구역도 속도를 줄이고 보행자를 먼저 살펴요. 걸음이 느린 분이 다 건너실 때까지 기다려요.', tip: '초록불이 깜빡여도 아직 건너는 분이 있으면 출발하지 않아요.' }
+  ], q: [20, 21, 22, 23] },
+  { id: 'safe', em: '🌧', t: '안전 운전 습관', sub: '안전거리 · 휴대폰 · 음주 · 날씨', s: [
+    { h: '앞차와 2초', i: 'dist', p: '앞차가 지나간 표지판을 내 차가 <b>2초쯤 뒤에</b> 지나가면 알맞은 거리예요. 비 오는 날 · 밤에는 더 넉넉히 떨어져요.', tip: '앞차 뒤에 바짝 붙는 건 앞차를 위협하는 거예요.' },
+    { h: '운전 중 휴대전화 금지', i: 'phone', p: '운전하면서 전화 · 문자 · 영상을 보면 안 돼요. 몇 초만 봐도 차는 수십 미터를 앞을 안 보고 달리는 셈이에요.', tip: '꼭 필요하면 안전한 곳에 세운 다음 써요.' },
+    { h: '음주운전은 절대 안 돼요', i: 'soju', p: '혈중알코올농도 <b>0.03% 이상</b>이면 음주운전으로 처벌받아요. 한 잔이라도 마셨다면 운전대를 잡지 않아요.', tip: '졸릴 때도 운전하지 말고 쉬어 가요.' },
+    { h: '비 · 눈 · 안개', i: 'rain', p: '길이 젖으면 최고속도보다 <b>20%</b>, 폭우 · 폭설 · 짙은 안개로 앞이 100m도 안 보이면 <b>50%</b> 줄여 달려요. 전조등을 켜서 내 차를 알려요.', tip: '물웅덩이를 지날 때는 사람에게 물이 튀지 않게 천천히.' },
+    { h: '터널에서는', i: 'tunnel', p: '터널 안에서는 <b>전조등</b>을 켜고, 차로를 바꾸지 않아요. 터널 입구에서 갑자기 어두워지니 미리 속도를 줄여요.', tip: '사고가 나면 비상등을 켜고 비상구 쪽으로 대피해요.' }
+  ], q: [25, 26, 27, 28] },
+  { id: 'emg', em: '🚑', t: '위급할 때', sub: '긴급차 양보 · 고장 · 사고 대처', s: [
+    { h: '구급차 · 소방차가 오면', i: 'siren', p: '사이렌을 울리는 긴급자동차가 오면 길을 비켜 줘요. <b>교차로나 그 근처</b>에서는 교차로를 피해 <b>도로 오른쪽 가장자리에 일시정지</b>해요.', tip: '모세의 기적! 차들이 양쪽으로 비켜 길을 만들어 줘요.' },
+    { h: '갑자기 멈춰야 할 때', i: 'hazard', p: '앞에서 갑자기 무언가 튀어나오면 <b>브레이크를 꽉</b> 밟아 멈추고, 바로 <b>비상등</b>을 켜서 뒤차에 알려요.', tip: '기능시험 "돌발 상황" 항목이에요. 경고음이 울리면 바로 멈추고 비상등!' },
+    { h: '고장 나거나 사고가 나면', i: 'tri3', p: '<b>①</b> 비상등 켜기 <b>②</b> 가능하면 차를 길 가장자리로 옮기기 <b>③</b> 차 뒤쪽에 <b>안전삼각대</b> 세우기 (고속도로는 100m 뒤, 밤엔 200m 뒤에 불꽃신호도) <b>④</b> 사람은 가드레일 밖 안전한 곳으로.', tip: '사람이 먼저예요. 차보다 내 몸을 먼저 피해요.' },
+    { h: '다친 사람이 있으면', i: 'siren', p: '다친 사람을 먼저 살피고 <b>119</b>(구급)와 <b>112</b>(경찰)에 알려요. 사고 현장을 그냥 떠나면 안 돼요.', tip: '블랙박스 영상과 사진이 나중에 큰 도움이 돼요.' }
+  ], q: [30, 31, 32, 33] },
+  { id: 'mor', em: '⛪', t: '모리아 동네 운전', sub: '교회 앞 · 셔틀 · 카셰어 · 초보 약속', s: [
+    { h: '주일 아침 교회 앞은 아주 천천히', i: 'church', p: '예배 시간 전후 교회 앞길에는 아이들과 어르신이 많아요. <b>걷는 속도</b>로 지나가고, 주차 봉사자의 안내를 따라요. 예배 중에는 경적을 울리지 않아요.', tip: '모리아 약속: 교회 주차장 안은 시속 10km.' },
+    { h: '교회 승합차(셔틀)는 1종 보통', i: 'van', p: '<b>2종 보통</b> 면허로는 승용차와 <b>10인승까지</b>의 승합차를 몰 수 있어요. 교회 15인승 승합차는 <b>1종 보통</b> 면허가 있어야 해요.', tip: '모리아 운전학원에서 1종을 고르면 학과 시험 합격 점수가 70점이에요.' },
+    { h: '셔틀에서 아이들이 내릴 때', i: 'bus', p: '문을 열기 전 <b>사이드미러로 뒤에서 오는 자전거 · 오토바이</b>를 확인해요. 아이가 차 앞뒤로 지나가지 않게 인도 쪽으로만 내리게 도와요.', tip: '차에서 내릴 때는 문에서 먼 손으로 문을 열면 저절로 뒤를 돌아보게 돼요.' },
+    { h: '처음엔 초보운전 스티커', i: 'beginner', p: '면허를 처음 받으면 <b>초보운전</b> 표시를 붙이고 연습 주행부터 해요. 연습 거리를 채우면 모리아 카셰어 · 교회차 운행이 하나씩 열릴 거예요.', tip: '천천히 · 안전하게 · 웃으면서 🚗' }
+  ], q: [35, 36, 37] }
+];
+
+/* 문제은행 — o: 보기 · a: 정답 번호 · ex: 해설 · i: 그림 · c: 단원 */
+const DRV_QB = [
+  /* 0 */ { c: 0, q: '자동 변속기 차를 운전할 때 페달은 어느 발로 밟을까요?', o: ['오른발 하나로 두 페달을 번갈아', '왼발은 브레이크, 오른발은 가속', '두 발로 함께'], a: 0, i: 'pedal', ex: '오른발 하나로 브레이크와 가속 페달을 번갈아 밟아야 두 페달을 동시에 밟는 실수를 막을 수 있어요.' },
+  /* 1 */ { c: 0, q: '안전띠는 앞자리에 앉은 사람만 매면 된다.', o: ['O', 'X'], a: 1, i: 'belt', ex: '앞자리 · 뒷자리 모든 좌석에서 안전띠를 매야 해요.' },
+  /* 2 */ { c: 0, q: '기어를 D에서 R로 바꿀 때 알맞은 방법은?', o: ['달리면서 바로 바꾼다', '브레이크를 밟아 완전히 멈춘 뒤 바꾼다', '가속 페달을 밟으며 바꾼다'], a: 1, i: 'gear', ex: '차가 완전히 멈춘 상태에서 브레이크를 밟고 기어를 바꿔요.' },
+  /* 3 */ { c: 0, q: '기어 "N"은 무슨 뜻일까요?', o: ['주차', '후진', '중립 (바퀴에 힘이 안 걸림)', '전진'], a: 2, i: 'gear', ex: 'P 주차 · R 후진 · N 중립 · D 전진이에요.' },
+  /* 4 */ { c: 0, q: '거울로 보이지 않는 곳을 무엇이라고 할까요?', o: ['안전지대', '사각지대', '정지구역'], a: 1, i: 'mirror', ex: '사각지대는 고개를 돌려 직접 확인해요.' },
+  /* 5 */ { c: 1, q: '노란불이 켜졌을 때 정지선 앞이라면?', o: ['빨리 지나간다', '정지선 앞에 멈춘다', '경적을 울린다'], a: 1, i: () => DRV_SVG.TL(['y']), ex: '정지선 앞이면 멈추고, 이미 교차로에 들어갔다면 신속히 빠져나가요.' },
+  /* 6 */ { c: 1, q: '빨간불과 초록 좌회전 화살표가 함께 켜졌다. 할 수 있는 것은?', o: ['직진', '좌회전', '직진과 좌회전 모두'], a: 1, i: () => DRV_SVG.TL(['r', 'a']), ex: '빨간불이니 직진은 안 되고, 화살표 방향인 좌회전만 할 수 있어요.' },
+  /* 7 */ { c: 1, q: '빨간불이 깜빡일 때(적색 점멸)는?', o: ['그냥 지나간다', '정지선에서 일시정지 후 살피고 지나간다', '후진한다'], a: 1, i: () => DRV_SVG.TL(['r']), ex: '적색 점멸은 일시정지 후 주의하며 진행이에요.' },
+  /* 8 */ { c: 1, q: '앞 신호가 빨간불일 때 우회전하려면?', o: ['정지선 앞에서 한 번 멈춘 뒤 천천히 돈다', '멈추지 않고 빠르게 돈다', '절대 우회전할 수 없다'], a: 0, i: 'rturn', ex: '전방 적색일 때는 일시정지 후 우회전해요. 우회전 신호등이 있으면 그 신호를 따라요.' },
+  /* 9 */ { c: 1, q: '초록불이어도 교차로 건너편이 막혀 있으면 들어가지 않는다.', o: ['O', 'X'], a: 0, i: 'stop', ex: '교차로 안에 갇히면 다른 방향 차들이 못 가요. "꼬리 물기"는 금지예요.' },
+  /* 10 */ { c: 2, q: '이 표지는 무슨 뜻일까요?', o: ['어린이 보호', '횡단보도', '자전거 전용'], a: 0, i: 'kids', ex: '노란 세모(주의 표지) 안 두 어린이 그림 — 어린이 보호예요.' },
+  /* 11 */ { c: 2, q: '이 표지가 있는 길의 최고 속도는?', o: ['시속 30km', '시속 50km', '시속 3km'], a: 0, i: 'sp30', ex: '빨간 테두리 동그라미 안 숫자는 최고 속도예요.' },
+  /* 12 */ { c: 2, q: '이 표지를 보면 어떻게 할까요?', o: ['반드시 일시정지', '속도를 높인다', '주차한다'], a: 0, i: 'stop', ex: '빨간 거꾸로 세모 "정지" — 반드시 멈췄다가 살피고 가요.' },
+  /* 13 */ { c: 2, q: '파란 바탕 표지는 어떤 종류일까요?', o: ['주의 표지', '규제 표지', '지시 표지'], a: 2, i: 'right', ex: '파란 표지는 "이렇게 가세요"를 알려 주는 지시 표지예요.' },
+  /* 14 */ { c: 2, q: '이 표지는 무슨 뜻일까요?', o: ['주차 금지', '주차장', '버스 정류장'], a: 0, i: 'nopark', ex: '빨간 줄이 그어진 P — 주차 금지예요.' },
+  /* 15 */ { c: 3, q: '노란 실선(중앙선)은 넘어도 된다.', o: ['O', 'X'], a: 1, i: 'lane', ex: '중앙선은 넘으면 안 돼요.' },
+  /* 16 */ { c: 3, q: '"안전속도 5030"에서 도시 일반 도로의 기본 속도는?', o: ['시속 30km', '시속 50km', '시속 80km'], a: 1, i: 'sp50', ex: '도시 일반 도로 50, 주택가 · 이면도로 30이에요.' },
+  /* 17 */ { c: 3, q: '일반 도로에서 방향지시등은 언제부터 켤까요?', o: ['돌기 직전', '약 30m 전부터', '돌고 난 뒤'], a: 1, i: 'right', ex: '일반 도로는 30m 전, 고속도로는 100m 전부터 켜요.' },
+  /* 18 */ { c: 3, q: '흰 점선 차선에서는 조심해서 차로를 바꿀 수 있다.', o: ['O', 'X'], a: 0, i: 'lane', ex: '점선은 바꿀 수 있고, 실선은 바꾸면 안 돼요.' },
+  /* 19 */ { c: 3, q: '신호 없는 교차로에 동시에 들어가려 할 때 먼저 가는 차는? (길 폭이 같을 때)', o: ['오른쪽 길의 차', '왼쪽 길의 차', '더 빠른 차'], a: 0, i: 'rturn', ex: '길 폭이 같으면 오른쪽 도로에서 오는 차에게 양보해요.' },
+  /* 20 */ { c: 4, q: '횡단보도 앞에 건너려는 사람이 서 있다. 어떻게 할까요?', o: ['사람이 건너기 전에 빨리 지나간다', '정지선 앞에 일시정지한다', '경적을 울려 알린다'], a: 1, i: 'zebra', ex: '건너고 있을 때뿐 아니라 건너려고 할 때도 일시정지해요.' },
+  /* 21 */ { c: 4, q: '어린이 보호구역의 신호등 없는 횡단보도 앞에서는?', o: ['사람이 없으면 그냥 지나간다', '사람이 없어도 무조건 일시정지한다', '경적을 울린다'], a: 1, i: 'kids', ex: '어린이 보호구역의 신호기 없는 횡단보도 앞은 무조건 일시정지예요.' },
+  /* 22 */ { c: 4, q: '빨간 점멸등을 켜고 선 어린이 통학버스 옆 차로를 지날 때는?', o: ['일시정지 후 확인하고 천천히', '속도를 높여 빨리', '경적을 울리며'], a: 0, i: 'bus', ex: '일시정지해서 안전을 확인한 뒤 서행해요.' },
+  /* 23 */ { c: 4, q: '어린이 보호구역의 제한 속도는 대부분 시속 몇 km 이하일까요?', o: ['30', '50', '60'], a: 0, i: 'sp30', ex: '어린이 보호구역은 대부분 시속 30km 이하예요.' },
+  /* 24 */ { c: 4, q: '보행자 초록불이 깜빡이는데 아직 어르신이 건너고 계신다. 차는?', o: ['다 건너실 때까지 기다린다', '천천히 밀고 나간다', '경적으로 서두르게 한다'], a: 0, i: 'cross', ex: '건너는 사람이 있으면 기다려요.' },
+  /* 25 */ { c: 5, q: '앞차와의 알맞은 거리를 재는 쉬운 방법은?', o: ['앞차 바로 뒤에 붙는다', '앞차가 지난 곳을 약 2초 뒤에 지난다', '앞차 번호판이 안 보일 때까지 붙는다'], a: 1, i: 'dist', ex: '"2초 거리"를 지키고, 비 오는 날 · 밤엔 더 넉넉히 떨어져요.' },
+  /* 26 */ { c: 5, q: '음주운전 단속 기준(혈중알코올농도)은?', o: ['0.03% 이상', '0.3% 이상', '1% 이상'], a: 0, i: 'soju', ex: '0.03% 이상이면 음주운전이에요. 한 잔이라도 마셨다면 운전하지 않아요.' },
+  /* 27 */ { c: 5, q: '비가 와서 길이 젖었을 때는 최고속도보다 얼마나 줄일까요?', o: ['10%', '20%', '줄이지 않는다'], a: 1, i: 'rain', ex: '젖은 길은 20%, 폭우 · 안개로 가시거리 100m 이내면 50% 줄여요.' },
+  /* 28 */ { c: 5, q: '터널 안에서 해야 할 일은?', o: ['전조등을 켠다', '차로를 자주 바꾼다', '전조등을 끈다'], a: 0, i: 'tunnel', ex: '터널 안에서는 전조등을 켜고 차로를 바꾸지 않아요.' },
+  /* 29 */ { c: 5, q: '운전 중에 휴대전화로 영상을 봐도 된다.', o: ['O', 'X'], a: 1, i: 'phone', ex: '운전 중 휴대전화 사용은 금지예요. 안전한 곳에 세운 뒤 써요.' },
+  /* 30 */ { c: 6, q: '교차로 근처에서 구급차가 사이렌을 울리며 온다. 어떻게 할까요?', o: ['교차로를 피해 도로 오른쪽 가장자리에 일시정지', '구급차를 따라 달린다', '교차로 한가운데 멈춘다'], a: 0, i: 'siren', ex: '교차로나 그 부근에서는 교차로를 피해 도로 우측 가장자리에 일시정지해요.' },
+  /* 31 */ { c: 6, q: '갑자기 앞에 공이 굴러 나왔다. 가장 먼저 할 일은?', o: ['브레이크를 밟아 멈추고 비상등을 켠다', '경적을 울리고 그냥 간다', '핸들을 크게 꺾는다'], a: 0, i: 'hazard', ex: '공 뒤에는 아이가 따라올 수 있어요. 바로 멈추고 비상등으로 뒤차에 알려요.' },
+  /* 32 */ { c: 6, q: '고속도로에서 차가 고장 났을 때 안전삼각대는 낮에 차 뒤 몇 m에 세울까요?', o: ['10m', '100m', '1km'], a: 1, i: 'tri3', ex: '낮에는 100m 뒤, 밤에는 200m 뒤에 불꽃신호(적색 섬광신호)도 함께 설치해요.' },
+  /* 33 */ { c: 6, q: '사고로 다친 사람이 있을 때 알릴 번호는?', o: ['119와 112', '114', '1004'], a: 0, i: 'siren', ex: '119(구급 · 소방)와 112(경찰)에 알려요.' },
+  /* 34 */ { c: 6, q: '고장으로 길에 차를 세웠다. 사람은 어디서 기다릴까요?', o: ['차 안 운전석', '가드레일 밖 안전한 곳', '차 바로 뒤'], a: 1, i: 'tri3', ex: '뒤에서 오는 차에 부딪힐 수 있으니 가드레일 밖으로 피해요.' },
+  /* 35 */ { c: 7, q: '교회 15인승 승합차를 운전하려면 어떤 면허가 필요할까요?', o: ['2종 보통', '1종 보통', '면허 없이도 된다'], a: 1, i: 'van', ex: '2종 보통은 10인승까지, 15인승 승합차는 1종 보통 면허가 필요해요.' },
+  /* 36 */ { c: 7, q: '주일 아침 교회 앞길에서 알맞은 운전은?', o: ['걷는 속도로 천천히, 봉사자 안내를 따른다', '늦었으니 빠르게', '경적으로 길을 비키게 한다'], a: 0, i: 'church', ex: '아이와 어르신이 많은 교회 앞은 아주 천천히 지나가요.' },
+  /* 37 */ { c: 7, q: '셔틀에서 아이들이 내리기 전 운전자가 확인할 것은?', o: ['뒤에서 오는 자전거 · 오토바이', '라디오 채널', '연료 가격'], a: 0, i: 'bus', ex: '문을 열기 전 사이드미러로 뒤에서 오는 것이 없는지 꼭 확인해요.' },
+  /* 38 */ { c: 0, q: '시동을 걸 때 알맞은 것은?', o: ['기어 P에서 브레이크를 밟고 건다', '기어 D에서 가속 페달을 밟고 건다', '아무 기어에서나 건다'], a: 0, i: 'gear', ex: '기어 P에서 브레이크를 밟은 채 시동을 걸어요.' },
+  /* 39 */ { c: 4, q: '횡단보도 앞에 멈출 때 차의 앞은 어디까지?', o: ['횡단보도 한가운데', '정지선 앞', '횡단보도 건너편'], a: 1, i: 'zebra', ex: '정지선을 넘지 않게 세워야 보행자가 안전하게 건너요.' },
+  /* 40 */ { c: 3, q: '소화전 앞에 잠깐이라면 차를 세워도 된다.', o: ['O', 'X'], a: 1, i: 'nopark', ex: '소화전 주변은 주정차 금지예요. 불이 나면 소방차가 바로 써야 해요.' },
+  /* 41 */ { c: 2, q: '표지판 아래 붙은 흰 네모 "08:00~20:00"은?', o: ['그 시간에만 규칙이 적용된다', '가게 영업시간', '버스 시간표'], a: 0, i: 'sub', ex: '보조 표지는 다른 표지에 시간 · 거리 · 대상을 더해 알려 줘요.' },
+  /* 42 */ { c: 5, q: '졸음이 오면 어떻게 할까요?', o: ['창문을 닫고 계속 달린다', '휴게소 · 졸음쉼터에서 쉰다', '속도를 높여 빨리 도착한다'], a: 1, i: 'dist', ex: '졸음운전은 음주운전만큼 위험해요. 안전한 곳에서 쉬어 가요.' },
+  /* 43 */ { c: 1, q: '"비보호" 표지가 있는 곳에서 빨간불일 때 좌회전해도 된다.', o: ['O', 'X'], a: 1, i: () => DRV_SVG.TL(['r']), ex: '비보호 좌회전은 초록불일 때 반대편 차가 없을 때만 할 수 있어요.' }
+];
+
+const DRC = { R: 3.5, RC: 8, LANE: 1.7, HILL: { z0: 30, z1: 37, z2: 44, z3: 51, H: 1.1, b0: 41.0, b1: 43.6 }, BAY: { x1: 28.5, x2: 31.5, z1: 79.5, z2: 85.3, lw: 0.15 }, CROSS: { x1: 44, x2: 80, z1: 34.5, z2: 41.5 }, STOP_Z: 45.4, FIN_X: 14 };
+const DRV = { on: false, busy: false, view: 'room', near: false, tk: {}, keys: new Set(), cv: 0, voice: true, DOOR: { x: 38.4, z: HZ + 1.15 },
+  get st() { return INV.d.drv369 ||= {}; },
+  passOf(k) { return k === '1' ? 70 : 60; },
+  lesDone() { const L = this.st.les || {}; return DRV_LES.filter(c => L[c.id]).length; },
+  /* ── 동네: 학원 외관 · 입구 ── */
+  town() { const EX = app.world && app.world.ext; if (this.townOk || !EX || !EX.site) return; this.townOk = 1; const g = EX.site, FZ = HZ, E = { cast: false };
+    const yel = mat('dvYel', { color: '#f2c230', roughness: 0.5 }), grn = mat('dvGrn', { color: '#1f6b47', roughness: 0.5 }), frame = mat('dvFrame', { color: '#2a2d31', roughness: 0.45, metalness: 0.5 }), glass = new THREE.MeshStandardMaterial({ color: '#9fc4dc', roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.45 });
+    const txt = (w, h, draw, x, y, z, ry = 0, o = {}) => { const t = canvasTex(Math.round(256 * w), Math.round(256 * h), draw); const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, transparent: !!o.tr, side: o.ds ? THREE.DoubleSide : THREE.FrontSide, ...(o.glow ? { emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.25 } : {}) }); if (o.glow) nightGlow(m, 0.25, 1.1); const p = plane(g, w, h, m, x, y, z, ry); p.castShadow = false; return p; };
+    const X = this.DOOR.x;
+    // 유리문 (양쪽으로 여는 문 두 짝) + 문틀
+    bx(g, 1.7, 2.3, 0.08, frame, X, 1.15, FZ + 0.27, E); for (const s of [-1, 1]) { bx(g, 0.74, 2.12, 0.04, glass, X + s * 0.39, 1.1, FZ + 0.33, E); bx(g, 0.04, 0.5, 0.06, mat('dvSteel', { color: '#d9dde1', roughness: 0.2, metalness: 1 }), X + s * 0.1, 1.05, FZ + 0.38, E); }
+    txt(0.62, 0.2, (c, w, h) => { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6b47'; c.font = `900 ${h * 0.6}px "Noto Sans KR",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PUSH 미세요', w / 2, h * 0.55); }, X - 0.39, 1.45, FZ + 0.36, 0, { tr: 1 });
+    txt(0.62, 0.2, (c, w, h) => { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6b47'; c.font = `900 ${h * 0.6}px "Noto Sans KR",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('어서 오세요', w / 2, h * 0.55); }, X + 0.39, 1.45, FZ + 0.36, 0, { tr: 1 });
+    // 노란 차양 (문 위)
+    { const aw = canvasTex(256, 64, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff6d6' : '#f2c230'; c.fillRect(i * w / 8, 0, w / 8, h); } }); const m = new THREE.MeshStandardMaterial({ map: aw, roughness: 0.7, side: THREE.DoubleSide }); const a = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.0), m); a.position.set(X, 2.33, FZ + 0.72); a.rotation.x = -Math.PI / 2 + 0.36; a.castShadow = true; g.add(a);
+      bx(g, 2.4, 0.16, 0.04, grn, X, 2.12, FZ + 1.2, E); }
+    // 유리창 시트 (학과 · 기능 · 면허)
+    txt(2.0, 1.25, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.9)'; c.font = `900 ${h * 0.15}px "Noto Sans KR",sans-serif`; c.textAlign = 'center'; c.fillText('학과 · 기능 · 면허', w / 2, h * 0.24); c.fillStyle = '#f2c230'; c.font = `900 ${h * 0.24}px "Noto Sans KR",sans-serif`; c.fillText('수강생 모집', w / 2, h * 0.56); c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `700 ${h * 0.11}px "Noto Sans KR",sans-serif`; c.fillText('1종 보통 · 2종 보통 · 초보 연수', w / 2, h * 0.8); }, 40.7, 1.35, FZ + 0.3, 0, { tr: 1 });
+    txt(1.0, 1.0, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(242,194,48,.92)'; c.beginPath(); c.arc(w / 2, h / 2, w * 0.46, 0, 7); c.fill(); c.fillStyle = '#1d3b2a'; c.textAlign = 'center'; c.font = `900 ${h * 0.14}px "Noto Sans KR",sans-serif`; c.fillText('합격을', w / 2, h * 0.42); c.fillText('축하합니다', w / 2, h * 0.6); c.font = `${h * 0.16}px sans-serif`; c.fillText('🎉', w / 2, h * 0.26); }, 36.3, 1.45, FZ + 0.3, 0, { tr: 1 });
+    // 돌출 간판 (밤에 빛나요)
+    { const t = canvasTex(160, 640, (c, w, h) => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f6b47'; c.fillRect(8, 8, w - 16, h - 16); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '900 74px "Noto Sans KR",sans-serif'; ['운', '전', '학', '원'].forEach((ch, i) => c.fillText(ch, w / 2, 170 + i * 118)); c.font = '64px sans-serif'; c.fillText('🚗', w / 2, 92); });
+      const m = nightGlow(new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.3, roughness: 0.5 }), 0.25, 1.3); bx(g, 0.86, 3.6, 0.24, yel, 43.15, 5.6, FZ + 0.85); for (const s of [-1, 1]) { const p = plane(g, 0.78, 3.46, m, 43.15 + s * 0.125, 5.6, FZ + 0.85, s * Math.PI / 2); p.castShadow = false; } for (const y of [4.2, 7.0]) bx(g, 0.06, 0.06, 0.7, frame, 43.15, y, FZ + 0.4, E); }
+    // 보도 위 X배너
+    { const bxX = 36.0, bz = FZ + 1.7; const t = canvasTex(200, 520, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1f6b47'); gr.addColorStop(1, '#14462f'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, 120); c.fillStyle = '#1d3b2a'; c.textAlign = 'center'; c.font = '900 40px "Noto Sans KR",sans-serif'; c.fillText('모리아', w / 2, 52); c.fillText('운전학원', w / 2, 100);
+        c.fillStyle = '#fff'; c.font = '800 30px "Noto Sans KR",sans-serif'; ['📝 수강 등록', '📚 학과 교육', '🚗 기능 연습장', '🪪 사진 면허증'].forEach((s, i) => c.fillText(s, w / 2, 180 + i * 62)); c.fillStyle = '#f2c230'; c.font = '900 34px "Noto Sans KR",sans-serif'; c.fillText('안으로 E', w / 2, 480); });
+      const p = plane(g, 0.6, 1.56, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, side: THREE.DoubleSide }), bxX, 1.0, bz, 0.25); p.castShadow = true; const st = mat('dvStand', { color: '#c8ccd0', roughness: 0.4, metalness: 0.7 }); rod(g, [bxX - 0.32, 0.02, bz - 0.25], [bxX + 0.3, 1.8, bz + 0.1], 0.012, st); rod(g, [bxX + 0.32, 0.02, bz - 0.25], [bxX - 0.3, 1.8, bz + 0.1], 0.012, st);
+      app.world.ext.colliders.push({ x1: bxX - 0.35, x2: bxX + 0.35, z1: bz - 0.3, z2: bz + 0.2 }); }
+    // 입구 바닥 매트 · 문 앞 조명
+    bx(g, 1.5, 0.02, 0.8, grn, X, 0.01, FZ + 0.75, E);
+    { const l = new THREE.PointLight('#fff0c8', 3, 7, 1.5); l.position.set(X, 2.0, FZ + 1.3); g.add(l); nightFns.push(n => { l.intensity = 3 + n * 14; }); } },
+  tick(dt) { if (this.on) return this.jobTick(dt); const pl = app.player; if (!pl) return; this.bind(); const b = $('drvBtn'); if (app.bld.current !== 1) { if (this.near) { this.near = false; b.classList.remove('show'); } return; } this.town();
+    const p = pl.pos, n = app.state === 'play' && !RIDE.k && !pl.seat && !app.menuOpen && Math.hypot(p.x - this.DOOR.x, p.z - this.DOOR.z) < 1.9 && p.y < 3;
+    if (n !== this.near) { this.near = n; if (n) { b.innerHTML = `🚗 모리아 운전학원 들어가기 <kbd>E</kbd>`; b.classList.add('show'); } else b.classList.remove('show'); } },
+  bind() { if (this.bound) return; this.bound = 1; this.css(); $('drvBtn').onclick = () => this.enter();
+    addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (!this.on) { if (e.code === 'KeyE' && this.near && app.state === 'play') { e.preventDefault(); this.enter(); } return; }
+      if (this.view === 'course') { this.key(e, true); return; }
+      if (e.code === 'Escape') { if ($('dvM').classList.contains('show')) this.closeM(); else this.exit(); } }, true);
+    addEventListener('keyup', e => { if (this.on && this.view === 'course') this.key(e, false); }, true);
+    addEventListener('blur', () => { this.keys.clear(); this.tk = {}; }); },
+  /* ── 입장 · 퇴장 ── */
+  async enter() { if (this.on || this.busy || app.state !== 'play') return; this.busy = 1; this.css(); this.dom(); $('fade').classList.add('on'); await wait(380);
+    try { this.buildRoom(); } catch (e) { console.warn('[DRV] room', e); }
+    this.on = true; this.prev = app.state; app.state = 'job'; app.jobMod = this; app.input.enabled = false; app.input.keys.clear(); document.body.classList.add('job', 'drvOn'); $('drvBtn').classList.remove('show'); this.near = false;
+    this.view = 'room'; this.roomMe(); this.ui(); $('dvUI').classList.add('show'); this.t = 0; await nextFrame(); await nextFrame(); $('fade').classList.remove('on'); this.busy = 0;
+    if (!this.st.v) { this.st.v = Date.now(); INV.save(); } },
+  async exit() { if (!this.on || this.busy) return; this.busy = 1; $('fade').classList.add('on'); await wait(380); this.on = false; app.state = 'play'; app.jobMod = null; app.input.enabled = true; app.input.keys.clear(); app.input.consumeUse && app.input.consumeUse();
+    document.body.classList.remove('job', 'drvOn'); $('dvUI').classList.remove('show'); $('dvHud').classList.remove('show'); this.closeM(); try { speechSynthesis.cancel(); } catch (_) {}
+    const pl = app.player, x = this.DOOR.x, z = this.DOOR.z + 0.9; pl.pos.set(x, app.world.groundAt(x, z, 2), z); pl.vel.set(0, 0, 0); pl.root.rotation.y = 0; app.camCtl.yaw = Math.PI;
+    await nextFrame(); $('fade').classList.remove('on'); this.busy = 0; ui.toast('🚗 또 오세요! 모리아 운전학원은 늘 열려 있어요'); },
+  render() { const S = this.view === 'course' ? this.cs : this.rs; if (S) renderer.render(S.scene, this.cam); },
+  /* job 모드 매 프레임 (app.jobMod.tick) */
+  jobTick(dt) { dt = Math.min(dt, 0.05); this.t += dt; const C = this.cam; C.aspect = innerWidth / innerHeight; C.fov = C.aspect < 1 ? 70 : 52; C.updateProjectionMatrix();
+    if (this.view === 'course') { this.drive(dt); return; }
+    const R = this.rs; if (!R) return; const nar = innerWidth < 760, w = Math.sin(this.t * 0.18) * 0.35; C.position.set((nar ? -0.9 : 1.1) + w, nar ? 2.6 : 2.25, nar ? 6.4 : 5.7); C.up.set(0, 1, 0); C.lookAt(nar ? -1.4 : -1.5, nar ? 0.6 : 1.0, -1.6);
+    for (const k of R.chibis) animChibi(k.userData.chibi, dt, 'idle'); if (R.me) R.me.rotation.y = -2.2 + Math.sin(this.t * 0.5) * 0.15; },
+  /* ── 학원 실내 (접수 · 학과 교실 · 합격자 사진 벽 · 기능 연습장 문) ── */
+  svgTex(svg, w, h, bg = '#fff', pad = 0.08) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.fillStyle = bg; c.fillRect(0, 0, w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    const im = new Image(); im.onload = () => { const s = Math.min(w, h) * (1 - pad * 2); c.drawImage(im, (w - s) / 2, (h - s) / 2, s, s); t.needsUpdate = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return t; },
+  buildRoom() { if (this.rs) return; const S = new THREE.Scene(), R = this.rs = { scene: S, chibis: [] }; S.background = new THREE.Color('#e9e4d8'); this.cam = new THREE.PerspectiveCamera(52, 1, 0.1, 400);
+    S.add(new THREE.HemisphereLight('#fffaf0', '#b9a58c', 1.5)); const dl = new THREE.DirectionalLight('#fff3e0', 1.6); dl.position.set(3, 6, 5); dl.castShadow = true; dl.shadow.mapSize.set(1024, 1024); Object.assign(dl.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); S.add(dl);
+    for (const [x, z] of [[-3.5, -1], [2, -1]]) { const l = new THREE.PointLight('#fff1d8', 6, 9, 1.5); l.position.set(x, 2.6, z); S.add(l); }
+    const W = 14, D = 10, H = 3.0, wood = new THREE.MeshStandardMaterial({ roughness: 0.75, map: canvasTex(256, 256, (c, w, h) => { const r = rng(369); for (let i = 0; i < 8; i++) { const v = 150 + r() * 30; c.fillStyle = `rgb(${v + 30},${v},${v - 40})`; c.fillRect(0, i * 32, w, 32); c.fillStyle = 'rgba(80,50,20,.25)'; c.fillRect(0, i * 32, w, 2); c.fillRect((r() * w) | 0, i * 32, 2, 32); } }, { repeat: true }) });
+    wood.map.repeat.set(4, 3); const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), wood); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; S.add(fl);
+    const wallM = mat('dvWall', { color: '#f4efe4', roughness: 0.9 }), trim = mat('dvTrim', { color: '#1f6b47', roughness: 0.6 }), yel = mat('dvYel', { color: '#f2c230', roughness: 0.5 }), white = mat('dvWhite', { color: '#fbfbf8', roughness: 0.5 }), dark = mat('dvDark', { color: '#2a2d31', roughness: 0.5 });
+    bx(S, W, H, 0.2, wallM, 0, H / 2, -D / 2); bx(S, 0.2, H, D, wallM, -W / 2, H / 2, 0); bx(S, 0.2, H, D, wallM, W / 2, H / 2, 0); bx(S, W, 0.14, 0.24, trim, 0, 0.07, -D / 2 + 0.02); bx(S, W, 0.5, 0.22, trim, 0, H - 0.25, -D / 2 + 0.02);
+    const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat('dvCeil', { color: '#fbfaf6', roughness: 1 })); ce.rotation.x = Math.PI / 2; ce.position.y = H; S.add(ce);
+    for (const x of [-4, 0, 4]) bx(S, 1.6, 0.04, 0.5, nightGlow(mat('dvPanel', { color: '#fff', emissive: '#fffbe8', emissiveIntensity: 1 }), 1, 1), x, H - 0.02, -1.5, { cast: false });
+    // 큰 간판 (뒷벽)
+    plane(S, 4.6, 0.62, new THREE.MeshStandardMaterial({ map: canvasTex(1024, 140, (c, w, h) => { c.fillStyle = '#1f6b47'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c230'; c.font = '900 76px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🚗 모리아 운전학원', w / 2, h / 2 + 4); }), roughness: 0.5 }), -2.6, 2.42, -D / 2 + 0.12);
+    // 접수대 · 강사
+    { const x = -3.7, z = -2.7; bx(S, 3.0, 1.0, 0.75, white, x, 0.5, z); bx(S, 3.06, 0.06, 0.82, mat('dvTop', { color: '#c9a77a', roughness: 0.4 }), x, 1.03, z); bx(S, 3.0, 0.7, 0.02, yel, x, 0.5, z + 0.385, { cast: false });
+      plane(S, 1.4, 0.3, new THREE.MeshStandardMaterial({ map: canvasTex(420, 90, (c, w, h) => { c.fillStyle = '#1f6b47'; c.font = '900 56px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('접수 · 상담', w / 2, h / 2 + 3); }), transparent: true }), x, 0.6, z + 0.4);
+      bx(S, 0.5, 0.32, 0.04, dark, x - 0.7, 1.28, z - 0.1); bx(S, 0.06, 0.18, 0.06, dark, x - 0.7, 1.1, z - 0.1); cyl(S, 0.06, 0.08, 0.06, mat('dvBell', { color: '#d4b04a', roughness: 0.2, metalness: 1 }), x + 0.8, 1.09, z + 0.15, 12);
+      const ins = makeChibi(custLook(1)); ins.position.set(x, 0, z - 0.75); ins.rotation.y = 0.15; S.add(ins); R.chibis.push(ins); R.ins = ins; }
+    // 학과 교실 (화이트보드 · 책상)
+    { const bxX = 1.5, wb = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.5), new THREE.MeshStandardMaterial({ map: canvasTex(1020, 450, (c, w, h) => { c.fillStyle = '#fbfdfc'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2f6fb0'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#1d3b2a'; c.font = '900 50px "Noto Sans KR",sans-serif'; c.fillText('오늘의 학과 교육', 40, 80); c.fillStyle = '#c0392b'; c.font = '800 40px "Noto Sans KR",sans-serif'; c.fillText('① 안전속도 5030', 40, 160); c.fillStyle = '#2f6fb0'; c.fillText('② 횡단보도: 건너려 하면 멈춤!', 40, 230); c.fillStyle = '#1f6b47'; c.fillText('③ 스쿨존 30 · 무조건 일시정지', 40, 300); c.fillStyle = '#555'; c.font = '700 34px "Noto Sans KR",sans-serif'; c.fillText('기능시험 합격선 80점 · 학과 2종 60 / 1종 70', 40, 380);
+        for (const [cx, col] of [[830, '#ff3b30'], [890, '#ffcc00'], [950, '#22d36b']]) { c.fillStyle = col; c.beginPath(); c.arc(cx, 90, 24, 0, 7); c.fill(); } }), roughness: 0.3 })); wb.position.set(bxX, 1.6, -D / 2 + 0.12); S.add(wb); bx(S, 3.5, 0.06, 0.1, mat('dvAlu', { color: '#c7ccd1', roughness: 0.3, metalness: 0.8 }), bxX, 0.84, -D / 2 + 0.16);
+      const desk = mat('dvDesk', { color: '#d8c3a0', roughness: 0.6 }), chairM = mat('dvChair', { color: '#2f6fb0', roughness: 0.5 });
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) { const x = 0.2 + i * 1.3, z = -2.9 + r * 1.3; bx(S, 1.0, 0.05, 0.55, desk, x, 0.62, z); for (const sx of [-0.45, 0.45]) bx(S, 0.04, 0.6, 0.5, dark, x + sx, 0.3, z); bx(S, 0.42, 0.05, 0.4, chairM, x, 0.38, z + 0.5); bx(S, 0.42, 0.4, 0.05, chairM, x, 0.6, z + 0.72); bx(S, 0.04, 0.38, 0.04, dark, x, 0.19, z + 0.5);
+        if ((r + i) % 2 === 0) { const bk = bx(S, 0.28, 0.03, 0.2, mat('dvBook' + i, { color: ['#c0392b', '#2f6fb0', '#1f6b47'][i], roughness: 0.6 }), x - 0.2, 0.66, z); bk.rotation.y = 0.3; } } }
+    // 포스터 (그림 표지) · 합격자 사진 벽
+    { const pz = -D / 2 + 0.12; [['kids', -5.9, 1.65], ['sp30', -5.0, 1.65]].forEach(([k, x, y]) => { plane(S, 0.62, 0.62, new THREE.MeshStandardMaterial({ map: this.svgTex(DRV_SVG[k], 256, 256), roughness: 0.6 }), x, y, pz); });
+      const fx = -W / 2 + 0.12; plane(S, 3.2, 0.4, new THREE.MeshStandardMaterial({ map: canvasTex(800, 100, (c, w, h) => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d3b2a'; c.font = '900 58px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🎉 합격을 축하합니다 🎉', w / 2, h / 2 + 3); }), roughness: 0.6 }), fx, 2.5, -1.6, Math.PI / 2);
+      R.frames = []; const cols = ['#ffd6d6', '#d6ecff', '#e0f5d6', '#fff0c8', '#ead6ff', '#d6fff6']; const r = rng(77);
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) { const z = -3.2 + i * 0.8, y = 1.95 - j * 0.85; bx(S, 0.05, 0.72, 0.58, mat('dvPF', { color: '#8a6a44', roughness: 0.5 }), fx + 0.02, y, z);
+        const t = canvasTex(150, 190, (c, w, h) => { c.fillStyle = cols[(i + j * 5) % 6]; c.fillRect(0, 0, w, h); c.fillStyle = `hsl(${r() * 40 + 20},50%,${70 + r() * 10}%)`; c.beginPath(); c.arc(w / 2, h * 0.42, w * 0.3, 0, 7); c.fill(); c.fillStyle = `hsl(${r() * 360},45%,45%)`; c.beginPath(); c.ellipse(w / 2, h * 1.02, w * 0.46, h * 0.36, 0, 0, 7); c.fill(); c.fillStyle = '#333'; c.beginPath(); c.arc(w / 2, h * 0.32, w * 0.31, Math.PI, 0); c.fill(); c.fillStyle = '#222'; c.fillRect(w * 0.38, h * 0.42, 6, 6); c.fillRect(w * 0.58, h * 0.42, 6, 6); });
+        const p = plane(S, 0.48, 0.62, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), fx + 0.055, y, z, Math.PI / 2); R.frames.push(p); } }
+    // 기능 연습장 문 (뒷벽 오른쪽 · 초록 비상구처럼 빛나요)
+    { const x = 4.7, z = -D / 2 + 0.11; bx(S, 1.6, 2.4, 0.06, dark, x, 1.2, z); const g2 = new THREE.MeshStandardMaterial({ color: '#bfe6cf', emissive: '#8ff0b6', emissiveIntensity: 0.55, roughness: 0.2 }); bx(S, 0.66, 2.2, 0.04, g2, x - 0.36, 1.12, z + 0.04, { cast: false }); bx(S, 0.66, 2.2, 0.04, g2, x + 0.36, 1.12, z + 0.04, { cast: false });
+      plane(S, 1.9, 0.42, new THREE.MeshBasicMaterial({ map: canvasTex(600, 130, (c, w, h) => { c.fillStyle = '#16a34a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 62px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🚗 기능 연습장 →', w / 2, h / 2 + 3); }) }), x, 2.65, z + 0.05);
+      const l = new THREE.PointLight('#9bf5c0', 4, 5, 1.6); l.position.set(x, 1.6, z + 0.8); S.add(l); }
+    // 대기 의자 · 화분 · 정수기
+    { const sofa = mat('dvSofa', { color: '#3e7d63', roughness: 0.8 }); bx(S, 2.4, 0.4, 0.7, sofa, 4.8, 0.2, 1.6); bx(S, 2.4, 0.6, 0.18, sofa, 4.8, 0.55, 1.95); for (const x of [-6.3, 6.4]) { cyl(S, 0.22, 0.17, 0.42, mat('dvPot', { color: '#f2ede2', roughness: 0.6 }), x, 0.21, -4.3, 14); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), mat('dvLeaf', { color: '#3f8a4a', roughness: 0.8 })); lf.position.set(x, 0.85, -4.3); lf.scale.set(1, 1.3, 1); lf.castShadow = true; S.add(lf); }
+      bx(S, 0.35, 1.1, 0.35, white, 6.5, 0.55, -2.2); cyl(S, 0.14, 0.14, 0.38, mat('dvWater', { color: '#7cc0ff', roughness: 0.1, transparent: true, opacity: 0.75 }), 6.5, 1.3, -2.2, 14); }
+    // 창 (오른쪽 벽 · 바깥 빛)
+    for (const z of [-2.8, 0.2]) { plane(S, 2.0, 1.4, new THREE.MeshBasicMaterial({ color: '#dff1ff' }), W / 2 - 0.11, 1.75, z, -Math.PI / 2); bx(S, 0.06, 1.5, 2.1, dark, W / 2 - 0.12, 1.75, z, { cast: false }).material = mat('dvWinF', { color: '#ffffff', roughness: 0.4 }); }
+    S.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); },
+  roomMe() { const R = this.rs; if (!R) return; if (R.me) { R.scene.remove(R.me); R.me = null; } const pl = app.player, src = pl.model; if (!src) return; const d = src.clone(true); d.visible = true; d.traverse(o => { o.visible = o.visible !== false || o === d; }); d.position.set(-1.25, 0, -0.55); d.rotation.set(0, -2.2, 0); const s = src.scale; d.scale.copy(s); R.scene.add(d); R.me = d;
+    // 합격자 사진 벽 첫 칸에 내 면허 사진
+    if (this.st.lic && R.frames && R.frames[2]) { const ph = this.photo(); if (ph) new THREE.TextureLoader().load(ph, t => { t.colorSpace = THREE.SRGBColorSpace; R.frames[2].material.map = t; R.frames[2].material.needsUpdate = true; }); } },
+  /* ── 기능 연습장 (따로 된 공간) ── */
+  path() { if (this.P) return; const P = [], D = Math.PI / 180, L = (x0, z0, x1, z1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0))); for (let i = 0; i < n; i++) P.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n]); }, r = DRC.RC, A = (cx, cz, a0, a1) => { for (let i = 0; i < 16; i++) { const a = a0 + (a1 - a0) * i / 16; P.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } };
+    L(0, r, 0, 76 - r); A(r, 76 - r, 180 * D, 90 * D); L(r, 76, 62 - r, 76); A(62 - r, 76 - r, 90 * D, 0); L(62, 76 - r, 62, r); A(62 - r, r, 0, -90 * D); L(62 - r, 0, r, 0); A(r, r, -90 * D, -180 * D);
+    const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); this.P = P; this.PS = S; this.PL = S[S.length - 1] + Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]);
+    const s = (x, z) => this.proj(x, z).s; this.SX = { lane0: s(0, 12), lane1: s(0, 28), hill0: s(0, 30), hillA: s(0, 33), top0: s(0, 37), top1: s(0, 44), hillB: s(0, 48), hill1: s(0, 51), c1: s(0, 68), c1e: s(8, 76), park0: s(20, 76), park1: s(46, 76), c2: s(54, 76), c2e: s(62, 68), sig0: s(62, 65), sig1: s(62, 33), emg0: s(62, 29), emg1: s(62, 14), c3: s(62, 8), c3e: s(54, 0), acc0: s(46, 0), acc1: s(26, 0), fin: s(DRC.FIN_X, 0) };
+    this.SEC = [['lane', '차로 준수', 'lane0', 'lane1'], ['hill', '경사로', 'hill0', 'hill1'], ['turn', '좌회전', 'c1', 'c1e'], ['park', '직각 주차', 'park0', 'park1'], ['sig', '신호 교차로', 'sig0', 'sig1'], ['emg', '돌발 상황', 'emg0', 'emg1'], ['acc', '가속 구간', 'acc0', 'acc1'], ['end', '종료', 'acc1', 'fin']]; },
+  proj(x, z) { const P = this.P, N = P.length; let best = 1e9, bs = 0, bd = 0; for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1), fx = a[0] + dx * t, fz = a[1] + dz * t, d2 = (x - fx) ** 2 + (z - fz) ** 2;
+      if (d2 < best) { best = d2; const l = Math.sqrt(l2); bs = this.PS[i] + t * l; bd = ((x - fx) * (dz / l) + (z - fz) * (-dx / l)); } } return { s: bs, d: bd }; },
+  inBay(x, z, m = 0) { const B = DRC.BAY; return x > B.x1 - B.lw / 2 - m && x < B.x2 + B.lw / 2 + m && z > B.z1 - 0.2 && z < B.z2 + B.lw / 2 + m; },
+  inCross(x, z) { const C = DRC.CROSS; return x > C.x1 && x < C.x2 && z > C.z1 && z < C.z2; },
+  drivable(x, z, m = 0) { return Math.abs(this.proj(x, z).d) <= DRC.R + m || this.inBay(x, z, m) || this.inCross(x, z); },
+  gy(x, z) { const H = DRC.HILL; if (Math.abs(x) > 3.8 || z <= H.z0 || z >= H.z3) return 0; if (z < H.z1) return H.H * (z - H.z0) / (H.z1 - H.z0); if (z <= H.z2) return H.H; return H.H * (H.z3 - z) / (H.z3 - H.z2); },
+  strip(par, pts, w, m, yo = 0.02, off = 0, closed = false) { const N = pts.length, pos = [], idx = [];
+    for (let i = 0; i < N; i++) { const a = pts[closed ? (i - 1 + N) % N : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % N : Math.min(N - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nx = tz, nz = -tx;
+      for (const s of [-1, 1]) { const x = pts[i][0] + nx * (off + s * w / 2), z = pts[i][1] + nz * (off + s * w / 2); pos.push(x, this.gy(x, z) + yo, z); } }
+    const M = closed ? N : N - 1; for (let i = 0; i < M; i++) { const a = i * 2, b = ((i + 1) % N) * 2; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const me = new THREE.Mesh(g, m); me.receiveShadow = true; par.add(me); return me; },
+  decal(par, x, z, yaw, w, h, draw, y) { const t = canvasTex(Math.round(128 * w), Math.round(128 * h), draw); const G = new THREE.Group(); G.position.set(x, (y ?? this.gy(x, z)) + 0.035, z); G.rotation.y = yaw; const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false })); p.rotation.set(-Math.PI / 2, 0, Math.PI); p.receiveShadow = true; G.add(p); par.add(G); return G; },
+  word(t, col = '#fff') { return (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = col; c.font = `900 ${h * 0.78}px "Noto Sans KR",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, w / 2, h * 0.54); }; },
+  buildCourse() { if (this.cs) return; this.path(); const S = new THREE.Scene(), CS = this.cs = { scene: S }; S.background = new THREE.Color('#bfe0f5'); S.fog = new THREE.Fog('#cfe7f6', 90, 260);
+    S.add(new THREE.HemisphereLight('#f2f8ff', '#6b7a52', 1.25)); const sun = new THREE.DirectionalLight('#fff2dc', 2.3); sun.position.set(-30, 60, 20); sun.target.position.set(31, 0, 38); S.add(sun.target); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, far: 200 }); sun.shadow.bias = -0.0005; S.add(sun);
+    const grass = new THREE.MeshStandardMaterial({ roughness: 1, map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#86b864'; c.fillRect(0, 0, w, h); const r = rng(9); for (let i = 0; i < 2600; i++) { c.fillStyle = `hsl(${88 + r() * 24},${35 + r() * 20}%,${36 + r() * 16}%)`; c.fillRect(r() * w, r() * h, 2, 3); } }, { repeat: true }) }); grass.map.repeat.set(40, 40);
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), grass); gr.rotation.x = -Math.PI / 2; gr.position.set(31, -0.01, 40); gr.receiveShadow = true; S.add(gr);
+    const asph = new THREE.MeshStandardMaterial({ roughness: 0.92, color: '#ffffff', map: canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#5a5e64'; c.fillRect(0, 0, w, h); const r = rng(4); for (let i = 0; i < 900; i++) { const v = 70 + r() * 50; c.fillStyle = `rgb(${v},${v},${v + 4})`; c.fillRect(r() * w, r() * h, 1.5, 1.5); } }, { repeat: true }) });
+    const wl = mat('dvLineW', { color: '#f4f4f0', roughness: 0.6 }), yl = mat('dvLineY', { color: '#f2c230', roughness: 0.6 }), conc = mat('dvConc', { color: '#a9a69e', roughness: 0.9 });
+    // 길 (고리) · 가장자리 흰 선
+    this.strip(S, this.P, DRC.R * 2, asph, 0.02, 0, true); for (const s of [-1, 1]) this.strip(S, this.P, 0.16, wl, 0.03, s * (DRC.R - 0.18), true);
+    // 연석 (모퉁이 빨강 · 하양)
+    { const ins = []; const P = this.P; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, nx = tz / l, nz = -tx / l; for (const s of [-1, 1]) { const x = (a[0] + b[0]) / 2 + nx * s * (DRC.R + 0.18), z = (a[1] + b[1]) / 2 + nz * s * (DRC.R + 0.18); if (this.inBay(x, z, 0.4) || this.inCross(x, z) || (s < 0 && x > 26 && x < 34 && z > 78)) continue; ins.push({ x, z, l, ry: Math.atan2(tx, tz), c: i % 2 }); } }
+      const geo = new THREE.BoxGeometry(0.34, 0.14, 1), m = new THREE.MeshStandardMaterial({ roughness: 0.6 }), im = new THREE.InstancedMesh(geo, m, ins.length), q = new THREE.Object3D(), cr = new THREE.Color('#d84a3a'), cw = new THREE.Color('#f2f2ee');
+      ins.forEach((o, k) => { q.position.set(o.x, this.gy(o.x, o.z) + 0.07, o.z); q.rotation.set(0, o.ry, 0); q.scale.set(1, 1, o.l * 1.02); q.updateMatrix(); im.setMatrixAt(k, q.matrix); im.setColorAt(k, o.c ? cr : cw); }); im.receiveShadow = true; S.add(im); }
+    // 출발 상자 · 차로 준수 선
+    bx(S, 3.2, 0.012, 0.14, wl, 0, 0.032, 4.2, { cast: false }); for (const x of [-1.6, 1.6]) bx(S, 0.14, 0.012, 6.4, wl, x, 0.032, 7.4, { cast: false });
+    for (const x of [-DRC.LANE, DRC.LANE]) this.strip(S, [[x, 12], [x, 28]], 0.15, wl, 0.033);
+    this.decal(S, 0, 9.2, 0, 2.6, 1.0, this.word('출발')); this.decal(S, 0, 13.2, 0, 3.0, 0.9, this.word('차로 준수', '#f2c230'));
+    // 경사로 (콘크리트 언덕) · 정지 구역
+    { const H = DRC.HILL, sh = new THREE.Shape(); sh.moveTo(H.z0, 0); sh.lineTo(H.z1, H.H); sh.lineTo(H.z2, H.H); sh.lineTo(H.z3, 0); sh.lineTo(H.z0, 0); const geo = new THREE.ExtrudeGeometry(sh, { depth: 7.8, bevelEnabled: false }); geo.rotateY(-Math.PI / 2); geo.translate(3.9, 0, 0); const hm = new THREE.Mesh(geo, conc); hm.castShadow = true; hm.receiveShadow = true; S.add(hm);
+      for (const z of [H.b0, H.b1]) bx(S, DRC.R * 2 - 0.4, 0.012, 0.18, wl, 0, H.H + 0.035, z, { cast: false }); this.decal(S, 0, (H.b0 + H.b1) / 2, 0, 3.0, 1.1, this.word('정지 구역', '#f2c230')); this.decal(S, 0, 27.6, 0, 2.6, 0.9, this.word('경사로'));
+      for (const z of [H.z1, H.z2]) for (const s of [-1, 1]) { const p = cyl(S, 0.05, 0.05, 1.0, mat('dvPost', { color: '#e8e8e2', roughness: 0.5 }), s * 4.05, H.H + 0.5, z, 8); p.castShadow = true; }
+      for (const s of [-1, 1]) { const rail = bx(S, 0.08, 0.08, H.z2 - H.z1, mat('dvRail', { color: '#d8dadc', roughness: 0.3, metalness: 0.7 }), s * 4.05, H.H + 0.95, (H.z1 + H.z2) / 2); rail.castShadow = true; } }
+    // 직각 주차 칸
+    { const B = DRC.BAY, w = B.x2 - B.x1, d = B.z2 - B.z1, lw = B.lw; bx(S, w + 1.6, 0.012, d + 0.6, asph, (B.x1 + B.x2) / 2, 0.015, B.z1 + (d + 0.6) / 2, { cast: false }).material = asph;
+      bx(S, lw, 0.012, d, yl, B.x1, 0.034, B.z1 + d / 2, { cast: false }); bx(S, lw, 0.012, d, yl, B.x2, 0.034, B.z1 + d / 2, { cast: false }); bx(S, w + lw, 0.012, lw, yl, (B.x1 + B.x2) / 2, 0.034, B.z2, { cast: false });
+      this.decal(S, (B.x1 + B.x2) / 2, B.z1 + d * 0.62, Math.PI, 2.2, 0.9, this.word('주차', '#f2c230'), 0.0); this.decal(S, 22, 76, Math.PI / 2, 3.2, 1.0, this.word('직각 주차'));
+      for (const x of [B.x1 - 0.9, B.x2 + 0.9]) { const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 14), mat('dvCone', { color: '#ff6a1f', roughness: 0.6 })); cone.position.set(x, 0.3, B.z2 + 0.2); cone.castShadow = true; S.add(cone); } }
+    // 신호 교차로 (가로 길 · 횡단보도 · 정지선 · 신호등)
+    { const C = DRC.CROSS, zc = (C.z1 + C.z2) / 2; this.strip(S, [[C.x1, zc], [C.x2, zc]], C.z2 - C.z1, asph, 0.012); for (const s of [-1, 1]) { for (const [a, b] of [[C.x1, 58.3], [65.7, C.x2]]) this.strip(S, [[a, zc + s * 3.32], [b, zc + s * 3.32]], 0.16, wl, 0.03); }
+      for (let i = 0; i < 6; i++) bx(S, 0.55, 0.012, 3.0, wl, 58.9 + i * 1.25, 0.034, 43.3, { cast: false });
+      bx(S, DRC.R * 2 - 0.3, 0.012, 0.4, wl, 62, 0.034, DRC.STOP_Z, { cast: false }); this.decal(S, 62, 50.5, Math.PI, 3.2, 1.0, this.word('신호 교차로'));
+      const pole = mat('dvPole', { color: '#7b8085', roughness: 0.4, metalness: 0.6 }), px = 66.4, pz = 33.6; cyl(S, 0.12, 0.14, 5.6, pole, px, 2.8, pz, 10); bx(S, 5.6, 0.14, 0.14, pole, px - 2.8, 5.4, pz);
+      const hb = bx(S, 1.9, 0.5, 0.36, mat('dvTLb', { color: '#1b1e22', roughness: 0.5 }), 62.2, 5.1, pz); hb.castShadow = true; const L = this.tl = {}; [['r', '#ff3b30'], ['y', '#ffcc00'], ['a', '#22d36b'], ['g', '#22d36b']].forEach(([k, col], i) => { const m = new THREE.MeshStandardMaterial({ color: '#2a2e33', emissive: col, emissiveIntensity: 0, roughness: 0.3 }); const c = cyl(S, 0.17, 0.17, 0.08, m, 62.2 + 0.66 - i * 0.44, 5.1, pz + 0.2, 16); c.rotation.x = Math.PI / 2; L[k] = m; });
+      cyl(S, 0.1, 0.1, 3.0, pole, 66.2, 1.5, 47.5, 8); const sb = bx(S, 0.36, 0.95, 0.3, mat('dvTLb', { color: '#1b1e22' }), 66.2, 3.3, 47.5); sb.castShadow = true; this.tl2 = ['r', 'y', 'g'].map((k, i) => { const m = new THREE.MeshStandardMaterial({ color: '#2a2e33', emissive: k === 'r' ? '#ff3b30' : k === 'y' ? '#ffcc00' : '#22d36b', emissiveIntensity: 0, roughness: 0.3 }); const c = cyl(S, 0.11, 0.11, 0.06, m, 66.2, 3.6 - i * 0.29, 47.33, 14); c.rotation.x = Math.PI / 2; return [k, m]; });
+      this.setLight('g'); }
+    // 돌발 · 가속 · 도착
+    this.decal(S, 62, 31.5, Math.PI, 3.0, 1.0, this.word('돌발 주의', '#f2c230'));
+    for (const x of [DRC.FIN_X + 32, DRC.FIN_X + 12]) bx(S, 0.4, 0.012, DRC.R * 2 - 0.3, yl, x, 0.034, 0, { cast: false }); this.decal(S, 40, 0, -Math.PI / 2, 3.2, 1.0, this.word('가속 20km/h↑', '#f2c230')); this.decal(S, 30, 0, -Math.PI / 2, 2.6, 0.9, this.word('가속 구간'));
+    for (let i = 0; i < 8; i++) bx(S, 0.5, 0.012, 0.5, (i % 2 ? wl : mat('dvChk', { color: '#222', roughness: 0.6 })), DRC.FIN_X, 0.034, -3.1 + i * 0.88, { cast: false }).position.x = DRC.FIN_X + (i % 2 ? 0 : 0.5);
+    // 출발 · 도착 문
+    const gate = (x, z, ry, label, col) => { const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; S.add(G); const pm = mat('dvGate', { color: '#e9e9e4', roughness: 0.4, metalness: 0.3 }); for (const s of [-1, 1]) cyl(G, 0.16, 0.16, 4.4, pm, s * 4.5, 2.2, 0, 10).castShadow = true;
+      const t = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 84px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, w / 2, h / 2 + 4); }); const bm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, side: THREE.DoubleSide }); const b = plane(G, 9.2, 1.15, bm, 0, 4.1, 0); b.castShadow = true; return G; };
+    gate(0, 10.6, Math.PI, '🚗 출발 · START', '#1f6b47'); gate(DRC.FIN_X, 0, Math.PI / 2, '🏁 도착 · FINISH', '#c0392b');
+    // 관제탑 · 전광판
+    { const tx = 31, tz = 40, tw = mat('dvTower', { color: '#f2f0ea', roughness: 0.7 }); bx(S, 3.6, 7, 3.6, tw, tx, 3.5, tz); bx(S, 5.2, 0.3, 5.2, mat('dvTowerR', { color: '#2f3b45', roughness: 0.5 }), tx, 9.85, tz); bx(S, 4.6, 2.4, 4.6, new THREE.MeshStandardMaterial({ color: '#3c6e8e', roughness: 0.05, metalness: 0.7 }), tx, 8.4, tz); bx(S, 4.8, 0.2, 4.8, tw, tx, 7.1, tz);
+      for (const [ry, ox, oz] of [[-Math.PI / 2, -1.82, 0], [Math.PI / 2, 1.82, 0]]) plane(S, 3.2, 0.9, new THREE.MeshStandardMaterial({ map: canvasTex(720, 200, (c, w, h) => { c.fillStyle = '#1f6b47'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c230'; c.font = '900 58px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('모리아 운전학원', w / 2, 82); c.fillStyle = '#fff'; c.font = '700 40px "Noto Sans KR",sans-serif'; c.fillText('기능 시험장 · 관제탑', w / 2, 150); }), roughness: 0.5 }), tx + ox - Math.sign(ox) * 0.01, 5.2, tz + oz, ry);
+      const sp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), mat('dvHorn', { color: '#c9ccd0', roughness: 0.3, metalness: 0.8 })); sp.position.set(tx, 10.4, tz); S.add(sp); }
+    { const cv = document.createElement('canvas'); cv.width = 768; cv.height = 384; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; this.board = { cv, t, c: cv.getContext('2d'), last: '' }; const G = new THREE.Group(); G.position.set(-9, 0, 24); G.rotation.y = Math.PI / 2; S.add(G); const pm = mat('dvPole', { color: '#7b8085' });
+      for (const s of [-1, 1]) cyl(G, 0.12, 0.12, 3.2, pm, s * 2.2, 1.6, -0.05, 8); bx(G, 5.4, 2.9, 0.3, mat('dvBoardB', { color: '#15181b', roughness: 0.5 }), 0, 4.4, -0.2); const bp = plane(G, 5.1, 2.55, new THREE.MeshBasicMaterial({ map: t }), 0, 4.4, -0.04); this.boardDraw('모리아 운전학원', '기능 시험장', ''); }
+    // 나무 · 울타리 · 콘
+    { const r = rng(3690), pts = []; for (let i = 0; i < 260 && pts.length < 90; i++) { const x = -16 + r() * 100, z = -14 + r() * 112; const d = Math.abs(this.proj(x, z).d); if (d < 7.5 || this.inBay(x, z, 5) || this.inCross(x, z) || (Math.abs(x - 31) < 6 && Math.abs(z - 40) < 6) || (x < -4 && x > -13 && z > 18 && z < 30)) continue; pts.push([x, z, 0.8 + r() * 0.6]); }
+      const tg = new THREE.ConeGeometry(1.6, 4.2, 9), trg = new THREE.CylinderGeometry(0.16, 0.2, 1.4, 6), tm = new THREE.InstancedMesh(tg, mat('dvTree', { color: '#3f7a3a', roughness: 0.85 }), pts.length), km = new THREE.InstancedMesh(trg, mat('dvTrunk', { color: '#6b4a32', roughness: 0.9 }), pts.length), q = new THREE.Object3D();
+      pts.forEach(([x, z, s], i) => { q.position.set(x, 0.7 * s, z); q.scale.setScalar(s); q.rotation.set(0, 0, 0); q.updateMatrix(); km.setMatrixAt(i, q.matrix); q.position.set(x, (1.4 + 2.1) * s, z); q.updateMatrix(); tm.setMatrixAt(i, q.matrix); }); tm.castShadow = true; km.castShadow = true; S.add(tm, km);
+      const fm = mat('dvFence', { color: '#e6e8ea', roughness: 0.5, metalness: 0.4 }); for (const [x1, z1, x2, z2] of [[-18, -16, 86, -16], [-18, 100, 86, 100], [-18, -16, -18, 100], [86, -16, 86, 100]]) { const L2 = Math.hypot(x2 - x1, z2 - z1); for (const y of [0.5, 1.0]) { const b = bx(S, Math.abs(x2 - x1) || 0.06, 0.06, Math.abs(z2 - z1) || 0.06, fm, (x1 + x2) / 2, y, (z1 + z2) / 2); b.castShadow = false; } for (let k = 0; k <= L2; k += 4) cyl(S, 0.04, 0.04, 1.1, fm, x1 + (x2 - x1) * k / L2, 0.55, z1 + (z2 - z1) * k / L2, 6); }
+      const cg = new THREE.ConeGeometry(0.22, 0.6, 12), cm = new THREE.InstancedMesh(cg, mat('dvCone', { color: '#ff6a1f', roughness: 0.6 }), 24); let ci = 0; for (const [cx, cz, a0] of [[8, 68, Math.PI / 2], [54, 68, 0], [54, 8, -Math.PI / 2], [8, 8, Math.PI]]) for (let a = 0; a < 6; a++) { const an = Math.PI / 2 * a / 5 + a0; q.position.set(cx + Math.cos(an) * 3.2, 0.3, cz + Math.sin(an) * 3.2); q.scale.setScalar(1); q.updateMatrix(); cm.setMatrixAt(ci++, q.matrix); } cm.castShadow = true; S.add(cm); }
+    // 연습 차 (노란 교습차)
+    this.mkCar(); },
+  boardDraw(a, b, c) { const B = this.board; if (!B) return; const k = a + '|' + b + '|' + c; if (k === B.last) return; B.last = k; const x = B.c, W = B.cv.width, H = B.cv.height; x.fillStyle = '#0b0e10'; x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < W; i += 6) x.fillRect(i, 0, 2, H);
+    x.textAlign = 'center'; x.fillStyle = '#ffcf3a'; x.font = '900 64px "Noto Sans KR",sans-serif'; x.fillText(a, W / 2, 110); x.fillStyle = '#7dffb0'; x.font = '800 56px "Noto Sans KR",sans-serif'; x.fillText(b, W / 2, 210); x.fillStyle = '#fff'; x.font = '700 40px "Noto Sans KR",sans-serif'; x.fillText(c, W / 2, 300); B.t.needsUpdate = true; },
+  setLight(k) { this.lightK = k; if (!this.tl) return; for (const [n, m] of Object.entries(this.tl)) m.emissiveIntensity = (n === k || (k === 'g' && n === 'g')) ? 2.4 : 0; for (const [n, m] of this.tl2) m.emissiveIntensity = n === k || (k === 'a' && n === 'g') ? 2.4 : 0; },
+  mkCar() { const S = this.cs.scene, g = RIDE.mkCar('sedan', '#f6c445'); S.add(g); const K = VEH.K.sedan; const C = this.car = { g, K, x: 0, z: 7, y: 0, yaw: 0, v: 0, st: 0, wb: K.wx[0] - K.wx[1], gear: 'P' };
+    const yel = mat('dvYel', { color: '#f2c230', roughness: 0.5 }); const top = new THREE.Group(); top.position.set(0, Math.max(...K.top.map(p => p[1])) + 0.16, -0.25); g.add(top); bx(top, 0.95, 0.3, 0.3, yel, 0, 0, 0);
+    const rt = canvasTex(384, 120, (c, w, h) => { c.fillStyle = '#f2c230'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d3b2a'; c.font = '900 50px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('운전학원', w / 2, h / 2 + 3); }); const rm = nightGlow(new THREE.MeshStandardMaterial({ map: rt, emissive: '#fff', emissiveMap: rt, emissiveIntensity: 0.25, roughness: 0.4 }), 0.25, 1); for (const z of [0.155, -0.155]) plane(top, 0.9, 0.27, rm, 0, 0, z, z > 0 ? 0 : Math.PI).renderOrder = 2;
+    const dt = canvasTex(640, 110, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#1f6b47'; c.font = '900 56px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('모리아 운전학원 · 교습', w / 2, h / 2 + 3); }), dm = new THREE.MeshStandardMaterial({ map: dt, transparent: true, roughness: 0.5, depthWrite: false }); for (const s of [1, -1]) plane(g, 2.5, 0.43, dm, s * 0.935, 0.62, -0.1, s * Math.PI / 2).renderOrder = 2;
+    const om = () => new THREE.MeshStandardMaterial({ color: '#7a4a12', emissive: '#ffa21a', emissiveIntensity: 0, roughness: 0.4 }); C.sig = { L: om(), R: om() }; for (const [s, m] of [[1, C.sig.L], [-1, C.sig.R]]) { bx(g, 0.16, 0.08, 0.05, m, s * 0.74, 0.66, K.L / 2 - 0.03, { cast: false }); bx(g, 0.16, 0.08, 0.05, m, s * 0.74, 0.84, -K.L / 2 + 0.03, { cast: false }); bx(g, 0.03, 0.06, 0.14, m, s * 0.93, 0.66, 1.55, { cast: false }); }
+    C.lm = g.userData.lm; this.place(); },
+  place() { const C = this.car, fx = Math.sin(C.yaw), fz = Math.cos(C.yaw), h = C.wb / 2, yf = this.gy(C.x + fx * h, C.z + fz * h), yb = this.gy(C.x - fx * h, C.z - fz * h); C.y = (yf + yb) / 2; C.slope = (yf - yb) / C.wb; C.g.position.set(C.x, C.y, C.z); C.g.rotation.set(Math.atan2(yb - yf, C.wb), C.yaw, 0); for (const w of C.g.userData.veh?.wheels || []) w.rotation.x += C.v * (this.dt || 0) / 0.34; },
+  corners(C = this.car, ext = 0) { const fx = Math.sin(C.yaw), fz = Math.cos(C.yaw), lx = fz, lz = -fx, hl = C.K.L / 2 - 0.08 + ext, hw = C.K.W / 2 - 0.06 + ext, o = []; for (const [a, b] of [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [hl, 0], [-hl, 0], [0, hw], [0, -hw]]) o.push([C.x + fx * a + lx * b, C.z + fz * a + lz * b]); return o; },
+  front(C = this.car) { return [C.x + Math.sin(C.yaw) * C.K.L / 2, C.z + Math.cos(C.yaw) * C.K.L / 2]; },
+  /* ── 기능: 시작 · 조작 · 채점 ── */
+  async goCourse(mode) { if (this.busy) return; if (mode === 'test' && !this.st.wp) return ui.toast('학과 시험에 먼저 합격해야 기능 시험을 볼 수 있어요'); this.busy = 1; this.closeM(); $('fade').classList.add('on'); await wait(380);
+    try { this.buildCourse(); } catch (e) { console.warn('[DRV] course', e); this.busy = 0; $('fade').classList.remove('on'); return ui.toast('연습장을 만들지 못했어요'); }
+    this.view = 'course'; $('dvUI').classList.remove('show'); this.hud(); $('dvHud').classList.add('show'); $('dvHud').dataset.m = mode; this.reset(mode); renderer.compile(this.cs.scene, this.cam); await nextFrame(); await nextFrame(); $('fade').classList.remove('on'); this.busy = 0;
+    this.say(mode === 'test' ? '기능 시험을 시작합니다. 안전띠를 매세요.' : '기능 연습장에 오신 걸 환영해요. 먼저 안전띠를 매 볼까요?'); },
+  async backRoom() { if (this.busy) return; this.busy = 1; $('fade').classList.add('on'); await wait(380); this.view = 'room'; $('dvHud').classList.remove('show'); $('dvUI').classList.add('show'); this.keys.clear(); this.tk = {}; try { speechSynthesis.cancel(); } catch (_) {} this.roomMe(); this.ui(); await nextFrame(); $('fade').classList.remove('on'); this.busy = 0; },
+  reset(mode, at) { const C = this.car; this.path(); Object.assign(C, { x: 0, z: 7, yaw: 0, v: 0, st: 0, gear: 'P', belt: false, lt: false, wp: false, sl: false, sr: false, haz: false, brk: false });
+    const pool = [{ a: 'lt', t: '전조등을 켜세요', k: 'L' }, { a: 'sl', t: '왼쪽 방향지시등을 켜세요', k: 'Q' }, { a: 'sr', t: '오른쪽 방향지시등을 켜세요', k: 'E' }, { a: 'wp', t: '와이퍼를 켜세요', k: 'V' }, { a: 'gN', t: '기어를 N(중립)에 넣으세요', k: 'N' }, { a: 'haz', t: '비상등을 켜세요', k: 'Z' }].sort(() => Math.random() - 0.5).slice(0, 4);
+    const R = this.run = { mode, ph: 'belt', sc: 100, log: [], dq: '', t: 0, s: 2, raw: 2, maxS: 2, cmds: pool, ci: -1, ct: 0, cool: {}, H: {}, PK: {}, SG: { st: 'g' }, EM: { at: lerp(this.SX.emg0 + 3, this.SX.emg1 - 3, Math.random()) }, AC: { mx: 0 }, done: {}, ann: '' };
+    this.setLight('g'); this.cv = 0; this._cp = null; this.place(); this.lights(); this.seatDriver(); if ($('dvRes')) $('dvRes').classList.remove('show'); this.annc(mode === 'test' ? '💺 안전띠를 매세요 (B)' : '💺 먼저 안전띠를 매요 · B 키 (휴대폰은 아래 🔒 버튼)');
+    this.hudSync(); if (at) this.jump(at); },
+  seatDriver() { const C = this.car, g = C.g; RIDE.seat(g, app.player.model || null, 'sedan'); if (C.ins) { g.remove(C.ins); C.ins = null; } const d = g.userData.drv; if (d && this.run.mode === 'test') { try { const ins = makeChibi(custLook(1)), b1 = new THREE.Box3().setFromObject(d), b0 = new THREE.Box3().setFromObject(ins), s = (b1.max.y - b1.min.y) / Math.max(0.1, b0.max.y - b0.min.y); ins.scale.setScalar(s); ins.position.set(-d.position.x, 0, d.position.z); ins.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(ins); ins.position.y += b1.max.y - b2.max.y; g.add(ins); C.ins = ins; } catch (_) {} } },
+  jump(k) { const R = this.run, C = this.car; const at = { hill: [0, 24, 0], park: [12, 76, Math.PI / 2], sig: [62, 62, Math.PI], emg: [62, 33, Math.PI], acc: [52, 0, -Math.PI / 2] }[k]; if (!at) return; Object.assign(C, { x: at[0], z: at[1], yaw: at[2], v: 0, st: 0, gear: 'D', belt: true, sl: false, sr: false, haz: false });
+    const s = this.proj(C.x, C.z).s; R.raw = s; R.s = s; R.maxS = s; R.ph = 'drive'; R.ci = 99; for (const q of ['lane', 'hill', 'turn', 'park', 'sig', 'emg', 'acc']) R.done[q] = s > this.SX[{ lane: 'lane1', hill: 'hill1', turn: 'c1e', park: 'park1', sig: 'sig1', emg: 'emg1', acc: 'acc1' }[q]]; for (const c of ['c1', 'c2', 'c3']) if (s > this.SX[c]) R.done[c] = R.done[c + 'x'] = 1; R.H = {}; R.PK = {}; R.SG = { st: 'g' }; R.AC = { mx: 0 }; R.EM = { at: k === 'emg' ? s + 6 : R.EM.at }; this.setLight('g'); this._cp = null; this.place(); this.lights(); this.annc(`⏩ ${{ hill: '경사로', park: '직각 주차', sig: '신호 교차로', emg: '돌발 상황', acc: '가속 구간' }[k]} 앞으로 왔어요`); $('dvJump')?.classList.remove('show'); },
+  key(e, down) { const c = e.code, R = this.run; if (!R) return; const hold = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brake', ArrowDown: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'hard' }[c];
+    if (hold) { e.preventDefault(); e.stopPropagation(); down ? this.keys.add(hold) : this.keys.delete(hold); return; } if (!down || e.repeat) return;
+    const act = { KeyQ: 'sl', KeyE: 'sr', KeyZ: 'haz', KeyL: 'lt', KeyV: 'wp', KeyB: 'belt', KeyP: 'gP', KeyR: 'gR', KeyN: 'gN', KeyF: 'gD', Digit1: 'gP', Digit2: 'gR', Digit3: 'gN', Digit4: 'gD', KeyC: 'cam', KeyH: 'horn', Escape: 'quit' }[c]; if (act) { e.preventDefault(); e.stopPropagation(); this.act(act); } },
+  act(a) { const C = this.car, R = this.run; if (!R) return; if (R.ph === 'done' && !['cam', 'quit'].includes(a)) return;
+    if (a === 'quit') return this.quitAsk(); if (a === 'cam') { this.cv = (this.cv + 1) % 3; this._cp = null; this.annc(['🎥 뒤에서 보기', '🔭 위에서 보기 (주차할 때 좋아요)', '🧑‍✈️ 운전석에서 보기'][this.cv], 1.6); this.hudSync(); return; } if (a === 'horn') { RIDE.sndHorn(); return; }
+    if (a === 'belt') { if (C.belt && R.ph === 'drive' && Math.abs(C.v) > 0.2) return this.annc('달리는 중에는 안전띠를 풀 수 없어요', 1.6); C.belt = !C.belt; this.snd(C.belt ? 'click' : 'tick'); if (C.belt && R.ph === 'belt') { R.ph = 'prep'; R.ci = -1; R.ct = 0.8; this.annc('✅ 안전띠 착용 · 기기 조작 시험을 시작합니다'); this.say('기기 조작 시험을 시작합니다.'); } }
+    else if (a === 'sl' || a === 'sr') { const o = a === 'sl' ? 'sr' : 'sl'; C[a] = !C[a]; if (C[a]) C[o] = false; this.snd('tick'); }
+    else if (a === 'haz' || a === 'lt' || a === 'wp') { C[a] = !C[a]; this.snd('click'); }
+    else if (a[0] === 'g') { const G = a[1]; if (G === C.gear) return; if (Math.abs(C.v) > 0.45 && (G === 'R' || G === 'D' || G === 'P')) return this.annc('⚠ 차가 완전히 멈춘 다음 기어를 바꿔요', 1.8); if (R.ph === 'belt') return this.annc('먼저 안전띠를 매요 (B)', 1.6); C.gear = G; this.snd('clunk'); }
+    if (R.ph === 'prep' && Number.isInteger(R.ci) && R.ci >= 0 && R.ci < R.cmds.length) { const cm = R.cmds[R.ci]; if ((cm.a === 'gN' && C.gear === 'N') || (cm.a !== 'gN' && a === cm.a && C[cm.a])) { this.snd('ok'); R.okT = 0.7; R.ci += 0.5; this.annc(`✅ ${cm.t.replace(/세요$/, '')} · 확인`, 0.9); } }
+    this.lights(); this.hudSync(); },
+  async quitAsk() { const R = this.run; if (R && R.mode === 'test' && R.ph !== 'done') { if (!(await ask('기능 시험을 그만두고 학원으로 돌아갈까요? (불합격 처리)', { ok: '그만두기' }))) return; } this.backRoom(); },
+  lights() { const C = this.car; if (!C || !C.sig) return; const on = (Math.floor((this.t || 0) * 2.6) % 2) === 0, L = (C.sl || C.haz) && on, Rr = (C.sr || C.haz) && on; C.sig.L.emissiveIntensity = L ? 2.6 : 0; C.sig.R.emissiveIntensity = Rr ? 2.6 : 0; if (C.lm) { C.lm.hm.emissiveIntensity = C.lt ? 2.2 : 0.15; C.lm.tm.emissiveIntensity = C.brk ? 2.4 : C.lt ? 0.8 : 0.25; } if (C.blinkOn !== (L || Rr) && (C.sl || C.sr || C.haz)) { C.blinkOn = L || Rr; this.snd(C.blinkOn ? 'tick' : 'tock'); } },
+  pen(n, why, key) { const R = this.run; if (!R || R.ph === 'done') return; if (key) { if (R.done['p_' + key]) return; R.done['p_' + key] = 1; } R.log.push([n, why]); if (R.mode === 'test') { R.sc -= n; this.snd('bad'); this.annc(`❌ ${why} · 감점 ${n}점`, 2.4); this.say(`${why}. 감점 ${n}점`); } else { this.snd('soft'); this.annc(`⚠ ${why} (시험이라면 −${n})`, 2.2); } this.hudSync(); },
+  dq(why) { const R = this.run; if (!R || R.ph === 'done') return; if (R.mode === 'test') { R.dq = why; R.log.push([0, '실격 · ' + why]); this.snd('bad'); this.say(`${why}. 실격입니다`); this.finish(); return; }
+    const C = this.car, s = clamp(R.raw - 4, 0, this.PL - 1); let i = this.PS.findIndex(v => v >= s); if (i < 0) i = 0; const a = this.P[i], b = this.P[(i + 1) % this.P.length]; Object.assign(C, { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), v: 0, st: 0 }); this._cp = null; this.place(); this.snd('soft'); this.annc(`↩ ${why} — 길 위로 옮겨 드렸어요 (시험이라면 실격)`, 2.6); },
+  cool(k, t) { const R = this.run, c = R.cool; if ((c[k] || 0) > R.t) return false; c[k] = R.t + t; return true; },
+  drive(dt) { const C = this.car, R = this.run; if (!C || !R) return; this.dt = dt; R.t += dt; const K = this.keys, T = this.tk;
+    let thr = K.has('gas') || T.gas ? 1 : 0, brk = K.has('brake') || T.brake || K.has('hard') ? 1 : 0; const steer = ((K.has('left') || T.left) ? 1 : 0) - ((K.has('right') || T.right) ? 1 : 0);
+    if (R.ph === 'belt' || R.ph === 'prep' || R.ph === 'done') { thr = 0; if (R.ph !== 'done') { C.v = 0; } }
+    C.brk = !!brk || R.ph === 'done'; let a = 0; const g = -9.8 * (C.slope || 0) * 0.9, hard = K.has('hard');
+    if (C.gear === 'P') { C.v = 0; }
+    else { if (C.gear === 'D') { if (thr) a += C.v < 0 ? 7 : 2.5 * (C.v > 8.6 ? 0 : 1); else if (C.v < 0.85 && !brk) a += 1.2; } else if (C.gear === 'R') { if (thr) a -= C.v > 0 ? 7 : (C.v < -2.6 ? 0 : 1.8); else if (C.v > -0.7 && !brk) a -= 0.9; }
+      a += g; if (!thr) a -= Math.sign(C.v) * 0.3;
+      if (brk) { const B = hard ? 10 : 6.5; if (Math.abs(C.v) <= B * dt + Math.abs(a) * dt) { C.v = 0; a = 0; } else a = -Math.sign(C.v) * B; }
+      C.v += a * dt; if (C.gear === 'D' && !thr && !brk && C.v > 0.85 && Math.abs(g) < 0.1) C.v = Math.max(0.85, C.v - 0.3 * dt); }
+    if (R.ph === 'done') C.v *= Math.max(0, 1 - 4 * dt);
+    C.st += (steer * 0.62 - C.st) * (1 - Math.exp(-6 * dt)); C.yaw += C.v / C.wb * Math.tan(C.st) * dt; C.x += Math.sin(C.yaw) * C.v * dt; C.z += Math.cos(C.yaw) * C.v * dt; this.place();
+    // 진행 거리 (고리를 따라 이어지게)
+    { const raw = this.proj(C.x, C.z).s; let d = raw - (R.lastRaw ?? raw); if (d > this.PL / 2) d -= this.PL; if (d < -this.PL / 2) d += this.PL; R.lastRaw = raw; R.raw += d; R.s = R.raw; if (R.s > R.maxS) R.maxS = R.s; }
+    if (R.ph === 'prep') this.prep(dt); else if (R.ph === 'drive') this.judge(dt);
+    this.lights(); this.camTick(dt); this.hudTick(dt); },
+  prep(dt) { const R = this.run, C = this.car; if (R.okT > 0) { R.okT -= dt; if (R.okT <= 0 && R.ci % 1) { const cm = R.cmds[Math.floor(R.ci)]; if (cm.a === 'gN') C.gear = 'P'; else C[cm.a] = false; R.ci = Math.floor(R.ci) + 1; R.ct = 0; this.lights(); if (R.ci < R.cmds.length) { this.annc(`🔧 ${R.cmds[R.ci].t} (${R.cmds[R.ci].k})`); this.say(R.cmds[R.ci].t); } } return; }
+    if (R.ci < 0) { R.ct -= dt; if (R.ct <= 0) { R.ci = 0; R.ct = 0; this.annc(`🔧 ${R.cmds[0].t} (${R.cmds[0].k})`); this.say(R.cmds[0].t); } return; }
+    if (R.ci >= R.cmds.length) { R.ph = 'drive'; C.sl = C.sr = C.haz = C.lt = C.wp = false; C.gear = 'P'; this.lights(); this.annc('🚦 기기 조작 끝! 브레이크를 밟고 기어를 D(F키)에 넣은 뒤 출발하세요', 4); this.say('기기 조작이 끝났습니다. 출발하세요'); return; }
+    R.ct += dt; if (R.ct > 5 && R.mode === 'test') { this.pen(5, `${R.cmds[R.ci].t.replace(/세요$/, '기')} 5초 초과`); R.ci += 0.5; R.okT = 0.4; } },
+  judge(dt) { const R = this.run, C = this.car, X = this.SX, s = R.s, sp = Math.abs(C.v), [fx, fz] = this.front();
+    // 코스 이탈 · 연석 · 차로 준수
+    { const pc = this.proj(C.x, C.z); if (Math.abs(pc.d) > DRC.R + 1.3 && !this.inBay(C.x, C.z, 1.2) && !this.inCross(C.x, C.z)) return this.dq('코스 이탈'); }
+    const cs = this.corners(); let curb = false, bayL = false, lane = false; const B = DRC.BAY, lw = B.lw / 2;
+    for (const [x, z] of cs) { if (!this.drivable(x, z)) curb = true; if ((Math.abs(x - B.x1) < lw || Math.abs(x - B.x2) < lw) && z > B.z1 && z < B.z2 + lw || (Math.abs(z - B.z2) < lw && x > B.x1 - lw && x < B.x2 + lw)) bayL = true; if (s > X.lane0 && s < X.lane1 && Math.abs(x) > DRC.LANE - 0.075 && z > 12 && z < 28) lane = true; }
+    if (curb && this.cool('curb', 4)) this.pen(5, '경계선 · 연석 접촉'); if (lane && this.cool('lane', 3)) this.pen(10, '차로 준수 위반 (선 밟음)'); if (bayL && this.cool('bay', 2.5)) this.pen(10, '주차 선 접촉');
+    // 섹션 들어설 때 안내
+    for (const [k, n, a, b] of this.SEC) { if (s >= X[a] && s <= X[b] && R.ann !== k && !R.done[k]) { R.ann = k; const m = { lane: ['🛣 차로 준수 구간 · 선을 밟지 않게 가운데로', '차로 준수 구간입니다'], hill: ['⛰ 경사로 · 노란 "정지 구역" 안에서 멈췄다가 뒤로 밀리지 않게 출발', '경사로 구간입니다. 정지 구역 안에 정지하세요'], turn: ['↰ 좌회전 · 왼쪽 깜빡이(Q)를 켜고 천천히', '좌회전입니다'], park: ['🅿 직각 주차 · 주차 칸을 지나친 뒤 후진(R)으로 쏙! 위에서 보기(C)가 편해요', '직각 주차 구간입니다. 후진으로 주차하세요'], sig: ['🚦 신호 교차로 · 빨간불이면 정지선 앞에 멈춰요', '신호 교차로입니다'], emg: ['⚠ 돌발 구간 · 경고음이 울리면 바로 멈추고 비상등(Z)!', '돌발 상황 구간입니다'], acc: ['💨 가속 구간 · 노란 선 사이에서 시속 20km 넘기기', '가속 구간입니다. 시속 이십 킬로미터 이상으로 가속하세요'], end: ['🏁 거의 다 왔어요 · 도착선을 지나요', ''] }[k]; this.annc(m[0], 3.5); if (m[1]) this.say(m[1]); } }
+    // 경사로
+    { const H = R.H; if (!R.done.hill) { if (s > X.hillA && s < X.hillB && sp < 0.12 && !H.stop) { H.still = (H.still || 0) + dt; if (H.still > 0.6) { H.stop = 1; H.s = s; H.t = 0; if (fz >= DRC.HILL.b0 - 0.1 && fz <= DRC.HILL.b1 + 0.1 && C.y > DRC.HILL.H - 0.05) { this.snd('ok'); this.annc('✅ 정지 확인 · 뒤로 밀리지 않게 출발하세요', 2.4); this.say('정지 확인. 출발하세요'); } else this.pen(10, '경사로 정지 위치 불량'); } } else if (sp > 0.12) H.still = 0;
+        if (H.stop) { H.t += dt; if (H.s - s > 0.5) this.pen(10, '경사로에서 뒤로 밀림', 'hillrb'); if (H.t > 30 && s < X.top1) this.pen(10, '경사로 30초 안에 출발 못 함', 'hill30'); }
+        if (s > X.top1 + 1 && !H.stop) this.pen(10, '경사로 정지 구역에서 정지 안 함', 'hillno'); if (s > X.hill1) { R.done.hill = 1; } } }
+    // 좌회전 깜빡이 (모퉁이 세 곳)
+    for (const [k, a, e] of [['c1', 'c1', 'c1e'], ['c2', 'c2', 'c2e'], ['c3', 'c3', 'c3e']]) { if (s > X[a] && !R.done[k]) { R.done[k] = 1; if (!C.sl) this.pen(5, '좌회전 방향지시등 안 켬'); } if (s > X[e] + 4 && !R.done[k + 'x']) { R.done[k + 'x'] = 1; if (C.sl) { C.sl = false; this.lights(); } } }
+    if (s > X.c1e) R.done.turn = 1;
+    // 직각 주차
+    { const P = R.PK; if (!R.done.park && s > X.park0) { if (P.t0 === undefined) P.t0 = R.t; const inside = cs.slice(0, 4).every(([x, z]) => x > B.x1 + lw && x < B.x2 - lw && z > B.z1 && z < B.z2 - lw); if (!P.ok && inside && sp < 0.05) { P.hold = (P.hold || 0) + dt; if (P.hold > 1) { P.ok = 1; this.snd('win'); this.annc('✅ 주차 확인! 이제 앞으로 나가 오른쪽으로 돌아 나가요', 3); this.say('주차 확인'); } } else if (!inside) P.hold = 0;
+        if (!P.ok && R.t - P.t0 > 120) this.pen(10, '직각 주차 2분 초과', 'park120'); if (s > X.park1) { R.done.park = 1; if (!P.ok) this.pen(10, '직각 주차 안 함', 'parkno'); } } }
+    // 신호 교차로
+    { const G = R.SG; if (!R.done.sig && s > X.sig0) { if (!G.plan) { G.plan = Math.random() < (R.mode === 'test' ? 0.65 : 0.75) ? 'red' : 'green'; if (G.plan === 'red') { G.st = 'y'; G.t = 2.2; this.setLight('y'); } }
+        if (G.st === 'y') { G.t -= dt; if (G.t <= 0) { G.st = 'r'; G.wait = 0; this.setLight('r'); } } else if (G.st === 'r') { G.tot = (G.tot || 0) + dt; if (sp < 0.1 && fz > DRC.STOP_Z) G.wait += dt; if (G.wait > 2.6 || G.tot > 16) { G.st = 'g'; this.setLight('g'); this.snd('ok'); this.annc('🟢 초록불 · 출발하세요', 1.8); } }
+        if (G.st === 'r' && fz < DRC.STOP_Z - 0.2 && C.z > DRC.CROSS.z1) this.pen(15, '신호 위반 (빨간불에 정지선 넘음)', 'sigrun'); if (s > X.sig1) R.done.sig = 1; } }
+    // 돌발
+    { const M = R.EM; if (!R.done.emg && s > M.at && !M.on) { M.on = 1; M.t = 0; this.snd('siren'); this.annc('🚨 돌발! 즉시 정지 · 비상등(Z)', 3); this.say('돌발! 정지!'); }
+      if (M.on && !R.done.emg) { M.t += dt; if (!M.st && sp < 0.3) M.st = M.t; if (!M.hz && C.haz) M.hz = M.t; if (M.t > 3) { R.done.emg = 1; if (!(M.st && M.st <= 2.2) || !(M.hz && M.hz <= 3)) this.pen(10, !(M.st && M.st <= 2.2) ? '돌발 상황에서 2초 안에 정지 못 함' : '돌발 상황에서 비상등 안 켬'); else { this.snd('ok'); this.annc('✅ 잘했어요! 비상등을 끄고(Z) 다시 출발하세요', 2.6); } } } }
+    // 가속
+    { const A = R.AC; if (!R.done.acc && s > X.acc0) { A.mx = Math.max(A.mx, sp); if (s > X.acc1) { R.done.acc = 1; if (A.mx < 20 / 3.6) this.pen(10, '가속 구간 시속 20km 미달'); else { this.snd('ok'); this.annc(`✅ 가속 통과 · 최고 ${Math.round(A.mx * 3.6)} km/h · 이제 속도를 줄여요`, 2.2); } } } }
+    if (s > X.fin && R.maxS > X.emg0) this.finish(); },
+  finish() { const R = this.run, C = this.car; if (R.ph === 'done') return; R.ph = 'done'; C.sl = C.sr = false; const test = R.mode === 'test', score = Math.max(0, R.sc), pass = test && !R.dq && score >= 80, st = this.st, tot = R.log.reduce((a, b) => a + b[0], 0);
+    if (test) { st.sk = Math.max(st.sk || 0, R.dq ? 0 : score); st.skn = (st.skn || 0) + 1; if (pass && !st.sp) { st.sp = Date.now(); st.sks = score; WAL.add(100, '🚗 기능 시험 합격'); try { FEED.post('badge', '🚗 모리아 운전학원 <b>기능 시험</b>에 합격했어요'); } catch (_) {} } INV.save(); }
+    else { st.pr = (st.pr || 0) + 1; INV.save(); }
+    this.snd(pass || (!test && tot <= 20) ? 'win' : 'bad'); this.say(test ? (pass ? `${score}점, 합격입니다. 축하합니다!` : `${R.dq ? '실격' : score + '점'}, 불합격입니다. 다시 도전해 봐요`) : '연습 주행 끝! 잘했어요');
+    const el = $('dvRes'); el.innerHTML = `<div class="drCard ${test ? (pass ? 'ok' : 'no') : 'pr'}"><div class="drStamp">${test ? (pass ? '합격' : '불합격') : '연습 끝'}</div><b class="drScore">${test ? (R.dq ? '실격' : score + '<small>점</small>') : (100 - tot) + '<small>점</small>'}</b><i>${test ? `합격선 80점 · ${Math.floor(R.t / 60)}분 ${Math.round(R.t % 60)}초` : '시험이었다면 받았을 점수예요'}</i>
+      <ul>${R.log.length ? R.log.map(([n, w]) => `<li><span>${n ? '−' + n : '✖'}</span>${esc(w)}</li>`).join('') : '<li class="clean"><span>✓</span>감점 없이 깔끔하게 완주!</li>'}</ul>
+      <div class="drBtns">${pass ? '<button data-r="lic" class="pri">🪪 면허증 받으러 가기</button>' : `<button data-r="again" class="pri">🔁 ${test ? '다시 도전' : '한 번 더'}</button>`}<button data-r="room">🏫 학원으로</button>${test && !pass ? '<button data-r="prac">🚗 연습부터</button>' : ''}</div></div>`;
+    el.classList.add('show'); el.onclick = e => { const b = e.target.closest('button'); if (!b) return; el.classList.remove('show'); if (b.dataset.r === 'again') this.reset(R.mode); else if (b.dataset.r === 'prac') this.reset('prac'); else if (b.dataset.r === 'lic') this.backRoom().then(() => this.st.lic ? this.showCard() : this.photoM()); else this.backRoom(); }; this.hudSync(); },
+  camTick(dt) { const C = this.car, cam = this.cam, fx = Math.sin(C.yaw), fz = Math.cos(C.yaw), V = (x, y, z) => new THREE.Vector3(x, y, z); let want, look, up = V(0, 1, 0), k = 4.5;
+    if (this.cv === 0) { const d = cam.aspect < 1 ? 8.8 : 7.2; want = V(C.x - fx * d, C.y + 3.3, C.z - fz * d); look = V(C.x + fx * 3, C.y + 0.7, C.z + fz * 3); }
+    else if (this.cv === 1) { want = V(C.x - fx * 1.5, C.y + (cam.aspect < 1 ? 22 : 17), C.z - fz * 1.5); look = V(C.x + fx * 1.2, C.y, C.z + fz * 1.2); up = V(fx, 0, fz); }
+    else { const lx = fz, lz = -fx, ox = 0.3, oy = 1.28, oz = 1.25; want = V(C.x + fx * oz + lx * ox, C.y + oy, C.z + fz * oz + lz * ox); look = V(want.x + fx * 10, C.y + 0.7, want.z + fz * 10); k = 30; }
+    const d = C.g.userData.drv; if (d) d.visible = this.cv !== 2; if (!this._cp) this._cp = want.clone(); this._cp.lerp(want, 1 - Math.exp(-k * dt)); cam.position.copy(this._cp); cam.up.copy(up); cam.lookAt(look); },
+  /* ── 소리 · 음성 ── */
+  snd(k) { try { const ac = RA.ac(); if (!ac) return; const t = ac.currentTime, T = (f, o, d, ty = 'sine', v = 0.08) => RA.tone(f, t + o, d, ty, v);
+    if (k === 'tick') T(1800, 0, 0.03, 'square', 0.03); else if (k === 'tock') T(1300, 0, 0.03, 'square', 0.025); else if (k === 'click') T(900, 0, 0.04, 'triangle', 0.06); else if (k === 'clunk') { T(160, 0, 0.08, 'square', 0.06); T(120, 0.04, 0.08, 'square', 0.05); }
+    else if (k === 'ok') { T(880, 0, 0.12, 'triangle', 0.09); T(1320, 0.1, 0.18, 'triangle', 0.08); } else if (k === 'win') [523, 659, 784, 1047].forEach((f, i) => T(f, i * 0.11, 0.24, 'triangle', 0.1)); else if (k === 'bad') { T(220, 0, 0.42, 'square', 0.07); T(185, 0.05, 0.42, 'square', 0.05); } else if (k === 'soft') T(330, 0, 0.18, 'triangle', 0.06);
+    else if (k === 'siren') for (let i = 0; i < 6; i++) T(i % 2 ? 1050 : 760, i * 0.22, 0.2, 'sawtooth', 0.06); } catch (_) {} },
+  say(t) { if (!this.voice || !t) return; try { const S = window.speechSynthesis; if (!S) return; S.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.08; const v = S.getVoices().find(v => /ko/i.test(v.lang)); if (v) u.voice = v; S.speak(u); } catch (_) {} },
+  annc(t, dur = 0) { const R = this.run; if (R) { R.annT = dur ? R.t + dur : 0; if (!dur) R.base = t; } const el = $('dvAnn'); if (el) { el.textContent = t; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } },
+  /* ── HUD ── */
+  hud() { if ($('dvHud').dataset.ok) return; const H = $('dvHud'); H.dataset.ok = 1;
+    H.innerHTML = `<div class="dhInfo"><span class="dhMode"></span><b class="dhScore"></b><i class="dhSec"></i><em class="dhTime"></em></div><div id="dvAnn"></div>
+      <div class="dhR"><canvas id="dvMap" width="170" height="190"></canvas><div class="dhBtns"><button data-a="cam">🎥 시점 <kbd>C</kbd></button><button data-a="voice">🔊 음성</button><button data-a="jump" class="prOnly">⏩ 구간 이동</button><button data-a="quit">🏫 학원으로</button></div></div>
+      <div id="dvJump"><b>연습할 구간으로 바로 가기</b>${[['hill', '⛰ 경사로'], ['park', '🅿 직각 주차'], ['sig', '🚦 신호 교차로'], ['emg', '⚠ 돌발'], ['acc', '💨 가속']].map(([k, n]) => `<button data-j="${k}">${n}</button>`).join('')}<button data-j="start">🔁 처음부터</button></div>
+      <div class="dhKeys">W/↑ 가속 · S/↓ 브레이크 · A D 핸들 · Space 급정지 · P R N F 기어 · Q E 깜빡이 · Z 비상등 · L 전조등 · V 와이퍼 · B 안전띠</div>
+      <div class="dhDash"><div class="dhSpd"><b>0</b><i>km/h</i></div><div class="dhGear">${['P', 'R', 'N', 'D'].map(g => `<button data-a="g${g}">${g}</button>`).join('')}</div>
+        <div class="dhIco"><button data-a="sl" title="왼쪽 깜빡이 Q">⬅</button><button data-a="lt" title="전조등 L">💡</button><button data-a="wp" title="와이퍼 V">🌧</button><button data-a="haz" title="비상등 Z" class="hz">⚠</button><button data-a="sr" title="오른쪽 깜빡이 E">➡</button><button data-a="belt" title="안전띠 B">💺</button></div></div>
+      <div class="dhSteer"><button data-h="left">◀</button><button data-h="right">▶</button></div><div class="dhPed"><button data-h="brake" class="brk">브레이크</button><button data-h="gas" class="gas">가속</button></div><div id="dvRes"></div>`;
+    H.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.h) return; if (b.dataset.j) { if (b.dataset.j === 'start') { this.reset(this.run.mode); $('dvJump').classList.remove('show'); } else this.jump(b.dataset.j); return; }
+      const a = b.dataset.a; if (a === 'voice') { this.voice = !this.voice; try { localStorage.setItem('moriahDrvVoice', this.voice ? '1' : '0'); } catch (_) {} if (!this.voice) try { speechSynthesis.cancel(); } catch (_) {} this.hudSync(); return; } if (a === 'jump') { $('dvJump').classList.toggle('show'); return; } if (a) this.act(a); });
+    for (const b of H.querySelectorAll('[data-h]')) { const k = b.dataset.h, on = e => { e.preventDefault(); this.tk[k] = 1; b.classList.add('on'); }, off = () => { this.tk[k] = 0; b.classList.remove('on'); }; b.addEventListener('pointerdown', on); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, off); }
+    try { this.voice = localStorage.getItem('moriahDrvVoice') !== '0'; } catch (_) {} },
+  hudSync() { const H = $('dvHud'), C = this.car, R = this.run; if (!H || !C || !R) return; H.querySelectorAll('.dhGear button').forEach(b => b.classList.toggle('on', b.dataset.a === 'g' + C.gear)); for (const k of ['lt', 'wp', 'haz', 'belt']) H.querySelector(`[data-a="${k}"]`)?.classList.toggle('on', !!C[k]);
+    H.querySelector('.dhMode').textContent = R.mode === 'test' ? '기능 시험' : '연습'; H.querySelector('.dhScore').textContent = R.mode === 'test' ? (R.dq ? '실격' : `${Math.max(0, R.sc)}점`) : `감점 ${R.log.reduce((a, b) => a + b[0], 0)}`; H.querySelector('[data-a="voice"]').textContent = this.voice ? '🔊 음성' : '🔇 음성'; H.dataset.m = R.mode; },
+  hudTick(dt) { const H = $('dvHud'), C = this.car, R = this.run; if (!H) return; const kmh = Math.round(Math.abs(C.v) * 3.6); H.querySelector('.dhSpd b').textContent = kmh; H.querySelector('.dhSpd').classList.toggle('fast', kmh >= 20);
+    const on = (Math.floor(this.t * 2.6) % 2) === 0; H.querySelector('[data-a="sl"]').classList.toggle('on', (C.sl || C.haz) && on); H.querySelector('[data-a="sr"]').classList.toggle('on', (C.sr || C.haz) && on);
+    let sec = R.ph === 'belt' ? '안전띠' : R.ph === 'prep' ? '기기 조작' : R.ph === 'done' ? '끝' : '주행'; if (R.ph === 'drive') for (const [, n, a, b] of this.SEC) if (R.s >= this.SX[a] && R.s <= this.SX[b]) sec = n; H.querySelector('.dhSec').textContent = sec;
+    H.querySelector('.dhTime').textContent = `${Math.floor(R.t / 60)}:${String(Math.floor(R.t % 60)).padStart(2, '0')}`;
+    if (R.annT && R.t > R.annT) { R.annT = 0; const el = $('dvAnn'); if (el) el.textContent = R.base || ''; }
+    if (R.ph === 'prep' && R.ci >= 0 && R.ci < R.cmds.length && !(R.ci % 1) && R.mode === 'test') { const el = $('dvAnn'); if (el) el.textContent = `🔧 ${R.cmds[R.ci].t} (${R.cmds[R.ci].k}) · ${Math.max(0, 5 - R.ct).toFixed(1)}초`; }
+    this.boardDraw(R.mode === 'test' ? (R.dq ? '실격' : `${Math.max(0, R.sc)}점`) : '연습 주행', sec, `${kmh} km/h · ${Math.floor(R.t / 60)}:${String(Math.floor(R.t % 60)).padStart(2, '0')}`);
+    this.mapDraw(); },
+  mapDraw() { const cv = $('dvMap'); if (!cv || !this.P) return; const c = cv.getContext('2d'), W = cv.width, H = cv.height, k = Math.min(W / 92, H / 102), X = x => (x + 14) * k, Z = z => (z + 8) * k;
+    c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(20,40,28,.72)'; c.beginPath(); c.roundRect?.(0, 0, W, H, 14); c.fill();
+    if (!this._mp) { this._mp = new Path2D(); this.P.forEach(([x, z], i) => i ? this._mp.lineTo(X(x), Z(z)) : this._mp.moveTo(X(x), Z(z))); this._mp.closePath(); }
+    c.lineJoin = 'round'; c.strokeStyle = '#6f757c'; c.lineWidth = 7 * k; c.stroke(this._mp); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; c.stroke(this._mp);
+    const B = DRC.BAY; c.fillStyle = '#f2c230'; c.fillRect(X(B.x1), Z(B.z1), (B.x2 - B.x1) * k, (B.z2 - B.z1) * k); c.fillStyle = '#6f757c'; c.fillRect(X(DRC.CROSS.x1), Z(DRC.CROSS.z1), (DRC.CROSS.x2 - DRC.CROSS.x1) * k, 7 * k);
+    c.fillStyle = this.lightK === 'r' ? '#ff3b30' : this.lightK === 'y' ? '#ffcc00' : '#22d36b'; c.beginPath(); c.arc(X(66.4), Z(33.6), 3.5, 0, 7); c.fill(); c.fillStyle = '#d9cfa8'; c.fillRect(X(-3.5), Z(37), 7 * k, 7 * k);
+    const C = this.car; c.save(); c.translate(X(C.x), Z(C.z)); c.rotate(-C.yaw); c.fillStyle = '#ffd43b'; c.strokeStyle = '#111'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 7); c.lineTo(4.5, -5); c.lineTo(-4.5, -5); c.closePath(); c.fill(); c.stroke(); c.restore(); },
+  /* ── 학원 화면 (접수대 옆 안내판) ── */
+  nick() { return (typeof net !== 'undefined' && net.name) || (PROF && PROF.nick) || ($('meName')?.textContent) || '모리아'; },
+  ui() { const st = this.st, el = $('dvUI'), nL = this.lesDone(), N = DRV_LES.length, k = st.kind || '2', reg = !!st.reg;
+    const say = !reg ? '어서 오세요! 모리아 운전학원이에요 😊 접수부터 도와드릴게요.' : nL < N ? `학과 교육 ${nL}/${N}단원 들었어요. 그림 보면서 천천히 들어 봐요. 기능 연습장은 지금도 열려 있어요!` : !st.wp ? `학과 교육 끝! 이제 학과 시험이에요. ${k}종은 ${this.passOf(k)}점이면 합격!` : !st.sp ? '학과 합격 축하해요! 연습장에서 충분히 연습하고 기능 시험을 봐요. 80점이면 합격!' : !st.lic ? '기능 시험 합격! 사진 찍고 예쁜 면허증을 만들어 드릴게요 📸' : '면허 딴 걸 축하해요! 처음엔 초보운전 스티커 잊지 말고요. 도로 주행 연수 · 카셰어 · 교회차 운행은 곧 열려요.';
+    const step = (n, em, t, sub, state, go, btn) => `<div class="dvStep ${state}"${state !== 'lock' ? ` data-go="${go}"` : ''}><span class="n">${state === 'done' ? '✓' : state === 'lock' ? '🔒' : n}</span><div class="tx"><b>${em} ${t}</b><i>${sub}</i></div>${state !== 'lock' ? `<button data-go="${go}">${btn}</button>` : ''}</div>`;
+    el.innerHTML = `<div class="dvP"><div class="dvHd"><span class="lg">🚗</span><div><b>모리아 운전학원</b><i>MORIAH DRIVING SCHOOL</i></div><button class="dvX" data-go="exit">나가기 ✕</button></div>
+      <div class="dvSay"><span>👩‍🏫</span><p><b>김모리 강사</b>${say}</p></div><div class="dvSteps">
+      ${step(1, '📝', '수강 등록', reg ? `${k}종 보통 · 수강번호 ${st.sid || ''}` : '1종 · 2종 보통 고르기 · 수강료 50 달란트', reg ? 'done' : 'now', 'reg', reg ? '수강증' : '등록')}
+      ${step(2, '📚', '학과 교육', `${nL}/${N}단원 · 그림 강의와 확인 문제`, !reg ? 'lock' : nL >= N ? 'done' : 'now', 'les', nL >= N ? '다시 보기' : '수업 듣기')}
+      ${step(3, '✍️', '학과 시험', st.wp ? `합격 ${st.ws}점 · 최고 ${st.wb || st.ws}점` : `20문제 · ${this.passOf(k)}점 이상 합격${st.wb ? ` · 최고 ${st.wb}점` : ''}`, !reg || nL < N ? 'lock' : st.wp ? 'done' : 'now', 'exam', st.wp ? '다시 풀기' : '시험 보기')}
+      ${step(4, '🚗', '기능 연습장', `경사로 · 직각 주차 · 신호 교차로 · 돌발 · 가속${st.pr ? ` · 연습 ${st.pr}번` : ''}`, !reg ? 'lock' : 'now', 'prac', '연습하러 가기')}
+      ${step(5, '🏁', '기능 시험', st.sp ? `합격 ${st.sks}점` : `80점 이상 합격${st.sk ? ` · 최고 ${st.sk}점` : ''}`, !st.wp ? 'lock' : st.sp ? 'done' : 'now', 'test', st.sp ? '다시 보기' : '시험 보기')}
+      ${step(6, '🪪', '운전면허증', st.lic ? `${st.lic.no}` : '사진 찍고 면허증 받기', !st.sp ? 'lock' : st.lic ? 'done' : 'now', st.lic ? 'card' : 'photo', st.lic ? '면허증 보기' : '사진 찍기')}
+      </div><div class="dvNext">🛣 다음 단계 · 도로 주행 연수 → 카셰어 → 교회차 운행 <em>준비 중</em></div></div>`;
+    el.onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; e.stopPropagation(); const g = b.dataset.go; if (g === 'exit') return this.exit(); if (g === 'reg') return this.regM(); if (g === 'les') return this.lesList(); if (g === 'exam') return this.examM(); if (g === 'prac') return this.goCourse('prac'); if (g === 'test') return this.goCourse('test'); if (g === 'photo') return this.photoM(); if (g === 'card') return this.showCard(); }; },
+  openM(html, cls = '') { const M = $('dvM'); M.className = 'show ' + cls; M.innerHTML = `<div class="dvMc">${html}</div>`; return M.firstChild; },
+  closeM() { const M = $('dvM'); if (M) { M.className = ''; M.innerHTML = ''; } this.L = null; this.X = null; },
+  /* 수강 등록 */
+  regM() { const st = this.st; let k = st.kind || '2';
+    const draw = () => { const B = this.openM(`<h3>📝 수강 등록</h3>${st.reg ? `<div class="rgCard"><span>🚗</span><div><b>모리아 운전학원 수강증</b><i>${esc(this.nick())} · ${st.kind}종 보통 · ${st.sid}</i></div></div>` : ''}
+      <p class="mut">어떤 면허를 딸까요? ${st.wp ? '(학과 시험에 합격해서 바꿀 수 없어요)' : ''}</p><div class="rgK">${[['2', '2종 보통', '승용차 · 10인승까지 승합차', '학과 합격 60점'], ['1', '1종 보통', '15인승 교회 승합차까지 ⛪', '학과 합격 70점']].map(([v, n, d, p]) => `<button data-k="${v}" class="${k === v ? 'on' : ''}"${st.wp ? ' disabled' : ''}><b>${n}</b><i>${d}</i><em>${p}</em></button>`).join('')}</div>
+      ${st.reg ? `<div class="mBtns"><button data-a="save" class="pri"${st.wp ? ' disabled' : ''}>종별 바꾸기</button><button data-a="x">닫기</button></div>` : `<p class="mut">수강료 <b>50 달란트</b> · 학과 교육과 기능 연습은 몇 번이든 무료예요 (보유 ${fmtT(WAL.d.bal)})</p><div class="mBtns"><button data-a="ok" class="pri">등록하기</button><button data-a="x">다음에</button></div>`}`);
+      B.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { k = b.dataset.k; draw(); return; } const a = b.dataset.a; if (a === 'x') return this.closeM();
+        if (a === 'save') { st.kind = k; INV.save(); this.closeM(); this.ui(); return ui.toast(`🚗 ${k}종 보통으로 바꿨어요`); }
+        if (a === 'ok') { if (!WAL.spend(50)) return ui.toast('달란트가 부족해요 · 출석과 활동으로 모을 수 있어요'); st.reg = Date.now(); st.kind = k; st.sid = 'M' + String(Date.now() % 1e6).padStart(6, '0'); INV.save(); this.snd('ok'); this.closeM(); this.ui(); ui.toast(`📝 ${k}종 보통 수강 등록 완료! 학과 교육부터 들어 봐요`); } }; };
+    draw(); },
+  /* 학과 교육 */
+  fig(i) { const s = typeof i === 'function' ? i() : DRV_SVG[i]; return s || ''; },
+  lesList() { const L = this.st.les || {}; const B = this.openM(`<h3>📚 학과 교육 <small>${this.lesDone()}/${DRV_LES.length}단원</small></h3><p class="mut">단원마다 그림 강의를 보고 확인 문제를 풀면 끝나요. 모두 들으면 학과 시험을 볼 수 있어요.</p>
+      <div class="lsGrid">${DRV_LES.map((c, i) => `<button data-c="${i}" class="${L[c.id] ? 'done' : ''}"><span class="em">${c.em}</span><b>${i + 1}. ${c.t}</b><i>${c.sub}</i>${L[c.id] ? '<em>✓ 완료</em>' : `<em>${c.s.length}장</em>`}</button>`).join('')}</div><div class="mBtns"><button data-a="x">닫기</button></div>`, 'wide');
+    B.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) return this.lesson(+b.dataset.c); this.closeM(); this.ui(); }; },
+  lesson(ci, i = 0) { this.L = { ci, i, ph: 'slide', qi: 0, ok: 0 }; this.lesDraw(); },
+  lesDraw() { const L = this.L; if (!L) return; const c = DRV_LES[L.ci], n = c.s.length;
+    if (L.ph === 'slide') { const s = c.s[L.i]; const B = this.openM(`<div class="lsHd"><button data-a="list">← 목록</button><b>${L.ci + 1}단원 · ${c.em} ${c.t}</b><span>${L.i + 1} / ${n}</span></div><div class="lsBar"><i style="width:${(L.i + 1) / (n + 1) * 100}%"></i></div>
+        <div class="lsBody"><div class="lsFig">${this.fig(s.i)}</div><div class="lsTxt"><h4>${s.h}</h4><p>${s.p}</p>${s.tip ? `<div class="lsTip">💡 ${s.tip}</div>` : ''}</div></div>
+        <div class="lsNav"><button data-a="prev"${L.i ? '' : ' disabled'}>◀ 이전</button><button data-a="read">🔊 읽어 주기</button><button data-a="next" class="pri">${L.i < n - 1 ? '다음 ▶' : '확인 문제 ✍️'}</button></div>`, 'wide');
+      B.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (a === 'list') return this.lesList(); if (a === 'prev') { L.i--; return this.lesDraw(); } if (a === 'next') { if (L.i < n - 1) L.i++; else { L.ph = 'quiz'; L.qi = 0; } return this.lesDraw(); } if (a === 'read') { const d = document.createElement('div'); d.innerHTML = `${s.h}. ${s.p} ${s.tip || ''}`; const v = this.voice; this.voice = true; this.say(d.textContent.replace(/\s+/g, ' ')); this.voice = v; } }; return; }
+    if (L.ph === 'quiz') { const qi = c.q[L.qi], Q = DRV_QB[qi]; const B = this.openM(`<div class="lsHd"><button data-a="list">← 목록</button><b>${L.ci + 1}단원 확인 문제</b><span>${L.qi + 1} / ${c.q.length}</span></div><div class="lsBar"><i style="width:${(n + (L.qi + 1) / c.q.length) / (n + 1) * 100}%"></i></div>${this.qHtml(Q)}<div class="qEx"></div><div class="lsNav"><button data-a="next" class="pri" disabled>다음 ▶</button></div>`, 'wide');
+      B.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'list') return this.lesList(); if (b.dataset.o !== undefined && !L.ans) { L.ans = 1; const o = +b.dataset.o, ok = o === Q.a; if (ok) L.ok++; B.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; x.classList.toggle('right', +x.dataset.o === Q.a); x.classList.toggle('wrong', +x.dataset.o === o && !ok); }); B.querySelector('.qEx').innerHTML = `<b>${ok ? '⭕ 정답!' : '❌ 아쉬워요'}</b> ${Q.ex}`; B.querySelector('.qEx').className = 'qEx show ' + (ok ? 'ok' : 'no'); B.querySelector('[data-a="next"]').disabled = false; this.snd(ok ? 'ok' : 'soft'); return; }
+        if (b.dataset.a === 'next') { L.ans = 0; if (L.qi < c.q.length - 1) { L.qi++; return this.lesDraw(); } L.ph = 'end'; return this.lesDraw(); } }; return; }
+    const st = this.st, first = !(st.les || {})[c.id]; st.les = st.les || {}; st.les[c.id] = Date.now(); INV.save(); if (first) WAL.add(10, `학과 ${L.ci + 1}단원`); this.snd('win');
+    const nx = DRV_LES.findIndex((d, j) => !st.les[d.id] && j !== L.ci), all = this.lesDone() >= DRV_LES.length;
+    const B = this.openM(`<div class="lsEnd"><span>${c.em}</span><h3>${L.ci + 1}단원 「${c.t}」 완료!</h3><p>확인 문제 ${L.ok} / ${c.q.length} 맞혔어요${first ? ' · +10 달란트' : ''}</p>${all ? '<p class="big">🎉 학과 교육을 모두 들었어요! 이제 학과 시험을 볼 수 있어요.</p>' : ''}
+      <div class="mBtns">${all ? '<button data-a="exam" class="pri">✍️ 학과 시험 보러 가기</button>' : nx >= 0 ? `<button data-a="nx" class="pri">${DRV_LES[nx].em} ${nx + 1}단원 이어서</button>` : ''}<button data-a="list">목록</button></div></div>`, 'wide');
+    B.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'nx') return this.lesson(nx); if (b.dataset.a === 'exam') return this.examM(); this.lesList(); }; this.ui(); },
+  qHtml(Q) { const f = Q.i ? this.fig(Q.i) : ''; return `<div class="qBox">${f ? `<div class="qFig">${f}</div>` : ''}<div class="qR"><h4>${Q.q}</h4><div class="qOpts ${Q.o.length === 2 ? 'ox' : ''}">${Q.o.map((o, k) => `<button data-o="${k}">${Q.o.length === 2 ? `<b>${o === 'O' ? '⭕' : '❌'}</b>` : `<span>${'①②③④'[k]}</span>`}${Q.o.length === 2 ? '' : o}</button>`).join('')}</div></div></div>`; },
+  /* 학과 시험 */
+  examM() { const st = this.st, k = st.kind || '2'; if (this.lesDone() < DRV_LES.length) return ui.toast('학과 교육을 모두 들은 다음 볼 수 있어요');
+    const B = this.openM(`<h3>✍️ 학과 시험 · ${k}종 보통</h3><div class="exIntro"><div><b>20</b><i>문제</i></div><div><b>5</b><i>점씩</i></div><div><b>${this.passOf(k)}</b><i>점 합격</i></div></div><p class="mut">그림 문제도 나와요. 다 풀고 나면 틀린 문제의 해설을 볼 수 있어요.${st.wb ? ` (지금까지 최고 ${st.wb}점)` : ''}</p><div class="mBtns"><button data-a="go" class="pri">시험 시작</button><button data-a="x">다음에</button></div>`, 'wide');
+    B.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'go') { const idx = DRV_QB.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 20); this.X = { idx, i: 0, ans: [] }; return this.examDraw(); } this.closeM(); }; },
+  examDraw() { const X = this.X; if (!X) return; if (X.i >= X.idx.length) return this.examEnd(); const Q = DRV_QB[X.idx[X.i]];
+    const B = this.openM(`<div class="lsHd"><b>✍️ 학과 시험</b><span>${X.i + 1} / ${X.idx.length}</span></div><div class="lsBar"><i style="width:${(X.i + 1) / X.idx.length * 100}%"></i></div>${this.qHtml(Q)}`, 'wide');
+    B.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; X.ans[X.i] = +b.dataset.o; b.classList.add('pick'); this.snd('click'); X.i++; setTimeout(() => this.examDraw(), 220); }; },
+  examEnd() { const X = this.X, st = this.st, k = st.kind || '2', ok = X.idx.filter((q, i) => DRV_QB[q].a === X.ans[i]).length, sc = ok * 5, pass = sc >= this.passOf(k), first = pass && !st.wp;
+    st.wb = Math.max(st.wb || 0, sc); st.wn = (st.wn || 0) + 1; if (first) { st.wp = Date.now(); st.ws = sc; WAL.add(50, '✍️ 학과 시험 합격'); } INV.save(); this.snd(pass ? 'win' : 'bad');
+    const wrong = X.idx.map((q, i) => [q, X.ans[i]]).filter(([q, a]) => DRV_QB[q].a !== a);
+    const B = this.openM(`<div class="exRes ${pass ? 'ok' : 'no'}"><div class="drStamp">${pass ? '합격' : '불합격'}</div><b>${sc}<small>점</small></b><i>${ok} / 20 정답 · 합격선 ${this.passOf(k)}점</i></div>${first ? '<p class="big">🎉 학과 시험 합격! 이제 기능 시험을 볼 수 있어요 (+50 달란트)</p>' : ''}
+      ${wrong.length ? `<h4 class="wrH">틀린 문제 다시 보기 (${wrong.length})</h4><div class="wrL">${wrong.map(([q, a]) => { const Q = DRV_QB[q]; return `<div class="wr"><b>${Q.q}</b><span>내 답: ${a === undefined ? '-' : esc(Q.o[a])} · 정답: <em>${esc(Q.o[Q.a])}</em></span><i>${Q.ex}</i></div>`; }).join('')}</div>` : '<p class="big">💯 만점이에요!</p>'}
+      <div class="mBtns">${pass ? '<button data-a="prac" class="pri">🚗 기능 연습장 가기</button>' : '<button data-a="again" class="pri">🔁 다시 풀기</button><button data-a="les">📚 강의 다시 보기</button>'}<button data-a="x">닫기</button></div>`, 'wide');
+    B.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (a === 'again') return this.examM(); if (a === 'les') return this.lesList(); if (a === 'prac') return this.goCourse('prac'); this.closeM(); this.ui(); }; this.ui(); },
+  /* ── 면허증 사진 · 발급 ── */
+  photo() { try { return localStorage.getItem('moriahLic369Ph') || ''; } catch (_) { return ''; } },
+  setPhoto(d) { try { localStorage.setItem('moriahLic369Ph', d); return true; } catch (_) { ui.toast('사진을 저장하지 못했어요 (저장 공간 부족)'); return false; } },
+  charPhoto(bg = '#cfe6f7') { const W = 360, H = 450, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+    try { const sc = new THREE.Scene(); sc.background = new THREE.Color(bg); sc.add(new THREE.HemisphereLight('#fff7ee', '#c9b8a6', 2.0)); const k1 = new THREE.DirectionalLight('#ffffff', 2.3); k1.position.set(1.2, 2.2, 3); sc.add(k1); const k2 = new THREE.DirectionalLight('#dbe8ff', 0.8); k2.position.set(-2, 1, 2); sc.add(k2);
+      const src = app.player.model; const m = src ? src.clone(true) : makeChibi(CHIBI_SET[0][2]); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.visible = true; m.traverse(o => { if (o.isCSS2DObject) o.visible = false; }); sc.add(m); m.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(m), h = b.max.y - b.min.y, cx = (b.min.x + b.max.x) / 2, show = h * 0.6, cy = b.max.y - show * 0.47, cam = new THREE.PerspectiveCamera(22, W / H, 0.02, 60), dist = (show / 2) / Math.tan(11 * Math.PI / 180);
+      cam.position.set(cx, cy + h * 0.02, b.max.z + dist); cam.lookAt(cx, cy, 0); r.render(sc, cam); return r.domElement.toDataURL('image/jpeg', 0.9); } finally { r.dispose(); r.forceContextLoss?.(); } },
+  upPhoto(file, cb) { if (!file || !/^image\//.test(file.type)) return ui.toast('사진 파일을 골라 주세요'); const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const W = 360, H = 450, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.drawImage(im, (W - w) / 2, (H - h) / 2 - h * 0.04, w, h); cb(cv.toDataURL('image/jpeg', 0.86)); }; im.onerror = () => ui.toast('사진을 열지 못했어요'); im.src = rd.result; }; rd.readAsDataURL(file); },
+  photoM() { const st = this.st; if (!st.sp) return ui.toast('기능 시험에 합격하면 면허증을 받을 수 있어요'); let bg = st.bg || '#cfe6f7', cur = this.photo();
+    const BGS = [['#cfe6f7', '하늘'], ['#d8f0e0', '민트'], ['#fdf1d6', '크림'], ['#f8dbe4', '벚꽃'], ['#ffffff', '흰색']];
+    const draw = () => { const B = this.openM(`<h3>📸 면허증 사진 찍기</h3><div class="pbRow"><div class="pbPrev">${cur ? `<img src="${cur}" alt="">` : '<span>사진을 골라 주세요</span>'}<i class="flash"></i></div><div class="pbOpt">
+        <button data-a="char" class="pri">🧑 내 캐릭터 증명사진 찍기</button><div class="pbBg"><span>배경</span>${BGS.map(([c, n]) => `<button data-bg="${c}" class="${bg === c ? 'on' : ''}" style="background:${c}" title="${n}"></button>`).join('')}</div>
+        <label class="pbUp">📷 내 사진 올리기<input type="file" accept="image/*"></label><small>올린 사진은 이 기기에만 저장돼요. 서버로 보내지 않아요.</small></div></div>
+        <div class="mBtns"><button data-a="issue" class="pri"${cur ? '' : ' disabled'}>🪪 ${st.lic ? '이 사진으로 다시 만들기' : '이 사진으로 면허증 받기'}</button><button data-a="x">닫기</button></div>`, 'wide');
+      B.querySelector('input[type=file]').onchange = e => this.upPhoto(e.target.files[0], d => { cur = d; st.pm = 'up'; draw(); });
+      B.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.bg) { bg = b.dataset.bg; st.bg = bg; if (st.pm !== 'up' || !cur) { try { cur = this.charPhoto(bg); st.pm = 'char'; } catch (er) { console.warn(er); } } draw(); return; }
+        const a = b.dataset.a; if (a === 'x') return this.closeM(); if (a === 'char') { try { cur = this.charPhoto(bg); st.pm = 'char'; this.snd('click'); draw(); const f = $('dvM').querySelector('.flash'); f?.classList.add('on'); } catch (er) { console.warn(er); ui.toast('사진을 찍지 못했어요'); } return; }
+        if (a === 'issue' && cur) { if (!this.setPhoto(cur)) return; this.issue(); } }; };
+    draw(); },
+  issue() { const st = this.st, first = !st.lic, now = new Date(); if (first) { const r = rng((Date.now() ^ (this.nick().length * 7919)) >>> 0); st.lic = { no: `모리아 ${String(now.getFullYear()).slice(2)}-${String(Math.floor(r() * 1e6)).padStart(6, '0')}-${String(Math.floor(r() * 100)).padStart(2, '0')}`, at: Date.now(), kind: st.kind || '2' }; INV.add('lic369', 1, false); INV.badge('drv369'); } else st.lic.kind = st.kind || st.lic.kind; INV.save();
+    this.ui(); this.roomMe(); this.showCard(first); if (first) ui.toast('🪪 모리아 운전면허증이 가방(쿠폰 칸)에 들어갔어요!'); },
+  async drawCard() { try { await document.fonts?.ready; } catch (_) {} const st = this.st, L = st.lic || {}, W = 1012, H = 638, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    const F = (w, s, fam = '"Noto Sans KR",sans-serif') => `${w} ${s}px ${fam}`;
+    rr(0, 0, W, H, 42); c.save(); c.clip();
+    let g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#e6f6ec'); g.addColorStop(0.5, '#e8f1fb'); g.addColorStop(1, '#f4ebfb'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.lineWidth = 1.2; for (let k = 0; k < 22; k++) { c.strokeStyle = `rgba(31,107,71,${0.05 + (k % 3) * 0.015})`; c.beginPath(); for (let x = 0; x <= W; x += 6) { const y = 330 + Math.sin(x / 70 + k * 0.45) * (30 + k * 7) + Math.sin(x / 23 + k) * 5; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+    c.save(); c.translate(W - 210, 420); for (let k = 0; k < 36; k++) { c.rotate(Math.PI / 18); c.strokeStyle = 'rgba(47,111,176,.09)'; c.beginPath(); c.ellipse(0, 0, 150, 52, 0, 0, Math.PI * 2); c.stroke(); } c.restore();
+    c.save(); c.globalAlpha = 0.07; c.fillStyle = '#1f6b47'; c.translate(640, 380); c.fillRect(-14, -150, 28, 300); c.fillRect(-90, -80, 180, 26); c.beginPath(); c.arc(0, 160, 120, Math.PI, 0); c.fill(); c.restore();
+    g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#1f6b47'); g.addColorStop(1, '#2f8a5e'); c.fillStyle = g; c.fillRect(0, 0, W, 124); c.fillStyle = '#f2c230'; c.fillRect(0, 124, W, 8);
+    c.fillStyle = '#fff'; c.font = F(900, 54); c.textBaseline = 'alphabetic'; c.fillText('모리아 운전면허증', 44, 72); c.font = F(700, 20, '"Space Grotesk","Noto Sans KR",sans-serif'); c.fillStyle = 'rgba(255,255,255,.82)'; c.fillText("MORIAH  DRIVER'S  LICENSE", 46, 104);
+    const kind = `${L.kind || st.kind || '2'}종 보통`; c.font = F(900, 34); const kw = c.measureText(kind).width + 48; rr(W - kw - 40, 36, kw, 58, 29); c.fillStyle = '#f2c230'; c.fill(); c.fillStyle = '#1d3b2a'; c.fillText(kind, W - kw - 16, 77);
+    const ph = this.photo(), im = ph ? await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = ph; }) : null;
+    const px = 46, py = 162, pw = 262, ph2 = 328; c.save(); c.shadowColor = 'rgba(0,0,0,.22)'; c.shadowBlur = 18; c.shadowOffsetY = 6; rr(px - 6, py - 6, pw + 12, ph2 + 12, 20); c.fillStyle = '#fff'; c.fill(); c.restore();
+    c.save(); rr(px, py, pw, ph2, 14); c.clip(); if (im) { const s = Math.max(pw / im.width, ph2 / im.height); c.drawImage(im, px + (pw - im.width * s) / 2, py + (ph2 - im.height * s) / 2, im.width * s, im.height * s); } else { c.fillStyle = '#cfe6f7'; c.fillRect(px, py, pw, ph2); c.font = F(900, 120); c.textAlign = 'center'; c.fillText('🙂', px + pw / 2, py + ph2 / 2 + 40); c.textAlign = 'left'; } c.restore();
+    const row = (y, k, v, big) => { c.fillStyle = '#6b7a72'; c.font = F(700, 20); c.fillText(k, 352, y); c.fillStyle = '#18241e'; c.font = F(big ? 900 : 800, big ? 40 : 28); c.fillText(v, 352, y + (big ? 44 : 36)); };
+    const d = new Date(L.at || Date.now()), ds = `${d.getFullYear()}. ${String(d.getMonth() + 1).padStart(2, '0')}. ${String(d.getDate()).padStart(2, '0')}.`;
+    row(178, '성명 NAME', this.nick(), 1); row(268, '면허번호 LICENSE No.', L.no || '-'); row(340, '발급일 ISSUED', ds); c.fillStyle = '#6b7a72'; c.font = F(700, 20); c.fillText('적성검사 기간', 620, 340); c.fillStyle = '#18241e'; c.font = F(800, 24); c.fillText(`${d.getFullYear() + 10}.01.01 ~ ${d.getFullYear() + 10}.12.31`, 620, 374);
+    row(412, '조건 CONDITION', '초보운전 · 도로 주행 연수 전'); c.fillStyle = '#2f6fb0'; c.font = F(800, 20); c.fillText(`학과 ${st.ws || '-'}점 · 기능 ${st.sks || '-'}점 · 안전띠 · 5030 약속 ✓`, 352, 486);
+    if (im) { c.save(); c.globalAlpha = 0.22; c.filter = 'grayscale(1)'; rr(W - 150, 168, 100, 125, 10); c.clip(); const s = Math.max(100 / im.width, 125 / im.height); c.drawImage(im, W - 150 + (100 - im.width * s) / 2, 168 + (125 - im.height * s) / 2, im.width * s, im.height * s); c.restore(); }
+    c.save(); c.translate(W - 205, 455); const hg = c.createConicGradient ? c.createConicGradient(0, 0, 0) : null; if (hg) { ['#ff9ad5', '#9ad8ff', '#a6ffcb', '#fff59a', '#ffb38a', '#ff9ad5'].forEach((col, i) => hg.addColorStop(i / 5, col)); c.globalAlpha = 0.42; c.fillStyle = hg; c.beginPath(); c.arc(0, 0, 58, 0, Math.PI * 2); c.fill(); }
+    c.globalAlpha = 0.6; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 58, 0, Math.PI * 2); c.stroke(); c.fillStyle = '#fff'; c.font = F(900, 18, '"Space Grotesk",sans-serif'); c.textAlign = 'center'; c.fillText('MORIAH', 0, 7); c.restore();
+    c.strokeStyle = 'rgba(31,107,71,.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(46, 540); c.lineTo(W - 46, 540); c.stroke();
+    c.fillStyle = '#18241e'; c.font = F(900, 30); c.fillText('모리아 운전학원장', 46, 590); c.save(); c.translate(368, 574); c.rotate(-0.12); c.strokeStyle = '#d0342c'; c.fillStyle = 'rgba(208,52,44,.1)'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 40, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = '#d0342c'; c.font = F(900, 19); c.textAlign = 'center'; c.fillText('모리아', 0, -3); c.fillText('운전학원', 0, 20); c.restore();
+    c.fillStyle = '#34465a'; c.font = F(700, 34, '"Noto Serif KR",serif'); c.textAlign = 'right'; c.fillText(this.nick(), W - 52, 594); c.textAlign = 'left'; c.fillStyle = '#7a8a82'; c.font = F(700, 14); c.fillText('서명', W - 52 - c.measureText(this.nick()).width - 260, 594);
+    c.fillStyle = 'rgba(31,107,71,.55)'; c.font = F(700, 11, '"Space Grotesk",sans-serif'); c.fillText('MORIAH·TOWN·SAFE·DRIVING·'.repeat(16), 0, H - 14); c.restore();
+    rr(1.5, 1.5, W - 3, H - 3, 41); c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 3; c.stroke(); return cv; },
+  async showCard(fresh) { this.css(); this.dom(); const st = this.st; if (!st.lic) return ui.toast('아직 면허증이 없어요 · 모리아 운전학원에서 딸 수 있어요'); const cv = await this.drawCard(), url = cv.toDataURL('image/png');
+    const B = this.openM(`<div class="lcWrap ${fresh ? 'fresh' : ''}"><div class="lcCard"><img src="${url}" alt="모리아 운전면허증"><i class="lcHolo"></i><i class="lcShine"></i></div></div>${fresh ? '<p class="big">🎉 축하해요! 모리아 운전면허를 땄어요</p>' : ''}<div class="mBtns"><button data-a="save" class="pri">💾 이미지로 저장</button>${this.on && this.view === 'room' ? '<button data-a="photo">📸 사진 바꾸기</button>' : ''}<button data-a="x">닫기</button></div>`, 'card');
+    const card = B.querySelector('.lcCard'), wrap = B.querySelector('.lcWrap'); wrap.addEventListener('pointermove', e => { const r = wrap.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; card.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 14}deg)`; card.style.setProperty('--sx', `${(x + 0.5) * 100}%`); card.style.setProperty('--sy', `${(y + 0.5) * 100}%`); });
+    wrap.addEventListener('pointerleave', () => { card.style.transform = ''; });
+    if (fresh) { this.snd('win'); this.say('축하합니다! 모리아 운전면허를 땄어요'); }
+    B.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (a === 'save') { const l = document.createElement('a'); l.href = url; l.download = `모리아운전면허증-${this.nick()}.png`; document.body.appendChild(l); l.click(); l.remove(); return; } if (a === 'photo') return this.photoM(); this.closeM(); if (this.on) this.ui(); }; },
+  /* ── 화면 요소 · 스타일 ── */
+  dom() { if ($('dvM')) return; const mk = (tag, id) => { const e = document.createElement(tag); e.id = id; document.body.appendChild(e); return e; }; if (!$('drvBtn')) mk('button', 'drvBtn'); mk('div', 'dvUI'); mk('div', 'dvHud'); mk('div', 'dvM').addEventListener('click', e => { if (e.target.id === 'dvM') this.closeM(); }); },
+  css() { if ($('dvCss')) return; this.dom(); const s = document.createElement('style'); s.id = 'dvCss'; s.textContent = DRV_CSS; document.head.appendChild(s); }
+};
+BADGES.push({ id: 'drv369', em: '🪪', name: '모리아 운전면허', d: '모리아 운전학원에서 운전면허를 땄어요' });
+SPECIAL.push({ id: 'lic369', name: '모리아 운전면허증', em: '🪪', k: 'coupon', d: '모리아 운전학원에서 받은 사진 면허증 · 눌러서 볼 수 있어요' });
+
 function loop() {
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05); app.t += dt; if (rawDt > hitch357) hitch357 = rawDt;
   app.ext.update(dt);
@@ -22535,7 +23197,7 @@ function loop() {
   if(app.player?.walk310?.root.visible && app.state!=='play'){app.player.walk310.root.visible=false;app.player.rig.visible=true;}
   if (app.state === 'play' || app.state === 'moving' || app.state === 'elev') {
     gsVisit328();
-    if (app.state === 'play') { app.player.update(dt, app.input, app.camCtl.yaw, app.world); RIDE.tick(dt); } else if (app.state === 'elev') app.player.update(dt, app.input, app.camCtl.yaw, ELV.w);
+    if (app.state === 'play') { app.player.update(dt, app.input, app.camCtl.yaw, app.world); RIDE.tick(dt); DRV.tick(dt); } else if (app.state === 'elev') app.player.update(dt, app.input, app.camCtl.yaw, ELV.w);
     RACE.tick(dt);
     app.camCtl.update(dt, app.player.pos, app.world, lv);
     try { SPEC.cam(dt); HS_INTRO.cam(dt); HS_REVEAL.cam(dt); } catch (e) { if (!SPEC._e) { SPEC._e = 1; console.warn('[Moriah] spec', e); } }   // v281 · v295 · v297: 관전 · 술래 대기 · 미검거 은신처 공개 카메라
