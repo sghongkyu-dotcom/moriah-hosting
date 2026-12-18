@@ -7588,6 +7588,17 @@ const CHIBI_MAT = {};
 const chibiM = (c, r = 0.62, extra) => { const k = c + r + (extra ? JSON.stringify(extra) : ''); if (!CHIBI_MAT[k]) { CHIBI_MAT[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: 0 }, extra || {})); CHIBI_MAT[k].userData.shared = true; } return CHIBI_MAT[k]; };
 const CHIBI_GEO = {};
 const cGeo = (k, f) => CHIBI_GEO[k] || (CHIBI_GEO[k] = f(), CHIBI_GEO[k].userData.shared = true, CHIBI_GEO[k]);
+/* ── v367: 👓 안경 — 눈높이에 맞춰 쓰고 · 😷 마스크를 쓰면 렌즈 아래쪽이 마스크 위에 살짝 얹혀요 (안경이 마스크 속으로 파묻히지 않게) ── */
+// 머리 기준 좌표: 눈 y 0.25 · x ±0.09 · 얼굴 앞 z 0.262 (머리 구 반지름 0.27 · 가로 1.04배) · 귀 x ±0.275, y 0.22
+const GL367 = { Y: 0.25, Z: 0.283, TILT: -0.3, DZ: 0.004,
+  build(col = '#2a2a2e') { const g = new THREE.Group(), fm = chibiM(col, 0.3), fr = new THREE.Group(); g.userData.gls367 = 1; g.userData.hs355 = 1; fr.userData.gls367F = 1; g.add(fr);
+    for (const s of [-1, 1]) { const r = new THREE.Mesh(cGeo('gl367r', () => new THREE.TorusGeometry(0.054, 0.0085, 8, 28)), fm); r.position.set(s * 0.092, 0, 0); r.rotation.y = s * 0.22; fr.add(r);
+      const t = new THREE.Mesh(cGeo('gl367t' + s, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s * 0.143, 0.004, -0.012), new THREE.Vector3(s * 0.2, 0.006, -0.05), new THREE.Vector3(s * 0.268, 0.008, -0.12), new THREE.Vector3(s * 0.292, 0.006, -0.18), new THREE.Vector3(s * 0.282, -0.012, -0.215)]), 24, 0.006, 6, false)), fm); g.add(t); }
+    const b = new THREE.Mesh(cGeo('gl367b', () => new THREE.TorusGeometry(0.022, 0.006, 6, 12, Math.PI)), fm); b.position.set(0, 0.008, 0.004); fr.add(b);
+    g.position.set(0, this.Y, this.Z); g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.userData.chibi = true; } }); return g; },
+  // 마스크를 썼으면 렌즈를 경첩 축으로 기울여 아래쪽이 마스크 위로 오게
+  fit(C) { if (!C?.head) return; const m = (C._wr || '').includes('m');
+    for (const k of C.head.children) if (k.userData.gls367) { k.position.z = this.Z + (m ? this.DZ : 0); for (const f of k.children) if (f.userData.gls367F) f.rotation.x = m ? this.TILT : 0; } } };
 const chibiText = (t, col = '#3a2f28') => { const k = 'txt:' + t + col; if (!CHIBI_MAT[k]) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
   g.fillStyle = col; g.font = `900 ${t.length > 2 ? 74 : 104}px "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 128, 70);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; CHIBI_MAT[k] = new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); CHIBI_MAT[k].userData.shared = true; } return CHIBI_MAT[k]; };
@@ -7660,7 +7671,7 @@ function makeChibi(o) {
     const br = add(head, cGeo('brim2', () => new THREE.CylinderGeometry(0.2, 0.2, 0.03, 28, 1, false, -Math.PI / 2, Math.PI)), cm, 0, cy + 0.055, 0.2, 1, 1, 1, 0.26);
     add(br, cGeo('brimE', () => new THREE.TorusGeometry(0.2, 0.016, 8, 24, Math.PI)), cm, 0, 0, 0, 1, 1, 1, Math.PI / 2, 0, 0); }
   for (let i = hat0; i < head.children.length; i++) head.children[i].userData.hat = 1;   // v280: 원래 모자 (산타모자 쓰면 숨겨요)
-  if (o.glasses) for (const s of [-1, 1]) add(head, tor(0.055, 0.008), M('#3a3a3a', 0.4), s * 0.09, hy(0.79), 0.262);
+  if (o.glasses) head.add(GL367.build('#3a3a3a'));   // v367: 눈높이 안경 (마스크 쓰면 마스크 위에 얹혀요)
   // v59: 모리아 친구들 소품
   const hand = (arm) => { const g = new THREE.Group(); g.position.set(0, -0.23, 0.03); arm.add(g); return g; };
   const accent = M(o.acc || '#cdbd9f', 0.5), deep = M(o.deep || '#bfae90');
@@ -17847,7 +17858,7 @@ function makeEquip(id, c) {
   else if (id === 'rib' || id === 'sakura') { const c = id === 'rib' ? '#ff5c8a' : '#ffc0d6'; if (id === 'rib') for (const s of [-1, 1]) { const w = new THREE.Mesh(cGeo('eqRib', () => new THREE.ConeGeometry(0.06, 0.12, 10)), M(c, 0.5)); w.rotation.z = s * Math.PI / 2; w.position.set(0.2 + s * 0.06, 0.45, 0.05); g.add(w); }
     else for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, p = new THREE.Mesh(cGeo('eqPet', () => new THREE.SphereGeometry(0.035, 10, 8)), M(c, 0.6)); p.position.set(0.22 + Math.cos(a) * 0.04, 0.45 + Math.sin(a) * 0.04, 0.08); g.add(p); }
     const k = new THREE.Mesh(cGeo('eqKnot', () => new THREE.SphereGeometry(0.03, 10, 8)), M(id === 'rib' ? '#e03a6c' : '#ffe27a', 0.5)); k.position.set(0.2, 0.45, 0.07); g.add(k); }
-  else if (id === 'gls') { for (const s of [-1, 1]) { const r = new THREE.Mesh(cGeo('eqGl', () => new THREE.TorusGeometry(0.058, 0.011, 8, 20)), M('#2a2a2e', 0.3)); r.position.set(s * 0.1, 0.2, 0.262); g.add(r); } const b = pBox(0.06, 0.012, 0.01, M('#2a2a2e', 0.3), 0, 0.21, 0.27); g.add(b); }
+  else if (id === 'gls') { for (const k of [...GL367.build().children]) g.add(k); g.position.set(0, GL367.Y, GL367.Z); g.userData.gls367 = 1; g.userData.hs355 = 1; }   // v367: 눈높이로 · 마스크 위에 얹히게
   else if (id.startsWith('medal')) { at = 'body'; const c = { medal1: '#e8c25a', medal2: '#cfd4da', medal3: '#c98a5a' }[id]; const rb = new THREE.Mesh(cGeo('medRib', () => new THREE.TorusGeometry(0.16, 0.012, 6, 24, Math.PI)), M('#2f5ac8', 0.6)); rb.rotation.set(0, 0, Math.PI); rb.position.set(0, 0.56, 0.12); rb.rotation.x = 0.35; g.add(rb);
     const d = pCyl(0.06, 0.06, 0.015, new THREE.MeshStandardMaterial({ color: c, metalness: 0.85, roughness: 0.25 }), 0, 0.4, 0.2); d.rotation.x = Math.PI / 2 - 0.2; g.add(d); }
   else if (id === 'scape') { at = 'body'; const red = M('#c8202f', 0.85), fur = M('#fbfaf6', 1);   // v194: 호데이 산타 망토
@@ -17909,6 +17920,7 @@ function applyEquip(c, list) {
   c._eq ??= {}; const want = new Set(list || []);
   for (const id of Object.keys(c._eq)) if (!want.has(id)) { const o = c._eq[id]; o.parent && o.parent.remove(o); (o.userData.arms || []).forEach(a => a.parent && a.parent.remove(a)); delete c._eq[id]; }
   for (const id of want) if (!c._eq[id]) { const o = makeEquip(id, c); (o.userData.at === 'head' ? c.head : c.bodyG).add(o); (o.userData.arms || []).forEach((a, i) => c.arms && c.arms[i] && c.arms[i].add(a)); c._eq[id] = o; }
+  GL367.fit(c);   // v367: 마스크를 쓴 채 안경을 끼면 마스크 위로
   KR360.place(c, want);   // v360: 키링 · 캔뱃지는 가방 · 배낭 · 몸 모양에 맞춰 자리 잡기
   const jk = want.has('jkt'); if (c.bodyG) for (const k of c.bodyG.children) if (k.userData.under) k.visible = !jk;
   const hatOn = ['santa', 'santaG', 'santaW', 'bean', 'cap'].some(id => want.has(id)); if (c.head) for (const k of c.head.children) if (k.userData.hat) k.visible = !hatOn;   // v280: 산타모자 쓰면 원래 모자 · 머리띠는 숨기기   // v165: 잠바 속 옷 장식은 숨기기
@@ -18244,6 +18256,7 @@ const SICK = {
   sneeze(C, bub, pos) { if (!C) return; const mk = (C._wr || '').includes('m'); C._snz = 0.45; bub?.say(mk ? '에취! (😷)' : SICK_K.c.say[0]); if (pos && typeof CLN !== 'undefined') CLN.puff(pos, mk ? 2 : 7, '#ffffff', 0.15, 0.12, 0.6); if (pos && !mk) VIT.expose?.(pos, C); try { HS.onSneeze(C); } catch (_) {} },   // v276: 마스크 쓴 재채기는 안 옮아요
   /* 😷 마스크 · 🧣 목도리 */
   wear(C, w) { if (!C || C.animal) return; w = w || ''; if ((C._wr ?? '') === w) return; C._wr = w; for (const o of C._wrM || []) o.parent?.remove(o); C._wrM = []; { const up = w.includes('m') ? 0.026 : 0; for (const o of C.faceM || []) if (o.material?.transparent && o.material.color?.getHexString?.() === 'ff8f9a') { o.userData.by0 ??= o.position.y; o.position.y = o.userData.by0 + up; } } const P = C.faceP || { my: 0.16, nose: 0.205, fz: 0.262 };
+    GL367.fit(C);   // v367: 안경을 마스크 위로
     if (w.includes('m')) { const g = MK355.build(); C.head.add(g); C._wrM.push(g); }
     if (w.includes('u')) { const g = new THREE.Group(), m = chibiM('#d8404a', 0.9), m2 = chibiM('#f2e6d6', 0.9); g.position.set(0, 0.52, 0);
       const r = new THREE.Mesh(cGeo('wr_muf', () => new THREE.TorusGeometry(0.135, 0.048, 10, 24)), m); r.rotation.x = Math.PI / 2; g.add(r);
