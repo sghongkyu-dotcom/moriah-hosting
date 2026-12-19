@@ -22419,7 +22419,7 @@ Object.assign(REC, {
 const EVP356 = { shown: false,
   sale() { return typeof CAFE_SALE !== 'undefined' && CAFE_SALE; },
   recWeek() { try { if (/[?&]evp=1/.test(location.search)) return true; } catch (_) {} const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() >= 17; },
-  want() { if (this.shown) return false; try { if (/[?&]evp=1/.test(location.search)) return true; if (localStorage.getItem('moriahEvp356') === dayKey()) return false; } catch (_) {} return this.sale() || this.recWeek(); },
+  want() { if (this.shown) return false; try { if (/[?&]evp=1/.test(location.search)) return true; if (localStorage.getItem('moriahEvp371') === dayKey()) return false; } catch (_) {} return this.sale() || this.recWeek(); },
   /* 입장 후: 내려오는 연출 · 출석 도장 창이 끝나고 다른 창이 없을 때 */
   queue() { if (!this.want()) return; const t0 = performance.now(), step = () => { if (this.shown || app.state !== 'play') return; const el = performance.now() - t0;
       const attBusy = $('att')?.classList.contains('show') || (el < 6000 && !WAL.askedToday && !WAL.stamped());
@@ -22429,7 +22429,13 @@ const EVP356 = { shown: false,
     const jk = (REC.list || []).filter(a => REC.sold(a)).slice(0, 5);
     const snow = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 47) % 100}%;animation-delay:${-(i * 0.73) % 6}s;animation-duration:${5 + (i * 1.3) % 4}s;font-size:${8 + (i * 5) % 9}px">❄</i>`).join('');
     P.innerHTML = `<div class="evpC" role="dialog" aria-label="성탄 주간 소식"><div class="evpSnow">${snow}</div><button class="evpX" data-ex="1" aria-label="닫기">✕</button>
-      <div class="evpTop"><small>MORIAH CHRISTMAS WEEK</small><h2>🎄 모리아의 성탄 주간</h2><p>따뜻한 음료 한 잔 들고, 새로 연 레코드 가게에 들러 봐요</p></div>
+      <div class="evpTop"><small>MORIAH CHRISTMAS WEEK</small><h2>🎄 모리아의 성탄 주간</h2><p>따뜻한 음료 한 잔 들고, 새로 연 운전학원과 레코드 가게에 들러 봐요</p></div>
+      <section class="evpS evpDrv"><div class="evpTag new">12/19 NEW</div><h3>🚗 모리아 운전학원 오픈!</h3>
+        <div class="evpSteps"><span>📝<b>수강 등록</b></span><i>›</i><span>📚<b>학과 교육</b></span><i>›</i><span>✍️<b>학과 시험</b></span><i>›</i><span>🚙<b>기능 시험</b></span><i>›</i><span>🪪<b>면허증</b></span></div>
+        <ul><li>📍 버스정류장 건너편 · 카케어 옆 건물 1층 (노란 간판)</li><li>📚 그림으로 배우는 학과 교육 <b>8단원</b> · 학과 시험 20문항</li><li>🚙 경사로 · 직각주차 · 신호 교차로 · 돌발 · 가속이 있는 <b>기능 연습장</b></li><li>🪪 내 캐릭터 사진이 들어간 <b>운전면허증</b> · 합격하면 학원 <b>명예의 전당</b>에 사진이 걸려요</li></ul>
+        <button class="evpGo" data-ego="drv">🧭 모리아 운전학원으로 길 안내</button></section>
+      <section class="evpS evpUp"><h3>✨ 이것도 새로워졌어요</h3>
+        <ul><li>🎄 <b>1층 로비 LED</b>가 눈 내리는 성탄 창문 화면으로 바뀌었어요</li><li>☕ <b>바리스타 알바</b> · 포터필터를 거꾸로 털면 커피 퍽이 툭 · 추출하면 컵에 커피가 차오르고, 스팀하면 우유 거품이 소복이</li></ul></section>
       ${sale ? `<section class="evpS evpCafe"><div class="evpTag">~ 12월 25일</div><h3>☕ 성탄 주간 음료 할인</h3><p class="evpBig">카페 모리아 <b>모든 음료 30%</b> 할인</p>
         <div class="evpDr">${dr.map(m => `<span><em>${m.em}</em><b>${esc(m.name)}</b><s>${m.p0 ? fmtT(m.p0) : ''}</s><i>${fmtT(m.p)}</i></span>`).join('')}</div>
         <button class="evpGo" data-ego="cafe">🧭 카페 모리아로 길 안내</button></section>` : ''}
@@ -22440,11 +22446,11 @@ const EVP356 = { shown: false,
       <div class="evpF"><label><input type="checkbox" id="evpNo"> 오늘 하루 그만 보기</label><button data-ex="1">확인</button></div></div>`;
     P.classList.add('show'); app.menuOpen = true; app.input?.keys?.clear?.();
     if (!jk.length) REC.load?.().then(() => { const L = (REC.list || []).filter(a => REC.sold(a)).slice(0, 5), box = P.querySelector('.evpJk'); if (box && L.length && P.classList.contains('show')) box.innerHTML = L.map((a, i) => `<span style="background-image:url(${a.jkUrl});--r:${(i - (L.length - 1) / 2) * 7}deg"></span>`).join(''); }); },
-  close() { const P = $('evp356'); if (!P?.classList.contains('show')) return; try { if ($('evpNo')?.checked) localStorage.setItem('moriahEvp356', dayKey()); } catch (_) {} P.classList.remove('show'); app.menuOpen = false; },
+  close() { const P = $('evp356'); if (!P?.classList.contains('show')) return; try { if ($('evpNo')?.checked) localStorage.setItem('moriahEvp371', dayKey()); } catch (_) {} P.classList.remove('show'); app.menuOpen = false; },
   poi(k) { return MMAP.POI().find(p => p.n.includes(k)); },
   click(e) { const b = e.target.closest('button'); if (!b) { if (e.target.id === 'evp356') this.close(); return; } const ds = b.dataset;
     if (ds.ex) return this.close();
-    if (ds.ego) { this.close(); if (ds.ego === 'req') return RQ356.openRemote(); const P = this.poi(ds.ego === 'cafe' ? '카페 모리아' : '모리아 레코드'); if (P) MMAP.go(P); } },
+    if (ds.ego) { this.close(); if (ds.ego === 'req') return RQ356.openRemote(); const P = this.poi(ds.ego === 'cafe' ? '카페 모리아' : ds.ego === 'drv' ? '모리아 운전학원' : '모리아 레코드'); if (P) MMAP.go(P); } },
   bind() { if (this.bound) return; this.bound = 1; const st = document.createElement('style'); st.textContent = EVP_CSS356; document.head.appendChild(st);
     const P = document.createElement('div'); P.id = 'evp356'; document.body.appendChild(P); P.onclick = e => this.click(e);
     addEventListener('keydown', e => { if (e.code === 'Escape' && P.classList.contains('show')) { e.preventDefault(); e.stopImmediatePropagation(); this.close(); } }, true); } };
@@ -22558,6 +22564,8 @@ const EVP_CSS356 = `#evp356{position:fixed;inset:0;z-index:80;display:none;align
 .evpJk{display:flex;justify-content:center;gap:0;margin:6px 0 10px;height:78px}.evpJk span{width:min(70px,17vw);height:min(70px,17vw);border-radius:6px;background:#222 center/cover;margin:0 -7px;box-shadow:0 5px 12px rgba(0,0,0,.3);transform:rotate(var(--r,0deg));border:2px solid #fff}
 .evpJk span.ph{display:flex;align-items:center;justify-content:center;font-size:30px;background:#1f3a30}
 .evpRec ul{margin:0 0 10px;padding:0 0 0 2px;list-style:none;font-size:13px;line-height:1.75}.evpRec li b{color:#c8202f}
+.evpDrv{border:2px solid #f2c230;background:linear-gradient(135deg,#fff 0,#fffaeb 100%)}.evpDrv ul,.evpUp ul{margin:0 0 10px;padding:0 0 0 2px;list-style:none;font-size:13px;line-height:1.75}.evpDrv li b,.evpUp li b{color:#1f6b47}.evpDrv .evpGo{width:100%;background:#1f6b47}.evpUp ul{margin:0}.evpUp h3{font-size:15px}
+.evpSteps{display:flex;align-items:center;justify-content:space-between;gap:2px;margin:4px 0 9px;padding:8px 6px;border-radius:12px;background:#1f3a30}.evpSteps span{display:flex;flex-direction:column;align-items:center;font-size:17px;line-height:1.2}.evpSteps b{font-size:10.5px;color:#f2c230;font-weight:800;white-space:nowrap}.evpSteps i{color:#e4c06a;font-style:normal;opacity:.7}
 .evpBtns{display:flex;gap:7px;flex-wrap:wrap}.evpGo{flex:1;min-width:150px;border:0;border-radius:12px;padding:10px 12px;font-weight:800;font-size:13.5px;cursor:pointer;background:#1f3a30;color:#fff}.evpGo.alt{background:#c8202f}.evpCafe .evpGo{width:100%;background:#8a3b22}
 .evpF{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 16px;font-size:12.5px;color:#6b6258}.evpF label{display:flex;align-items:center;gap:5px;cursor:pointer}
 .evpF button{border:0;border-radius:10px;background:#2a2622;color:#fff;font-weight:800;padding:9px 22px;cursor:pointer}
