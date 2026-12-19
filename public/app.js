@@ -9049,116 +9049,146 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
       const pa = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < pa.count; i++) uv.setXY(i, pa.getX(i) / 1.8, pa.getZ(i) / 1.8); uv.needsUpdate = true; }
   }
   /* 대형 LED (v38 · v301): ㄱ자 — 북쪽 벽(x −1.7 ~ 11.3) + 모서리에서 꺾여 동쪽 라임스톤 벽을 따라 남쪽 4.5m
-     화면: 잔잔한 크리스마스 겨울밤 영상 (오로라 · 베들레헴 별 · 눈 덮인 산과 마을 · 반짝이는 트리 · 보케 · 흩날리는 눈) */
+     화면: v370 성탄 창문 (커튼 · 원목 창틀 너머 눈 내리는 성탄 마을) */
   const lx1 = -1.7, lx2 = 11.3, ly1 = NH + 0.3, ly2 = H2 - 0.55, LE = 4.5, LWn = lx2 - lx1, LT = LWn + LE, LHh = ly2 - ly1;
-  const ledW = 1280, ledH = 320, ledCv = document.createElement('canvas'); ledCv.width = ledW; ledCv.height = ledH;
+  /* v370: 화면 = 🪟 성탄 창문 — 양끝 붉은 벨벳 커튼 · 짙은 원목 창틀(격자) · 모서리 원목 기둥
+     창밖: 분홍·보랏빛 저녁 하늘 · 눈 덮인 언덕 위 작은 집과 별 · 전구 줄을 두른 눈 지붕 마을 · 반짝이는 트리 · 내리는 눈
+     좌표: 캔버스 x 0 ~ LNX = 북쪽 면, LNX ~ ledW = 동쪽 꺾임 면 (실제 길이 비율 그대로라 늘어나지 않음) */
+  const ledH = 424, ledW = Math.round(ledH * LT / LHh), LNX = Math.round(ledW * LWn / LT);
+  const ledCv = document.createElement('canvas'); ledCv.width = ledW; ledCv.height = ledH;
   const ledC = ledCv.getContext('2d'), ledTex = new THREE.CanvasTexture(ledCv);
   ledTex.colorSpace = THREE.SRGBColorSpace; ledTex.anisotropy = 4;
-  // 정적 배경(밤하늘 · 설산 · 침엽수림 · 작은 예배당/마을 · 트리 실루엣)을 오프스크린에 1회 렌더
+  const Rl = rng(1225);
+  // 창 배치: 왼쪽 커튼 | 북쪽 창 3칸 | 모서리 기둥 | 동쪽 창 2칸 | 오른쪽 커튼
+  const CUR = 150, PIL0 = LNX - 34, PIL1 = LNX + 26, CUR2 = ledW - 128;
+  const rowsY = [14, 100, 112, 318, 330, ledH - 18];             // 위 칸 · 가로살 · 가운데 칸 · 가로살 · 아래 칸 · 창턱
+  const colsN = [CUR, PIL0], colsE = [PIL1, CUR2];
+  const mullX = [];                                               // 세로 창살 (12px)
+  for (const [a, b, n] of [[colsN[0], colsN[1], 3], [colsE[0], colsE[1], 2]]) for (let k = 1; k < n; k++) mullX.push(a + (b - a) * k / n);
+  // 정적 창밖 풍경 (하늘 · 언덕 · 마을 · 트리)을 오프스크린에 1회 렌더
   const bgCv = document.createElement('canvas'); bgCv.width = ledW; bgCv.height = ledH;
-  const bgC = bgCv.getContext('2d'), Rl = rng(1225);
-  { const w = ledW, h = ledH, c = bgC;
+  const lightsA = [], winsA = [], starsA = [];                    // 깜빡이는 전구 · 창문 불빛 · 별
+  { const w = ledW, h = ledH, c = bgCv.getContext('2d');
     const sk = c.createLinearGradient(0, 0, 0, h);
-    sk.addColorStop(0, '#071022'); sk.addColorStop(0.45, '#122444'); sk.addColorStop(0.78, '#1f3658'); sk.addColorStop(1, '#3b2b27');
+    sk.addColorStop(0, '#2c2458'); sk.addColorStop(0.18, '#4c3a7a'); sk.addColorStop(0.3, '#8a5c98'); sk.addColorStop(0.5, '#c87aa6'); sk.addColorStop(1, '#b07aa8');
     c.fillStyle = sk; c.fillRect(0, 0, w, h);
-    const hg = c.createRadialGradient(w * 0.44, h * 0.88, 10, w * 0.44, h * 0.88, w * 0.48);
-    hg.addColorStop(0, 'rgba(255,184,108,0.22)'); hg.addColorStop(0.55, 'rgba(220,140,85,0.08)'); hg.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = hg; c.fillRect(0, 0, w, h);
-    const ridge = (base, amp, col, hi, seed) => { const r2 = rng(seed), pts = []; let y = base;
-      for (let x = 0; x <= w; x += 12) { y += (r2() - 0.5) * 16; y = clamp(y, base - amp, base + amp * 0.35); pts.push([x, y - Math.sin(x / w * 8 + seed) * amp * 0.42]); }
-      c.fillStyle = col; c.beginPath(); c.moveTo(0, h); pts.forEach(([x, py]) => c.lineTo(x, py)); c.lineTo(w, h); c.closePath(); c.fill();
-      if (hi) { c.strokeStyle = hi; c.lineWidth = 2.5; c.beginPath(); pts.forEach(([x, py], i) => i ? c.lineTo(x, py + 1) : c.moveTo(x, py + 1)); c.stroke(); } };
-    ridge(h * 0.64, 58, '#1a2d4c', 'rgba(215,232,255,0.32)', 11);
-    ridge(h * 0.72, 42, '#13233c', 'rgba(195,218,248,0.22)', 23);
-    ridge(h * 0.80, 26, '#0d1b30', null, 37);
-    // 눈 덮인 언덕 바닥
-    const sn = c.createLinearGradient(0, h * 0.80, 0, h); sn.addColorStop(0, '#dce8f5'); sn.addColorStop(0.45, '#b6cae0'); sn.addColorStop(1, '#7c93b0');
-    c.fillStyle = sn; c.beginPath(); c.moveTo(0, h);
-    for (let x = 0; x <= w; x += 20) c.lineTo(x, h * 0.84 + Math.sin(x * 0.008) * 10 + Math.cos(x * 0.019) * 5);
-    c.lineTo(w, h); c.closePath(); c.fill();
-    // 배경 침엽수 실루엣
-    const pine = (px, py, ph, col, snow) => { const pw = ph * 0.46; c.fillStyle = col;
-      for (let k = 0; k < 3; k++) { const y0 = py - ph + k * ph * 0.25, y1 = y0 + ph * 0.46, rw = pw * (0.48 + k * 0.26);
-        c.beginPath(); c.moveTo(px, y0); c.lineTo(px - rw, y1); c.lineTo(px + rw, y1); c.closePath(); c.fill();
-        if (snow) { c.fillStyle = 'rgba(235,244,255,0.55)'; c.beginPath(); c.moveTo(px, y0); c.lineTo(px - rw * 0.46, y0 + (y1 - y0) * 0.42); c.lineTo(px + rw * 0.46, y0 + (y1 - y0) * 0.42); c.closePath(); c.fill(); c.fillStyle = col; } } };
-    for (let x = 18; x < w; x += 22 + Rl() * 24) { if ((x > 460 && x < 710) || Math.abs(x - 185) < 55 || Math.abs(x - 1120) < 55) continue;
-      const py = h * 0.85 + Math.sin(x * 0.008) * 9, ph = 24 + Rl() * 34; pine(x, py, ph, Rl() < 0.5 ? '#102536' : '#142f3e', true); }
-    // 아늑한 겨울 마을과 작은 예배당 (북쪽 중앙 아래)
-    const house = (hx, hy, hw, hh, spire) => {
-      c.fillStyle = '#25283a'; c.fillRect(hx - hw / 2, hy - hh, hw, hh);
-      c.fillStyle = '#e8f0f8'; c.beginPath(); c.moveTo(hx - hw * 0.62, hy - hh + 2); c.lineTo(hx, hy - hh - hh * 0.55); c.lineTo(hx + hw * 0.62, hy - hh + 2); c.closePath(); c.fill();
-      if (spire) { c.fillStyle = '#25283a'; c.fillRect(hx - 6, hy - hh - 26, 12, 20);
-        c.fillStyle = '#e8f0f8'; c.beginPath(); c.moveTo(hx - 9, hy - hh - 25); c.lineTo(hx, hy - hh - 46); c.lineTo(hx + 9, hy - hh - 25); c.closePath(); c.fill();
-        c.strokeStyle = '#ffe29a'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(hx, hy - hh - 56); c.lineTo(hx, hy - hh - 45); c.moveTo(hx - 4, hy - hh - 52); c.lineTo(hx + 4, hy - hh - 52); c.stroke(); } };
-    house(520, h * 0.87, 30, 22, false); house(560, h * 0.86, 26, 20, false); house(608, h * 0.86, 38, 28, true); house(654, h * 0.87, 28, 21, false); house(694, h * 0.88, 24, 18, false);
-    house(1025, h * 0.87, 26, 19, false); house(1220, h * 0.87, 28, 20, false);
-    // 메인 크리스마스 트리 2그루 (북쪽 좌측 + 동쪽 꺾임 벽)
-    for (const [tx, ty, th] of [[185, h * 0.91, 138], [1120, h * 0.91, 126]]) {
-      c.fillStyle = '#472d1f'; c.fillRect(tx - 6, ty - 14, 12, 18);
-      for (let k = 0; k < 5; k++) { const y0 = ty - th + k * th * 0.17, y1 = y0 + th * 0.30, rw = th * (0.14 + k * 0.085);
-        const tg = c.createLinearGradient(tx - rw, y0, tx + rw, y1); tg.addColorStop(0, '#13402e'); tg.addColorStop(0.5, '#1c5c40'); tg.addColorStop(1, '#0e3022');
-        c.fillStyle = tg; c.beginPath(); c.moveTo(tx, y0); c.lineTo(tx - rw, y1); c.lineTo(tx + rw, y1); c.closePath(); c.fill();
-        c.strokeStyle = 'rgba(230,242,255,0.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(tx - rw * 0.88, y1 - 2); c.quadraticCurveTo(tx, y1 + 3, tx + rw * 0.88, y1 - 2); c.stroke(); } }
-  }
-  // 동적 요소 데이터 (별 · 트리 전구 · 마을 창문 · 보케 · 눈송이)
-  const xStars = Array.from({ length: 68 }, () => ({ x: Rl() * ledW, y: 12 + Rl() * (ledH * 0.56), r: 0.7 + Rl() * 1.5, ph: Rl() * 6.28, sp: 0.8 + Rl() * 1.6 }));
-  const xLights = [];
-  for (const [tx, ty, th] of [[185, ledH * 0.91, 138], [1120, ledH * 0.91, 126]]) {
-    const lCols = ['#ffe08a', '#ffcf5a', '#ff7a6b', '#fff4d2', '#7be3a8'];
-    for (let i = 0; i < 24; i++) { const f = 0.14 + Rl() * 0.78, span = th * 0.42 * f;
-      xLights.push({ x: tx + (Rl() * 2 - 1) * span * 0.82, y: ty - th + th * f, col: lCols[i % lCols.length], ph: Rl() * 6.28, sp: 0.9 + Rl() * 1.3 }); } }
-  const xWins = [[514, 268], [524, 268], [556, 267], [565, 267], [600, 260], [608, 260], [616, 260], [649, 268], [659, 268], [691, 272], [1021, 269], [1029, 269], [1216, 269], [1225, 269]];
-  const xBokeh = Array.from({ length: 20 }, () => ({ x: Rl() * ledW, y: Rl() * ledH, r: 10 + Rl() * 22, vy: 4 + Rl() * 7, vx: (Rl() - 0.5) * 4, ph: Rl() * 6.28, col: Rl() < 0.72 ? '255,214,132' : Rl() < 0.88 ? '255,244,218' : '255,148,136' }));
-  const xSnow = Array.from({ length: 120 }, (_, i) => ({ x: Rl() * ledW, y: Rl() * ledH, r: i < 80 ? 0.9 + Rl() * 1.1 : 1.8 + Rl() * 1.8, vy: i < 80 ? 10 + Rl() * 12 : 20 + Rl() * 16, vx: 5 + Rl() * 8, ph: Rl() * 6.28, a: i < 80 ? 0.45 + Rl() * 0.35 : 0.65 + Rl() * 0.3 }));
+    for (let i = 0; i < 9; i++) { const cx = Rl() * w, cy = 20 + Rl() * 90, rw = 120 + Rl() * 200;   // 옅은 구름
+      const cg = c.createRadialGradient(cx, cy, 4, cx, cy, rw); cg.addColorStop(0, 'rgba(255,200,230,0.14)'); cg.addColorStop(1, 'rgba(255,200,230,0)'); c.fillStyle = cg; c.fillRect(cx - rw, cy - rw, rw * 2, rw * 2); }
+    // 먼 눈 언덕 (위 칸에 보이는 작은 산장들)
+    const hill = (base, amp, f, ph, top, bot) => { const pts = []; for (let x = -10; x <= w + 10; x += 8) pts.push([x, base - Math.sin(x * f + ph) * amp - Math.sin(x * f * 2.7 + ph * 3) * amp * 0.35]);
+      const gr = c.createLinearGradient(0, base - amp * 1.4, 0, base + 60); gr.addColorStop(0, top); gr.addColorStop(1, bot); c.fillStyle = gr;
+      c.beginPath(); c.moveTo(-10, h); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(w + 10, h); c.closePath(); c.fill(); return pts; };
+    const pine = (px, py, ph, col, lit) => { const pw = ph * 0.42;
+      for (let k = 0; k < 4; k++) { const y0 = py - ph + k * ph * 0.2, y1 = y0 + ph * 0.38, rw = pw * (0.4 + k * 0.2);
+        c.fillStyle = col; c.beginPath(); c.moveTo(px, y0); c.lineTo(px - rw, y1); c.lineTo(px + rw, y1); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(240,226,248,0.8)'; c.beginPath(); c.moveTo(px, y0); c.lineTo(px - rw * 0.6, y0 + (y1 - y0) * 0.55); c.lineTo(px - rw * 0.15, y0 + (y1 - y0) * 0.45); c.lineTo(px + rw * 0.55, y0 + (y1 - y0) * 0.6); c.closePath(); c.fill(); }
+      if (lit) for (let i = 0; i < lit; i++) { const f = 0.12 + Rl() * 0.82; lightsA.push({ x: px + (Rl() * 2 - 1) * pw * f * 0.95, y: py - ph + ph * f * 0.95, col: ['255,214,120', '255,120,110', '255,246,220', '130,230,170', '140,180,255'][(Rl() * 5) | 0], r: 1.4 + Rl() * 0.8, ph: Rl() * 6.28, sp: 1 + Rl() * 2 }); } };
+    // 집: 벽 · 눈 덮인 박공지붕 · 굴뚝 · 창문(불빛) · 처마 전구 줄
+    const house = (hx, by, hw, hh, rh, wall, opt = {}) => {
+      const x0 = hx - hw / 2, x1 = hx + hw / 2, ty = by - hh, ov = hw * 0.1;
+      const wg = c.createLinearGradient(x0, 0, x1, 0); wg.addColorStop(0, wall); wg.addColorStop(1, opt.wall2 || wall); c.fillStyle = wg; c.fillRect(x0, ty, hw, hh);
+      c.fillStyle = 'rgba(40,20,30,0.18)'; for (let y = ty + 5; y < by; y += 6) c.fillRect(x0, y, hw, 1);   // 판자 결
+      if (opt.chim) { c.fillStyle = '#6a4a48'; c.fillRect(hx + hw * 0.18, ty - rh * 0.8, hw * 0.1, rh * 0.6); c.fillStyle = '#fbf6ff'; c.fillRect(hx + hw * 0.16, ty - rh * 0.84, hw * 0.14, 5); }
+      c.fillStyle = '#5a3a3e'; c.beginPath(); c.moveTo(x0 - ov, ty + 2); c.lineTo(hx, ty - rh); c.lineTo(x1 + ov, ty + 2); c.closePath(); c.fill();
+      c.fillStyle = '#f2e6f6'; c.beginPath(); c.moveTo(x0 - ov - 2, ty - 1); c.lineTo(hx, ty - rh - 4); c.lineTo(x1 + ov + 2, ty - 1);
+      for (let x = x1 + ov; x > x0 - ov; x -= 9) c.lineTo(x, ty + 3 + Math.abs(Math.sin(x * 0.7)) * 5); c.closePath(); c.fill();   // 두툼한 눈 · 흘러내린 고드름 같은 끝
+      c.fillStyle = 'rgba(205,190,235,0.6)'; c.beginPath(); c.moveTo(hx, ty - rh - 4); c.lineTo(x1 + ov + 2, ty - 1); c.lineTo(x1 + ov - 4, ty + 3); c.lineTo(hx, ty - rh + 4); c.closePath(); c.fill();   // 지붕 그늘면
+      const nw = opt.wins ?? Math.max(1, Math.round(hw / 34)), ww = Math.min(16, hw / (nw * 2.2)), wh = Math.min(hh * 0.42, ww * 1.4);
+      for (let i = 0; i < nw; i++) { const wx = x0 + hw * (i + 0.5) / nw - ww / 2, wy = ty + hh * 0.25;
+        if (opt.door && i === Math.floor(nw / 2)) { c.fillStyle = '#4a2a22'; c.fillRect(wx, by - hh * 0.55, ww, hh * 0.55); c.fillStyle = '#2e6a3e'; c.beginPath(); c.arc(wx + ww / 2, by - hh * 0.38, ww * 0.32, 0, 7); c.fill(); continue; }
+        c.fillStyle = '#ffd38a'; c.fillRect(wx, wy, ww, wh); winsA.push([wx, wy, ww, wh, Rl() * 6.28]);
+        c.fillStyle = 'rgba(80,40,30,0.8)'; c.fillRect(wx + ww / 2 - 0.8, wy, 1.6, wh); c.fillRect(wx, wy + wh / 2 - 0.8, ww, 1.6);
+        c.fillStyle = '#fbf7ff'; c.fillRect(wx - 2, wy + wh, ww + 4, 3); }
+      if (opt.gable) { const gw = hw * 0.16; c.fillStyle = '#ffcf7e'; c.beginPath(); c.arc(hx, ty - rh * 0.36, gw / 2, 0, 7); c.fill(); winsA.push([hx - gw / 2, ty - rh * 0.36 - gw / 2, gw, gw, Rl() * 6.28, 1]); }
+      if (opt.lights !== false) { const n = Math.max(6, Math.round(hw / 7));   // 처마를 따라 늘어진 전구 줄
+        for (const [ax, ay, bx2, by2] of [[x0 - ov, ty + 4, hx, ty - rh + 2], [hx, ty - rh + 2, x1 + ov, ty + 4]]) for (let i = 0; i <= n; i++) { const f = i / n;
+          lightsA.push({ x: ax + (bx2 - ax) * f, y: ay + (by2 - ay) * f + 3 + Math.sin(f * Math.PI * 4) * 1.5, col: opt.mono ? '255,226,150' : ['255,90,90', '255,214,110', '120,220,150', '255,244,220', '150,170,255'][i % 5], r: 1.3, ph: i * 0.9 + Rl(), sp: 1.6 + Rl() }); } }
+      if (opt.wreath) { c.strokeStyle = '#2c6a3a'; c.lineWidth = 3; c.beginPath(); c.arc(hx, ty - rh * 0.4, 6, 0, 7); c.stroke(); c.fillStyle = '#d23a3a'; c.fillRect(hx - 2, ty - rh * 0.4 + 4, 4, 4); } };
+    // 1) 맨 뒤 언덕: 작은 산장들 · 별이 걸린 집
+    const far = hill(118, 16, 0.006, 1.2, '#d8bfe0', '#a586bc');
+    for (let x = 30; x < w; x += 18 + Rl() * 30) { const y = 118 - Math.sin(x * 0.006 + 1.2) * 16 + 6; if (Rl() < 0.45) pine(x, y, 16 + Rl() * 12, '#4a3f6e', 0); }
+    for (const fx of [310, 520, 760, 980, 1140, 1330, 1470]) { const y = 118 - Math.sin(fx * 0.006 + 1.2) * 16 - Math.sin(fx * 0.0162 + 3.6) * 5.6 + 8; house(fx, y, 22, 12, 9, '#8a6a7a', { wins: 1, lights: false }); }
+    for (const sx of [470, 1300]) starsA.push({ x: sx, y: 30, big: 1 });
+    // 2) 중간 언덕 + 숲
+    hill(196, 20, 0.0045, 4.1, '#e4cde8', '#b495c8');
+    for (let x = 10; x < w; x += 12 + Rl() * 18) { const y = 200 - Math.sin(x * 0.0045 + 4.1) * 20; pine(x, y + 4, 22 + Rl() * 26, Rl() < 0.5 ? '#2f2a52' : '#3a3260', Rl() < 0.12 ? 6 : 0); }
+    for (const [hx, s] of [[255, 1], [420, 0.85], [640, 1], [880, 0.9], [1060, 1], [1270, 0.85], [1420, 1]]) { const y = 204 - Math.sin(hx * 0.0045 + 4.1) * 20; house(hx, y, 46 * s, 26 * s, 20 * s, '#8b5a52', { wall2: '#6e4440', chim: Rl() < 0.6 }); }
+    // 3) 마을 길 (눈) · 가로등
+    { const gr = c.createLinearGradient(0, 250, 0, h); gr.addColorStop(0, '#e6d0ea'); gr.addColorStop(1, '#a487b8'); c.fillStyle = gr; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 10) c.lineTo(x, 262 + Math.sin(x * 0.01) * 6); c.lineTo(w, h); c.closePath(); c.fill(); }
+    // 4) 앞쪽 마을 (가운데 칸) — 큰 집들 · 큰 트리
+    const front = [[300, 300, 120, 72, 66, '#7a3e34', { chim: 1, gable: 1, door: 1, wins: 3 }], [455, 292, 96, 62, 56, '#94604a', { wreath: 1, wins: 2, mono: 1 }], [700, 298, 132, 78, 70, '#6e3a3a', { chim: 1, gable: 1, door: 1, wins: 3 }],
+      [905, 294, 104, 64, 60, '#8a5a3e', { wreath: 1, wins: 2 }], [1060, 300, 92, 60, 52, '#7d4a3a', { mono: 1, wins: 2 }], [1290, 298, 118, 74, 66, '#6e3a3a', { chim: 1, gable: 1, door: 1, wins: 3 }], [1430, 292, 84, 56, 50, '#94604a', { wins: 2, mono: 1 }]];
+    for (const [x, , , , , , o] of front) if (x > ledW) o.skip = 1;
+    for (let x = 160; x < w; x += 40 + Rl() * 40) pine(x, 288, 46 + Rl() * 26, '#23423a', 6);
+    for (const [hx, by, hw, hh, rh, wall, o] of front) if (!o.skip) house(hx, by, hw, hh, rh, wall, o);
+    // 큰 트리 (북쪽 왼쪽 · 동쪽) — 꼭대기 별
+    for (const [tx, ty, th] of [[560, 352, 210], [1205, 344, 150], [1375, 360, 190]]) if (tx < w) { pine(tx, ty, th, '#1f4a38', 70); starsA.push({ x: tx, y: ty - th - 4, big: 0 }); }
+    // 5) 맨 앞 (아래 칸) — 가까운 집 지붕 · 눈 덮인 울타리 · 작은 트리
+    house(820, h + 40, 220, 90, 70, '#6a3634', { wins: 4, lights: true });
+    house(1500, h + 30, 160, 70, 56, '#7a4434', { wins: 3 });
+    for (let x = 160; x < w; x += 26 + Rl() * 30) if (Math.abs(x - 820) > 140 && Math.abs(x - 1500) > 100) pine(x, h - 2, 34 + Rl() * 30, '#203c34', 5);
+    c.fillStyle = 'rgba(120,70,60,0.85)'; for (let x = 170; x < w; x += 16) c.fillRect(x, h - 30, 3, 22); c.fillRect(160, h - 24, w, 3);
+    c.fillStyle = '#fbf6ff'; for (let x = 170; x < w; x += 16) c.fillRect(x - 1, h - 32, 5, 3);
+    for (const lx of [380, 1000, 1240]) { c.fillStyle = '#3a2a2a'; c.fillRect(lx - 1.5, 250, 3, 50); c.fillStyle = '#ffe6a8'; c.beginPath(); c.arc(lx, 248, 4, 0, 7); c.fill(); winsA.push([lx - 4, 244, 8, 8, Rl() * 6.28, 1]); }
+    for (let x0 = 160; x0 < w - 40; x0 += 150) { const x1 = Math.min(w, x0 + 150), n = 22;   // 마을 길을 가로지르는 전구 줄
+      c.strokeStyle = 'rgba(60,30,40,0.5)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i <= n; i++) { const f = i / n, x = x0 + (x1 - x0) * f, y = 236 + Math.sin(f * Math.PI) * 18; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+      for (let i = 0; i <= n; i++) { const f = i / n; lightsA.push({ x: x0 + (x1 - x0) * f, y: 237 + Math.sin(f * Math.PI) * 18, col: ['255,214,120', '255,246,220', '255,140,120'][i % 3], r: 1.2, ph: i * 1.3 + x0, sp: 1.2 + Rl() }); } }
+    // 분홍빛 저녁 안개 (멀수록 옅게)
+    const hz = c.createLinearGradient(0, 0, 0, h); hz.addColorStop(0, 'rgba(120,60,140,0.0)'); hz.addColorStop(0.5, 'rgba(200,110,170,0.10)'); hz.addColorStop(1, 'rgba(70,30,80,0.22)'); c.fillStyle = hz; c.fillRect(0, 0, w, h); }
+  // 창틀 · 커튼 오버레이 (유리 칸만 비움) — 1회 렌더
+  const frCv = document.createElement('canvas'); frCv.width = ledW; frCv.height = ledH;
+  { const c = frCv.getContext('2d'), w = ledW, h = ledH;
+    const wood = (x, y, ww, hh, vert) => { const gr = vert ? c.createLinearGradient(x, 0, x + ww, 0) : c.createLinearGradient(0, y, 0, y + hh);
+      gr.addColorStop(0, '#5a3a28'); gr.addColorStop(0.35, '#3e2618'); gr.addColorStop(0.8, '#2a180f'); gr.addColorStop(1, '#1c0f09'); c.fillStyle = gr; c.fillRect(x, y, ww, hh); };
+    wood(CUR - 14, 0, CUR2 - CUR + 28, rowsY[0], false); wood(CUR - 14, rowsY[5], CUR2 - CUR + 28, h - rowsY[5], false);   // 위 문틀 · 아래 창턱
+    c.fillStyle = 'rgba(255,220,190,0.18)'; c.fillRect(CUR - 14, rowsY[5], CUR2 - CUR + 28, 2);
+    for (const [ya, yb] of [[rowsY[1], rowsY[2]], [rowsY[3], rowsY[4]]]) wood(CUR, ya, CUR2 - CUR, yb - ya, false);
+    for (const x of [CUR, ...mullX, CUR2]) wood(x - 6, 0, 12, h, true);
+    wood(PIL0, 0, PIL1 - PIL0, h, true);                                      // 모서리 원목 기둥
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(LNX - 1, 0, 2, h);         // 꺾인 모서리 그늘
+    c.fillStyle = 'rgba(255,214,170,0.12)'; c.fillRect(PIL0 + 4, 0, 3, h);
+    // 유리 반사 (칸마다 비스듬한 옅은 빛줄기)
+    c.save(); c.globalCompositeOperation = 'source-over';
+    const panes = []; const xs = [CUR, ...mullX.filter(x => x < PIL0), PIL0, PIL1, ...mullX.filter(x => x > PIL1), CUR2];
+    for (let i = 0; i < xs.length - 1; i++) { if (xs[i] === PIL0) continue; for (const [ya, yb] of [[rowsY[0], rowsY[1]], [rowsY[2], rowsY[3]], [rowsY[4], rowsY[5]]]) panes.push([xs[i] + 6, ya, xs[i + 1] - 6, yb]); }
+    for (const [a, ya, b, yb] of panes) { c.save(); c.beginPath(); c.rect(a, ya, b - a, yb - ya); c.clip();
+      const gr = c.createLinearGradient(a, ya, a + (yb - ya) * 0.8, yb); gr.addColorStop(0.15, 'rgba(255,255,255,0)'); gr.addColorStop(0.28, 'rgba(255,245,255,0.07)'); gr.addColorStop(0.36, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(a, ya, b - a, yb - ya);
+      const ed = c.createLinearGradient(0, ya, 0, ya + 10); ed.addColorStop(0, 'rgba(20,8,4,0.45)'); ed.addColorStop(1, 'rgba(20,8,4,0)'); c.fillStyle = ed; c.fillRect(a, ya, b - a, 10);
+      c.restore(); }
+    c.restore();
+    // 붉은 벨벳 커튼 (세로 주름 · 위쪽 커튼봉 그늘)
+    const drape = (x0, x1, seed) => { const r2 = rng(seed), ww = x1 - x0, folds = [];
+      for (let x = 0; x <= ww; x += 1) folds.push(0.55 + 0.25 * Math.sin(x * 0.11 + seed) + 0.15 * Math.sin(x * 0.27 + seed * 2) + 0.05 * Math.sin(x * 0.9));
+      for (let x = 0; x <= ww; x++) { const v = clamp(folds[x], 0.15, 1); c.fillStyle = `rgb(${Math.round(48 + 92 * v)},${Math.round(10 + 18 * v)},${Math.round(18 + 22 * v)})`; c.fillRect(x0 + x, 0, 1.2, h); }
+      const tg = c.createLinearGradient(0, 0, 0, 40); tg.addColorStop(0, 'rgba(20,4,6,0.7)'); tg.addColorStop(1, 'rgba(20,4,6,0)'); c.fillStyle = tg; c.fillRect(x0, 0, ww, 40);
+      const bg = c.createLinearGradient(0, h - 50, 0, h); bg.addColorStop(0, 'rgba(20,4,6,0)'); bg.addColorStop(1, 'rgba(20,4,6,0.45)'); c.fillStyle = bg; c.fillRect(x0, h - 50, ww, 50);
+      for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${r2() < 0.5 ? '0,0,0' : '255,200,200'},${(r2() * 0.05).toFixed(3)})`; c.fillRect(x0 + r2() * ww, r2() * h, 1, 2 + r2() * 6); } };
+    drape(0, CUR - 4, 3); drape(CUR2 + 4, w, 7);
+    for (const [x0, x1] of [[CUR - 14, CUR - 4], [CUR2 + 4, CUR2 + 14]]) { const sg = c.createLinearGradient(x0, 0, x1, 0); sg.addColorStop(0, 'rgba(10,2,2,0.55)'); sg.addColorStop(1, 'rgba(10,2,2,0.1)'); c.fillStyle = sg; c.fillRect(x0, 0, x1 - x0, h); } }
+  // 내리는 눈 (창밖 · 두 겹) · 전구 빛 번짐 스프라이트
+  const xSnow = Array.from({ length: 220 }, (_, i) => ({ x: Rl() * ledW, y: Rl() * ledH, r: i < 150 ? 0.9 + Rl() * 1.0 : 1.8 + Rl() * 1.6, vy: i < 150 ? 9 + Rl() * 10 : 18 + Rl() * 14, vx: 3 + Rl() * 6, ph: Rl() * 6.28, a: i < 150 ? 0.55 + Rl() * 0.3 : 0.75 + Rl() * 0.25 }));
+  const glows = {}, glow = (col = '255,236,190') => glows[col] || (glows[col] = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+    const c = cv.getContext('2d'), gr = c.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, `rgba(${col},1)`); gr.addColorStop(0.35, `rgba(${col},0.35)`); gr.addColorStop(1, `rgba(${col},0)`); c.fillStyle = gr; c.fillRect(0, 0, 32, 32); return cv; })());
+  const glowCv = glow();
   const drawXmasLed = (t) => { const c = ledC, w = ledW, h = ledH;
     c.drawImage(bgCv, 0, 0);
-    // 1) 잔잔하게 흐르는 오로라 빛결
-    c.save(); c.globalCompositeOperation = 'screen';
-    for (let b = 0; b < 2; b++) {
-      const ag = c.createLinearGradient(0, 14 + b * 24, 0, 148 + b * 18);
-      ag.addColorStop(0, 'rgba(0,0,0,0)');
-      ag.addColorStop(0.45, b ? 'rgba(255,204,122,0.10)' : 'rgba(92,214,186,0.12)');
-      ag.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = ag; c.beginPath(); c.moveTo(0, 175);
-      for (let x = 0; x <= w; x += 32) { const y = 62 + b * 16 + Math.sin(x * 0.0055 + t * (0.22 + b * 0.08) + b * 2) * 18 + Math.cos(x * 0.011 - t * 0.14) * 9; c.lineTo(x, y); }
-      c.lineTo(w, 175); c.closePath(); c.fill(); }
-    // 2) 별 반짝임 + 베들레헴의 별
-    for (const s of xStars) { const a = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph)); c.fillStyle = `rgba(255,246,225,${a.toFixed(2)})`; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 7); c.fill(); }
-    { const sx = w * 0.56, sy = h * 0.24, pulse = 0.86 + 0.14 * Math.sin(t * 1.15);
-      const sg = c.createRadialGradient(sx, sy, 1, sx, sy, 52 * pulse);
-      sg.addColorStop(0, 'rgba(255,250,224,0.95)'); sg.addColorStop(0.25, 'rgba(255,224,148,0.42)'); sg.addColorStop(1, 'rgba(255,200,110,0)');
-      c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, 52 * pulse, 0, 7); c.fill();
-      c.strokeStyle = `rgba(255,244,206,${(0.55 * pulse).toFixed(2)})`; c.lineWidth = 1.6;
-      c.beginPath(); c.moveTo(sx - 28 * pulse, sy); c.lineTo(sx + 28 * pulse, sy); c.moveTo(sx, sy - 34 * pulse); c.lineTo(sx, sy + 34 * pulse); c.stroke(); }
-    // 3) 트리 꼭대기 별 & 은은하게 숨 쉬는 전구
-    for (const [tx, ty] of [[185, h * 0.91 - 140], [1120, h * 0.91 - 128]]) {
-      const p = 0.85 + 0.15 * Math.sin(t * 1.6 + tx);
-      const tg = c.createRadialGradient(tx, ty, 1, tx, ty, 20 * p); tg.addColorStop(0, 'rgba(255,248,200,0.95)'); tg.addColorStop(0.4, 'rgba(255,210,110,0.45)'); tg.addColorStop(1, 'rgba(255,190,80,0)');
-      c.fillStyle = tg; c.beginPath(); c.arc(tx, ty, 20 * p, 0, 7); c.fill(); }
-    for (const l of xLights) { const b = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * l.sp + l.ph));
-      c.globalAlpha = b * 0.38; c.fillStyle = l.col; c.beginPath(); c.arc(l.x, l.y, 5.5, 0, 7); c.fill();
-      c.globalAlpha = b; c.fillStyle = '#fff9e6'; c.beginPath(); c.arc(l.x, l.y, 1.9, 0, 7); c.fill(); }
+    // 창문 불빛 숨쉬기
+    for (const [wx, wy, ww, wh, ph, round] of winsA) { const a = 0.08 + 0.1 * (0.5 + 0.5 * Math.sin(t * 1.3 + ph)); c.globalAlpha = a; c.drawImage(glowCv, wx - ww, wy - wh, ww * 3, wh * 3); if (!round) { c.globalAlpha = a * 1.4; c.fillStyle = '#fff2c8'; c.fillRect(wx, wy, ww, wh); } }
+    // 전구 반짝임 (빛 번짐 + 밝은 심지)
+    c.globalCompositeOperation = 'lighter';
+    for (const l of lightsA) { const b = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * l.sp + l.ph)); c.globalAlpha = b * 0.55; c.drawImage(glow(l.col), l.x - l.r * 4, l.y - l.r * 4, l.r * 8, l.r * 8); }
+    c.globalCompositeOperation = 'source-over';
+    for (const l of lightsA) { const b = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * l.sp + l.ph)); c.globalAlpha = b; c.fillStyle = `rgb(${l.col})`; c.beginPath(); c.arc(l.x, l.y, l.r, 0, 7); c.fill(); }
+    // 별 (언덕 위 큰 별 · 트리 꼭대기 별)
+    for (const s of starsA) { const p = 0.85 + 0.15 * Math.sin(t * 1.4 + s.x), R = (s.big ? 26 : 16) * p; c.globalAlpha = 0.9; c.drawImage(glowCv, s.x - R * 1.6, s.y - R * 1.6, R * 3.2, R * 3.2);
+      c.globalAlpha = 1; c.fillStyle = s.big ? '#fff3c4' : '#ffd860'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = (k % 2 ? 0.42 : 1) * R * 0.42; c.lineTo(s.x + Math.cos(a) * rr, s.y + Math.sin(a) * rr); } c.closePath(); c.fill(); }
     c.globalAlpha = 1;
-    // 4) 따뜻한 보케 빛방울
-    for (const b of xBokeh) {
-      const bx2 = ((b.x + t * b.vx) % w + w) % w, by2 = ((b.y - t * b.vy) % h + h) % h, al = 0.06 + 0.08 * (0.5 + 0.5 * Math.sin(t * 0.7 + b.ph));
-      const bg = c.createRadialGradient(bx2, by2, 1, bx2, by2, b.r); bg.addColorStop(0, `rgba(${b.col},${(al * 1.4).toFixed(3)})`); bg.addColorStop(0.7, `rgba(${b.col},${al.toFixed(3)})`); bg.addColorStop(1, `rgba(${b.col},0)`);
-      c.fillStyle = bg; c.beginPath(); c.arc(bx2, by2, b.r, 0, 7); c.fill(); }
-    c.restore();
-    // 5) 아늑하게 깜빡이는 마을 창문 불빛
-    for (let i = 0; i < xWins.length; i++) { const [wx, wy] = xWins[i], fl = 0.78 + 0.22 * Math.sin(t * 1.9 + i * 1.7);
-      c.fillStyle = `rgba(255,212,126,${fl.toFixed(2)})`; c.fillRect(wx, wy, 4.5, 6); }
-    // 6) 은은한 크리스마스 인사 문구 (16초 주기로 잔잔하게 교차)
-    { const cyc = t % 16, msg = cyc < 8 ? ['Merry Christmas', 'Peace on Earth · MORIAH HALL'] : ['Joy to the World', 'Silent Night, Holy Night'];
-      const lp = cyc % 8, fa = lp < 1.5 ? lp / 1.5 : lp > 6.5 ? (8 - lp) / 1.5 : 1;
-      c.save(); c.globalAlpha = fa * 0.92; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.shadowColor = 'rgba(255,205,120,0.55)'; c.shadowBlur = 16; c.fillStyle = '#fff3d6';
-      c.font = 'italic 500 44px Georgia, serif'; c.fillText(msg[0], w * 0.37, h * 0.38);
-      c.shadowBlur = 8; c.fillStyle = 'rgba(255,232,190,0.86)'; c.font = '500 15px "Space Grotesk", sans-serif'; c.fillText(msg[1], w * 0.37, h * 0.51); c.restore(); }
-    // 7) 흩날리는 눈송이 (ㄱ자 모서리를 넘어 자연스럽게 흐름)
-    for (const s of xSnow) {
-      const sx = ((s.x + t * s.vx + Math.sin(t * 0.8 + s.ph) * 14) % w + w) % w, sy = (s.y + t * s.vy) % h;
-      c.fillStyle = `rgba(245,250,255,${s.a.toFixed(2)})`; c.beginPath(); c.arc(sx, sy, s.r, 0, 7); c.fill(); }
+    // 내리는 눈
+    c.fillStyle = '#fbf8ff';
+    for (const s of xSnow) { const sx = ((s.x + t * s.vx + Math.sin(t * 0.8 + s.ph) * 12) % w + w) % w, sy = (s.y + t * s.vy) % h;
+      c.globalAlpha = s.a; c.beginPath(); c.arc(sx, sy, s.r, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+    c.drawImage(frCv, 0, 0);
     ledTex.needsUpdate = true; };
   drawXmasLed(0);
   const ledFace = (u0, u1, w, x, z, ry) => {
