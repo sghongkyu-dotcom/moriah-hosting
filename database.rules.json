@@ -463,6 +463,13 @@
       "$other": {
         ".validate": false
       }
+    },
+    "drvHall": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || (newData.hasChildren(['n','t','k','ph']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('t').isNumber() && (newData.child('k').val() === '1' || newData.child('k').val() === '2') && newData.child('ph').isString() && newData.child('ph').val().beginsWith('data:image/jpeg') && newData.child('ph').val().length <= 24000 && (!newData.child('no').exists() || (newData.child('no').isString() && newData.child('no').val().length <= 24)))"
+      }
     }
   }
 }
