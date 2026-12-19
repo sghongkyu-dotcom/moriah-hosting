@@ -2364,7 +2364,7 @@ const RIDE = {
     C.g.position.set(C.x, C.y, C.z); C.g.rotation.set(Math.atan2(yb - yf, C.wb), C.yaw, 0); for (const w of C.g.userData.veh?.wheels || []) w.rotation.x += C.v * dt / 0.34; },
   /* 자동차 몰기: 충돌(건물 · 기둥 · 난간 · 다른 차) · 남부순환로 진입로 */
   walls() { if (this._w) return this._w; const M = this.MERGE, z = SR1 + 1.7; return this._w = [{ x1: -400, x2: M.x1, z1: z - 0.15, z2: z + 0.15 }, { x1: M.x2, x2: 400, z1: z - 0.15, z2: z + 0.15 }, { x1: -400, x2: 400, z1: BW1 - 0.1, z2: BW1 + 0.4 }, { x1: M.x1 - 0.3, x2: M.x1, z1: SR1 + 1.35, z2: BW0 }, { x1: M.x2, x2: M.x2 + 0.3, z1: SR1 + 1.35, z2: BW0 }]; },
-  drive(C, dt, thr, steer, brake) { const top = this.K[this.k].top;
+  drive(C, dt, thr, steer, brake) { const top = this.K[this.k].top; if (this.k === 'car') DRV.roadKm(Math.abs(C.v) * dt);
     if (thr > 0.1) C.v = C.v < -0.1 ? Math.min(0, C.v + 10 * dt) : Math.min(top * thr, C.v + 4.2 * dt); else if (thr < -0.1) C.v = C.v > 0.1 ? Math.max(0, C.v - 10 * dt) : Math.max(-3.5, C.v - 2.5 * dt); else C.v *= Math.max(0, 1 - 0.9 * dt);
     if (brake) C.v *= Math.max(0, 1 - 6 * dt); if (Math.abs(C.v) < 0.03 && Math.abs(thr) < 0.1) C.v = 0;
     const sMax = 0.6 / (1 + Math.abs(C.v) * 0.06); C.st += (steer * sMax - C.st) * (1 - Math.exp(-7 * dt)); C.yaw += C.v / C.wb * Math.tan(C.st) * dt; const fx = Math.sin(C.yaw), fz = Math.cos(C.yaw); C.x += fx * C.v * dt; C.z += fz * C.v * dt;
@@ -2388,6 +2388,7 @@ const RIDE = {
   label(car, txt) { let L = car.userData.lbl; if (!L) { const el = document.createElement('div'); el.className = 'tag drvTag'; L = new CSS2DObject(el); car.add(L); car.userData.lbl = L; } L.element.textContent = txt; L.position.set(0, Math.max(...(VEH.K[car.userData.veh?.kind] || VEH.K.sedan).top.map(p => p[1])) + 0.55, 0); L.visible = true; return L; },
   unlabel(car) { const L = car && car.userData.lbl; if (L) { L.element.remove(); L.parent?.remove(L); car.userData.lbl = null; } },
   enterCar(key) { const P = this.cars[key]; if (!P) return; const K = this.K[key]; if (key === 'van' && !this.job && !this.wkend()) return ui.toast('🚐 주일학교 셔틀 알바는 토요일 · 주일에만 열려요 · 주말에 만나요!');
+    if (key === 'car' && !P.free && !DRV.canCar()) return DRV.gate('car'); if (key === 'van' && !this.job && !DRV.canVan()) return DRV.gate('van');   // v372: 모리아 운전면허 + 연습 거리
     if (key === 'car' && !P.free) { if (!WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · 🚗 카셰어 ${K.fee} 달란트`); P.free = 1; ui.toast(`🚗 카셰어 출발! (−${K.fee}) · W/↑ 가속 · S/↓ 브레이크·후진 · A/D 핸들 · 동쪽 끝 진입로로 남부순환로까지 갈 수 있어요`); }
     if (!P.spots) { const K2 = P.K, zf = K2.L / 2 - 0.05, xs = K2.W / 2 - 0.32; P.spots = [-1, 1].map(s => { const sp = new THREE.SpotLight('#fff6e6', 0, 30, 0.5, 0.5, 1.2), tg = new THREE.Object3D(); sp.position.set(s * xs, 0.68, zf); tg.position.set(s * xs * 1.4, -0.2, zf + 10); P.g.add(sp, tg); sp.target = tg; return sp; }); }   // v228: 전조등
     const resuming = key === 'van' && !!this.job && this.parkedVan === P;
@@ -2859,7 +2860,7 @@ const RIDE = {
       return; }
     h.classList.remove('show'); document.body.classList.remove('riding'); $('rdCall')?.classList.remove('show');
     if (this.nearDoor) { b.innerHTML = `🚪 ${this.nearDoor.kids.map(k => k.n).join('·')} 집 초인종 누르기 <kbd>E</kbd>`; b.classList.add('show'); return; }
-    if (!t) { b.classList.remove('show'); return; } b.innerHTML = t.rack ? '🛴🚲🛵 탈것 빌리기 <kbd>E</kbd>' : t.key === 'car' ? `🚗 카셰어 타기 ${this.cars.car.free ? '(이미 빌림)' : `(${this.K.car.fee} 달란트)`} <kbd>E</kbd>` : t.resume ? '🚐 셔틀 다시 타기 <kbd>E</kbd>' : this.wkend() ? '🚐 주일학교 셔틀 알바 (토·일) <kbd>E</kbd>' : '🚐 셔틀 알바는 토·일에만 열려요'; b.classList.add('show'); },
+    if (!t) { b.classList.remove('show'); return; } b.innerHTML = t.rack ? '🛴🚲🛵 탈것 빌리기 <kbd>E</kbd>' : t.key === 'car' ? (!this.cars.car.free && !DRV.canCar() ? `🔒 카셰어 · ${DRV.st.lic ? '연습 주행 필요' : '운전면허 필요'} <kbd>E</kbd>` : `🚗 카셰어 타기 ${this.cars.car.free ? '(이미 빌림)' : `(${this.K.car.fee} 달란트)`} <kbd>E</kbd>`) : t.resume ? '🚐 셔틀 다시 타기 <kbd>E</kbd>' : this.wkend() ? (DRV.canVan() ? '🚐 주일학교 셔틀 알바 (토·일) <kbd>E</kbd>' : `🔒 교회차 · ${DRV.st.lic ? '도로 주행 연습 필요' : '운전면허 필요'} <kbd>E</kbd>`) : '🚐 셔틀 알바는 토·일에만 열려요'; b.classList.add('show'); },
   tap() { if (this.nearDoor) return this.knockDoor(this.nearDoor); const t = this.near; if (this.k) return this.off(); if (!t) return; if (t.rack) return this.openPanel(); this.enterCar(t.key); },
   openPanel() { const P = $('ridePanel'); P.innerHTML = `<b>🛴🚲🛵 탈것 대여 · ${this.near.n}</b><small>걷기보다 빠르게 · 반납은 내릴 때 자동으로</small>` + ['kick', 'bike', 'scoot'].map(k => { const K = this.K[k]; return `<button data-k="${k}">${K.em} ${K.n}<span>${K.fee} 달란트 · 걷기의 ${(K.sp / 4.4).toFixed(1)}배</span></button>`; }).join('') + '<button data-x="1" class="x">닫기</button>';
     P.classList.add('show'); P.onclick = e => { const B = e.target.closest('button'); if (!B) return; if (B.dataset.x) return this.closePanel(); this.rentFoot(B.dataset.k); }; },
@@ -22605,7 +22606,7 @@ body.drvOn #rideBtn,body.drvOn #nbNear,body.drvOn #hlBtn{display:none!important}
 .dvSteps{padding:10px 14px 6px;display:grid;gap:8px}.dvStep{display:flex;align-items:center;gap:11px;background:#fff;border-radius:14px;padding:10px 12px;border:2px solid transparent;cursor:pointer;transition:transform .15s}.dvStep:hover{transform:translateY(-1px)}
 .dvStep .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#e9efe9;font-weight:900;font-size:14px;flex:none}.dvStep .tx{flex:1;min-width:0}.dvStep b{display:block;font-size:15px}.dvStep i{font-style:normal;font-size:12px;color:#6b7a72}
 .dvStep button{border:0;border-radius:99px;padding:8px 12px;font:inherit;font-weight:800;font-size:13px;background:#eef3ef;color:#1f6b47;cursor:pointer;white-space:nowrap}.dvStep.now{border-color:#f2c230;background:#fffbea}.dvStep.now .n{background:#f2c230;color:#1d3b2a}.dvStep.now button{background:#1f6b47;color:#fff}.dvStep.done .n{background:#1f6b47;color:#fff}.dvStep.lock{opacity:.5;cursor:default}
-.dvNext{margin:6px 14px 14px;padding:10px 12px;border-radius:12px;background:#eef4fb;font-size:12.5px;color:#34465a}.dvNext em{font-style:normal;background:#2f6fb0;color:#fff;border-radius:99px;padding:1px 8px;margin-left:4px;font-size:11px}
+.dvNext{margin:6px 14px 14px;padding:10px 12px;border-radius:12px;background:#eef4fb;font-size:12.5px;color:#34465a}.dvNxH{display:block;margin-bottom:6px;font-size:12.5px}.dvNx{display:flex;align-items:center;gap:8px;padding:5px 0}.dvNx>span{font-size:18px;width:24px;text-align:center}.dvNx>div{flex:1;min-width:0}.dvNx b{display:block;font-size:13px}.dvNx small{display:block;font-size:11.5px;opacity:.8}.dvNx i{display:block;height:5px;border-radius:9px;margin-top:4px;background:linear-gradient(90deg,#1f6b47 var(--f),#d5dee8 var(--f))}.dvNx.ok i{display:none}.dvNext em{font-style:normal;background:#2f6fb0;color:#fff;border-radius:99px;padding:1px 8px;margin-left:4px;font-size:11px}
 #dvM{display:none;position:fixed;inset:0;z-index:62;background:rgba(10,20,15,.55);align-items:center;justify-content:center;padding:14px;box-sizing:border-box}#dvM.show{display:flex}
 .dvMc{background:#fffdf6;border-radius:22px;max-width:560px;width:100%;max-height:calc(100vh - 28px);overflow:auto;padding:20px 22px;box-sizing:border-box;color:#1d2b24;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:dvIn .25s ease}#dvM.wide .dvMc{max-width:820px}#dvM.card .dvMc{max-width:760px;background:transparent;box-shadow:none;padding:6px}
 @keyframes dvIn{from{transform:translateY(14px) scale(.98);opacity:0}}
@@ -23243,7 +23244,7 @@ const DRV = { on: false, busy: false, view: 'room', near: false, tk: {}, keys: n
   dq(why) { const R = this.run; if (!R || R.ph === 'done') return; if (R.mode === 'test') { R.dq = why; R.log.push([0, '실격 · ' + why]); this.snd('bad'); this.say(`${why}. 실격입니다`); this.finish(); return; }
     const C = this.car, s = clamp(R.raw - 4, 0, this.PL - 1); let i = this.PS.findIndex(v => v >= s); if (i < 0) i = 0; const a = this.P[i], b = this.P[(i + 1) % this.P.length]; Object.assign(C, { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), v: 0, st: 0 }); this._cp = null; this.place(); this.snd('soft'); this.annc(`↩ ${why} — 길 위로 옮겨 드렸어요 (시험이라면 실격)`, 2.6); },
   cool(k, t) { const R = this.run, c = R.cool; if ((c[k] || 0) > R.t) return false; c[k] = R.t + t; return true; },
-  drive(dt) { const C = this.car, R = this.run; if (!C || !R) return; this.dt = dt; R.t += dt; const K = this.keys, T = this.tk;
+  drive(dt) { const C = this.car, R = this.run; if (!C || !R) return; this.dt = dt; R.t += dt; this.pracKm(Math.abs(C.v) * dt); const K = this.keys, T = this.tk;
     let thr = K.has('gas') || T.gas ? 1 : 0, brk = K.has('brake') || T.brake || K.has('hard') ? 1 : 0; const steer = ((K.has('left') || T.left) ? 1 : 0) - ((K.has('right') || T.right) ? 1 : 0);
     if (R.ph === 'belt' || R.ph === 'prep' || R.ph === 'done') { thr = 0; if (R.ph !== 'done') { C.v = 0; } }
     C.brk = !!brk || R.ph === 'done'; let a = 0; const g = -9.8 * (C.slope || 0) * 0.9, hard = K.has('hard');
@@ -23341,6 +23342,20 @@ const DRV = { on: false, busy: false, view: 'room', near: false, tk: {}, keys: n
     c.fillStyle = this.lightK === 'r' ? '#ff3b30' : this.lightK === 'y' ? '#ffcc00' : '#22d36b'; c.beginPath(); c.arc(X(66.4), Z(33.6), 3.5, 0, 7); c.fill(); c.fillStyle = '#d9cfa8'; c.fillRect(X(-3.5), Z(37), 7 * k, 7 * k);
     const C = this.car; c.save(); c.translate(X(C.x), Z(C.z)); c.rotate(-C.yaw); c.fillStyle = '#ffd43b'; c.strokeStyle = '#111'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 7); c.lineTo(4.5, -5); c.lineTo(-4.5, -5); c.closePath(); c.fill(); c.stroke(); c.restore(); },
   /* ── 학원 화면 (접수대 옆 안내판) ── */
+  /* v372: 운전 자격 — 카셰어는 면허 + 기능 연습장 주행 1km, 교회차(주일학교 셔틀)는 여기에 카셰어 도로 주행 3km까지 */
+  REQ: { pk: 1000, rk: 3000 },
+  canCar() { const s = this.st; return !!s.lic && (s.pm || 0) >= this.REQ.pk; },
+  canVan() { return this.canCar() && (this.st.rm || 0) >= this.REQ.rk; },
+  km(m) { return (Math.floor((m || 0) / 100) / 10).toFixed(1); },
+  addKm(k, m, done, msg) { const s = this.st, was = done(); s[k] = (s[k] || 0) + m; this._sv = (this._sv || 0) + m; if (this._sv > 150) { this._sv = 0; INV.save(); } if (!was && done()) { INV.save(); ui.toast(msg); try { RA.ok?.(); RIDE.ui?.(); } catch (_) {} } },
+  pracKm(m) { if (m > 0) this.addKm('pm', m, () => this.canCar(), this.st.lic ? '🎉 연습 주행 1km 완료! 이제 모리아 카셰어를 탈 수 있어요' : '🚗 연습 주행 1km 달성 · 면허를 따면 바로 카셰어를 탈 수 있어요'); },
+  roadKm(m) { if (m > 0 && this.st.lic) this.addKm('rm', m, () => this.canVan(), '🎉 도로 주행 3km 완료! 이제 주말에 교회차(주일학교 셔틀)를 운전할 수 있어요'); },
+  gate(k) { const s = this.st, R = this.REQ; if (!s.lic) return ui.toast(k === 'car' ? '🪪 카셰어는 모리아 운전면허가 있어야 탈 수 있어요 · 모리아 운전학원에서 면허를 따 봐요' : '🪪 교회차는 모리아 운전면허가 있어야 운전할 수 있어요 · 모리아 운전학원에서 시작해요');
+    if (!this.canCar()) return ui.toast(`🚗 기능 연습장에서 연습 주행 ${this.km(s.pm)} / ${R.pk / 1000}km · 1km를 채우면 카셰어가 열려요`);
+    return ui.toast(`🚐 카셰어로 도로 주행 ${this.km(s.rm)} / ${R.rk / 1000}km · 3km를 채우면 교회차를 운전할 수 있어요`); },
+  nextHtml() { const s = this.st, R = this.REQ, pk = Math.min(1, (s.pm || 0) / R.pk), rk = Math.min(1, (s.rm || 0) / R.rk), c = this.canCar(), v = this.canVan();
+    const row = (ok, lock, em, t, sub, f) => `<div class="dvNx${ok ? ' ok' : ''}"><span>${ok ? '✅' : lock ? '🔒' : em}</span><div><b>${t}</b><small>${sub}</small><i style="--f:${(f * 100).toFixed(0)}%"></i></div></div>`;
+    return `<div class="dvNext"><b class="dvNxH">🛣 면허 다음 단계</b>${row(c, false, '🚗', '모리아 카셰어', !s.lic ? '면허 + 기능 연습장 주행 1km' : c ? '탈 수 있어요 · 차 앞에서 E' : `기능 연습장 주행 ${this.km(s.pm)} / 1km`, s.lic ? pk : 0)}${row(v, !c, '🚐', '교회차 · 주일학교 셔틀', !c ? '카셰어가 열린 뒤 도로 주행 3km' : v ? '주말에 운전할 수 있어요' : `카셰어 도로 주행 ${this.km(s.rm)} / 3km`, c ? rk : 0)}</div>`; },
   nick() { return (typeof net !== 'undefined' && net.name) || (PROF && PROF.nick) || ($('meName')?.textContent) || '모리아'; },
   ui() { const st = this.st, el = $('dvUI'), nL = this.lesDone(), N = DRV_LES.length, k = st.kind || '2', reg = !!st.reg;
     const say = !reg ? '어서 오세요! 모리아 운전학원이에요 😊 접수부터 도와드릴게요.' : nL < N ? `학과 교육 ${nL}/${N}단원 들었어요. 그림 보면서 천천히 들어 봐요. 기능 연습장은 지금도 열려 있어요!` : !st.wp ? `학과 교육 끝! 이제 학과 시험이에요. ${k}종은 ${this.passOf(k)}점이면 합격!` : !st.sp ? '학과 합격 축하해요! 연습장에서 충분히 연습하고 기능 시험을 봐요. 80점이면 합격!' : !st.lic ? '기능 시험 합격! 사진 찍고 예쁜 면허증을 만들어 드릴게요 📸' : '면허 딴 걸 축하해요! 처음엔 초보운전 스티커 잊지 말고요. 도로 주행 연수 · 카셰어 · 교회차 운행은 곧 열려요.';
@@ -23353,7 +23368,7 @@ const DRV = { on: false, busy: false, view: 'room', near: false, tk: {}, keys: n
       ${step(4, '🚗', '기능 연습장', `경사로 · 직각 주차 · 신호 교차로 · 돌발 · 가속${st.pr ? ` · 연습 ${st.pr}번` : ''}`, !reg ? 'lock' : 'now', 'prac', '연습하러 가기')}
       ${step(5, '🏁', '기능 시험', st.sp ? `합격 ${st.sks}점` : `80점 이상 합격${st.sk ? ` · 최고 ${st.sk}점` : ''}`, !st.wp ? 'lock' : st.sp ? 'done' : 'now', 'test', st.sp ? '다시 보기' : '시험 보기')}
       ${step(6, '🪪', '운전면허증', st.lic ? `${st.lic.no}` : '사진 찍고 면허증 받기', !st.sp ? 'lock' : st.lic ? 'done' : 'now', st.lic ? 'card' : 'photo', st.lic ? '면허증 보기' : '사진 찍기')}
-      </div><div class="dvNext">🛣 다음 단계 · 도로 주행 연수 → 카셰어 → 교회차 운행 <em>준비 중</em></div></div>`;
+      </div>${this.nextHtml()}</div>`;
     el.onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; e.stopPropagation(); const g = b.dataset.go; if (g === 'exit') return this.exit(); if (g === 'reg') return this.regM(); if (g === 'les') return this.lesList(); if (g === 'exam') return this.examM(); if (g === 'prac') return this.goCourse('prac'); if (g === 'test') return this.goCourse('test'); if (g === 'photo') return this.photoM(); if (g === 'card') return this.showCard(); }; },
   openM(html, cls = '') { const M = $('dvM'); M.className = 'show ' + cls; M.innerHTML = `<div class="dvMc">${html}</div>`; return M.firstChild; },
   closeM() { const M = $('dvM'); if (M) { M.className = ''; M.innerHTML = ''; } this.L = null; this.X = null; },
