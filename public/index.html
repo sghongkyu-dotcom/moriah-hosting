@@ -1176,11 +1176,14 @@
 #shop.gd364 .mHead b small{flex:none}
 @media (max-width:520px){#shop.gd364 .mHead b small,#shop .gdBal em{display:none}#shop.gd364{padding:14px 12px 12px}.gdGrid{grid-template-columns:1fr 1fr;gap:8px}}
 </style>
+<link rel="preload" as="image" href="/assets/title/title417.webp" type="image/webp" fetchpriority="high">
 <link rel="modulepreload" href="app.js?v=418">
 <style>
 #loader.compact404:not(.err){top:auto;bottom:0;height:44px;padding:4px 0;gap:4px;pointer-events:none;background:#102421eb}
 #loader.compact404:not(.err) .brand{display:none}
-body.preparing404 #gl{opacity:0}
+/* v417: 3D 마을이 준비되는 동안 타이틀 첫 장면(드론샷 0초)과 똑같은 그림을 보여 주고, 준비되면 3D로 부드럽게 넘어간다 */
+#still417{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s;background:url(/assets/title/title417.webp) center/cover no-repeat,radial-gradient(ellipse at 60% 75%,#537660,#183b37 50%,#0e2123)}
+body.preparing404 #still417{opacity:1;visibility:visible;transition:none}
 body.preparing404,body.enter404{background:radial-gradient(ellipse at 60% 75%,#537660,#183b37 50%,#0e2123)}
 body:after{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 60% 75%,#537660,#183b37 50%,#0e2123);opacity:0;pointer-events:none;z-index:2;transition:opacity .38s}
 body.enter404:after{opacity:1;transition:none}
@@ -1217,6 +1220,7 @@ body.enter404:after{opacity:1;transition:none}
 </script>
 
 <canvas id="gl" tabindex="0"></canvas>
+<div id="still417" aria-hidden="true"></div>
 
 <div id="loader">
   <div class="brand">MORIAH TOWN<small>모리아 타운 · 모리아홀 메타버스</small></div>
