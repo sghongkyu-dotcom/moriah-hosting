@@ -441,8 +441,8 @@ function streetCurb(parent, left, right, z, stone) {
   outline.moveTo(-.15,-.08);
   for(const [x,y] of [[.15,-.08],[.15,.068],[.138,.08],[-.138,.08],[-.15,.068]]) outline.lineTo(x,y);
   outline.closePath();
-  const base=new THREE.ExtrudeGeometry(outline,{depth:.992,bevelEnabled:false})
-    .translate(0,0,-.496).rotateY(Math.PI/2);
+  const base=new THREE.ExtrudeGeometry(outline,{depth:1,bevelEnabled:false})   // v418: 돌 사이 8mm 틈이 화소보다 얇아 걸을 때 이음매가 깜빡이던 것 → 붙임 (색 차이로 이음매는 그대로 보임)
+    .translate(0,0,-.5).rotateY(Math.PI/2);
   const segments=[], rand=rng(305);
   for(let i=-25;i<25;i++){
     const piece=base.clone();
@@ -944,7 +944,7 @@ const VEH = { cache: {}, pm: {},
   M(k) { const D = { glass: ['vGlass', { color: '#0d1318', roughness: 0.05, metalness: 0.85 }], trim: ['vTrim', { color: '#16181b', roughness: 0.55 }], chrome: ['vChrome', { color: '#c6ccd2', roughness: 0.22, metalness: 1 }],
       tire: ['vTire', { color: '#18191b', roughness: 0.92 }], rim: ['vRim', { color: '#a9b0b7', roughness: 0.24, metalness: 0.68 }], head: ['vHead', { color: '#eef3f6', roughness: 0.15, metalness: 0.4, emissive: '#fff6e0', emissiveIntensity: 0.15 }],
       tail: ['vTail', { color: '#7a0c0a', roughness: 0.25, emissive: '#ff2a1a', emissiveIntensity: 0.25 }], plate: ['vPlate', { color: '#f4f5f2', roughness: 0.5 }], sign: ['vSign', { color: '#ffcf3a', roughness: 0.4, emissive: '#ffb300', emissiveIntensity: 0.25 }],
-      white: ['vWhite', { color: '#f2f3f1', roughness: 0.4 }] }; const d = D[k]; return mat(d[0], d[1]); },
+      white: ['vWhite', { color: '#f2f3f1', roughness: 0.4 }] }; const d = D[k], m = mat(d[0], d[1]), po = { glass: 0.5, trim: 1, chrome: 1.5, tail: 1.5, plate: 2 }[k]; if (po && !m.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -po * 8; } return m; },   // v418: 차체 · 유리 · 몰딩이 겹친 면이 번쩍이지 않게 순서를 정함
   paint(col, own) { if (own) return new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.32, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.08 });
     return this.pm[col] ||= Object.assign(new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.32, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.08 }), { userData: { shared: true } }); },
   shape(K) { const s = new THREE.Shape(), { L, r, gc } = K, ra = r + 0.07, a = Math.asin(Math.min(0.99, (r - gc) / ra));
@@ -2694,7 +2694,7 @@ const VignetteShader = {
 class PostFX {
   constructor() {
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
-    const rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: IS_TOUCH?0:2 });
+    const rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: IS_TOUCH?0:4 });   // v418: PC는 2 → 4 (난간 · 창틀 · 전선 같은 가는 선이 걸을 때 반짝이는 것 줄임)
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(scene, camera));
     this.gtao = new GTAOPass(scene, camera, s.x, s.y);
@@ -4281,14 +4281,27 @@ const LB = { t: 0, on: !/[?&]nolb=1/.test(location.search), _v: new THREE.Vector
     const ox = P ? (P.x + C.x) / 2 : C.x, oy = P ? (P.y + C.y) / 2 : C.y, oz = P ? (P.z + C.z) / 2 : C.z, pts = [], sps = [];
     scene.traverse(o => { if (!(o.isPointLight || o.isSpotLight)) return; if (o.userData.lbMask === undefined) o.userData.lbMask = o.layers.mask; if (!o.userData.lbMask) return;
       const w = o.getWorldPosition(this._v), dx = w.x - ox, dy = w.y - oy, dz = w.z - oz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), R = o.distance || 40;
-      let s = d / R; if (o.intensity <= 0) s += 100; else if (d > R + 4) s += 10; else if (dx * F.x + dz * F.z < -R * 0.6) s += 0.6;   // 뒤쪽 · 꺼진 조명은 뒤로
+      let s = d / R - (o.userData.lbOn418 ? 0.2 : 0); if (o.intensity <= 0) s += 100; else if (d > R + 4) s += 10; else if (dx * F.x + dz * F.z < -R * 0.6) s += 0.6;   // 뒤쪽 · 꺼진 조명은 뒤로
       if (o.userData.lbKeep && o.intensity > 0) s -= 500; else if (o.userData.lbKeep) s -= 50; (o.isSpotLight ? sps : pts).push([s, o]); });
     pts.sort((a, b) => a[0] - b[0]); sps.sort((a, b) => a[0] - b[0]); this.pts = pts.map(e => e[1]); this.sps = sps.map(e => e[1]); },
-  put(L, n) { let k = 0; for (const o of L) { const m = k < n && this.vis(o) ? o.userData.lbMask : 0; if (m) k++; if (o.layers.mask !== m) o.layers.mask = m; } },
-  tick(dt) { if (!this.on) return; this.t -= dt; if (this.t <= 0) { this.t = 0.3; this.rank(); } const [np, ns] = this.cap(); this.put(this.pts, np); this.put(this.sps, ns); },
-  now() { this.t = 0; this.tick(0); } };
+  /* v418: 예전엔 순위가 바뀌는 순간 조명이 툭 꺼지고 다른 게 툭 켜져서, 걷거나 고개를 돌릴 때 벽 · 바닥이 번쩍였음
+     → 켜진 개수(n)는 그대로 두고, 밀려난 조명을 0.35초 동안 어둡게 한 뒤 자리를 넘기고 새 조명은 0에서부터 밝아지게 */
+  put(L, n, dt, hard) { const ok = L.filter(o => this.vis(o)), want = new Set(ok.slice(0, n)), st = dt / 0.35, on = ok.filter(o => o.userData.lbOn418), wait = ok.filter(o => want.has(o) && !o.userData.lbOn418);
+    if (hard) { for (const o of on) if (!want.has(o)) this.off(o); for (const o of wait) this.turn(o, 1); }
+    else {
+      for (const o of on) { const u = o.userData; if (want.has(o)) { u.lbW418 = Math.min(1, u.lbW418 + st); continue; }
+        u.lbW418 = o.intensity > 0 ? u.lbW418 - st : 0; const key = wait.find(q => q.userData.lbKeep); if (wait.length && (u.lbW418 <= 0 || key)) { const q = key || wait[0]; wait.splice(wait.indexOf(q), 1); this.off(o); this.turn(q, key ? 1 : 0); } }
+      let k = 0; for (const o of ok) if (o.userData.lbOn418) k++;
+      for (const o of wait) { if (k >= n) break; this.turn(o, 0); k++; }
+      if (k > n) for (const o of ok.slice().reverse()) if (k > n && o.userData.lbOn418) { this.off(o); k--; }   // 화질이 내려가 개수가 줄 때
+    }
+    for (const o of L) { const m = o.userData.lbOn418 && this.vis(o) ? o.userData.lbMask : 0; if (!m) o.userData.lbOn418 = 0; if (o.layers.mask !== m) o.layers.mask = m; } },
+  off(o) { o.userData.lbOn418 = 0; }, turn(o, w) { o.userData.lbOn418 = 1; o.userData.lbW418 = w; },
+  dim() { const L = []; for (const A of [this.pts, this.sps]) for (const o of A) if (o.layers.mask && o.userData.lbW418 < 1 && o.intensity > 0) { L.push([o, o.intensity]); const w = Math.max(0, o.userData.lbW418); o.intensity *= w * w * (3 - 2 * w); } return L; },   // 그리는 동안만 밝기를 줄임
+  tick(dt, hard) { if (!this.on) return; this.t -= dt; if (this.t <= 0) { this.t = 0.3; this.rank(); } const [np, ns] = this.cap(); this.put(this.pts, np, dt, hard); this.put(this.sps, ns, dt, hard); },
+  now(soft) { this.t = 0; this.tick(0, !soft); } };
 { const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { for (const o of a) if (o && (o.isPointLight || o.isSpotLight)) LB.dirty = 1; return add.apply(this, a); };   // v263: 새 조명이 생기면 그리기 직전에 순위 다시
-  const rd = renderer.render; renderer.render = function (sc, cam) { if (LB.dirty && sc === scene) { LB.dirty = 0; try { LB.now(); } catch (_) {} } return rd.call(this, sc, cam); }; }
+  const rd = renderer.render; renderer.render = function (sc, cam) { if (sc !== scene || !LB.on) return rd.call(this, sc, cam); if (LB.dirty) { LB.dirty = 0; try { LB.now(1); } catch (_) {} } const L = LB.dim(); try { return rd.call(this, sc, cam); } finally { for (const [o, v] of L) o.intensity = v; } }; }
 for (const k of ['compile', 'compileAsync']) { const f = renderer[k]; if (f) renderer[k] = function (...a) { try { LB.now(); } catch (_) {}
   /* v264: 후처리(composer)를 쓸 땐 실제로 그리는 곳(중간 버퍼)에 맞춰 컴파일 — 화면용으로 컴파일하면 톤매핑 설정이 달라서 첫 화면에서 전부 다시 만듦 */
   const P = typeof app !== 'undefined' && app.usePost && app.post && !this.getRenderTarget() ? app.post.composer.readBuffer : null; if (P) this.setRenderTarget(P);
@@ -4539,6 +4552,52 @@ function blade319(g,x,z,label,bg){
   }
 }
 
+/* v418: 다각형 바닥 모양 → 얇은 띠 충돌 박스 */
+function footprint418(P, z1, z2, step = 0.4) {
+  const out = [], n = Math.max(1, Math.ceil((z2 - z1) / step)), h = (z2 - z1) / n;
+  for (let i = 0; i < n; i++) {
+    const a = z1 + i * h, b = a + h, xs = [];
+    for (const z of [a + 1e-3, (a + b) / 2, b - 1e-3]) {   // 띠 안에서 건물 안쪽 구간을 구해 합침
+      const c = [];
+      for (let j = 0; j < P.length; j++) { const [px, pz] = P[j], [qx, qz] = P[(j + 1) % P.length]; if (pz > z !== qz > z) c.push(px + (z - pz) / (qz - pz) * (qx - px)); }
+      c.sort((u, v) => u - v); for (let j = 0; j + 1 < c.length; j += 2) xs.push([c[j], c[j + 1]]);
+    }
+    xs.sort((u, v) => u[0] - v[0]); const m = [];
+    for (const [u, v] of xs) { const L = m.at(-1); if (L && u <= L[1]) L[1] = Math.max(L[1], v); else m.push([u, v]); }
+    for (const [u, v] of m) { const L = out.at(-1); if (L && m.length === 1 && Math.abs(L.x1 - u) < 0.03 && Math.abs(L.x2 - v) < 0.03 && Math.abs(L.z2 - a) < 1e-6) L.z2 = b; else out.push({ x1: u, x2: v, z1: a, z2: b }); }
+  }
+  return out;
+}
+/* v418: 거리 사람들이 가로등 · 화분 · 주차된 차를 뚫고 걷지 않게.
+   near418: 지금 높이에서 막는 박스만 추리기 · free418: 그 자리에 설 수 있나 · out418: 겹쳤으면 밖으로 · walk418: 막히면 옆으로 돌아서 걷기 */
+function near418(p, R) {
+  const L = [], y0 = p.y + 0.15, y1 = p.y + 1.2;
+  for (const c of app.ext?.colliders || []) if (!c.walk && p.x > c.x1 - R && p.x < c.x2 + R && p.z > c.z1 - R && p.z < c.z2 + R && (c.y1 === undefined || (y1 > c.y1 && y0 < c.y2))) L.push(c);
+  return L;
+}
+function free418(L, x, z, r) {
+  for (const c of L) { const dx = x - clamp(x, c.x1, c.x2), dz = z - clamp(z, c.z1, c.z2); if (dx * dx + dz * dz < r * r) return false; }
+  return true;
+}
+function out418(p, r, L = near418(p, r)) {
+  for (const c of L) { const dx = p.x - clamp(p.x, c.x1, c.x2), dz = p.z - clamp(p.z, c.z1, c.z2), d = Math.hypot(dx, dz);
+    if (d >= r) continue;
+    if (d > 1e-4) { p.x += dx / d * (r - d); p.z += dz / d * (r - d); continue; }
+    const l = p.x - c.x1, q = c.x2 - p.x, t = p.z - c.z1, b = c.z2 - p.z, m = Math.min(l, q, t, b);
+    if (m === l) p.x = c.x1 - r; else if (m === q) p.x = c.x2 + r; else if (m === t) p.z = c.z1 - r; else p.z = c.z2 + r; }
+}
+const TURN418 = [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1];
+function walk418(o, p, tx, tz, step, r) {   // o.side418 = 마지막으로 돌아간 쪽 (좌우로 떨지 않게). 실제로 걸은 방향각을 돌려줌
+  const a0 = Math.atan2(tx - p.x, tz - p.z), D = Math.hypot(tx - p.x, tz - p.z), L = D > 1e-4 ? near418(p, 1.5) : [];
+  let a = a0;
+  if (L.length && free418(L, p.x, p.z, r * 0.6)) {   // 이미 가게 안쪽처럼 막힌 곳에 서 있는 사람은 그대로 걷게 둠
+    const reach = Math.min(0.75, D), ok = k => { const sx = Math.sin(k), sz = Math.cos(k); for (let q = 0.25; q < reach + 0.2; q += 0.25) { const e = Math.min(q, reach); if (!free418(L, p.x + sx * e, p.z + sz * e, r)) return false; } return true; };
+    let hit = false; const s0 = o.side418 || 1;
+    for (const t of TURN418) { for (const s of t ? [s0, -s0] : [1]) if (ok(a0 + t * s)) { a = a0 + t * s; if (t) o.side418 = s; else if (free418(L, p.x, p.z, r + 0.3)) o.side418 = 0; hit = true; break; } if (hit) break; }
+    p.x += Math.sin(a) * step; p.z += Math.cos(a) * step; out418(p, r * 0.9, L);
+  } else { p.x += Math.sin(a) * step; p.z += Math.cos(a) * step; }
+  return a;
+}
 class Exterior {
   constructor() {
     this.group = new THREE.Group(); scene.add(this.group);
@@ -4565,7 +4624,7 @@ class Exterior {
       try { f(); surfaces317.apply(zg,'zone'+Z.indexOf(f));if([1,2,3,4,5,6].includes(Z.indexOf(f)))batchStreet336(zg); } catch (e) { console.warn('[Moriah] zone', e); } this.group = main; if(!preview)LB.now();
       if (app.atmo) for (const n of nightMats) n.m.emissiveIntensity = lerp(n.day, n.night, app.atmo.night);
       try { if(!preview&&app.state==="lobby"&&renderer.compileAsync)await renderer.compileAsync(zg,camera,scene); } catch (_) {} }
-    this.zonesDone = true; }
+    this.zonesDone = true; COPLANE.add(this.group); }
   buildGround() {
     const g = this.group;
     { const am = mat('asphaltFar', { color: '#3a3c40', roughness: 0.95 }), P = (xa, xb, za, zb) => {
@@ -6288,7 +6347,7 @@ class Exterior {
       const nS = 16, run = 4.2, sw = 1.2, sx = x2 + sw / 2 + 0.02, wood = mat('stairWood', { color: '#7a4a2e', roughness: 0.8 }), alu = mat('stairAlu', { color: '#c9ccce', roughness: 0.3, metalness: 0.8 }), strM = mat('stairSteel', { color: '#2b2320', roughness: 0.5, metalness: 0.5 });   // v213: 나무 디딤판 철 계단 (사진)
       const sz0 = z2 - 0.25, ang = Math.atan2(3.6, run), L2 = Math.hypot(run, 3.6), G0 = SITE_Y + dyX(sx);
       for (let i = 0; i < nS; i++) EXT_PLATS.push({ x1: sx - sw / 2, x2: sx + sw / 2, z1: sz0 - (i + 1) * run / nS, z2: sz0 - i * run / nS, h: G0 + (i + 1) * (3.6 / nS) });   // v214: 계단을 실제로 오를 수 있게
-      EXT_PLATS.push({ x1: sx - sw / 2, x2: sx + sw / 2, z1: sz0 - run - 1.3, z2: sz0 - run + 0.02, h: G0 + 3.6 }, { x1: x1 + 0.15, x2: x2 + 0.05, z1: z1 + 0.05, z2: z2 - 0.05, h: G0 + 3.6 });   // 층계참 · 2층 테라스
+      EXT_PLATS.push({ x1: sx - sw / 2, x2: sx + sw / 2, z1: sz0 - run - 1.3, z2: sz0 - run + 0.02, h: G0 + 3.6 }, { x1: x1 + 0.15, x2: x2 + 0.05, z1: z1 + 0.05, z2: z2 - 0.05, f: x => SITE_Y + dyX(x) + 3.64 });   // 층계참 · 2층 테라스 (v418: 바닥이 길 경사를 따라 올라가는데 평평하게 잡아 발이 0.5m까지 묻히던 것)
       for (let i = 0; i < nS; i++) { const h = (i + 1) * (3.6 / nS), zz = sz0 - (i + 0.5) * run / nS; bx(g, sw - 0.12, 0.06, run / nS + 0.03, wood, sx, h - 0.03, zz); bx(g, sw - 0.12, 0.17, 0.03, wood, sx, h - 0.1, zz + run / nS / 2, E); bx(g, sw - 0.3, 0.012, 0.06, alu, sx, h + 0.006, zz + run / nS / 2 - 0.04, E); }
       for (const ex of [sx - sw / 2 + 0.03, sx + sw / 2 - 0.03]) { const st = bx(g, 0.06, 0.32, L2 + 0.2, strM, ex, 1.75, sz0 - run / 2); st.rotation.x = ang; }
       bx(g, sw, 0.12, 1.3, wood, sx, 3.54, sz0 - run - 0.65); bx(g, sw + 0.1, 0.25, 1.4, strM, sx, 3.4, sz0 - run - 0.65);   // 층계참
@@ -6572,7 +6631,8 @@ class Exterior {
         }
         if(roof335()<.48)trims335.push({x:x+1.7,z,y:y1+1.57,sx:.058,sy:3.14,sz:.058,color:0x666764})
       }
-      if (Math.hypot((x1 + x2) / 2, (z1 + z2) / 2) < 75) this.colliders.push({ x1, z1, x2, z2 }); }
+      if (Math.hypot((x1 + x2) / 2, (z1 + z2) / 2) < 75) this.colliders.push({ x1, z1, x2, z2 });
+      else if (x2 > -124 && x1 < 276 && z2 > -66 && z1 < 24) this.colliders.push(...footprint418(P, z1, z2)); }   // v418: 동쪽 · 서쪽 끝 동네 건물도 통과 불가 (비스듬한 건물은 0.4m 띠로 나눠 모양대로)
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
     for(const b of trims335)b.y+=edge402(b.x);if(trims335.length)inst(this.group,new THREE.BoxGeometry(),new THREE.MeshStandardMaterial({roughness:.69}),trims335);
     const tp=geo.attributes.position;
@@ -13240,7 +13300,64 @@ function decalize(root) {
   });
 }
 
+/* v418: 같은 자리에 겹쳐 놓인 두 면(옹벽 윗면과 담장 앞면, 간판과 벽 등)은 카메라가 조금만 움직여도 앞뒤가 번갈아 보여 번쩍임.
+   같은 평면에 놓인 재질 짝을 찾아 아래에 깔려야 할 쪽을 깊이에서만 아주 조금 뒤로 밈 (모양 · 위치는 그대로).
+   한꺼번에 하면 멈칫하므로 한 프레임에 몇 ms씩 나눠 함 */
+const COPLANE = { q: [], g: null, done: new WeakSet,
+  add(root, delay = 0) { if (root && !this.done.has(root) && !/[?&]nocop=1/.test(location.search)) { this.done.add(root); this.q.push([root, performance.now() + delay]); } },
+  tick(ms = 2) { if (!this.g) { const i = this.q.findIndex(e => e[1] < performance.now()); if (i < 0) return; this.g = this.run(this.q.splice(i, 1)[0][0]); }
+    const t = performance.now(); try { while (performance.now() - t < ms) if (this.g.next().done) { this.g = null; return; } } catch (e) { this.g = null; console.warn('[Moriah] coplane', e); } },
+  now(root) { if (!root || this.done.has(root)) return; this.done.add(root); for (const _ of this.run(root)); },
+  *run(root) {
+    root.updateWorldMatrix(true, true);
+    const M = new THREE.Matrix4(), I = new THREE.Matrix4(), v = [0, 1, 2].map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), L = [], F = [], cells = new Map();
+    root.traverse(m => { if (!m.isMesh || m.isSkinnedMesh || m.userData.baked || m.userData.chibi || !m.geometry?.attributes.position || Array.isArray(m.material)) return; const t = m.material; if (t.isShaderMaterial || t.depthTest === false || (t.transparent && !t.depthWrite)) return; for (let p = m; p && p !== root; p = p.parent) if (!p.visible) return; L.push(m); });
+    let k = 0;
+    for (const m of L) { const P = m.geometry.attributes.position, ix = m.geometry.index, N = ix ? ix.count : P.count, C = m.isInstancedMesh ? m.count : 1;
+      if (N * C > 60000) continue;
+      for (let c = 0; c < C; c++) { M.copy(m.matrixWorld); if (m.isInstancedMesh) { m.getMatrixAt(c, I); M.multiply(I); }
+        for (let t = 0; t < N; t += 3) { if (++k % 400 === 0) yield;
+          for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(P, ix ? ix.getX(t + j) : t + j).applyMatrix4(M);
+          n.crossVectors(a.subVectors(v[1], v[0]), b.subVectors(v[2], v[0])); const A = n.length() / 2; if (A < 0.01) continue; n.divideScalar(A * 2);
+          let ax, d, s, sl = 0;   // 축에 나란한 면만 (바닥은 길 경사 6%까지)
+          if (Math.abs(n.x) > 0.9995) { ax = 0; d = v[0].x; s = n.x; } else if (Math.abs(n.z) > 0.9995) { ax = 2; d = v[0].z; s = n.z; }
+          else if (Math.abs(n.y) > 0.99 && Math.abs(n.z) < 0.004) { sl = -n.x / n.y; if (Math.abs(sl) < 0.002) sl = 0; else if (Math.abs(sl + SLOPE_S) < 0.002) sl = -SLOPE_S; else continue; ax = sl ? 3 : 1; d = v[0].y - sl * v[0].x; s = n.y; } else continue;
+          s = s > 0 ? 1 : -1; const dbl = m.material.side === THREE.DoubleSide; if (m.material.side === THREE.BackSide) s = -s;
+          const U = ax === 0 ? 'z' : 'x', V = ax === 1 || ax === 3 ? 'z' : 'y', p = v.map(q => [q[U], q[V]]), u1 = Math.min(p[0][0], p[1][0], p[2][0]), u2 = Math.max(p[0][0], p[1][0], p[2][0]), w1 = Math.min(p[0][1], p[1][1], p[2][1]), w2 = Math.max(p[0][1], p[1][1], p[2][1]);
+          if (u2 - u1 > 400 || w2 - w1 > 400) continue;
+          for (const sd of dbl ? [1, -1] : [s]) { const f = { m: m.material, d: d * sd, A, p, u1, u2, w1, w2, z: m }; F.push(f);
+            const S = 4, kd = Math.floor(d / 0.03); for (let x = Math.floor(u1 / S); x <= Math.floor(u2 / S); x++) for (let y = Math.floor(w1 / S); y <= Math.floor(w2 / S); y++) for (const e of [kd, kd + 1]) { const key = ax + sd * 0.5 + ':' + e + ':' + x + ':' + y; let l = cells.get(key); if (!l) cells.set(key, l = []); l.push(f); } } } } }
+    // 겹치는 짝: 위(바깥쪽)에 있는 재질이 앞 · 완전히 같은 자리면 면이 작은 쪽(덧붙인 것)이 앞
+    const pair = new Map(); k = 0;
+    for (const l of cells.values()) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { if (++k % 4000 === 0) yield;
+      const x = l[i], y = l[j]; if (x.m === y.m) continue; const g = x.d - y.d; if (g > 0.012 || g < -0.012) continue;
+      if (Math.min(x.u2, y.u2) - Math.max(x.u1, y.u1) < 0.01 || Math.min(x.w2, y.w2) - Math.max(x.w1, y.w1) < 0.01) continue;
+      const near = Math.abs(g) < 0.0045, key = x.m.id < y.m.id ? x.m.id + '_' + y.m.id : y.m.id + '_' + x.m.id, e = pair.get(key); if (e && e.near && !near) continue;
+      if (!hit418(x.p, y.p)) continue;
+      const w = (Math.min(x.u2, y.u2) - Math.max(x.u1, y.u1)) * (Math.min(x.w2, y.w2) - Math.max(x.w1, y.w1)), up = Math.abs(g) > 0.0003 ? g > 0 : (x.u2 - x.u1) * (x.w2 - x.w1) < (y.u2 - y.u1) * (y.w2 - y.w1), hi = up ? x.m : y.m, lo = up ? y.m : x.m;
+      if (!e || (near && !e.near)) pair.set(key, { a: hi, b: lo, near, w }); else e.w += e.a === hi ? w : -w; }   // 곳마다 앞뒤가 다르면 넓은 쪽을 따름
+    // 순서 풀기: 넓게 겹친 짝부터, 돌고 도는 짝은 빼고 아래쪽 재질을 위쪽보다 깊이 눈금 4칸 뒤로 (기울기 값은 안 씀 — 비스듬히 볼 때 몇 mm짜리 무늬까지 가려짐)
+    const E = [...pair.values()].map(e => ({ hi: e.w < 0 ? e.b : e.a, lo: e.w < 0 ? e.a : e.b, near: e.near, w: Math.abs(e.w) })).sort((p, q) => q.near - p.near || q.w - p.w), G = new Map(), up = m => G.get(m) || [];
+    const reach = (a, b) => { const S = [a], seen = new Set(S); while (S.length) { const m = S.pop(); if (m === b) return true; for (const e of up(m)) if (!seen.has(e.hi)) { seen.add(e.hi); S.push(e.hi); } } return false; };
+    let use = E.filter(e => { if (reach(e.hi, e.lo)) return false; if (!G.has(e.lo)) G.set(e.lo, []); G.get(e.lo).push(e); return true; }); yield;
+    const lv = q => q.polygonOffset ? q.polygonOffsetUnits : 0;
+    for (let r = 0; r < 12; r++) { let ch = 0; for (const { hi, lo, near } of use) { const need = Math.min(40, lv(hi) + (near ? 4 : 0)); if (lv(lo) < need) { if (!lo.polygonOffset) lo.polygonOffsetFactor = 0; lo.polygonOffset = true; lo.polygonOffsetUnits = need; ch = 1; } } yield; if (!ch) break; }
+    this.last = { tris: F.length, pairs: E.length, near: E.filter(e => e.near).length, skip: E.length - use.length };
+  } };
+function hit418(P, Q) {   // 두 삼각형이 실제로 겹치나 (모서리만 닿는 건 제외)
+  for (const [A, B] of [[P, Q], [Q, P]]) for (let i = 0; i < 3; i++) { const [x, y] = A[i], [u, w] = A[(i + 1) % 3], [r, q] = A[(i + 2) % 3], nx = w - y, ny = x - u, L = Math.hypot(nx, ny) || 1, s = nx * (r - x) + ny * (q - y) > 0 ? 1 : -1;
+    if (Math.max(...B.map(b => (nx * (b[0] - x) + ny * (b[1] - y)) * s / L)) < 0.004) return false; }
+  return true;
+}
 /* ---------- 현재 층 관리 ---------- */
+/* v418: 눈에는 보이는데 충돌 박스가 없어 몸이 통과하던 사물들 (x = 바깥 거리, 숫자 = 층).
+   한 묶음은 [x1, x2, z1, z2, y1, y2] × 10. 바깥의 y는 실제 높이, 층 안의 y는 그 층 바닥부터의 높이 */
+const COL418 = {x:[-787,-785,118,157,39,87,-757,-749,159,167,37,47,-1447,-1445,176,190,79,92,-1395,-1393,176,191,76,95,-2606,-2560,243,255,133,160,-5297,-5286,263,266,-51,-24,-5281,-5279,289,291,-50,-24,-202,-198,-578,-574,-29,-17,843,850,-574,-568,-59,-32,226,237,-570,-561,-44,-17,240,241,-567,-561,-44,-24,237,240,-566,-561,-44,-23,241,243,-566,-561,-44,-24,245,249,-566,-561,-44,-24,250,252,-566,-561,-44,-24,253,260,-566,-561,-44,-24,263,270,-566,-561,-45,-23,243,245,-565,-561,-44,-24,249,250,-565,-561,-44,-24,252,253,-565,-561,-44,-25,261,263,-565,-561,-45,-25,270,271,-565,-561,-45,-26,260,261,-564,-561,-45,-25,271,272,-564,-561,-45,-27,294,295,-570,-554,-45,-20,296,300,-570,-561,-46,-19,301,302,-570,-561,-46,-21,300,301,-566,-561,-46,-20,302,308,-566,-561,-46,-25,310,314,-566,-561,-46,-25,308,310,-565,-561,-46,-26,314,318,-565,-561,-46,-25,318,319,-564,-561,-46,-28,296,297,-560,-554,-45,-19,290,294,-559,-554,-45,-29,295,296,-559,-554,-45,-20,351,500,-570,-561,-50,-20,501,502,-570,-561,-50,-30,347,348,-567,-561,-47,-26,350,351,-567,-561,-47,-26,336,339,-566,-561,-46,-25,340,344,-566,-561,-46,-26,345,347,-566,-561,-47,-26,348,350,-566,-561,-47,-26,500,501,-566,-561,-50,-30,502,503,-566,-561,-50,-29,504,508,-566,-561,-50,-30,335,336,-565,-561,-46,-27,339,340,-565,-561,-46,-26,344,345,-565,-561,-47,-27,503,504,-565,-561,-50,-30,508,515,-565,-561,-51,-30,516,518,-565,-561,-51,-31,334,335,-564,-561,-46,-28,515,516,-564,-561,-51,-30,518,519,-564,-561,-51,-33,462,478,-561,-557,-50,-23,463,466,-557,-554,-50,-23,561,617,-570,-561,-53,-25,557,559,-567,-561,-52,-31,620,621,-567,-561,-53,-33,536,541,-566,-561,-51,-31,542,544,-566,-561,-51,-31,545,553,-566,-561,-52,-31,554,557,-566,-561,-52,-31,559,561,-566,-561,-52,-32,619,620,-566,-561,-53,-33,621,626,-566,-561,-53,-33,627,634,-566,-561,-54,-32,534,536,-565,-561,-51,-31,541,542,-565,-561,-51,-31,544,545,-565,-561,-51,-33,553,554,-565,-561,-52,-32,617,619,-565,-561,-53,-33,626,627,-565,-561,-53,-34,634,635,-565,-561,-54,-34,635,637,-564,-561,-54,-34,671,697,-570,-561,-55,-23,667,669,-567,-561,-54,-33,665,667,-566,-561,-54,-33,669,670,-566,-561,-54,-34,662,665,-565,-561,-54,-33,670,671,-565,-561,-54,-35,848,852,-561,-557,-59,-33,952,956,-557,-553,-65,-39,-29,-15,-552,-547,-38,-11,308,312,-552,-551,-46,-20,448,452,-552,-551,-49,-23,608,612,-552,-551,-53,-27,718,722,-552,-550,-56,-29,728,732,-552,-551,-56,-30,807,822,-552,-546,-58,-41,-576,-575,-535,-518,7,18,-525,-523,-535,-517,0,20,-428,-426,-535,-515,-14,0,-479,-478,-534,-517,-6,10,-262,-260,-524,-504,-25,-6,-210,-208,-523,-505,-28,-15,-620,-591,-520,-518,9,40,-589,-581,-519,-518,8,17,-496,-490,-519,-516,-5,9,-487,-485,-519,-516,-5,2,-507,-505,-518,-516,-2,24,-383,-381,-505,-501,-18,-6,-388,-386,-504,-500,-18,-6,-403,-397,-501,-500,-17,10,-385,-383,-501,-443,-18,28,-401,-397,-500,-499,-17,10,-386,-385,-500,-443,-18,28,-400,-386,-499,-443,-18,39,-68,-64,-500,-499,-37,-10,-65,-64,-498,-478,-37,-10,-71,-66,-496,-472,-4,23,-69,-66,-472,-466,-4,23,-65,-64,-467,-452,-37,-10,-68,-66,-466,-461,-4,22,-66,-65,-465,-460,-37,-10,-67,-66,-461,-457,-4,11,-64,-63,-455,-452,-37,-11,404,407,-500,-484,-48,-22,474,477,-500,-484,-50,-23,393,404,-499,-484,-48,-21,77,227,-498,-497,-22,2,226,228,-497,-495,-22,-7,463,472,-497,-484,-50,-23,472,474,-495,-484,-50,-23,228,234,-494,-490,-22,5,392,393,-494,-484,-48,-21,407,408,-494,-484,-48,-22,462,463,-494,-484,-49,-23,477,478,-494,-484,-50,-23,324,325,-493,-391,-46,-1,327,392,-493,-484,-48,-20,408,462,-493,-484,-49,-22,478,576,-493,-488,-52,-23,230,234,-490,-487,-22,4,326,327,-489,-391,-46,-1,478,551,-488,-484,-52,-23,231,234,-487,-486,-22,4,232,234,-486,-484,-22,-7,234,237,-483,-391,-44,4,325,326,-482,-391,-46,-1,237,324,-481,-466,-27,4,237,247,-466,-391,-23,4,271,289,-466,-391,-25,2,313,324,-466,-391,-27,0,247,271,-412,-391,-24,4,289,313,-412,-391,-27,1,236,237,-497,-494,-44,-18,66,67,-493,-478,-40,-14,68,76,-493,-486,-12,14,68,74,-486,-476,-12,14,68,72,-476,-472,-12,14,68,71,-472,-466,-12,14,66,67,-467,-452,-40,-14,68,70,-466,-461,-12,14,67,68,-465,-460,-40,-14,68,69,-461,-457,-12,3,65,66,-455,-452,-40,-14,20,65,-453,-452,-40,-27,599,668,-493,-489,-54,-27,604,610,-489,-488,-53,-35,611,638,-489,-488,-54,-27,639,646,-489,-488,-54,-36,648,656,-489,-488,-54,-36,658,663,-489,-488,-54,-36,616,632,-488,-484,-53,-27,681,726,-493,-488,-56,-29,726,727,-492,-484,-52,-25,703,726,-488,-484,-56,-29,952,956,-337,-333,-65,-39,849,851,-274,-272,-59,-47,843,847,-262,-251,-59,-32,849,851,-248,-246,-59,-47,173,183,-245,-244,-19,-2,174,176,-244,-205,-18,18,177,180,-244,-205,-19,-5,172,174,-241,-205,-18,-2,58,66,-242,-234,-5,22,-86,-74,-221,-211,-4,24,76,87,-221,-211,-5,22,122,133,-221,-211,-5,22,172,213,-195,-189,-10,2,206,208,-189,-187,-10,3,218,222,-187,-175,-10,17,218,222,-161,-83,-10,17,190,196,-150,-148,-10,17,214,216,-146,-144,-10,3,-401,-400,-139,-105,16,38,184,186,-86,-84,-10,3,-335,-331,-84,-83,12,23,-335,-331,-67,-66,12,23,-368,-364,-46,-42,14,26,-564,-558,-42,-41,62,88,161,210,12,17,-21,9,161,198,17,40,-20,9,198,202,24,40,-20,-6,215,235,12,15,-22,0,220,235,15,20,-22,0,222,233,20,22,-22,0,223,229,41,44,-22,-4,172,174,48,50,-18,-7,169,172,49,50,-18,-8,174,175,49,54,-18,-6,166,171,50,51,-18,-7,165,168,51,52,-18,-7,170,172,52,72,-18,8,175,176,52,74,-18,-5,166,167,53,56,-18,-6,169,170,53,71,-18,8,172,173,53,75,-18,8,167,168,54,62,-18,-4,173,174,56,75,-18,8,176,178,56,74,-19,-4,174,175,57,74,-18,-7,168,169,58,71,-18,-4,178,179,59,73,-19,-4,179,180,60,73,-19,-4,180,181,61,73,-19,-4,167,168,64,67,-18,-8,181,182,64,72,-19,-4,171,172,72,75,-18,-4,1009,1026,49,52,-70,-42,161,162,79,94,-18,9,165,171,79,94,-18,9,162,165,80,94,-18,9,171,173,80,94,-18,8,173,174,81,93,-18,3,174,177,82,84,-19,3,174,176,84,90,-18,3,174,175,90,93,-18,-4,65,68,91,97,-5,21,82,85,91,97,-5,21,340,342,103,106,-28,-15,388,391,103,106,-31,-18,954,955,104,114,-65,-50,95,138,106,113,-12,22,138,172,107,113,-18,15,635,756,106,113,-53,-35,782,838,106,113,-58,-44,461,466,109,111,-36,-10,952,954,145,147,-65,-39,-49,-42,153,155,-6,6,257,259,157,162,-24,-9,-54,-53,159,166,-5,5,833,839,163,169,-58,-32,961,967,163,169,-66,-40,610,612,165,168,-45,-31,634,636,165,168,-46,-33,658,660,165,168,-48,-34,682,684,165,168,-49,-35,706,708,165,168,-50,-37,730,732,165,168,-52,-38,754,756,165,168,-53,-40,778,780,165,168,-55,-41,802,804,165,168,-56,-43,826,828,165,168,-58,-44,-49,-42,170,172,-6,6,-122,-118,236,239,-1,11,-207,-205,244,255,4,31,-193,-191,245,255,4,30,-213,-212,246,255,5,31,-205,-201,246,247,4,17,-191,-187,246,248,3,16,-216,-213,247,251,5,20,-212,-207,247,255,4,31,-201,-198,247,255,4,31,-196,-193,247,255,4,30,-202,-201,248,255,4,31,-198,-196,248,255,4,30,-205,-202,249,255,4,31,-191,-190,249,255,3,30,-215,-213,251,255,5,31,-216,-215,252,255,5,31,-187,-186,252,255,3,16,-190,-187,253,255,3,16,-186,-182,253,255,3,15,-168,-160,253,255,2,14,-154,-152,253,255,1,13,-223,-219,254,255,5,17,-182,-178,254,255,3,14,-177,-173,254,255,2,13,-172,-168,254,255,2,12,-160,-154,254,255,1,12,-152,-148,254,255,1,12,427,433,246,253,-34,-8,178,182,247,252,-19,8,268,272,247,252,-24,2,358,362,247,252,-30,-3,448,452,247,252,-35,-8,539,541,247,249,-40,-14,538,539,248,251,-40,-14,541,542,248,251,-40,-14,539,541,250,252,-40,-14,525,533,253,255,-40,-27,537,543,253,255,-41,-28,514,525,254,255,-40,-28,533,537,254,255,-40,-29,543,547,254,255,-41,-29,628,632,247,252,-46,-19,-601,-585,252,255,27,40,-536,-518,252,255,23,36,-481,-463,252,255,20,33,-453,-420,252,255,17,31,-393,-371,252,255,14,28,-298,-270,252,255,8,22,-51,-26,252,255,-6,7,-13,16,252,255,-9,5,21,53,252,255,-11,2,119,150,252,255,-17,-3,158,174,252,255,-18,-5,247,296,252,255,-26,3,301,317,252,255,-27,-14,345,361,252,255,-30,-17,482,504,252,255,-38,-25,554,581,252,255,-43,-29,600,625,252,255,-46,-18,675,702,252,255,-50,-36,-578,-555,253,255,25,38,-513,-497,253,255,22,35,-410,-402,253,255,16,28,-358,-336,253,255,12,25,-245,-237,253,255,6,18,-234,-226,253,255,6,17,-146,-138,253,255,0,12,-124,-102,253,255,-2,11,-93,-71,253,255,-4,9,61,73,253,255,-12,0,85,116,253,255,-15,-2,193,205,253,255,-20,6,214,225,253,255,-22,-9,382,416,253,255,-33,-19,643,657,253,255,-47,-35,-620,-612,254,255,29,40,-24,-18,254,255,-7,4,208,212,254,255,-21,-10,437,445,254,255,-35,-23,659,663,254,255,-48,-37,1656,1665,-301,-300,-108,-82,1705,1714,-301,-300,-111,-84,1845,1854,-301,-300,-119,-93,2667,2671,82,151,-168,-142,2671,2720,149,153,-171,-142,2138,2169,157,165,-138,-109,2171,2202,157,165,-140,-122,2169,2171,159,163,-136,-110,2215,2216,158,171,-139,-128,2220,2221,158,171,-139,-128,2222,2224,158,171,-140,-128,2229,2230,158,171,-140,-130,2235,2236,158,171,-140,-129,2238,2239,158,171,-140,-130,2243,2244,158,171,-141,-130,2246,2247,158,172,-141,-130,2248,2250,158,171,-141,-130,2252,2253,158,171,-141,-130,2260,2262,158,171,-142,-131,2263,2264,158,171,-142,-131,2268,2270,158,172,-142,-131,2275,2276,158,171,-143,-132,2277,2279,158,172,-143,-131,2280,2281,158,171,-143,-132,2293,2294,158,171,-144,-134,2295,2296,158,172,-144,-134,2298,2299,158,171,-144,-133,2300,2302,158,171,-144,-133,2309,2311,158,171,-145,-134,2315,2316,158,171,-145,-134,2319,2320,158,171,-145,-134,2321,2322,158,170,-146,-134,2211,2215,159,171,-139,-128,2216,2220,159,171,-139,-128,2221,2222,159,172,-140,-128,2224,2229,159,171,-140,-129,2230,2235,159,171,-140,-129,2236,2238,159,171,-140,-129,2239,2243,159,171,-141,-130,2244,2246,159,171,-141,-130,2247,2248,159,171,-141,-130,2250,2252,159,172,-141,-130,2253,2260,159,171,-142,-130,2262,2263,159,172,-142,-131,2264,2268,159,171,-142,-131,2270,2275,159,171,-143,-131,2276,2277,159,171,-143,-132,2279,2280,159,171,-143,-131,2281,2293,159,171,-144,-132,2294,2295,159,172,-144,-134,2296,2298,159,171,-144,-134,2299,2300,159,171,-144,-133,2302,2309,159,171,-145,-133,2311,2315,159,171,-145,-134,2316,2319,159,171,-145,-134,2320,2321,159,171,-145,-134,2322,2323,159,169,-146,-134,2207,2211,160,161,-139,-130,2208,2211,161,170,-139,-129,2323,2324,161,169,-146,-134,1952,1956,175,179,-124,-112,1958,1962,175,179,-124,-112,1964,1966,175,179,-124,-113,2315,2319,177,184,-145,-119,2322,2323,177,184,-146,-134,2328,2329,177,184,-146,-134,2334,2336,177,184,-146,-135,2340,2342,177,184,-147,-135,2347,2348,177,184,-147,-135,2019,2048,225,227,-129,-119,2319,2335,227,233,-146,-132,2354,2370,227,233,-148,-134,2560,2576,227,233,-161,-146,1183,1184,237,249,-79,-65,1336,1337,237,240,-88,-75,1780,1781,237,240,-115,-102,1336,1337,242,245,-86,-76,1298,1302,292,295,-84,-58,1717,1721,584,587,-110,-83,1948,1952,590,594,-124,-97,2098,2102,590,594,-133,-106,2238,2242,590,594,-141,-114,2598,2602,590,594,-163,-136,-2542,-2530,251,259,133,151,-2506,-2494,251,259,134,151,-2470,-2458,251,259,133,151,-2162,-2130,253,259,122,134,-2118,-2093,253,259,119,131,-2082,-2063,253,259,118,128,-2048,-2005,253,259,114,126,-1975,-1929,253,259,110,122,-1885,-1866,253,259,106,116,-1851,-1843,253,259,104,114,-1830,-1820,253,259,103,113,-1799,-1777,253,259,100,112,-1756,-1719,252,259,97,110,-1690,-1669,252,259,94,106,-1656,-1642,252,259,92,104,-1630,-1524,252,259,85,101,-1512,-1500,253,259,84,94,-1480,-1443,252,259,80,93,-1404,-1368,252,259,76,88,-1346,-1336,253,259,74,84,-1315,-1268,252,259,70,82,-1249,-1062,252,259,56,79,-1040,-998,253,259,52,66,-985,-964,253,259,50,63,-948,-895,252,259,46,61,-877,-839,252,259,42,57,-817,-733,252,259,36,52,-718,-612,252,259,29,46,-601,-555,252,259,25,40],1:[-24,-23,14,19,39,52,-9,-8,14,19,39,52,-2,-1,14,19,39,52,13,14,14,19,39,52,-127,-125,18,21,39,52,-116,-96,20,22,39,51,-70,-59,20,22,39,51,-127,-125,24,29,39,52,10,14,26,27,39,51,-1,0,31,35,39,51,-127,-125,32,37,39,52,-38,-18,34,36,39,51,18,19,37,41,39,51,-116,-96,38,40,39,51,-79,-75,38,40,39,51,-63,-59,38,40,39,51,-127,-125,40,45,39,52,4,8,45,46,39,51,-127,-125,48,53,39,52,41,43,50,56,39,51,-38,-18,52,54,39,51,-116,-96,53,55,39,51,-79,-59,53,55,39,51,-127,-125,56,61,39,52,1,21,58,60,39,51,83,84,58,61,-5,5,47,52,61,62,39,51,-127,-125,64,69,39,52,-28,-24,64,65,39,51,82,83,65,68,-5,5,41,43,67,73,39,51,-39,-38,69,73,39,51,-116,-96,71,73,39,51,-79,-59,71,73,39,51,-127,-125,72,77,39,52,-20,-19,75,79,39,51,1,21,76,78,39,51,-127,-125,80,84,39,52,-34,-30,83,84,39,51,-119,-115,86,88,39,50,-107,-103,86,88,39,50,-83,-79,86,88,39,50,-71,-67,86,88,39,50,-59,-55,86,88,39,50,-47,-43,86,88,39,50,-35,-31,86,88,39,50,-23,-19,86,88,39,50],3:[-1,67,-101,-100,-1,26,11,17,-84,-79,-1,16,-22,-10,-71,-64,-5,22,-30,-24,-69,-64,-5,12,-6,-4,-67,-65,-5,14,15,16,-67,-64,-5,5,71,75,48,50,-5,21,-32,12,78,83,-1,23,-9,-3,83,89,-1,14,0,6,83,89,-1,14],5:[112,125,11,13,-5,22,108,119,78,83,-5,6],6:[47,53,67,69,-5,9,77,83,71,73,-5,9,47,53,87,89,-5,9],7:[-87,15,-97,-95,-5,22,-86,-80,-55,-49,-5,6,8,13,-54,-48,-5,6,-94,-89,-49,-44,-5,6,16,22,-48,-42,-5,6,-80,-74,-47,-41,-5,6,1,7,-46,-40,-5,6,-103,-97,-44,-38,-5,6,24,30,-42,-37,-5,6,-87,-81,-40,-34,-5,6,-72,-67,-40,-34,-5,6,-6,-1,-39,-34,-5,6,9,14,-39,-33,-5,6,-64,-58,-35,-29,-5,6,-15,-9,-34,-29,-5,6,-94,-89,-33,-27,-5,6,-78,-73,-32,-26,-5,6,16,21,-32,-26,-5,6,-54,-49,-31,-26,-5,6,0,5,-31,-25,-5,6,-24,-19,-30,-25,-5,6,-44,-39,-29,-24,-5,6,-34,-29,-28,-24,-5,6,-68,-63,-26,-20,-5,6,-11,-5,-25,-20,-5,6,-84,-79,-24,-18,-5,6,5,11,-23,-17,-5,6,-57,-52,-21,-16,-5,6,-22,-16,-21,-16,-5,6,-45,-40,-19,-14,-5,6,-33,-28,-18,-14,-5,6,-72,-67,-17,-11,-5,6,-6,-1,-16,-11,-5,6,-60,-54,-11,-6,-5,6,-19,-14,-11,-6,-5,6,-46,-41,-9,-4,-5,6,-32,-28,-8,-4,-5,6],8:[-101,-23,-97,-95,-5,25],9:[-114,-108,-86,-83,-5,9,-105,-99,-86,-83,-5,9,-96,-90,-86,-83,-5,9,-49,-43,-86,-83,-5,9,-40,-34,-86,-83,-5,9,-31,-25,-86,-83,-5,9,-114,-108,-65,-62,-5,9,-105,-99,-65,-62,-5,9,-96,-90,-65,-62,-5,9,-49,-43,-65,-62,-5,9,-40,-34,-65,-62,-5,9,-31,-25,-65,-62,-5,9],10:[-102,-96,-83,-81,-5,9,-51,-46,-83,-81,-5,9,-1,5,-83,-81,-5,9,50,56,-83,-81,-5,9,-103,-98,81,83,-5,9,-58,-52,81,83,-5,9,-13,-7,81,83,-5,9,33,38,81,83,-5,9,78,84,81,83,-5,9,124,129,81,83,-5,9],13:[-55,-33,-95,-94,-5,19,-133,-131,-94,-92,-5,21,43,45,-94,-92,-5,21,-55,-33,-88,-87,-5,20,-55,-33,87,88,-5,20],"-2":[-120,-112,-64,-56,0,21,-120,-112,56,64,0,21]};
+function solids418(key, base = 0) {
+  const L = COL418[key] || [], out = [];
+  for (let i = 0; i < L.length; i += 6) out.push({ x1: L[i] / 10, x2: L[i + 1] / 10, z1: L[i + 2] / 10, z2: L[i + 3] / 10, y1: base + L[i + 4] / 10, y2: base + L[i + 5] / 10, s418: 1 });
+  return out;
+}
 class Building {   // v72: 한 번 만든 층은 숨겨서 보관 (최근 층 몇 개) · 경사로/엘리베이터 근처에서 미리 만들기
   constructor(ext) { this.ext = ext; this.current = null; this.ctx = null; this.group = null; this.cache = new Map();
     const mob = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0, mem = navigator.deviceMemory || (mob ? 4 : 8);
@@ -13258,9 +13375,11 @@ class Building {   // v72: 한 번 만든 층은 숨겨서 보관 (최근 층 �
     if (B[lv]) B[lv](ctx);
     { const Y = levelY(lv); if (Y > 1 && ctx.seats) for (const st of ctx.seats) if (st.y < Y - 1) { st.y += Y; st.fy = (st.fy || 0) + Y; } }   // v175: 층 안 높이로 등록된 의자도 실제 높이로 (아이야홀 · 3층 홀 등에서 앉기가 안 뜨던 문제)
     if (!F.customCore) { clearCoreZone(ctx); buildStdCore(ctx, F); }
+    ctx.colliders.push(...solids418(lv, levelY(lv)));   // v418: 의자 · 화면 · 스피커 등 통과되던 것 막기
+    if (lv === 8) ctx.platforms.push({ x1: -12.8, x2: 0.4, z1: -9.7, z2: -6.5, h: 0.35 }); if (lv === -2) ctx.platforms.push({ x1: -13.3, x2: -9.1, z1: -7.5, z2: 7.6, h: 0.5 });   // v418: 무대 위에 올라서기 (발이 무대에 묻히던 것)
     decalize(g);
     try { placeTreasures(ctx, lv); } catch (e) { console.warn('십자가 놓기 실패', e); }   // v90
-    g.updateMatrixWorld(true); ctx.camBlk = camBlockersFrom(g);
+    g.updateMatrixWorld(true); ctx.camBlk = camBlockersFrom(g); COPLANE.add(g);
     surfaces317.apply(g,'floor'+lv,true);
     return { g, ctx, t: performance.now() };
   }
@@ -13318,7 +13437,7 @@ class Building {   // v72: 한 번 만든 층은 숨겨서 보관 (최근 층 �
    5. 월드 질의: 바닥 높이 · 충돌
    ========================================================= */
 class World {
-  constructor(ext, building) { this.ext = ext; this.bld = building; }
+  constructor(ext, building) { this.ext = ext; this.bld = building; ext.colliders.push(...solids418('x')); }
   inside(x, z) { return Math.abs(x) < HX && z > -HZN && z < HZ; }
   groundAt(x, z, y) {
     const lv = this.bld.current, base = levelY(lv);
@@ -13337,21 +13456,36 @@ class World {
     if (lv === 1) for (const p of EXT_PLATS) if (x > p.x1 && x < p.x2 && z > p.z1 && z < p.z2) { const h = p.f ? p.f(x, z) : p.h; if (h <= y + 0.62) gy = Math.max(gy, h); }   // v214: 바깥 계단 (Cafe Green Tree)
     return gy;
   }
-  resolve(p, r) {
-    const lists = [];
+  // 원(p, r)을 겹친 박스 밖으로 밀어냄. 하나라도 밀었으면 true
+  push418(p, r) {
+    const lists = []; let hit = false;
     if (this.bld.ctx) lists.push(this.bld.ctx.colliders);
     if (this.bld.current === 1) lists.push(this.ext.colliders);
     for (const list of lists) for (const c of list) {
+      if (p.x < c.x1 - r || p.x > c.x2 + r || p.z < c.z1 - r || p.z > c.z2 + r) continue;
       if (c.y1 !== undefined && (p.y < c.y1 || p.y > c.y2)) continue;
       const cx = clamp(p.x, c.x1, c.x2), cz = clamp(p.z, c.z1, c.z2);
-      let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
+      const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
       if (d2 > r * r) continue;
-      if (d2 > 1e-8) { const d = Math.sqrt(d2), push = r - d; p.x += dx / d * push; p.z += dz / d * push; }
+      if (d2 > 1e-8) { const d = Math.sqrt(d2), push = r - d; if (push > 1e-4) hit = true; p.x += dx / d * push; p.z += dz / d * push; }
       else { // 중심이 박스 안: 가장 가까운 면으로 밀어냄
+        hit = true;
         const l = p.x - c.x1, rr = c.x2 - p.x, t = p.z - c.z1, b = c.z2 - p.z, m = Math.min(l, rr, t, b);
         if (m === l) p.x = c.x1 - r; else if (m === rr) p.x = c.x2 + r; else if (m === t) p.z = c.z1 - r; else p.z = c.z2 + r;
       }
     }
+    return hit;
+  }
+  tight418(p, y = p.y) { const q = { x: p.x, y, z: p.z }; return this.push418(q, 0.38) && Math.hypot(q.x - p.x, q.z - p.z) > 0.06; }   // 밀어내고도 아직 박스와 겹쳐 있나
+  // v418: 한 프레임에 많이 움직여도(달리기 · 탈것 · 끊김) 얇은 벽을 뛰어넘지 않게 잘게 나눠 움직임
+  sweep418(p, x0, z0, r) {
+    const x1 = p.x, z1 = p.z, dx = x1 - x0, dz = z1 - z0, D = Math.hypot(dx, dz), n = Math.min(12, Math.ceil(D / (r * 0.7)));
+    if (n < 2 || D > 6) return;
+    p.x = x0; p.z = z0;
+    for (let i = 0; i < n; i++) { p.x += dx / n; p.z += dz / n; if (i < n - 1) this.push418(p, r); }
+  }
+  resolve(p, r) {
+    for (let i = 0; i < 4 && this.push418(p, r); i++);   // v418: 옆 박스로 밀려 들어가면 한 번 더 풀어 줌
     if(this.bld.current===1&&p.z>=BW1&&p.x>4.8&&p.x<15.2){
       p.x=clamp(p.x,5.2+r,14.8-r);p.z=clamp(p.z,GS_Z345-1.2+r,GS_Z345+3.5-r);return;
     }
@@ -17777,8 +17911,8 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
   junkTick(dt, pl) { let J = this.junk; const G = app.ext && app.ext.junkGate; if (!G) return null;
     if (!J) { if ((this.jT = (this.jT ?? 8) - dt) > 0) return null; const lk = custLook(18); Object.assign(lk, { hair: '#d4d0c8', cloth: '#7a6652', pants: '#45403a', dress: false, tie: null }); const m = makeChibi(lk); m.scale.setScalar(0.94); this.g.add(m);
       const cart = makeCart(true); this.g.add(cart); const el = document.createElement('div'); el.className = 'tag'; el.textContent = '🛒 폐지 줍는 어르신'; const tag = new CSS2DObject(el); tag.position.y = 1.55; m.add(tag);
-      const RZ = ROAD0 - 0.7, x0 = EAST_BLOCK.x2 + 2; /* v211: 동쪽 끝(아랫길)에서 모리아홀 쪽으로 올라오는 한 방향 */ m.position.set(x0, EV.gy(x0, RZ), RZ); m.rotation.y = -Math.PI / 2;
-      J = this.junk = { m, c: m.userData.chibi, cart, el, tag, bub: makeBubble(m, 1.9), sp: 0.5, path: [{ x: G.x + 0.6, z: RZ }, { x: G.x, z: G.z }, { x: G.in.x, z: G.in.z, task: 1 }, { x: G.x, z: G.z }, { x: G.x - 0.6, z: RZ }, { x: EV.X0 - 4, z: RZ, end: 1 }], t: 0, said: 0 }; }
+      const RZ = 15.2 /* v418: 가로등 · 화분 줄(z 16)을 뚫고 가던 길 → 보도 안쪽 빈 줄 */, x0 = EAST_BLOCK.x2 + 2; /* v211: 동쪽 끝(아랫길)에서 모리아홀 쪽으로 올라오는 한 방향 */ m.position.set(x0, EV.gy(x0, 17.1), 17.1); m.rotation.y = -Math.PI / 2;
+      J = this.junk = { m, c: m.userData.chibi, cart, el, tag, bub: makeBubble(m, 1.9), sp: 0.5, path: [{ x: 102.8, z: 17.1 }, { x: 101.6, z: RZ }, { x: 88.6, z: RZ }, { x: 86.8, z: 14 }, { x: 82.4, z: 14 }, { x: 80.4, z: RZ }, { x: 27, z: RZ }, { x: 26.6, z: 13.5 }, { x: G.x, z: 13.3 }, { x: G.x, z: G.z }, { x: G.in.x, z: G.in.z, task: 1 }, { x: G.x, z: G.z }, { x: G.x, z: 13.3 }, { x: 16.4, z: 13.5 }, { x: 15.2, z: 14.7 }, { x: EV.X0 - 4, z: 14.7, end: 1 }], t: 0, said: 0 }; }
     const m = J.m, p = m.position, dx = pl.pos.x - p.x, dz = pl.pos.z - p.z, d = Math.hypot(dx, dz);
     if (J.push && J.lock) J.pushIn = Math.hypot(pl.pos.x - J.lock.x, pl.pos.z - J.lock.z) > 0.004;   // v222: 내가 걸으려 하면 = 같이 미는 중
     if (J.task > 0) { J.task -= dt; animChibi(J.c, dt, 'idle'); if (J.push) this.junkDone(); if (J.task < 3 && !J.paid) { J.paid = 1; J.cart.getObjectByName('load').visible = false; J.bub.say('(천 원짜리 몇 장을 받아 주머니에 넣어요)'); } if (J.task <= 0) { J.task = 0; J.help = false; } }
@@ -17865,7 +17999,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
     for (const w of this.W) { const m = w.m, p = m.position, dx = pl.pos.x - p.x, dz = pl.pos.z - p.z, d = Math.hypot(dx, dz);
       if (w.inside) { w.tag.visible = false; w.inside -= dt; if (w.inside <= 0) { w.inside = 0; m.visible = true; if (w.kid) w.kid.m.visible = true; w.bub.say('(커피를 들고 나와요 ☕)'); } continue; }
       w.stop = (this.talk && this.talk.w === w) || (w === cand && d < 2.3 && !w.task) || (this.open === w.p.id && d < 4);
-      if (w.stop) { m.rotation.y = Math.atan2(dx, dz); if (d < 1.25 && d > 1e-4 && !this.talk) { const k = Math.min(0.7 * dt, 1.25 - d) / d; p.x -= dx * k; p.z -= dz * k; animChibi(w.c, dt, 'walk', 0.5); } else animChibi(w.c, dt, 'idle'); if (!w.said && !this.talk) { w.said = 1; w.bub.say(w.p.L[this.band(this.temp(w.p.id))].replace(/[()]/g, '')); } }
+      if (w.stop) { m.rotation.y = Math.atan2(dx, dz); if (d < 1.25 && d > 1e-4 && !this.talk) { const k = Math.min(0.7 * dt, 1.25 - d) / d; p.x -= dx * k; p.z -= dz * k; out418(p, 0.34); animChibi(w.c, dt, 'walk', 0.5); } else animChibi(w.c, dt, 'idle'); if (!w.said && !this.talk) { w.said = 1; w.bub.say(w.p.L[this.band(this.temp(w.p.id))].replace(/[()]/g, '')); } }
       else if (w.sick && w.sick.hold) { animChibi(w.c, dt, 'idle'); if (d < 5) { const a = Math.atan2(dx, dz); m.rotation.y += Math.atan2(Math.sin(a - m.rotation.y), Math.cos(a - m.rotation.y)) * Math.min(1, dt * 4); } }   // v270: 아파서 멈춰 선 이웃
       else if (w.task) { const T = w.task; T.t -= dt; m.rotation.y = T.ry ?? m.rotation.y; animChibi(w.c, dt, T.m || 'idle'); if (T.look) w.c.head.rotation.x = -0.35;
         if (T.t <= 0) { w.task = null; w.c.head.rotation.x = 0; if (T.enter) { w.inside = 20 + Math.random() * 25; m.visible = false; if (w.kid) w.kid.m.visible = false; } } }
@@ -17893,7 +18027,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
         if (g.lane && !PED.go() && PED.blocks(p.x, p.x + mx * sp * dt, p.z)) { animChibi(w.c, dt, 'idle'); m.rotation.y = mx > 0 ? Math.PI / 2 : -Math.PI / 2; if (!w.saidPed && d < 10) { w.saidPed = 1; w.bub.say('(빨간불이에요 · 기다려요 🚦)'); } p.y = EV.gy(p.x, p.z); continue; } w.saidPed = 0;
         p.x += mx * sp * dt; p.z += mz * sp * dt; if (g.lane) p.z = clamp(p.z, 11.4, 16.4);
         w._stT = (w._stT || 0) + dt; if (w._stT > 1.4) { if (w._stX != null && Math.hypot(p.x - w._stX, p.z - w._stZ) < 0.35) w._stB = 1.6; w._stT = 0; w._stX = p.x; w._stZ = p.z; }
-        if (extC) { const y0 = p.y + 0.1, y1 = p.y + 1.3, nr = 0.34, nr2 = nr * nr;
+        if (extC) { const y0 = p.y + 0.1, y1 = p.y + 1.3, nr = w.ride ? 0.5 : 0.34, nr2 = nr * nr;
           for (let pass = 0; pass < 2; pass++) for (let i = 0; i < extC.length; i++) { const c = extC[i]; if (c.walk) continue; if (c.y1 !== undefined && (y1 < c.y1 || y0 > c.y2)) continue;
             const cx = clamp(p.x, c.x1, c.x2), cz = clamp(p.z, c.z1, c.z2), ex = p.x - cx, ez = p.z - cz, e2 = ex * ex + ez * ez;
             if (e2 >= nr2) continue;
@@ -17903,7 +18037,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
         const ry = Math.atan2(mx, mz); m.rotation.y += Math.atan2(Math.sin(ry - m.rotation.y), Math.cos(ry - m.rotation.y)) * Math.min(1, dt * 8); animChibi(w.c, dt, 'walk', sp); }
       p.y = EV.gy(p.x, p.z); w.tag.visible = d < 7;   // v221: 이름표는 가까이 갔을 때만
       if (w.ride) dlvPose(w, dt);   // v277: 🛵 스쿠터 자세
-      if (w.kid) { const k = w.kid.m, fx = Math.sin(m.rotation.y), fz = Math.cos(m.rotation.y), tx = p.x - fx * 0.55 + fz * 0.4, tz = p.z - fz * 0.55 - fx * 0.4; k.position.x += (tx - k.position.x) * Math.min(1, dt * 6); k.position.z += (tz - k.position.z) * Math.min(1, dt * 6); k.position.y = EV.gy(k.position.x, k.position.z); k.rotation.y = m.rotation.y; animChibi(w.kid.c, dt, w.stop || w.task ? 'idle' : 'walk', w.sp); } }
+      if (w.kid) { const k = w.kid.m, fx = Math.sin(m.rotation.y), fz = Math.cos(m.rotation.y), tx = p.x - fx * 0.55 + fz * 0.4, tz = p.z - fz * 0.55 - fx * 0.4; k.position.x += (tx - k.position.x) * Math.min(1, dt * 6); k.position.z += (tz - k.position.z) * Math.min(1, dt * 6); k.position.y = p.y; out418(k.position, 0.2); k.position.y = EV.gy(k.position.x, k.position.z); k.rotation.y = m.rotation.y; animChibi(w.kid.c, dt, w.stop || w.task ? 'idle' : 'walk', w.sp); } }
     this.W = this.W.filter(w => { if (w.gone) { EV.drop(w); return false; } return true; });
     { const J = this.junkTick(dt, pl); if (J && (!best || J.push)) best = this.junkW ||= { junk: 1 }; }
     if (this.junk && this.junk.tag) this.junk.tag.visible = Math.hypot(pl.pos.x - this.junk.m.position.x, pl.pos.z - this.junk.m.position.z) < 8; if (this.door && this.door.tag) this.door.tag.visible = Math.hypot(pl.pos.x - this.door.m.position.x, pl.pos.z - this.door.m.position.z) < 10;
@@ -18084,9 +18218,9 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
       if (w.stop) { const dx = pl.pos.x - p.x, dz = pl.pos.z - p.z; m.rotation.y = Math.atan2(dx, dz); animChibi(w.c, dt, 'idle'); if (Math.hypot(dx, dz) > 3.6 && this.cur && this.cur.w === w) { w.bub.say('(그냥 가던 길을 가요)'); this.end('left'); } }
       else { if (w.leaveT > 0) w.leaveT -= dt; let sp = w.sp; const nearBooth = this.mode === 'hd' && this.sing && Math.abs(p.x - this.BX) < 4.5;
         if (nearBooth && !w.listened && !w.done && Math.random() < dt * 0.15 && w.t !== 'busy' && w.t !== 'dlv' && w.t !== 'no') { w.listened = 1; w.slowT = 3 + Math.random() * 3; w.bub.say('🎶 (발걸음을 멈추고 들어요)'); }
-        if (w.slowT > 0) { w.slowT -= dt; sp = 0; } p.x += w.dir * sp * dt; p.z += (w.z - p.z) * Math.min(1, dt * 2); p.y = this.gy(p.x, p.z); m.rotation.y = w.dir > 0 ? Math.PI / 2 : -Math.PI / 2; animChibi(w.c, dt, sp ? 'walk' : 'idle', sp); }
+        if (w.slowT > 0) { w.slowT -= dt; sp = 0; } let ha = w.dir > 0 ? Math.PI / 2 : -Math.PI / 2; if (sp) ha = walk418(w, p, p.x + w.dir * 1.6, w.z, sp * dt, w.ride ? 0.45 : 0.32); p.y = this.gy(p.x, p.z); m.rotation.y += Math.atan2(Math.sin(ha - m.rotation.y), Math.cos(ha - m.rotation.y)) * Math.min(1, dt * 8); animChibi(w.c, dt, sp ? 'walk' : 'idle', sp); }
       if (w.ride) dlvPose(w, dt);
-      if (w.kid) { const k = w.kid.m, tx = p.x - w.dir * 0.55, tz = p.z + 0.45; k.position.set(k.position.x + (tx - k.position.x) * Math.min(1, dt * 6), 0, k.position.z + (tz - k.position.z) * Math.min(1, dt * 6)); k.position.y = this.gy(k.position.x, k.position.z); k.rotation.y = m.rotation.y; animChibi(w.kid.c, dt, w.stop || !w.sp || w.slowT > 0 ? 'idle' : 'walk', w.sp); }
+      if (w.kid) { const k = w.kid.m, tx = p.x - w.dir * 0.55, tz = p.z + 0.45; k.position.set(k.position.x + (tx - k.position.x) * Math.min(1, dt * 6), 0, k.position.z + (tz - k.position.z) * Math.min(1, dt * 6)); k.position.y = p.y; out418(k.position, 0.2); k.position.y = this.gy(k.position.x, k.position.z); k.rotation.y = m.rotation.y; animChibi(w.kid.c, dt, w.stop || !w.sp || w.slowT > 0 ? 'idle' : 'walk', w.sp); }
       if (!w.done && !this.cur) { const d = Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z); if (d < bd) { bd = d; best = w; } } }
     this.W = this.W.filter(w => { const out = w.m.position.x < this.X0 - 1 || w.m.position.x > this.X1 + 1; if (out) this.drop(w); return !out; });
     if (best !== this.near) { this.near = best; this.ui(); }
@@ -20295,7 +20429,7 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
     this.drawCall(this.Q.no); },
   /* NPC 걷기 (방 안 · 직선 경유점) */
   walk(a, dt, sp = 1.3) { const P = a.path?.[0]; if (!P) return true; const p = a.m.position, dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz); if (d < 0.05) { a.path.shift(); return !a.path.length; }
-    const s = Math.min(d, sp * dt); p.x += dx / d * s; p.z += dz / d * s; p.y = this.gy(p.x, p.z); const ry = Math.atan2(dx, dz); a.m.rotation.y += Math.atan2(Math.sin(ry - a.m.rotation.y), Math.cos(ry - a.m.rotation.y)) * Math.min(1, dt * 10); animChibi(a.C, dt, 'walk', 3.4); return false; },
+    const s = Math.min(d, sp * dt); const ry = d < 0.45 ? Math.atan2(dx, dz) : walk418(a, p, P.x, P.z, s, 0.26); if (d < 0.45) { p.x += dx / d * s; p.z += dz / d * s; } p.y = this.gy(p.x, p.z); a.m.rotation.y += Math.atan2(Math.sin(ry - a.m.rotation.y), Math.cos(ry - a.m.rotation.y)) * Math.min(1, dt * 10); animChibi(a.C, dt, 'walk', 3.4); return false; },
   turn(a, ry, dt) { a.m.rotation.y += Math.atan2(Math.sin(ry - a.m.rotation.y), Math.cos(ry - a.m.rotation.y)) * Math.min(1, dt * 5); },
   staffTick(dt) { const S = this.staff; if (!S) return; if (S.path) { if (this.walk(S, dt, 0.9)) S.path = null; return; }
     animChibi(S.C, dt, 'idle'); this.turn(S, Math.PI, dt); S.t = (S.t || 0) + dt; S.C.arms[1].rotation.x = -1.7 + Math.sin(S.t * 2.2) * 0.25;   // 선반 정리
@@ -21532,7 +21666,9 @@ class Player {
       p.x=px0;
       if(!(world.warn406>performance.now())){ui.toast('🚦 보행자 적색 신호입니다. 녹색에 건너세요.');world.warn406=performance.now()+2200}
     }
+    world.sweep418(p, px0, pz0, 0.38);
     world.resolve(p, 0.38);
+    if (world.tight418(p, y0) && !world.tight418({ x: px0, y: y0, z: pz0 }, y0)) { p.x = px0; p.z = pz0; this.vel.x = this.vel.z = 0; }   // v418: 몸보다 좁은 건물 사이 틈으로 끼어들어 벽 속을 걷던 것
     if (this === app.player && HS.lockActive() && world.bld.current === 1) HS.enforceBounds(p, { x: px0, y: y0, z: pz0 }, this.vel, world);
     const gy = world.groundAt(p.x, p.z, p.y);
     if (p.y <= gy + 0.001) {
@@ -27406,7 +27542,7 @@ function loop() {
     } else droneTick(dt);   // v74: 시네마틱 드론샷
   }
   netTick(dt);
-  LB.tick(dt);
+  LB.tick(dt); COPLANE.tick();
   const filming401=vista401.tick(rawDt); if (app.state === 'play' || app.state === 'moving') BAKE.tick();   // v263: 타이틀 · 로비에서도 조명 수를 같게 (들어갈 때 셰이더 다시 만들기 없음)   // v235
   for (const l of app.ext.streetLights) l.intensity = 60 * app.atmo.night;   // v229: 거리 더 밝게
   // Exclude tiny street details from distant views without touching interaction or collision state.
@@ -27425,7 +27561,8 @@ function loop() {
       if(!o.visible||o.layers.mask!==1||!o.geometry.boundingSphere)continue;
       const b=o.geometry.boundingSphere,m=o.matrixWorld;
       const range=Math.max(visual415.detail()?34:app.quality==='low'?14:21,Math.min(165,b.radius*m.getMaxScaleOnAxis()*(visual415.detail()?158:app.quality==='low'?75:114)));
-      if(pt.copy(b.center).applyMatrix4(m).distanceToSquared(camera.position)>range*range){o.layers.mask=0;culled404.push(o)}
+      const r418=range*(o.cull418?.88:1);o.cull418=pt.copy(b.center).applyMatrix4(m).distanceToSquared(camera.position)>r418*r418;   // v418: 경계에서 앞뒤로 움직일 때 깜빡이지 않게 여유를 둠
+      if(o.cull418){o.layers.mask=0;culled404.push(o)}
     }
   }
   const sh404=renderer.shadowMap;
