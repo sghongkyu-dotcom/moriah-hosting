@@ -2998,37 +2998,49 @@ const CARE = {
   const d=C.d373;if(d)for(const k of ['dmg','brokeH','brokeT'])d[k]=C.health[k];
  },
  clear(C){
-  RC373.undent(C);
-  for(const m of C.scars||[]){m.removeFromParent();m.geometry.dispose();m.material.dispose()}
+  RC373.undent(C);C.redraw380=null;
+  for(const m of C.scars||[])if(m){m.removeFromParent();m.geometry.dispose()}
   C.scars=[];
  },
- redraw(C){this.clear(C);for(const hit of C.health.hits)this.draw(C,hit)},
+ redraw(C){
+  this.clear(C);const job=C.redraw380={};let i=0;
+  const step=()=>{
+   if(C.redraw380!==job)return;
+   const hits=C.health.hits,t=performance.now();
+   while(i<hits.length&&performance.now()-t<6)this.draw(C,hits[i++]);   // 한 프레임 6ms 이하로 나눠 다시 그림
+   if(i<hits.length)requestAnimationFrame(step);else C.redraw380=null
+  };step()
+ },
  draw(C,[x,z,nx,nz,s,y]){
   const g=C.g;g.updateMatrixWorld(true);
   const p=g.localToWorld(new THREE.Vector3(x,y,z)), n=new THREE.Vector3(nx,0,nz).transformDirection(g.matrixWorld);
   if(s>2.5)RC373.dent(C,{px:p.x,pz:p.z,nx:n.x,nz:n.z},s);
-  this.scratch(C,g,p,n,s)
+  if(!this.scratch(C,g,p,n,s))(C.scars??=[]).push(null)   // 긁힘 하나 = 충돌 기록 하나
  },
  scratch(holder,g,p,n,s){
   const ray=new THREE.Raycaster(),t=new THREE.Vector3(n.z,0,-n.x),pts=[];
-  const surfaces=g.children.filter(m=>m.isMesh&&!m.userData.noDent&&m.visible);
-  const length=Math.min(.86,.36+s*.025);
-  for(let i=0;i<5;i++){
+  const length=Math.min(.86,.36+s*.025),near=new THREE.Sphere(p,length*.6+.25),box=new THREE.Box3();
+  const surfaces=g.children.filter(m=>{   // 부딪힌 자리 근처 부품만 검사 (끊김 방지)
+   if(!m.isMesh||m.userData.noDent||!m.visible)return false;
+   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+   return box.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).intersectsSphere(near)
+  });
+  for(let i=0;i<3;i++){
    let last;
-   for(let j=0;j<=12;j++){
-    const o=p.clone().addScaledVector(t,length*(j/12-.5)*(1-i*.09)).addScaledVector(n,-1.6);
-    o.y+=.021*i+.016*Math.sin(j*.5+i)+.006*Math.cos(j*7+i);
+   for(let j=0;j<=5;j++){
+    const o=p.clone().addScaledVector(t,length*(j/5-.5)*(1-i*.12)).addScaledVector(n,-1.6);
+    o.y+=.026*i+.016*Math.sin(j*.8+i)+.006*Math.cos(j*7+i);
     ray.set(o,n);ray.far=2.35;
     const hit=ray.intersectObjects(surfaces,false)[0];
     if(!hit){last=null;continue}
     const q=g.worldToLocal(hit.point.addScaledVector(n,-.006));
-    if(last&&last.distanceTo(q)<.13)pts.push(last,q);
+    if(last&&last.distanceTo(q)<.24)pts.push(last,q);
     last=q
    }
   }
-  if(!pts.length)return;
-  const m=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xe5dace}));
-  m.userData.noDent=true;g.add(m);(holder.scars??=[]).push(m)
+  if(!pts.length)return null;
+  const m=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),this.scarMat??=new THREE.LineBasicMaterial({color:0xe5dace}));
+  m.userData.noDent=true;g.add(m);(holder.scars??=[]).push(m);return m
  },
  impact(C,D,b){
   const h=C.health,s=b.s,p=new THREE.Vector3(b.px,C.y+.58,b.pz),n=new THREE.Vector3(b.nx,0,b.nz).normalize();
@@ -3039,7 +3051,7 @@ const CARE = {
   const front=l.z>C.K.L*.27,side=Math.abs(a.x)>.56;
   const weights=[1.6,front?1.5:.32,front?1.6:.23,side?1.5:.47,side?1.25:.34,.64,h.brokeH||h.brokeT?2:.1,front?.95:.4];
   h.parts=h.parts.map((v,i)=>Math.min(100,v+cost*weights[i]));
-  h.hits.push(hit);if(h.hits.length>24){h.hits.shift();this.redraw(C)}else this.draw(C,hit);
+  h.hits.push(hit);if(h.hits.length>24){h.hits.shift();const old=C.scars?.shift();if(old){old.removeFromParent();old.geometry.dispose()}}this.draw(C,hit);
   if(b.tr){const t=b.tr;t.flash380=6;t.loss380=Math.min(.6,(t.loss380||0)+cost*.009);
    if((t.scars?.length||0)<5)this.scratch(t,t.car,p,n.negate(),s)
   }
@@ -3090,11 +3102,11 @@ const CARE = {
    const limit=braking?Math.min(50/3.6,Math.sqrt(Math.max(0,dist-1.1)*12)):50/3.6;
    if(v>limit){
     const k=Math.max(limit,v-9*dt)/v;
-    d.vx*=k;d.vz*=k;C.v*=k;d.vF=d.vSet=C.v;
+    d.vx*=k;d.vz*=k;C.v*=k;d.vF=d.vSet=C.v;d.cap380=.4;
     if(dist<1.1&&braking&&v<1)this.stop(C)
    }
   }
-  this.roadText='남부순환로 · 게임 제한 50'+(dist<75?' · '+({r:'🔴 정지',y:'🟡 감속',g:'🟢 진행'})[phase]+' '+Math.ceil(dist)+'m':'');
+  this.roadText='남부순환로 · '+(this.assist?'보조 50 제한':'권장 50')+(dist<75?' · '+({r:'🔴 정지',y:'🟡 감속',g:'🟢 진행'})[phase]+' '+Math.ceil(dist)+'m':'');
   if(this.assist&&phase==='r'&&old?.dir===dir&&stop.some(x=>(old.f-x)*dir<0&&(f-x)*dir>=0)&&C.d373.vx*dir>0&&Math.abs(Math.sin(C.yaw))>.8){
    C.x=old.x;this.stop(C);return
   }
@@ -3109,22 +3121,28 @@ const CARE = {
   this.prev={x:C.x,f,lane,dir};
   this.fast=v*3.6>51?(this.fast||0)+dt:0;
   this.wrong=C.d373.vx*dir<-2?(this.wrong||0)+dt:0;
-  if(this.fast>2)this.violation(C,'과속');
+  if(this.assist&&this.fast>2)this.violation(C,'과속');
   if(this.wrong>1)this.violation(C,'역주행')
  },
 
  enter(C){
-  this.load(C);this.track=[];this.assist=true;this.roadText='';this.replay=[];this.prev=null;this.busy=this.signal=this.cd=this.timer=this.fast=this.wrong=0;
-  this.root?.remove();
+  this.load(C);this.track=[];this.assist=localStorage.getItem('moriahAssist380')==='1';this.roadText='';this.replay=[];this.prev=null;this.busy=this.signal=this.cd=this.timer=this.fast=this.wrong=0;
+  removeEventListener("resize",this.fit);this.root?.remove();
   const root=this.root=document.createElement('section');
   root.style.cssText='position:fixed;z-index:125;top:16%;left:10px;max-width:min(320px,85vw);color:#eef7ff;font:600 12px/1.65 sans-serif;background:#0e1e2de8;border:1px solid #ffffff30;border-radius:12px;padding:8px;max-height:58vh;overflow:auto';
   root.innerHTML='<div></div><nav></nav><article hidden></article>';document.body.append(root);
+  this.fit=()=>{   // 왼쪽 위 장소·달란트·이름표 아래에 붙여 겹치지 않게
+   const below=['where','talChip','me'].map(id=>$(id)?.getBoundingClientRect()).filter(r=>r&&r.height&&r.left<340).reduce((m,r)=>Math.max(m,r.bottom),0);
+   const top=below?below+8:innerHeight*.16;
+   root.style.top=top+'px';root.style.maxHeight=Math.max(120,innerHeight-top-130)+'px'
+  };
+  this.fit();addEventListener('resize',this.fit);
   root.onpointerdown=e=>e.stopPropagation();
   root.onclick=e=>{
    e.stopPropagation();const a=e.target.dataset.cmd;if(!a)return;
    if(a==='menu'){root.lastChild.hidden=!root.lastChild.hidden;this.panel(C)}
    else if(a==='left'||a==='right'){const d=a==='left'?-1:1;this.signal=this.signal===d?0:d}
-   else if(a==='assist'){this.assist=!this.assist;this.panel(C)}else this.service(C,a)
+   else if(a==='assist'){this.assist=!this.assist;try{localStorage.setItem('moriahAssist380',this.assist?'1':'0')}catch{};ui.toast(this.assist?'신호·과속 보조 켜짐 · 남부순환로 50 km/h 제한':'신호·과속 보조 꺼짐 · 자유 주행');this.panel(C)}else this.service(C,a)
   };
   root.children[1].innerHTML=this.button('menu','차량 관리')+this.button('left','◀ 좌')+this.button('right','우 ▶');
   this.status(C)
@@ -3168,7 +3186,7 @@ const CARE = {
   this.windscreen(C);
   this.blink(C.g,this.dead(h)?2:this.signal);
  },
- leave(C){this.finish();this.glass?.remove();this.glass=null;if(C.health)this.save(C);this.root?.remove();this.root=null;this.blink(C.g,0);C.g.position.y=C.y},
+ leave(C){this.finish();this.glass?.remove();this.glass=null;if(C.health)this.save(C);removeEventListener("resize",this.fit);this.root?.remove();this.root=null;this.blink(C.g,0);C.g.position.y=C.y},
  blink(g,sig){
   if(!g.userData.turn380&&!sig)return;
   const k=g.userData.veh?(VEH.K[g.userData.veh.kind]||VEH.K.sedan):VEH.K.bus;
@@ -3187,7 +3205,8 @@ const CARE = {
  npc(c,v,dt){
   if(c.flash380>0){c.flash380-=dt;this.blink(c.car,c.flash380>0?2:0)}
   const p=c.car.position,P=RIDE.C;
-  if(P&&Math.abs(P.z-p.z)<2.25&&Math.abs((P.y||0)-p.y)<1.8){
+  const wy=c.car.parent?c.car.parent.matrixWorld.elements[13]+c.car.parent.matrixWorld.elements[5]*p.y:p.y;   // 도로 그룹 안 좌표 → 실제 높이
+  if(P&&Math.abs(P.z-p.z)<2.25&&Math.abs((P.y||0)-wy)<1.8){
    const gap=(P.x-p.x)*c.dir;
    if(gap>0)v=Math.min(v,Math.max(0,(gap-(c.bus338?9:5.8))*.85))
   }
@@ -3232,7 +3251,9 @@ const RC373 = {
     D.rpm += (Math.min(S.red, rpmT) - D.rpm) * (1 - Math.exp(-(D.shiftT > 0 ? 9 : 16) * dt)); D.lim = rpmT >= S.red * 0.995 && I.thr > 0.5 ? 1 : 0;
     // 자동 변속 (윗단 · 아랫단) — 변속하는 순간 0.2초 힘이 끊김 + 배기 팝
     if (D.gear > 0 && D.shiftT <= 0) { if (D.rpm > S.red * 0.93 && D.gear < NG && I.thr > 0.3) { D.gear++; D.shiftT = 0.2; this.snd.shift(D.rpm / S.red); if (D.rpm > S.red * 0.9) FX373.pop(C, 0); }
-      else if (D.gear > 1 && D.rpm < S.red * 0.42 && wrpm * S.g[D.gear - 2] * S.fd < S.red * 0.82) { D.gear--; D.shiftT = 0.12; } }
+      else if (D.gear > 1 && !(D.cap380 > 0) && D.rpm < S.red * 0.42 && wrpm * S.g[D.gear - 2] * S.fd < S.red * 0.82) { D.gear--; D.shiftT = 0.12; }
+      else if (D.cap380 > 0 && D.gear < NG && D.rpm > S.red * 0.5 && wrpm * S.g[D.gear] * S.fd > S.red * 0.3) { D.gear++; D.shiftT = 0.15; this.snd.shift(D.rpm / S.red); } }   // 속도 보조로 묶이면 정속 주행처럼 단을 올림
+    if (D.cap380 > 0) D.cap380 -= dt;
     // 부스터
     const nOn = S.nitro && I.nitro && D.n > 0.02 && vF > 1.5 && I.thr > 0.1; if (nOn) { D.n = Math.max(0, D.n - dt / 3.6); if (!D.nOn) this.snd.whoosh(); } else D.n = Math.min(1, D.n + dt / 28 + (D.skid > 0.3 && Math.abs(vF) > 8 ? dt * 0.12 : 0)); D.nOn = nOn;
     // 힘 (엔진 · 제동 · 사이드 · 저항)
