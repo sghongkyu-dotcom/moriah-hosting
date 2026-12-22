@@ -9069,10 +9069,16 @@ class Exterior {
       const axle=c.car.userData.veh;
       if(axle?.wheels.length)for(const wheel of axle.wheels)wheel.rotation.z-=c.v*dt/axle.r;
       if (c.belt) { p.y = beltY(p.x); const sl = beltY(p.x + 0.5) - beltY(p.x - 0.5); c.car.rotation.z = Math.atan(sl) * c.dir; }
+      else if (p.x < -216) { p.y = edge402(p.x); c.car.rotation.z = Math.atan(edge402(p.x + 0.5) - edge402(p.x - 0.5)) * c.dir; }   // v429: 작은 길도 까치고개 너머 사당 쪽 끝까지 내리막을 따라 달림
       else if (c.dir < 0 && p.x < 101 && p.x + c.v * dt >= 101 - 1e-9 && !c.skip) { c.skip = 1; const busy = this.turn423 || cs.some(o => o.belt && o.lz === this.laneW && o.car.position.x > 66 && o.car.position.x < (o.v > 3 ? 125 : 104)); if (!busy && Math.random() < 0.4) { c.mg = { t: 0, x0: p.x, z0: p.z }; } }
-      if (p.x > (c.belt?283:220)) { p.x = c.belt?-793:-220; c.skip = 0; }
+      if (c.belt && p.x > 283) { p.x = -793; c.skip = 0; }
       if (!c.belt && !c.mg && c.dir < 0 && p.x > 97) p.x = 97;   // v261: 작은 길은 인헌길에서 시작
-      if (p.x < (c.belt&&!c.home?-793:-220)) { p.x = 283; c.skip = 0; if (c.home) { c.home = false; c.belt = false; c.lz = ROAD0 + 3.5; p.z = c.lz; p.y = 0; c.speed = 4 + Math.random() * 1.5; c.v = c.speed; c.car.rotation.set(0, Math.PI, 0); } }
+      if (c.belt && p.x < -793) { p.x = 283; c.skip = 0; c.home = false; }
+      /* v429: 작은 길 끝까지 간 차는 남부순환로 동쪽 끝(비어 있는 차로)에서 다시 출발.
+         예전엔 까치고개(x=-220)에서 283 ↔ -220을 매 프레임 오가며 갇혀, 뒤따르던 차가 모두 그 앞에 줄지어 멈췄음 */
+      else if (!c.belt && p.x < -793) {
+        const lz = [0, 3.4, 6.7, 10].map(d => this.laneW + d).find(z => !cs.some(o => o !== c && o.belt && Math.abs(o.lz - z) < 0.6 && o.car.position.x > 262));
+        if (lz === undefined) p.x = -793; else { p.x = 283; p.z = c.lz = lz; p.y = beltY(283); c.belt = true; c.skip = 0; c.speed = 11 + Math.random() * 6; c.v = c.speed; c.car.rotation.set(0, Math.PI, 0); } }
       if (c.wob373) { c.wob373 *= Math.exp(-2.5 * dt); c.car.rotation.y = (c.dir > 0 ? 0 : Math.PI) + Math.sin(app.t * 17) * c.wob373; if (c.wob373 < 0.003) { c.wob373 = 0; c.car.rotation.y = c.dir > 0 ? 0 : Math.PI; } }   // v373: 부딪힌 차 흔들림
       c.animate?.(dt);
     }
