@@ -2691,12 +2691,20 @@ const VignetteShader = {
    c.rgb+=.0015*(fract(sin(dot(floor(vUv*vec2(1920.,1080.)),vec2(12.9898,78.233)))*43758.5453)-.5);
       float d=distance(vUv,vec2(.5)); c.rgb*=mix(1.,1.-strength,smoothstep(.32,.9,d)); gl_FragColor=c; }`
 };
+const AO_DEPTH419 = !/[?&]ao=old/.test(location.search);   // ?ao=old : 예전 방식과 비교
 class PostFX {
   constructor() {
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: IS_TOUCH?0:4 });   // v418: PC는 2 → 4 (난간 · 창틀 · 전선 같은 가는 선이 걸을 때 반짝이는 것 줄임)
-    this.composer = new EffectComposer(renderer, rt);
-    this.composer.addPass(new RenderPass(scene, camera));
+    rt.depthTexture = new THREE.DepthTexture(s.x, s.y, THREE.UnsignedIntType);
+    // v419: 4배 안티앨리어싱은 마을을 그리는 버퍼(scene419)에만 — 예전엔 후처리 단계마다 4배 버퍼에 다시 그려 그래픽카드 시간이 많이 샜음 (화면 결과는 같음)
+    const C = this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, depthBuffer: false }));
+    this.scene419 = rt;
+    const reset = () => { C.readBuffer = rt; C.writeBuffer = C.renderTarget1; }, draw = C.render;
+    C.swapBuffers = () => { const t = C.readBuffer; C.readBuffer = C.writeBuffer; C.writeBuffer = t === rt ? C.renderTarget2 : t; };
+    C.render = dt => { reset(); try { draw.call(C, dt); } finally { reset(); } };
+    reset();
+    C.addPass(new RenderPass(scene, camera));
     this.gtao = new GTAOPass(scene, camera, s.x, s.y);
     this.gtao.blendIntensity = .90;
     this.gtao.updateGtaoMaterial({ radius: .48, distanceExponent: 1.6, thickness: .65, scale: 1.13 });
@@ -2706,13 +2714,16 @@ class PostFX {
       const cache = this._visibilityCache;
       this.scene.traverse(o => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.userData.noAO || (o.material?.transparent && o.material.depthWrite===false && !o.material.alphaTest)) o.visible = false; });
     };
+    // v419: AO가 쓰는 깊이 · 법선을 이미 그린 화면의 깊이에서 얻기 — 마을 전체를 AO용으로 한 번 더 그리던 일(그리기 명령 약 2,500번)이 없어짐
+    if (AO_DEPTH419) { g.setGBuffer(rt.depthTexture, undefined);
+      g.render = function (r, w, rd, ...a) { this.gtaoMaterial.uniforms.tDepth.value = this.pdMaterial.uniforms.tDepth.value = rd.depthTexture; GTAOPass.prototype.render.call(this, r, w, rd, ...a); }; }
     this.composer.addPass(this.gtao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(s.x, s.y), 0.32, 0.55, 1.05);
     this.composer.addPass(this.bloom);
     this.grade415=new ShaderPass(VignetteShader);this.composer.addPass(this.grade415);
     this.composer.addPass(new OutputPass());
   }
-  resize(w, h, pr) { this.composer.setPixelRatio(pr); this.composer.setSize(w,h);const s=visual415.detail()?.9:.62;
+  resize(w, h, pr) { this.composer.setPixelRatio(pr); this.composer.setSize(w,h); this.scene419.setSize(w*pr,h*pr);const s=visual415.detail()?.9:.62;
     this.gtao.setSize(Math.ceil(w*pr*s),Math.ceil(h*pr*s));
     if(!visual415.detail())this.bloom.setSize(Math.ceil(w*pr*.64),Math.ceil(h*pr*.64)); }
 }
@@ -4618,9 +4629,9 @@ class Exterior {
   }
 
   /* v263: 빠른 시작 — 먼 구역(교회 뒤 · 남서쪽 · 생태다리 · 북쪽 줄 · 동쪽 상가 · 골목)은 타이틀이 뜬 뒤에 한 구역씩 짓기 */
-  async buildLater(preview=false) { if (this.zonesDone || this._zl) return; this._zl = 1; const main = this.group;
+  async buildLater(preview=false,quick=false) { if (this.zonesDone || this._zl) return; this._zl = 1; const main = this.group;
     const Z = [() => this.buildChurchNorth(this._chnH), () => this.buildSouthBlock(), () => this.buildAlley(), () => this.buildEastRow(), () => this.buildInheonW(), () => this.buildSouthWest(), () => this.buildNorthRow(), () => this.buildEcoBridge()];
-    for (const f of Z) { await idleFrame(); const zg = new THREE.Group(); this.site.add(zg); this.group = zg;
+    for (const f of Z) { await (quick?nextFrame():idleFrame()); const zg = new THREE.Group(); this.site.add(zg); this.group = zg;
       try { f(); surfaces317.apply(zg,'zone'+Z.indexOf(f));if([1,2,3,4,5,6].includes(Z.indexOf(f)))batchStreet336(zg); } catch (e) { console.warn('[Moriah] zone', e); } this.group = main; if(!preview)LB.now();
       if (app.atmo) for (const n of nightMats) n.m.emissiveIntensity = lerp(n.day, n.night, app.atmo.night);
       try { if(!preview&&app.state==="lobby"&&renderer.compileAsync)await renderer.compileAsync(zg,camera,scene); } catch (_) {} }
@@ -15658,6 +15669,7 @@ Object.assign(CLN, {
    v275: 🗺 미니맵 — 동네 전체를 위에서 한 번 찍어 둔 지도 위에 내 위치(화살표) · 장소 아이콘 · 다른 사람 · 길 안내
    - 오른쪽 위 동그란 지도 (내가 보는 방향이 위 · 'N' 은 북쪽) · 누르면 큰 지도 · 장소를 고르면 길 안내 선 + 남은 거리
    ========================================================= */
+const MAPIMG419 = !/[?&]bakemap=1/.test(location.search);   // 동네 모양을 바꾸면 ?bakemap=1 로 열어 지도 그림(assets/minimap419.webp)을 다시 만들어 주세요
 const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt: null, big: false, bigC: null, bigZ: 4, bigX: 0, bigZc: 0, northUp: false,
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
@@ -15725,7 +15737,8 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   /* 동그란 미니맵 (초당 20번) */
   tick(dt) { if (app.state !== 'play' && app.state !== 'moving' && app.state !== 'elev') { this.el && (this.el.style.display = 'none'); return; }
     this.el ||= $('mmap'); if (!this.el) return; this.el.style.display = '';
-    if (!this.img) { this.bt = (this.bt || 0) + dt; if (this.bt > 2.5 && app.ext?.zonesDone && !this._baking) this.bake(); return; }
+    if (!this.img) { this.bt = (this.bt || 0) + dt; if (MAPIMG419 && !this._png) { this._png = 1; const im = new Image(); im.onload = () => { this.img ||= im; }; im.onerror = () => { this._png = 2; }; im.src = 'assets/minimap419.webp'; }   // v419: 입장 뒤 마을을 한 번 더 그려 지도를 굽느라 약 3초 멈추던 것 → 미리 구운 그림 (못 받으면 예전처럼 굽기)
+      if ((!MAPIMG419 || this._png === 2) && this.bt > 2.5 && app.ext?.zonesDone && !this._baking) this.bake(); return; }
     this.t -= dt; if (this.t > 0) return; this.t = 0.05; const c = this.ctx, W = 280, R = 140, pl = app.player, p = pl.pos, PX = 2.6, k = PX / this.PPM;   // 2.6 px/m → 반지름 약 54 m
     const head = this.northUp ? 0 : app.camCtl.yaw, out = app.bld.current === 1 && !app.world.inside(p.x, p.z) && app.state === 'play';
     c.save(); c.clearRect(0, 0, W, W); c.beginPath(); c.arc(R, R, R - 3, 0, 7); c.clip(); c.fillStyle = '#cfccc2'; c.fillRect(0, 0, W, W);
@@ -22578,8 +22591,72 @@ const visual415={
  }
 };
 try{visual415.choose(localStorage.getItem('moriah.graphics415'))}catch{visual415.choose('auto')}
+/* v419: 자동 화질은 '높음'을 그대로 두고 그리는 해상도만 조금씩 조절해요.
+   예전엔 느리면 보통 → 낮음으로 내렸는데, 낮음은 셰이더 100여 개를 새로 만들어야 해서 그때마다 몇 초씩 멈췄어요 */
+const res419={k:1,min:.7,slow:0,fast:0,cap:1,
+ tick(fps,sec){
+   if(fps<28){this.fast=0;this.slow+=sec;if(this.slow>2.5&&this.k>this.min){this.cap=this.k;this.set(Math.max(this.min,this.k*(fps<18?.8:.88)))}}
+   else if(fps>50){this.slow=0;this.fast+=sec;if(this.fast>12&&this.k<1&&this.k*1.12<this.cap)this.set(Math.min(1,this.k*1.12))}
+   else this.slow=this.fast=0;
+ },
+ set(k){this.k=k;this.slow=this.fast=0;applyQuality(app.quality)}
+};
 let ready404;
 const world404=new Promise(r=>ready404=r);
+/* v419: 셰이더는 컴파일이 끝나도 그래픽카드가 '처음 그리는 순간' 한 번 더 준비해요 (첫 접속에서 타이틀 화면이 10초 넘게 멈춘 원인)
+   → 셰이더마다 대표 물체 하나씩만 골라 로딩 중에 조금씩 나눠 그려 둠. 진행 막대도 계속 움직임 */
+// 그리기 명령은 뒤에서 밀려 처리되므로, 그래픽카드가 이 조각을 끝낼 때까지 기다린 뒤 다음 조각으로 (안 기다리면 마지막 '첫 화면'에서 한꺼번에 멈춤)
+async function gpuDone419(t) {
+  const gl = renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  if (f) { while (performance.now() - t < 5000 && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost()) await nextFrame(); gl.deleteSync(f); }
+}
+async function warmDraw419(post) {
+  if (!app.usePost) return;
+  const reps = new Map(), masks = [], rt = app.post.composer.readBuffer, prev = renderer.getRenderTarget();
+  scene.traverse(o => {
+    if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+    masks.push([o, o.layers.mask]);
+    if (!o.layers.mask || o.isInstancedMesh && !o.count) return;
+    for (let p = o; p; p = p.parent) if (!p.visible) return;
+    const g = o.geometry, k = [].concat(o.material).map(m => { const ps = renderer.properties.get(m).programs; return ps ? [...ps.values()].map(p => p.id).join('.') : m.uuid; }).join('/')
+      + '|' + (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 1 : 0) + (o.isSkinnedMesh ? 1 : 0) + (o.receiveShadow ? 1 : 0) + (o.castShadow ? 1 : 0) + '|' + Object.keys(g.attributes).sort().join(',');
+    if (!reps.has(k)) reps.set(k, o);
+  });
+  const list = [...reps.values()], first = list.length, done = new Set(list);
+  for (const [o, m] of masks) if (m && !done.has(o)) list.push(o);   // 셰이더 대표가 끝나면 나머지 물체의 모양 · 그림도 미리 올려 둠
+  for (const e of masks) e[0].layers.mask = 0;
+  try {
+    for (let i = 0, n = 6, base = 1e9, t1 = 0; i < list.length;) {   // base: 물체 수와 상관없이 한 번 그릴 때마다 드는 시간 (느린 PC에서 조각이 너무 잘게 쪼개져 로딩이 길어지지 않게)
+      const part = list.slice(i, i + n), cull = part.map(o => o.frustumCulled), t = performance.now(); i += n;
+      for (const o of part) { o.layers.mask = 1; o.frustumCulled = false; }
+      try { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
+      finally { renderer.setRenderTarget(prev); part.forEach((o, j) => { o.frustumCulled = cull[j]; o.layers.mask = 0; }); }
+      await gpuDone419(t);
+      const ms = performance.now() - t; base = Math.min(base, ms);
+      if (i < first) n = Math.min(6, first - i);
+      else if (!t1) { t1 = performance.now(); n = 300; }
+      else { if (performance.now() - t1 > 6000) break; n = Math.max(300, Math.min(2500, Math.round(n * Math.min(2.5, 120 / Math.max(1, ms - base))))); }
+      ui.progress(0.88 + 0.09 * Math.min(1, i / list.length), '그래픽 준비 중'); await nextFrame();
+    }
+  } catch (e) { console.warn('[Moriah] warm', e); }
+  finally { for (const [o, m] of masks) o.layers.mask = m; }
+  // 후처리 셰이더도 하나씩, 그다음 마을 전체를 한 번 — 각각 따로 끝내 두면 첫 화면에서 몰아서 멈추지 않음
+  try {
+    for (const m of [...(post?.children || []), scene]) {
+      const t = performance.now();
+      try { renderer.setRenderTarget(m === scene ? rt : app.post.composer.renderTarget1); renderer.render(m, camera); } finally { renderer.setRenderTarget(prev); }
+      await nextFrame(); await gpuDone419(t);
+    }
+  } catch (e) { console.warn('[Moriah] warm post', e); }
+}
+/* v419: 후처리(그늘 · 빛 번짐 · 색 보정) 셰이더도 로딩 중에 함께 컴파일 */
+function compilePost419() {
+  if (!app.usePost) return null;
+  const g = new THREE.BufferGeometry(), G = new THREE.Group(), seen = new Set();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
+  for (const p of app.post.composer.passes) for (const v of Object.values(p)) for (const m of [].concat(v)) if (m?.isShaderMaterial && !seen.has(m)) { seen.add(m); const q = new THREE.Mesh(g, m); q.frustumCulled = false; G.add(q); }
+  return renderer.compileAsync(G, camera).catch(() => {}).then(() => G);
+}
 async function boot() {
   window.__moriahBootStarted = true;
   $('loader').classList.remove('err');
@@ -22612,9 +22689,20 @@ async function boot() {
     applyQuality(app.quality);
     app.atmo.set(30); WX.init();await nextFrame();
     RIDE.build();droneTick(0);
+    // v419: 먼 구역과 성탄 트리도 여기서 지어 셰이더를 한 번에 준비 (예전엔 입장한 뒤에 짓느라 3~5초 멈춤)
+    ui.progress(0.76, '동네 전체 짓는 중'); if (!LIVE_ALL) await app.ext.buildLater(true,true);
+    await nextFrame(); for (const o of [CLN, REC]) try { o.build(); } catch (e) { console.warn('[Moriah] prebuild', e); }   // 입장 뒤 첫 프레임에 짓던 플로깅 소품 · 레코드 가게
+    await nextFrame(); try { XTREE.build(); XT353.tick(0, app.atmo.night, XTREE); } catch (e) { console.warn('[Moriah] xtree', e); }
+    applyQuality(app.quality);   // 방금 지은 구역의 재질에도 화질 설정을 미리 적용
+    for (const n of nightMats) n.m.emissiveIntensity = lerp(n.day, n.night, app.atmo.night);
+    await nextFrame();
+    // v419: 벽 · 바닥 재질과 유리 반사 그림이 늦게 도착하면 셰이더를 또 만들게 되므로 잠깐(최대 2.5초) 기다림
+    try { await Promise.race([Promise.all([surfaces317.start(), glazing318.load()]), wait(2500)]); } catch (_) {}
     ui.progress(0.86, '셰이더 컴파일 중'); await nextFrame();
     LB.now();   // v263: 실제 게임과 같은 조명 수로 컴파일 (예전엔 55개로 컴파일 → 입장할 때 전부 다시)
+    const post419 = compilePost419();
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (_) { renderer.compile(scene, camera); }
+    await warmDraw419(await post419);
     // Upload only visible materials on the first pass.
     ui.progress(0.97, '첫 화면 그리는 중'); await nextFrame();
     try { LB.now(); if (app.usePost) app.post.composer.render(0.016); else renderer.render(scene, camera); } catch (_) {}
@@ -22624,7 +22712,7 @@ async function boot() {
     $('tTour').disabled=false;document.body.classList.remove('preparing404');ready404();
     window.__moriahReady = true;
     $('quality').value = visual415.mode;
-    renderer.setAnimationLoop(loop); if (!LIVE_ALL) app.ext.buildLater();
+    renderer.setAnimationLoop(loop);
     performance.mark('moriah-title-ready'); performance.measure('moriah-boot', 'moriah-boot-start', 'moriah-title-ready');
     window.__MORIAH_PERF = { bootMs: Math.round(performance.getEntriesByName('moriah-boot').at(-1)?.duration || 0) };
     console.info(`[Moriah] title ready in ${window.__MORIAH_PERF.bootMs}ms`);
@@ -22853,7 +22941,7 @@ function enter() {
   camera.position.set(p404.x,p404.y+3.4,p404.z+7);
   camera.lookAt(p404.x,p404.y+1,p404.z);
   document.body.classList.add('enter404');app.entryFrames404=3;
-  WX.apply(); bgmStop(2.5); app.qGrace357 = performance.now() + 8000;   // v357
+  WX.apply(); bgmStop(2.5); app.qGrace357 = performance.now() + 3000;   // v357
   canvas.focus();
   ui.toast('정문(앞쪽 유리문)으로 들어가 보세요');
   netJoin(name, CHARACTERS[charIdx][0]);
@@ -22944,7 +23032,7 @@ function applyQuality(q) {
   const cinema=q==='high'&&visual415.mode==='cinema',ultra=q==='high'&&visual415.detail();
   const cap=cinema?2:ultra?1.75:q==='high'?1.5:q==='medium'?1.2:1;
   const budget=(IS_TOUCH?(q==="low"?1.1:q==="medium"?1.55:2.1):cinema?7.5:ultra?5.2:q==='high'?3.2:q==='medium'?2:1.5)*1e6;
-  const pr=Math.min(Math.max(cinema?1.35:1,devicePixelRatio),cap,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)));
+  const pr=Math.min(Math.max(cinema?1.35:1,devicePixelRatio),cap,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))*(visual415.mode==='auto'&&q!=='low'?res419.k:1);
   app.post.gtao.blendIntensity=ultra?1.01:.9;
   app.post.grade415.uniforms.strength.value=cinema?.36:.24;
   { const cs = renderer.getSize(new THREE.Vector2()); if (pr !== renderer.getPixelRatio() || cs.x !== innerWidth || cs.y !== innerHeight) { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } }   // v357
@@ -27568,8 +27656,10 @@ function loop() {
   const sh404=renderer.shadowMap;
   const skip404=app.state==='play'&&lv404()&&rawDt>.023&&app.entryFrames404===0;
   function lv404(){return app.bld.current===1&&!app.inShaft&&!app.menuOpen}
-  sh404.autoUpdate=!skip404||performance.now()-(app.shadowAt404||0)>90;
-  if(sh404.autoUpdate)app.shadowAt404=performance.now();
+  // v419: 한 장에 90ms가 넘는 PC에서는 매 장 그림자를 다시 그리고 있었음 → 느릴 때는 세 장에 한 번 (멈춰 있어도 0.25초 안에는 갱신)
+  app.shadowN419=(app.shadowN419||0)+1;
+  sh404.autoUpdate=!skip404||app.shadowN419>=3&&performance.now()-(app.shadowAt404||0)>90||performance.now()-(app.shadowAt404||0)>250;
+  if(sh404.autoUpdate){app.shadowAt404=performance.now();app.shadowN419=0}
   if (app.state === 'job') { const J = app.jobMod || BAR; if (J.render) J.render(); else renderer.render(J.scene, J.cam); }
   else { const p = app.player?.pos, northParking = app.state === 'play' && p && ((app.bld.current === -1 && p.z < -12 && p.x < -7.5) || (app.bld.current === 1 && TUN.in(p.x, p.z)));
     if (app.usePost && !WSH.ledOn && !northParking) app.post.composer.render(dt); else renderer.render(scene, camera);   // 북쪽 출구에서는 후처리를 생략해 장면 전환 중 GPU 부담을 낮춤
@@ -27583,7 +27673,8 @@ function loop() {
     if (window.__MORIAH_PERF?.badge) { window.__MORIAH_PERF.fps = Math.round(fps); window.__MORIAH_PERF.show(); }
     if (app.state === 'play' && !app.autoDone) {
       const spike = hitch357 > 0.25 && hitch357 > 4 * fpsAcc / Math.max(1, fpsN), grace = performance.now() < (app.qGrace357 || 0);   // v357: 입장 직후 셰이더 준비로 한 번 멈춘 걸 '느린 컴퓨터'로 오해해 화질을 내리던 문제 (화면이 지워지고 2초쯤 까맣게 보였음)
-      if (!spike && !grace) slowT = fps < 32 ? slowT + fpsAcc : 0;
+      if (app.quality === 'high' || app.quality === 'medium' && res419.k > res419.min) { if (!spike && !grace) res419.tick(fps, fpsAcc); slowT = 0; }   // v419: 휴대폰 · 저사양(보통에서 시작)은 해상도를 끝까지 줄여도 느릴 때만 낮음으로
+      else if (!spike && !grace) slowT = fps < 32 ? slowT + fpsAcc : 0;
       if (slowT > 3 && app.quality !== 'low') {
         const nq = app.quality === 'high' ? 'medium' : 'low';
         if (nq === 'low') lowQ357(); else { applyQuality(nq); } slowT = 0;
