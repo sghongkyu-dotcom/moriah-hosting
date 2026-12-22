@@ -22729,7 +22729,7 @@ async function boot() {
     $('loader').style.opacity = 0; setTimeout(() => $('loader').remove(), 650);
     if(!early404)showTitle(); METRO390.init();
     // v422: 로딩 중에 틀어 둔 드론 영상이 보여 주던 바로 그 지점부터 실제 3D가 이어서 움직이게
-    { const v = $('clip422'); if (v?.classList.contains('on')) { TT.t = v.currentTime; TT.envT = 9; } setTimeout(() => { v?.pause(); v?.remove(); }, 1200); }
+    { const v = $('clip428'); if (v?.classList.contains('on')) { TT.t = v.currentTime; TT.envT = 9; } setTimeout(() => { if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } }, 1200); }
     $('tTour').disabled=false;document.body.classList.remove('preparing404');ready404();
     window.__moriahReady = true;
     $('quality').value = visual415.mode;
