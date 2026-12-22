@@ -21692,7 +21692,7 @@ class Player {
     else this.onGround = false;
     // 방향 · 애니메이션
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    if (hs > 0.3 && !(this === app.player && RIDE416.head(this, dt))) {
+    if (!(this === app.player && RIDE416.head(this, dt)) && hs > 0.3) {   // v421: 탈것은 멈춰 있어도 핸들 방향대로 몸이 돎
       const ta = Math.atan2(this.vel.x, this.vel.z);
       let d = ta - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
       this.root.rotation.y += d * (1 - Math.exp(-12 * dt));
@@ -22081,7 +22081,7 @@ class CameraController {
     if ((lv === 1 || lv === -1) && world.ext.rampRG) { if (!world.ext.rampBlk) { world.ext.rampRG.updateMatrixWorld(true); world.ext.rampBlk = camBlockersFrom(world.ext.rampRG); } lists.push(world.ext.rampBlk); }
     // 걸을 때 캐릭터 뒤로 천천히 돌아옴 (직접 돌린 뒤 일정 시간은 그대로 · 정면으로 걸어올 땐 180° 급회전 금지)
     const hs = pl ? Math.hypot(pl.vel.x, pl.vel.z) : 0;
-    if (pl && hs > 0.8 && now - this.lastUser > (pk || onRamp || inTun ? 1800 : 2500) && !app.inShaft) {
+    if (pl && hs > 0.8 && now - this.lastUser > (pk || onRamp || inTun ? 1800 : 2500) && !app.inShaft && !(RIDE.foot() && app.input.getMove().y < -0.3)) {   // v421: 탈것으로 ↓를 누르는 동안은 카메라를 돌리지 않음 (기준 방향이 같이 돌아 제자리를 맴돌던 문제)
       const d = Math.atan2(Math.sin(pl.root.rotation.y + Math.PI - this.yaw), Math.cos(pl.root.rotation.y + Math.PI - this.yaw));
       if (Math.abs(d) < 2.3) this.yaw += d * (1 - Math.exp(-(pk || onRamp || inTun ? 1.8 : touch ? 1.6 : 1.1) * dt * Math.min(1, hs / 4))); }
     // 좁은 곳 판단 (0.25초마다 좌 · 우 · 뒤 · 천장)
@@ -28621,7 +28621,8 @@ const RIDE416 = {
     if (this.F) { this.F.t -= dt; this.v *= Math.exp(-6 * dt); if (this.F.t <= 0) { this.F = null; ui.toast('🙂 다시 일어났어요 · 천천히 출발해요'); } }
     else if (mag > 0.15) { const want = Math.atan2(tx, tz); let d = want - this.h; d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) > 2.3 && this.v > 1.2) this.v = Math.max(0, this.v - P.brk * dt * mag);   // 반대로 누르면 브레이크
-      else { const yr = Math.min(3.4, Math.max(this.v, 0.9) / P.rmin, aMax * (1.22 + wet * 0.5) / Math.max(this.v, 0.5)), step = clamp(d, -yr * dt, yr * dt); this.h += step; w = step / Math.max(dt, 1e-3);
+      else { /* v421: 거의 멈췄을 땐 제자리에서 바로 돌려 세우기 (예전엔 스쿠터가 뒤로 도는 데 5초 넘게 걸림) */
+        const yr = Math.min(3.4, Math.max(this.v, 0.9) / P.rmin, aMax * (1.22 + wet * 0.5) / Math.max(this.v, 0.5)) + 3.6 * clamp(1 - this.v / 2.2, 0, 1), step = clamp(d, -yr * dt, yr * dt); this.h += step; w = step / Math.max(dt, 1e-3);
         if (Math.abs(d) < 1.4) this.v = Math.min(Math.max(this.v, sp * mag), this.v + P.a * dt * mag * Math.max(0, 1 - this.v / (sp * mag + 0.01))); else this.v = Math.max(0, this.v - P.brk * 0.35 * dt); } }
     else this.v = Math.max(0, this.v - (P.coast + this.v * 0.02) * dt);   // 손을 떼면 관성으로 굴러감
     // 코너에서 타이어 한계를 넘으면 바깥으로 미끄러짐 (젖은 길은 더 쉽게)
