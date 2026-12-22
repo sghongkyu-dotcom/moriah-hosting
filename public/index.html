@@ -1176,13 +1176,13 @@
 #shop.gd364 .mHead b small{flex:none}
 @media (max-width:520px){#shop.gd364 .mHead b small,#shop .gdBal em{display:none}#shop.gd364{padding:14px 12px 12px}.gdGrid{grid-template-columns:1fr 1fr;gap:8px}}
 </style>
-<link rel="preload" as="image" href="/assets/title/title422.webp" type="image/webp" fetchpriority="high">
-<link rel="modulepreload" href="app.js?v=431">
+<link rel="preload" as="image" href="/assets/title/title428.webp" type="image/webp" fetchpriority="high">
+<link rel="modulepreload" href="app.js?v=432">
 <style>
 #loader.compact404:not(.err){top:auto;bottom:0;height:44px;padding:4px 0;gap:4px;pointer-events:none;background:#102421eb}
 #loader.compact404:not(.err) .brand{display:none}
 /* v417: 3D 마을이 준비되는 동안 타이틀 첫 장면(드론샷 0초)과 똑같은 그림을 보여 주고, 준비되면 3D로 부드럽게 넘어간다 */
-#still417{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s;background:url(/assets/title/title422.webp) center/cover no-repeat,radial-gradient(ellipse at 60% 75%,#537660,#183b37 50%,#0e2123)}
+#still417{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s;background:url(/assets/title/title428.webp) center/cover no-repeat,radial-gradient(ellipse at 60% 75%,#537660,#183b37 50%,#0e2123)}
 body.preparing404 #still417{opacity:1;visibility:visible;transition:none}
 /* v422: 정지 그림 위에 같은 드론 장면을 미리 찍은 영상을 틀어, 로딩 중에도 마을이 움직이게 */
 #still417 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}
@@ -1217,24 +1217,26 @@ body.enter404:after{opacity:1;transition:none}
 </script>
 <script type="importmap">
 { "imports": {
-  "three": "./vendor/three/build/three.module.js?v=431",
+  "three": "./vendor/three/build/three.module.js?v=432",
   "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
 
 <canvas id="gl" tabindex="0"></canvas>
-<div id="still417" aria-hidden="true"><video id="clip422" muted playsinline autoplay preload="auto" disablepictureinpicture tabindex="-1"></video></div>
+<div id="still417" aria-hidden="true"><video id="clip428" muted playsinline autoplay preload="auto" disablepictureinpicture tabindex="-1"></video></div>
 <script>
   // v422: 로딩 중 영상 — 끝나면 첫 장면으로 부드럽게 돌아가 다시 재생. 재생할 수 없으면 정지 그림이 그대로 보임
   (function () {
-    var v = document.getElementById('clip422'), end = 0;
+    var v = document.getElementById('clip428'), end = 0;
     if (navigator.connection && navigator.connection.saveData) return;   // 데이터 절약 모드에서는 정지 그림만
     v.muted = true;
     v.addEventListener('playing', function () { end = 0; v.classList.add('on'); });
     v.addEventListener('timeupdate', function () { if (!end && v.duration && v.currentTime > v.duration - 1) { end = 1; v.classList.remove('on'); } });
     v.addEventListener('ended', function () { v.currentTime = 0; var p = v.play(); if (p) p.catch(function () {}); });
     v.addEventListener('error', function () { v.classList.remove('on'); });
-    v.src = '/assets/title/title422.mp4';
+    // v432: 큰 화면은 1920 선명한 영상, 휴대폰이나 느린 회선은 가벼운 영상
+    var net = navigator.connection && navigator.connection.effectiveType, big = Math.max(innerWidth, innerHeight) > 1000 && (!net || net === '4g');
+    v.src = big ? '/assets/title/title428.mp4' : '/assets/title/title428s.mp4';
     var p = v.play(); if (p) p.catch(function () {});
   })();
 </script>
@@ -1520,6 +1522,6 @@ body.enter404:after{opacity:1;transition:none}
 <div id="ldr"><div id="ldrB"></div><div class="card"><canvas id="ldrCv" width="260" height="210"></canvas><div id="ldrT"></div><div id="ldrS"></div><div class="dots"><i></i><i></i><i></i></div></div></div>
 
 <script src="install.js?v=300" defer></script>
-<script type="module" src="app.js?v=431"></script>
+<script type="module" src="app.js?v=432"></script>
 </body>
 </html>
