@@ -29778,6 +29778,8 @@ class WebGLRenderer {
 
 		function prepareMaterial( material, scene, object ) {
 
+			if ( _clippingEnabled === true ) clipping.setState( material, _this.moriahCompileCamera, false );   // v419
+
 			if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
 
 				material.side = BackSide;
@@ -29799,6 +29801,8 @@ class WebGLRenderer {
 		}
 
 		this.compile = function ( scene, camera, targetScene = null ) {
+
+			_this.moriahCompileCamera = camera;   // v419
 
 			if ( targetScene === null ) targetScene = scene;
 
@@ -29846,6 +29850,12 @@ class WebGLRenderer {
 			}
 
 			currentRenderState.setupLights();
+
+			// v419 (moriah): include clipping planes in the program key, as setProgram() does while rendering.
+			// Without this every clipped material is compiled again, synchronously, on its first draw.
+			_localClippingEnabled = _this.localClippingEnabled;
+			_clippingEnabled = clipping.init( _this.clippingPlanes, _localClippingEnabled );
+			if ( _clippingEnabled === true ) clipping.setGlobalState( _this.clippingPlanes, camera );
 
 			// Only initialize materials in the new scene, not the targetScene.
 
@@ -29908,9 +29918,9 @@ class WebGLRenderer {
 					materials.forEach( function ( material ) {
 
 						const materialProperties = properties.get( material );
-						const program = materialProperties.currentProgram;
+						const programs = materialProperties.programs;   // v419: wait for every variant (instanced, clipped, vertex colors), not only the last one
 
-						if ( program.isReady() ) {
+						if ( programs === undefined || [ ...programs.values() ].every( ( program ) => program.isReady() ) ) {
 
 							// remove any programs that report they're ready to use from the list
 							materials.delete( material );

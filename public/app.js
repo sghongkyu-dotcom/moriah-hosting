@@ -2691,10 +2691,12 @@ const VignetteShader = {
    c.rgb+=.0015*(fract(sin(dot(floor(vUv*vec2(1920.,1080.)),vec2(12.9898,78.233)))*43758.5453)-.5);
       float d=distance(vUv,vec2(.5)); c.rgb*=mix(1.,1.-strength,smoothstep(.32,.9,d)); gl_FragColor=c; }`
 };
+const AO_DEPTH419 = !/[?&]ao=old/.test(location.search);   // ?ao=old : 예전 방식과 비교
 class PostFX {
   constructor() {
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: IS_TOUCH?0:4 });   // v418: PC는 2 → 4 (난간 · 창틀 · 전선 같은 가는 선이 걸을 때 반짝이는 것 줄임)
+    rt.depthTexture = new THREE.DepthTexture(s.x, s.y, THREE.UnsignedIntType);
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(scene, camera));
     this.gtao = new GTAOPass(scene, camera, s.x, s.y);
@@ -2706,6 +2708,9 @@ class PostFX {
       const cache = this._visibilityCache;
       this.scene.traverse(o => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.userData.noAO || (o.material?.transparent && o.material.depthWrite===false && !o.material.alphaTest)) o.visible = false; });
     };
+    // v419: AO가 쓰는 깊이 · 법선을 이미 그린 화면의 깊이에서 얻기 — 마을 전체를 AO용으로 한 번 더 그리던 일(그리기 명령 약 2,500번)이 없어짐
+    if (AO_DEPTH419) { g.setGBuffer(this.composer.readBuffer.depthTexture, undefined);
+      g.render = function (r, w, rd, ...a) { this.gtaoMaterial.uniforms.tDepth.value = this.pdMaterial.uniforms.tDepth.value = rd.depthTexture; GTAOPass.prototype.render.call(this, r, w, rd, ...a); }; }
     this.composer.addPass(this.gtao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(s.x, s.y), 0.32, 0.55, 1.05);
     this.composer.addPass(this.bloom);
@@ -4618,9 +4623,9 @@ class Exterior {
   }
 
   /* v263: 빠른 시작 — 먼 구역(교회 뒤 · 남서쪽 · 생태다리 · 북쪽 줄 · 동쪽 상가 · 골목)은 타이틀이 뜬 뒤에 한 구역씩 짓기 */
-  async buildLater(preview=false) { if (this.zonesDone || this._zl) return; this._zl = 1; const main = this.group;
+  async buildLater(preview=false,quick=false) { if (this.zonesDone || this._zl) return; this._zl = 1; const main = this.group;
     const Z = [() => this.buildChurchNorth(this._chnH), () => this.buildSouthBlock(), () => this.buildAlley(), () => this.buildEastRow(), () => this.buildInheonW(), () => this.buildSouthWest(), () => this.buildNorthRow(), () => this.buildEcoBridge()];
-    for (const f of Z) { await idleFrame(); const zg = new THREE.Group(); this.site.add(zg); this.group = zg;
+    for (const f of Z) { await (quick?nextFrame():idleFrame()); const zg = new THREE.Group(); this.site.add(zg); this.group = zg;
       try { f(); surfaces317.apply(zg,'zone'+Z.indexOf(f));if([1,2,3,4,5,6].includes(Z.indexOf(f)))batchStreet336(zg); } catch (e) { console.warn('[Moriah] zone', e); } this.group = main; if(!preview)LB.now();
       if (app.atmo) for (const n of nightMats) n.m.emissiveIntensity = lerp(n.day, n.night, app.atmo.night);
       try { if(!preview&&app.state==="lobby"&&renderer.compileAsync)await renderer.compileAsync(zg,camera,scene); } catch (_) {} }
@@ -15658,6 +15663,7 @@ Object.assign(CLN, {
    v275: 🗺 미니맵 — 동네 전체를 위에서 한 번 찍어 둔 지도 위에 내 위치(화살표) · 장소 아이콘 · 다른 사람 · 길 안내
    - 오른쪽 위 동그란 지도 (내가 보는 방향이 위 · 'N' 은 북쪽) · 누르면 큰 지도 · 장소를 고르면 길 안내 선 + 남은 거리
    ========================================================= */
+const MAPIMG419 = !/[?&]bakemap=1/.test(location.search);   // 동네 모양을 바꾸면 ?bakemap=1 로 열어 지도 그림(assets/minimap419.webp)을 다시 만들어 주세요
 const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt: null, big: false, bigC: null, bigZ: 4, bigX: 0, bigZc: 0, northUp: false,
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
@@ -15725,7 +15731,8 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   /* 동그란 미니맵 (초당 20번) */
   tick(dt) { if (app.state !== 'play' && app.state !== 'moving' && app.state !== 'elev') { this.el && (this.el.style.display = 'none'); return; }
     this.el ||= $('mmap'); if (!this.el) return; this.el.style.display = '';
-    if (!this.img) { this.bt = (this.bt || 0) + dt; if (this.bt > 2.5 && app.ext?.zonesDone && !this._baking) this.bake(); return; }
+    if (!this.img) { this.bt = (this.bt || 0) + dt; if (MAPIMG419 && !this._png) { this._png = 1; const im = new Image(); im.onload = () => { this.img ||= im; }; im.onerror = () => { this._png = 2; }; im.src = 'assets/minimap419.webp'; }   // v419: 입장 뒤 마을을 한 번 더 그려 지도를 굽느라 약 3초 멈추던 것 → 미리 구운 그림 (못 받으면 예전처럼 굽기)
+      if ((!MAPIMG419 || this._png === 2) && this.bt > 2.5 && app.ext?.zonesDone && !this._baking) this.bake(); return; }
     this.t -= dt; if (this.t > 0) return; this.t = 0.05; const c = this.ctx, W = 280, R = 140, pl = app.player, p = pl.pos, PX = 2.6, k = PX / this.PPM;   // 2.6 px/m → 반지름 약 54 m
     const head = this.northUp ? 0 : app.camCtl.yaw, out = app.bld.current === 1 && !app.world.inside(p.x, p.z) && app.state === 'play';
     c.save(); c.clearRect(0, 0, W, W); c.beginPath(); c.arc(R, R, R - 3, 0, 7); c.clip(); c.fillStyle = '#cfccc2'; c.fillRect(0, 0, W, W);
@@ -22578,6 +22585,16 @@ const visual415={
  }
 };
 try{visual415.choose(localStorage.getItem('moriah.graphics415'))}catch{visual415.choose('auto')}
+/* v419: 자동 화질은 '높음'을 그대로 두고 그리는 해상도만 조금씩 조절해요.
+   예전엔 느리면 보통 → 낮음으로 내렸는데, 낮음은 셰이더 100여 개를 새로 만들어야 해서 그때마다 몇 초씩 멈췄어요 */
+const res419={k:1,min:.7,slow:0,fast:0,cap:1,
+ tick(fps,sec){
+   if(fps<28){this.fast=0;this.slow+=sec;if(this.slow>2.5&&this.k>this.min){this.cap=this.k;this.set(Math.max(this.min,this.k*(fps<18?.8:.88)))}}
+   else if(fps>50){this.slow=0;this.fast+=sec;if(this.fast>12&&this.k<1&&this.k*1.12<this.cap)this.set(Math.min(1,this.k*1.12))}
+   else this.slow=this.fast=0;
+ },
+ set(k){this.k=k;this.slow=this.fast=0;applyQuality(app.quality)}
+};
 let ready404;
 const world404=new Promise(r=>ready404=r);
 async function boot() {
@@ -22612,6 +22629,15 @@ async function boot() {
     applyQuality(app.quality);
     app.atmo.set(30); WX.init();await nextFrame();
     RIDE.build();droneTick(0);
+    // v419: 먼 구역과 성탄 트리도 여기서 지어 셰이더를 한 번에 준비 (예전엔 입장한 뒤에 짓느라 3~5초 멈춤)
+    ui.progress(0.76, '동네 전체 짓는 중'); if (!LIVE_ALL) await app.ext.buildLater(true,true);
+    await nextFrame(); for (const o of [CLN, REC]) try { o.build(); } catch (e) { console.warn('[Moriah] prebuild', e); }   // 입장 뒤 첫 프레임에 짓던 플로깅 소품 · 레코드 가게
+    await nextFrame(); try { XTREE.build(); XT353.tick(0, app.atmo.night, XTREE); } catch (e) { console.warn('[Moriah] xtree', e); }
+    applyQuality(app.quality);   // 방금 지은 구역의 재질에도 화질 설정을 미리 적용
+    for (const n of nightMats) n.m.emissiveIntensity = lerp(n.day, n.night, app.atmo.night);
+    await nextFrame();
+    // v419: 벽 · 바닥 재질과 유리 반사 그림이 늦게 도착하면 셰이더를 또 만들게 되므로 잠깐(최대 2.5초) 기다림
+    try { await Promise.race([Promise.all([surfaces317.start(), glazing318.load()]), wait(2500)]); } catch (_) {}
     ui.progress(0.86, '셰이더 컴파일 중'); await nextFrame();
     LB.now();   // v263: 실제 게임과 같은 조명 수로 컴파일 (예전엔 55개로 컴파일 → 입장할 때 전부 다시)
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (_) { renderer.compile(scene, camera); }
@@ -22624,7 +22650,7 @@ async function boot() {
     $('tTour').disabled=false;document.body.classList.remove('preparing404');ready404();
     window.__moriahReady = true;
     $('quality').value = visual415.mode;
-    renderer.setAnimationLoop(loop); if (!LIVE_ALL) app.ext.buildLater();
+    renderer.setAnimationLoop(loop);
     performance.mark('moriah-title-ready'); performance.measure('moriah-boot', 'moriah-boot-start', 'moriah-title-ready');
     window.__MORIAH_PERF = { bootMs: Math.round(performance.getEntriesByName('moriah-boot').at(-1)?.duration || 0) };
     console.info(`[Moriah] title ready in ${window.__MORIAH_PERF.bootMs}ms`);
@@ -22853,7 +22879,7 @@ function enter() {
   camera.position.set(p404.x,p404.y+3.4,p404.z+7);
   camera.lookAt(p404.x,p404.y+1,p404.z);
   document.body.classList.add('enter404');app.entryFrames404=3;
-  WX.apply(); bgmStop(2.5); app.qGrace357 = performance.now() + 8000;   // v357
+  WX.apply(); bgmStop(2.5); app.qGrace357 = performance.now() + 3000;   // v357
   canvas.focus();
   ui.toast('정문(앞쪽 유리문)으로 들어가 보세요');
   netJoin(name, CHARACTERS[charIdx][0]);
@@ -22944,7 +22970,7 @@ function applyQuality(q) {
   const cinema=q==='high'&&visual415.mode==='cinema',ultra=q==='high'&&visual415.detail();
   const cap=cinema?2:ultra?1.75:q==='high'?1.5:q==='medium'?1.2:1;
   const budget=(IS_TOUCH?(q==="low"?1.1:q==="medium"?1.55:2.1):cinema?7.5:ultra?5.2:q==='high'?3.2:q==='medium'?2:1.5)*1e6;
-  const pr=Math.min(Math.max(cinema?1.35:1,devicePixelRatio),cap,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)));
+  const pr=Math.min(Math.max(cinema?1.35:1,devicePixelRatio),cap,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))*(visual415.mode==='auto'&&q!=='low'?res419.k:1);
   app.post.gtao.blendIntensity=ultra?1.01:.9;
   app.post.grade415.uniforms.strength.value=cinema?.36:.24;
   { const cs = renderer.getSize(new THREE.Vector2()); if (pr !== renderer.getPixelRatio() || cs.x !== innerWidth || cs.y !== innerHeight) { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } }   // v357
@@ -27568,8 +27594,10 @@ function loop() {
   const sh404=renderer.shadowMap;
   const skip404=app.state==='play'&&lv404()&&rawDt>.023&&app.entryFrames404===0;
   function lv404(){return app.bld.current===1&&!app.inShaft&&!app.menuOpen}
-  sh404.autoUpdate=!skip404||performance.now()-(app.shadowAt404||0)>90;
-  if(sh404.autoUpdate)app.shadowAt404=performance.now();
+  // v419: 한 장에 90ms가 넘는 PC에서는 매 장 그림자를 다시 그리고 있었음 → 느릴 때는 세 장에 한 번 (멈춰 있어도 0.25초 안에는 갱신)
+  app.shadowN419=(app.shadowN419||0)+1;
+  sh404.autoUpdate=!skip404||app.shadowN419>=3&&performance.now()-(app.shadowAt404||0)>90||performance.now()-(app.shadowAt404||0)>250;
+  if(sh404.autoUpdate){app.shadowAt404=performance.now();app.shadowN419=0}
   if (app.state === 'job') { const J = app.jobMod || BAR; if (J.render) J.render(); else renderer.render(J.scene, J.cam); }
   else { const p = app.player?.pos, northParking = app.state === 'play' && p && ((app.bld.current === -1 && p.z < -12 && p.x < -7.5) || (app.bld.current === 1 && TUN.in(p.x, p.z)));
     if (app.usePost && !WSH.ledOn && !northParking) app.post.composer.render(dt); else renderer.render(scene, camera);   // 북쪽 출구에서는 후처리를 생략해 장면 전환 중 GPU 부담을 낮춤
@@ -27583,7 +27611,8 @@ function loop() {
     if (window.__MORIAH_PERF?.badge) { window.__MORIAH_PERF.fps = Math.round(fps); window.__MORIAH_PERF.show(); }
     if (app.state === 'play' && !app.autoDone) {
       const spike = hitch357 > 0.25 && hitch357 > 4 * fpsAcc / Math.max(1, fpsN), grace = performance.now() < (app.qGrace357 || 0);   // v357: 입장 직후 셰이더 준비로 한 번 멈춘 걸 '느린 컴퓨터'로 오해해 화질을 내리던 문제 (화면이 지워지고 2초쯤 까맣게 보였음)
-      if (!spike && !grace) slowT = fps < 32 ? slowT + fpsAcc : 0;
+      if (app.quality === 'high' || app.quality === 'medium' && res419.k > res419.min) { if (!spike && !grace) res419.tick(fps, fpsAcc); slowT = 0; }   // v419: 휴대폰 · 저사양(보통에서 시작)은 해상도를 끝까지 줄여도 느릴 때만 낮음으로
+      else if (!spike && !grace) slowT = fps < 32 ? slowT + fpsAcc : 0;
       if (slowT > 3 && app.quality !== 'low') {
         const nq = app.quality === 'high' ? 'medium' : 'low';
         if (nq === 'low') lowQ357(); else { applyQuality(nq); } slowT = 0;
