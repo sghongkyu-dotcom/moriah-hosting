@@ -1456,6 +1456,7 @@ const light331=(()=>{
   }),new Promise(resolve=>{let timer=setInterval(()=>{if(atlas.image){clearInterval(timer);resolve()}},80);setTimeout(()=>{clearInterval(timer);resolve()},12000)})]).catch(console.warn);
 
   // Tileable optical density shared by the sky, the reflection probe and sun shadows.
+  const dust426={value:new THREE.Vector4(1,.9,.69,0)};   // v426: 미세먼지 색 · 진하기 (하늘과 반사 환경이 같이 씀)
   const wet335={value:0}, skyField335=(()=>{
     const N=256, pixels=new Uint8Array(N*N),field=new Float32Array(N*N),random=rng(7335);
     for(let g=4,amp=.49;g<=128;g*=2,amp*=.53){
@@ -1539,8 +1540,8 @@ const light331=(()=>{
   const proto=THREE.MeshStandardMaterial.prototype,prev=proto.onBeforeCompile;
   proto.onBeforeCompile=function(sh,r){prev.call(this,sh,r);shader(sh)};
   function sky(m){
-    m.uniforms.cloud331=state;m.uniforms.uCloud335=skyField335;
-    m.fragmentShader='uniform vec4 cloud331;uniform sampler2D uCloud335;\n'+m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );',`
+    m.uniforms.cloud331=state;m.uniforms.uCloud335=skyField335;m.uniforms.uDust426=dust426;
+    m.fragmentShader='uniform vec4 uDust426;uniform vec4 cloud331;uniform sampler2D uCloud335;\n'+m.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );',`
       if(direction.y>.001){
         vec3 sun335=normalize(vSunDirection);
         float y335=direction.y,over335=cloud331.y;
@@ -1572,9 +1573,15 @@ const light331=(()=>{
         base335=mix(base335,vec3(1.65,1.7,1.82),veil335*.21*smoothstep(.04,.19,y335));
         retColor=mix(retColor,mix(base335,puff335,cover335*smoothstep(.065,.19,y335)),(1.-cloud331.x)*smoothstep(0.,.064,y335));
       }
+      if(uDust426.w>.002){   // v426: 미세먼지 — 지평선일수록 누렇고 뿌옇게, 해는 희미한 동그라미로
+        float up426=clamp(direction.y,0.,1.),mu426=max(0.,dot(direction,normalize(vSunDirection)));
+        vec3 dirty426=uDust426.rgb*mix(1.,.8,sqrt(up426));
+        dirty426+=(1.-cloud331.x)*(vec3(.34,.25,.12)*pow(mu426,10.)+vec3(2.6,2.05,1.25)*smoothstep(.9988,.9995,mu426));
+        retColor=mix(retColor,dirty426,uDust426.w*mix(.97,.86,up426));
+      }
       gl_FragColor = vec4( retColor, 1.0 );`);
   }
-  return {state,shader,sky,atlas,ready,wet335};
+  return {state,shader,sky,atlas,ready,wet335,dust426};
 })();
 
 // Only direct architectural primitives. Keep animated groups, interactive meshes,
@@ -2583,7 +2590,7 @@ class Atmosphere {
     this.night = 1 - smooth(-3, 10, elevDeg);light331.state.value.setX(this.night).setY(this.cloud);
     glazing318.set(this.night);
     this.B.sun = 3.3 * day;
-    this.sun.color.set('#ff9a5a').lerp(new THREE.Color('#fff3e2'), warm);
+    this.sun.color.set('#ff9a5a').lerp(new THREE.Color('#fff3e2'), warm); (this.sunC426 ||= new THREE.Color()).copy(this.sun.color);
     this.B.hemi = lerp(0.07, 0.42, 1 - this.night);   // v89: 바깥 밤은 더 어둡게
     this.hemi.color.set('#99b0da').lerp(new THREE.Color('#bcd4ff'), 1 - this.night);
     this.B.exp = lerp(0.58, 0.8, this.night);
@@ -2616,6 +2623,7 @@ class Atmosphere {
     const bounce390=exterior*(.16+.33*dusk)*(1-.78*n)*albedo390*(1+albedo390);
     this.hemi.groundColor.r+=bounce390*.9;this.hemi.groundColor.g+=bounce390*.84;this.hemi.groundColor.b+=bounce390*(.73+.54*wet390);
     scene.environmentIntensity*=1+exterior*.17*wet390;
+    AIR426.live(this,exterior);   // v426: 미세먼지 (안개 · 햇빛)
 
     if (typeof HL !== 'undefined' && HL.rig && app.bld && app.bld.current === 3) { const h = 0.12 + 0.88 * HL.houseK; this.sun.intensity *= h; this.hemi.intensity *= h; this.fill.intensity *= h; scene.environmentIntensity *= h; renderer.toneMappingExposure *= 0.75 + 0.25 * h; }   // v234: 홀 객석 조명 어둡게
   }
@@ -2649,6 +2657,7 @@ class Atmosphere {
       renderer.setRenderTarget(null);
       scene.fog.color.set(this.night > .5 ? '#1c2433' : '#9fb3c8');
     }
+    (this.fogC426 ||= new THREE.Color()).copy(scene.fog.color);
   }
   follow(p) { light331.state.value.z=performance.now()*.001;
     // 그림자 카메라가 플레이어를 따라 연속으로 움직이면 그림자 가장자리가 반짝인다 → 텍셀 단위로 스냅
@@ -5320,7 +5329,7 @@ class Exterior {
               const near = on && Math.abs(pl.pos.y - SITE_Y) < 1.5 && Math.hypot(Math.max(0, Math.abs(pl.pos.x - G.cx) - (G.col.x2 - G.col.x1) / 2), pl.pos.z - BZ) < 2.0;
               const tgt = Math.max(G.want, near ? 1 : 0); G.a += (tgt - G.a) * (1 - Math.exp(-(near ? 5 : 3.2) * dt));
               G.piv.rotation.z = G.dir * G.a * 1.5; G.lampM.color.set(G.a > 0.6 ? '#39ff6a' : '#ff2a1a'); G.col.y1 = G.a < 0.35 ? G.y1 : 1e6; }
-            D.a += (D.want - D.a) * (1 - Math.exp(-2.6 * dt)); door.position.y = FLY + (1 - D.a) * (OH - 0.05);
+            D.a += (D.want - D.a) * (1 - Math.exp(-2.6 * dt)); { const up = (1 - D.a) * (OH - 0.05); door.position.y = FLY + up; door.scale.y = Math.min(1, (BH - up) / OH); }   // 올라간 문이 지하 천장을 지나 1층 카페 바닥 위로 솟지 않게 천장 속에서 접힘
             const R = routes[S.r], st = R[S.i]; let vmax = 0, moving = false;
             const next = () => { S.i++; S.t = 0; if (S.i >= R.length) { S.r = (S.r + 1) % routes.length; S.i = 0; } };
             if (!Array.isArray(st)) {   // 동작 단계
@@ -9060,10 +9069,16 @@ class Exterior {
       const axle=c.car.userData.veh;
       if(axle?.wheels.length)for(const wheel of axle.wheels)wheel.rotation.z-=c.v*dt/axle.r;
       if (c.belt) { p.y = beltY(p.x); const sl = beltY(p.x + 0.5) - beltY(p.x - 0.5); c.car.rotation.z = Math.atan(sl) * c.dir; }
+      else if (p.x < -216) { p.y = edge402(p.x); c.car.rotation.z = Math.atan(edge402(p.x + 0.5) - edge402(p.x - 0.5)) * c.dir; }   // v429: 작은 길도 까치고개 너머 사당 쪽 끝까지 내리막을 따라 달림
       else if (c.dir < 0 && p.x < 101 && p.x + c.v * dt >= 101 - 1e-9 && !c.skip) { c.skip = 1; const busy = this.turn423 || cs.some(o => o.belt && o.lz === this.laneW && o.car.position.x > 66 && o.car.position.x < (o.v > 3 ? 125 : 104)); if (!busy && Math.random() < 0.4) { c.mg = { t: 0, x0: p.x, z0: p.z }; } }
-      if (p.x > (c.belt?283:220)) { p.x = c.belt?-793:-220; c.skip = 0; }
+      if (c.belt && p.x > 283) { p.x = -793; c.skip = 0; }
       if (!c.belt && !c.mg && c.dir < 0 && p.x > 97) p.x = 97;   // v261: 작은 길은 인헌길에서 시작
-      if (p.x < (c.belt&&!c.home?-793:-220)) { p.x = 283; c.skip = 0; if (c.home) { c.home = false; c.belt = false; c.lz = ROAD0 + 3.5; p.z = c.lz; p.y = 0; c.speed = 4 + Math.random() * 1.5; c.v = c.speed; c.car.rotation.set(0, Math.PI, 0); } }
+      if (c.belt && p.x < -793) { p.x = 283; c.skip = 0; c.home = false; }
+      /* v429: 작은 길 끝까지 간 차는 남부순환로 동쪽 끝(비어 있는 차로)에서 다시 출발.
+         예전엔 까치고개(x=-220)에서 283 ↔ -220을 매 프레임 오가며 갇혀, 뒤따르던 차가 모두 그 앞에 줄지어 멈췄음 */
+      else if (!c.belt && p.x < -793) {
+        const lz = [0, 3.4, 6.7, 10].map(d => this.laneW + d).find(z => !cs.some(o => o !== c && o.belt && Math.abs(o.lz - z) < 0.6 && o.car.position.x > 262));
+        if (lz === undefined) p.x = -793; else { p.x = 283; p.z = c.lz = lz; p.y = beltY(283); c.belt = true; c.skip = 0; c.speed = 11 + Math.random() * 6; c.v = c.speed; c.car.rotation.set(0, Math.PI, 0); } }
       if (c.wob373) { c.wob373 *= Math.exp(-2.5 * dt); c.car.rotation.y = (c.dir > 0 ? 0 : Math.PI) + Math.sin(app.t * 17) * c.wob373; if (c.wob373 < 0.003) { c.wob373 = 0; c.car.rotation.y = c.dir > 0 ? 0 : Math.PI; } }   // v373: 부딪힌 차 흔들림
       c.animate?.(dt);
     }
@@ -19260,7 +19275,7 @@ const WX = { on: true, kind: 'clear', em: '☀️', label: '', temp: null, cloud
     // 천둥번개
     if (k === 'storm' && this.on) { this.boltT -= dt; if (this.boltT <= 0) { this.boltT = 7 + Math.random() * 14; this.flash = 1; setTimeout(thunder, 700 + Math.random() * 1600); } }
     this.flash = Math.max(0, this.flash - dt * 4.5);
-    app.atmo.live(this.fogK, this.flash);
+    AIR426.air(dt); app.atmo.live(this.fogK, this.flash);
     { const L = app.bld && app.bld.ctx && app.bld.ctx.lights, k = 1 + 1.5 * app.atmo.night;   // 밤엔 실내 조명이 더 환하게 (가까운 곳만 비추는 점광원)
       if (L) for (const l of L) { l.userData.i0 ??= l.intensity; if (l.userData.hall === undefined) { l.userData.hall = 0; if (app.bld.current === 3 && HL.booth) { const w = l.getWorldPosition(new THREE.Vector3()); l.userData.hall = w.x > -4.2 && w.x < 10.8 && w.z > -11 && w.z < 10.2 ? 1 : 0; } } l.intensity = l.userData.i0 * k * (l.userData.hall ? HL.houseK : (WSH.dim || 1)); } }   // v234: 홀 조명은 조명 콘솔이 맡아요   // v172: 다락방 시간엔 홀을 어둡게
     wetAvenue(this.rainK,app.atmo.night);
@@ -20451,10 +20466,10 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
   staffTick(dt) { const S = this.staff; if (!S) return; if (S.path) { if (this.walk(S, dt, 0.9)) S.path = null; return; }
     animChibi(S.C, dt, 'idle'); this.turn(S, Math.PI, dt); S.t = (S.t || 0) + dt; S.C.arms[1].rotation.x = -1.7 + Math.sin(S.t * 2.2) * 0.25;   // 선반 정리
     S.w -= dt; if (S.w < 0) { S.w = 6 + Math.random() * 8; const X = [96.75, 97.35, 99.35, 99.6].filter(x => Math.abs(x - S.m.position.x) > 0.3); S.path = [{ x: X[Math.random() * X.length | 0], z: 5.25 }];
-      const pl = app.player; if (pl && this.inside(pl.pos.x, pl.pos.z) && Math.random() < 0.35) S.bub.say(['마스크 새로 들어왔어요~ 😷', '핫팩은 계산대 옆에 있어요 🔥', '밤에도 열려 있으니 언제든 오세요 🌙', '손소독제 써 보세요~ 🧴'][Math.random() * 4 | 0]); } },
+      const pl = app.player; if (pl && this.inside(pl.pos.x, pl.pos.z) && Math.random() < 0.35) S.bub.say(AIR426.bad() ? ['오늘 미세먼지가 심해요 · 마스크 꼭 쓰세요 😷', '들어오시면 손부터 씻어 주세요 🧼'][Math.random() * 2 | 0] : ['마스크 새로 들어왔어요~ 😷', '핫팩은 계산대 옆에 있어요 🔥', '밤에도 열려 있으니 언제든 오세요 🌙', '손소독제 써 보세요~ 🧴'][Math.random() * 4 | 0]); } },
   mkCust() { const ext = app.ext, slot = [0, 1].find(s => !this.Q.cust.some(c => c.slot === s && c.st !== 'out')); if (!ext || slot == null) return; const m = makeChibi(randJobLook(custLook(3 + (Math.random() * 14 | 0)), 0.7)), x = 98.4, z = 10.7; m.position.set(x, this.gy(x, z), z); m.rotation.y = Math.PI; ext.group.add(m);
     const sk = Math.random() < 0.55 ? ['c', 'f', 's', 'r', 'c'][Math.random() * 5 | 0] : '', c = { m, C: m.userData.chibi, bub: makeBubble(m, 1.95), no: this.Q.nx++, slot, st: 'in', sick: sk, path: [{ x: 98.4, z: 9.2 }, { x: 97.05, z: slot ? 9.25 : 8.55 }] };
-    if (sk) SICK.face(c.C, sk); if (Math.random() < 0.35) SICK.wear(c.C, 'm'); else if (Math.random() < 0.3) SICK.wear(c.C, 'u'); this.Q.cust.push(c); setTimeout(() => c.bub.say(`🎫 ${this.pad(c.no)}번`), 2500); },
+    if (sk) SICK.face(c.C, sk); if (Math.random() < (AIR426.bad() ? 0.85 : 0.35)) SICK.wear(c.C, 'm'); else if (Math.random() < 0.3) SICK.wear(c.C, 'u'); this.Q.cust.push(c); setTimeout(() => c.bub.say(`🎫 ${this.pad(c.no)}번`), 2500); },
   call(n, me) { const Q = this.Q, P = this.ph; Q.no = n; this.drawCall(n); P?.bub.say(`${this.pad(n)}번 고객님~ 🔔`); const pl = app.player; if (pl && Math.hypot(pl.pos.x - 98.3, pl.pos.z - 7.5) < 14) try { CLN.snd('ok'); } catch (_) {}
     if (me) { ui.toast(`🔔 ${this.pad(n)}번 — 내 차례예요! 💊 복약 상담 창구로 오세요`); pl?.bubble?.say('앗, 제 차례다!'); } },
   take() { const Q = this.Q; if (Q.my) { const a = Q.cust.filter(c => c.no < Q.my && c.no > Q.no).length; return ui.toast(`🎫 이미 ${this.pad(Q.my)}번 번호표가 있어요 · 앞에 ${a}명`); }
@@ -22691,7 +22706,7 @@ async function boot() {
     ui.progress(0.72, '포스트프로세싱 준비'); await nextFrame();
     app.post = new PostFX();
     applyQuality(app.quality);
-    app.atmo.set(30); WX.init();await nextFrame();
+    app.atmo.set(30); WX.init(); AIR426.init(); await nextFrame();
     RIDE.build();droneTick(0);
     // v419: 먼 구역과 성탄 트리도 여기서 지어 셰이더를 한 번에 준비 (예전엔 입장한 뒤에 짓느라 3~5초 멈춤)
     ui.progress(0.76, '동네 전체 짓는 중'); if (!LIVE_ALL) await app.ext.buildLater(true,true);
@@ -22714,7 +22729,7 @@ async function boot() {
     $('loader').style.opacity = 0; setTimeout(() => $('loader').remove(), 650);
     if(!early404)showTitle(); METRO390.init();
     // v422: 로딩 중에 틀어 둔 드론 영상이 보여 주던 바로 그 지점부터 실제 3D가 이어서 움직이게
-    { const v = $('clip422'); if (v?.classList.contains('on')) { TT.t = v.currentTime; TT.envT = 9; } setTimeout(() => { v?.pause(); v?.remove(); }, 1200); }
+    { const v = $('clip428'); if (v?.classList.contains('on')) { TT.t = v.currentTime; TT.envT = 9; } setTimeout(() => { if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } }, 1200); }
     $('tTour').disabled=false;document.body.classList.remove('preparing404');ready404();
     window.__moriahReady = true;
     $('quality').value = visual415.mode;
@@ -23171,10 +23186,10 @@ const BUS349 = { PX1: 118.3, PX2: 133.7, PZ2: 29.5, FARE: 5, XFER: 90,
     return t; },
   etaTxt(k) { const t = this.eta(k), open = this.doorOpen(k); return open ? '도착 · 지금 타세요' : t <= 0.01 ? '도착' : t < 8 ? '곧 도착' : `${Math.ceil(t)}초 후 도착`; },
   doorOpen(k) { return k === 'S' ? this.B.dw() > 0.9 && this.B.dw() < 9.4 : k===this.dwKey && this.mDw > 0.9 && this.mDw < 8.3; },
-  drawBoards(force) { for (const b of this.boards) { const k = b.k, to = '사당역', txt = this.etaTxt(k), key = txt; if (!force && key === b.last) continue; b.last = key;
+  drawBoards(force) { for (const b of this.boards) { const k = b.k, to = '사당역', txt = this.etaTxt(k), air = AIR426.bad() && performance.now() % 8000 < 3500 ? `😷 미세먼지 ${AIR426.G[AIR426.now().g].n}` : '', key = txt + air; if (!force && key === b.last) continue; b.last = key;
       const c = b.cv.getContext('2d'), W = b.cv.width, H = b.cv.height; c.fillStyle = '#05100d'; c.fillRect(0, 0, W, H); c.textBaseline = 'middle';
       c.fillStyle = '#7dff8a'; c.font = '900 64px Arial'; c.textAlign = 'left'; c.fillText('5530', 22, 52);
-      c.fillStyle = '#d8fbe0'; c.font = 'bold 34px "Malgun Gothic",sans-serif'; c.fillText('▶ ' + to + ' 방면', 200, 54, W - 214);
+      c.fillStyle = air ? '#ffb04a' : '#d8fbe0'; c.font = 'bold 34px "Malgun Gothic",sans-serif'; c.fillText(air || '▶ ' + to + ' 방면', 200, 54, W - 214);
       c.fillStyle = txt.startsWith('도착') || txt === '곧 도착' ? '#ff9b3d' : '#ffd23f'; c.font = 'bold 60px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.fillText(txt, W / 2, 140, W - 30);
       c.fillStyle = '#05100d'; for (let i = 0; i < W; i += 5) c.fillRect(i, 0, 1, H); for (let i = 0; i < H; i += 5) c.fillRect(0, i, W, 1);
       b.t.needsUpdate = true; } },
@@ -28074,6 +28089,7 @@ const vista401={
    scene.fog.density=.00148-.00024*n+.0013*wet+.00036*(atm.cloud||0);
    const dusk415=Math.max(0,1-Math.abs(atm.elev-7)/11)*(1-wet);
    scene.fog.color.set('#b3c8d8').lerp(this.haze415??=new THREE.Color('#efb497'),dusk415*.62).lerp(this.night415??=new THREE.Color('#192640'),n);
+   { const k=AIR426.k,V=light331.dust426.value; if(k>.004){scene.fog.density+=.0034*k;scene.fog.color.lerp((this.dust426??=new THREE.Color()).setRGB(V.x*.92,V.y*.92,V.z*.92),Math.min(.94,k*1.25))} }   // v426
  },
  shot(lv,t){
    const roof=lv===13,opening=t<4,cam=camera;
@@ -29495,5 +29511,128 @@ body.cr416 #rdOff{opacity:.5}`; document.head.appendChild(s);
 { const of = RIDE.off; RIDE.off = function (forceQuit) { if (CR416.st === 'run' && this.C && !forceQuit && Math.abs(this.C.v) <= 0.8) CR416.end('quit'); return of.call(this, forceQuit); }; }
 TICKS.push(['traf416', () => TRAF416.tick()], ['cr416', dt => CR416.tick(dt)], ['veh416', dt => VNET416.tick(dt)], ['ride416', dt => RIDE416.tick(dt)], ['park416', () => PARK416.tick()]);
 { const rd = CARE.road; CARE.road = function (C, dt) { if (CR416.st !== 'idle') { this.roadText = '🏁 레이스 중 · 교통 통제 구간'; this.prev = null; this.fast = this.wrong = 0; return; } return rd.call(this, C, dt); }; }   // 레이스 중엔 도로 안전 점수 쉬기
+
+/* =========================================================
+   v426: 배기가스 · 매연 · 미세먼지
+   - 차마다 배기구에서 나오는 연기: 휘발유차(겨울엔 하얀 김) · 경유차와 낡은 차(검은 매연, 출발할 때 진하게) · 전기차는 없음
+   - 연기 한 점은 뿜는 순간 한 번만 기록하고, 움직임은 그래픽카드가 계산 (프레임마다 드는 CPU 일이 거의 없음 · 그리기 1번)
+   - 미세먼지: 인헌동의 실제 PM10 · PM2.5 추정값(Open-Meteo · CAMS)으로 하늘 · 해 · 시야가 뿌예지고, 이웃이 마스크를 쓰고 기침해요
+   ========================================================= */
+const AIR426 = {
+  G: [{ n: '좋음', c: '#6fb7ff', k: 0 }, { n: '보통', c: '#7fe0a0', k: 0.1 }, { n: '나쁨', c: '#ffb04a', k: 0.62 }, { n: '매우나쁨', c: '#ff6b5a', k: 1 }],
+  DEMO: { 2: { pm25: 58, pm10: 112 }, 3: { pm25: 118, pm10: 214 } },   // 설정에서 고른 체험 값
+  pref: 'auto', exOn: true, real: null, fetchT: 0, k: 0, regenK: 0, snap: true, ready: false,
+  /* ── 미세먼지 등급 (환경부 예보 기준 ㎍/㎥ · 둘 중 나쁜 쪽) ── */
+  grade(a) { const g = (v, L) => v == null ? -1 : L.reduce((n, l) => n + (v > l ? 1 : 0), 0); return Math.max(g(a.pm25, [15, 35, 75]), g(a.pm10, [30, 80, 150])); },
+  now() { if (this.pref === '0') return null; const D = this.DEMO[this.pref]; if (D) return { ...D, g: +this.pref, demo: true }; return WX.on ? this.real : null; },
+  bad() { const a = this.now(); return !!a && a.g >= 2 && this.k > 0.25; },
+  async fetch() {
+    try { const j = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${WX_LAT}&longitude=${WX_LON}&current=pm10,pm2_5&timezone=Asia%2FSeoul`, { cache: 'no-store' })).json(), c = j.current || {}, num = v => Number.isFinite(v) ? v : null, a = { pm25: num(c.pm2_5), pm10: num(c.pm10) };
+      a.g = this.grade(a); this.real = a.g < 0 ? null : a;
+    } catch (e) { console.warn('미세먼지 정보를 못 받았어요', e); this.fetchT = 300; }   // 5분 뒤 다시 · 받아 둔 값이 있으면 그대로
+    this.hud(); },
+  /* ── 준비 (로딩 중에 불러 셰이더도 미리 컴파일) ── */
+  init() { if (this.ready) return; this.ready = true;
+    const ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (_) { return d; } }, sv = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }, OK = ['auto', '0', '2', '3'];
+    this.pref = /[?&]dust=(auto|0|2|3)\b/.exec(location.search)?.[1] || ls('moriahAir426', 'auto'); if (!OK.includes(this.pref)) this.pref = 'auto'; this.exOn = ls('moriahExh426', '1') !== '0';
+    const s = $('airSel'), e = $('exhOn'); if (s) { s.value = this.pref; s.onchange = () => { this.pref = s.value; sv('moriahAir426', s.value); this.told = null; this.hud(); }; }
+    if (e) { e.checked = this.exOn; e.onchange = () => { this.exOn = e.checked; sv('moriahExh426', e.checked ? '1' : '0'); }; }
+    this.buildSmoke(); this.buildMotes();
+    { const g = MK355.build(); g.name = 'maskWarm426'; g.visible = false; scene.add(g); this.warm = g; }   // 마스크 재질도 로딩 중에 준비
+    this.hud(); },
+  hud() { const a = this.now(); let el = $('airTag'); if (!el) { const w = $('wxTag'); if (!w) return; el = document.createElement('div'); el.id = 'airTag'; el.className = 'wx'; w.after(el); }
+    el.style.display = a ? '' : 'none'; if (!a) return; const G = this.G[a.g];
+    el.innerHTML = `<b style="color:${G.c}">●</b> 미세먼지 <b style="color:${G.c}">${G.n}</b>${a.demo ? ' (체험)' : ''}`; el.title = `초미세먼지 PM2.5 ${Math.round(a.pm25 ?? 0)} · 미세먼지 PM10 ${Math.round(a.pm10 ?? 0)} ㎍/㎥`; },
+  /* ── 하늘 · 빛 (WX.tick에서 매 프레임, atmo.live 바로 앞) ── */
+  air(dt) { if (!this.ready) return;
+    if (WX.on && this.pref === 'auto') { this.fetchT -= dt; if (this.fetchT <= 0) { this.fetchT = 1800; this.fetch(); } }
+    const a = this.now(), want = a && WX.fxOn ? this.G[a.g].k * (1 - 0.65 * WX.rainK) : 0;   // 비가 오면 씻겨 내려가요
+    if (this.snap && (a || app.t > 60)) { this.snap = false; this.k = want; } else this.k += clamp(want - this.k, -dt / 6, dt / 6);
+    const n = app.atmo.night, dusk = Math.max(0, 1 - Math.abs(app.atmo.elev - 6) / 12), V = light331.dust426.value;
+    V.set(lerp(1.02 + 0.2 * dusk, 0.05, n), lerp(0.9 - 0.12 * dusk, 0.043, n), lerp(0.69 - 0.24 * dusk, 0.037, n), this.k);
+    // 주변광(환경 맵)은 값이 크게 바뀌었거나 다 바뀐 뒤에만 다시 굽기
+    const d = Math.abs(this.k - this.regenK); if (d > 0.4 || (d > 0.02 && Math.abs(want - this.k) < 0.001)) { this.regenK = this.k; app.atmo.regen(); }
+  },
+  /* atmo.live 끝에서: 안개 · 햇빛 */
+  live(A, ext) { const k = this.k * ext; if (A.sunC426) A.sun.color.copy(A.sunC426); if (A.fogC426) scene.fog.color.copy(A.fogC426); if (k < 0.004) return;
+    const V = light331.dust426.value, c = this._c ||= new THREE.Color();
+    scene.fog.density += 0.0088 * k; scene.fog.color.lerp(c.setRGB(V.x * 0.92, V.y * 0.92, V.z * 0.92), Math.min(0.94, k * 1.25));
+    A.sun.intensity *= 1 - 0.55 * k; A.sun.color.lerp(c.set('#ffcf8a'), 0.6 * k); A.sun.shadow.intensity *= 1 - 0.4 * k; },
+  /* ── 연기 ── */
+  buildSmoke() { const N = this.N = IS_TOUCH ? 280 : 720, geo = new THREE.BufferGeometry(), at = (n, s) => { const a = new THREE.BufferAttribute(new Float32Array(N * s), s).setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); return a; };
+    this.A = { position: at('position', 3), vel: at('vel', 4), inf: at('inf', 4), col: at('col', 4) }; this.i = 0; this.A.inf.array.fill(-1e3);   // vel.w = 떠오르는 힘 · inf = 태어난 때, 수명, 크기, 퍼짐 · col = 색, 진하기
+    this.sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uS: { value: 600 }, uL: { value: new THREE.Color(1, 1, 1) }, uFog: { value: 0 }, uW: { value: new THREE.Vector2(0.35, 0.12) } },
+      vertexShader: `attribute vec4 vel; attribute vec4 inf; attribute vec4 col; uniform float uT, uS, uFog; uniform vec2 uW; varying vec4 vC; varying float vR;
+        void main(){ float t = uT - inf.x, f = t / max(inf.y, .01);
+          if (f < 0. || f >= 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; vC = vec4(0.); vR = 0.; return; }
+          float s = (1. - exp(-2.4 * t)) / 2.4; vec3 p = position + vel.xyz * s; p.y += vel.w * t; p.xz += uW * t * f;
+          vec4 mv = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; float d = max(-mv.z, .05);
+          gl_PointSize = min((inf.z + inf.w * sqrt(f)) * uS / d, 420.);
+          float a = min(1., t * 14.) * pow(1. - f, 1.5) * smoothstep(.4, 1.6, d) * exp(-uFog * uFog * d * d);
+          vC = vec4(col.rgb, col.a * a); vR = inf.x * 7.3 + t * .5; }`,
+      fragmentShader: `uniform vec3 uL; varying vec4 vC; varying float vR;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
+        void main(){ vec2 q = gl_PointCoord - .5; float r = dot(q, q) * 4.; if (r > 1.) discard; float c = cos(vR), s = sin(vR); vec2 u = mat2(c, -s, s, c) * q;
+          float d = n(u * 5. + mod(vR, 57.) * 3.) * .65 + n(u * 11. + 9.) * .35, a = (1. - r) * smoothstep(.2, .72, d + .2 * (1. - r)); if (a < .004) discard;
+          gl_FragColor = vec4(vC.rgb * uL * (.82 + .36 * d), vC.a * a); }` });
+    const p = this.smoke = new THREE.Points(geo, this.sm); p.name = 'exhaust426'; p.frustumCulled = false; p.renderOrder = 10; p.userData.noAO = true; scene.add(p); },
+  puff(x, y, z, vx, vy, vz, rise, sz, gr, life, r, g, b, a) { const i = this.i, A = this.A; this.i = (i + 1) % this.N; A.position.setXYZ(i, x, y, z); A.vel.setXYZW(i, vx, vy, vz, rise); A.inf.setXYZW(i, this.T, life, sz, gr); A.col.setXYZW(i, r, g, b, a); this.dirty = true; this.liveT = Math.max(this.liveT || 0, this.T + life); },
+  /* 차 종류 → 배기 (한 번 정하면 그대로) */
+  kind(c) { const k = c.bus338 ? 'bus' : c.car.userData.veh?.kind; if (c._ek426 === k && c.ex426) return c.ex426; c._ek426 = k; const n = this.nCar = (this.nCar || 0) + 1, K = VEH.K[k] || VEH.K.sedan;
+    const t = k === 'ev' ? 'ev' : k === 'bus' ? 'bus' : k === 'truck' ? 'diesel' : k === 'bike' ? 'bike' : n % 7 === 3 ? 'old' : 'gas';
+    return c.ex426 = { t, at: k === 'bike' ? [-0.75, 0.24, 0.14] : k === 'bus' ? [-5.6, 0.45, 0.8] : [-K.L / 2 - 0.06, K.gc + 0.08, K.W / 2 - 0.42], acc: 0, lv: c.v || 0, em: Math.random() }; },
+  /* 한 배기구에서 dt 동안 뿜기 · E: {t, em, soot} · v: 앞 방향 속도 · load: 가속 0~1 */
+  emit(E, x, y, z, fx, fz, v, load, dt, lod) { const soot = E.t === 'old' || E.t === 'diesel' || E.t === 'bus', S = soot ? (E.t === 'bus' ? 0.6 : 1) * (0.25 + load) : 0, cold = this.cold;
+    E.em += dt * lod * (soot ? 13 + 34 * load : 9 + 8 * load + Math.min(v, 9) * 0.6); let n = Math.min(5, E.em | 0); E.em -= E.em | 0;
+    for (; n > 0; n--) { const j = () => Math.random() - 0.5, back = 1.5 + load * 1.6 - Math.max(0, v) * 0.3, b = Math.random() * dt * v;   // 달리는 동안 뿜은 연기는 차를 조금 따라가다 처져요
+      const vx = -fx * back + j() * 0.35, vz = -fz * back + j() * 0.35, X = x - fx * b, Z = z - fz * b;
+      if (soot) { const w = Math.min(1, S), g = lerp(0.24, 0.035, w); this.puff(X, y, Z, vx, 0.12 + Math.random() * 0.2, vz, 0.24 + Math.random() * 0.2, 0.34, 1.2 + 1.9 * w, 1.8 + 1.8 * w, g, g * 0.96, g * 0.9, 0.34 + 0.66 * w); }
+      else { const g = 0.78 + Math.random() * 0.12, thin = E.t === 'bike' ? 0.6 : 1; this.puff(X, y, Z, vx, 0.05 + Math.random() * 0.12, vz, 0.14 + 0.22 * cold, 0.16, (0.5 + 0.85 * cold) * thin, 0.8 + 1.1 * cold, g, g, g * 1.04, (0.07 + 0.27 * cold) * thin * (v > 8 ? 0.6 : 1)); } } },
+  exhaust(dt) { const w = this._w ||= new THREE.Vector3(), P = camera.position, far = IS_TOUCH || app.quality === 'low' ? 38 : 72, q = app.quality === 'low' ? 0.45 : IS_TOUCH ? 0.6 : 1, pl = app.player.pos; let fume = 0;
+    this.cold = WX.on && WX.temp != null ? clamp((16 - WX.temp) / 14, 0, 1) : VIT.winter() ? 0.85 : 0.2;
+    const one = (E, o, l, v, load) => { o.localToWorld(w.set(l[0], l[1], l[2])); const d = w.distanceTo(P), dp = Math.hypot(w.x - pl.x, w.z - pl.z); if (E.t !== 'gas' && E.t !== 'bike' && dp < 5 && Math.abs(w.y - pl.y) < 3) fume = Math.max(fume, (1 - dp / 5) * (0.4 + load)); return d < far ? q * (d < 25 ? 1 : 1 - 0.6 * (d - 25) / (far - 25)) : 0; };
+    for (const c of app.ext.cars || []) { const E = this.kind(c); if (E.t === 'ev' || !c.car.visible) continue; const e = c.car.matrixWorld.elements; if (Math.abs(e[12] - P.x) > far + 8 || Math.abs(e[14] - P.z) > far + 8) { E.lv = c.v; continue; }
+      const a = (c.v - E.lv) / Math.max(dt, 1e-3); E.lv = c.v; E.acc += (clamp(a / 2.2, 0, 1) - E.acc) * Math.min(1, dt * 5);
+      const L = one(E, c.car, E.at, c.v, E.acc), h = Math.hypot(e[0], e[2]) || 1; if (L) this.emit(E, w.x, w.y, w.z, e[0] / h, e[2] / h, c.v, E.acc, dt, L); }
+    // 내 차 · 다른 사람 차 · 레이스 차
+    const own = (H, g, exh, yaw, v, load, t) => { const E = H._ex426 ||= [{ t, em: 0 }, { t, em: 0.5 }]; exh.forEach((l, i) => { if (!E[i]) return; const L = one(E[i], g, l, v, load); if (L) this.emit(E[i], w.x, w.y, w.z, Math.sin(yaw), Math.cos(yaw), v, load, dt, L); }); };
+    const C = RIDE.C; if (C?.g?.userData.exh373) own(C, C.g, C.g.userData.exh373, C.yaw, C.v || 0, clamp(C.d373?.load || 0, 0, 1), RIDE.k === 'van' ? 'diesel' : 'gas');
+    for (const R of net.others?.values?.() || []) { const M = R.rideM, H = R._hd416; if (M?.userData.exh373 && H && R.root.visible) own(H, M, M.userData.exh373, R.root.rotation.y, R.rsp || 0, 0.25, R.rideK === 'van' ? 'diesel' : 'gas'); }
+    for (const A of CR416.ai) if (A.g?.userData.exh373) own(A, A.g, A.g.userData.exh373, A.yaw || 0, A.v || 0, 0.5, 'gas');
+    this.fume = fume; },
+  /* ── 떠다니는 먼지 (카메라 둘레 상자 안에서 그래픽카드가 돌림) ── */
+  buildMotes() { const N = IS_TOUCH ? 160 : 420, p = new Float32Array(N * 3); for (let i = 0; i < p.length; i++) p[i] = Math.random() * 24; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const m = this.mm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uS: { value: 600 }, uK: { value: 0 }, uL: { value: new THREE.Color(1, 1, 1) } },
+      vertexShader: `uniform float uT, uS, uK; varying float vA; void main(){ vec3 q = position + vec3(uT * .42 + sin(uT * .5 + position.z) * .5, sin(uT * .37 + position.x) * .4 - uT * .05, uT * .16);
+          vec3 r = mod(q - cameraPosition, 24.) - 12.; vec4 mv = viewMatrix * vec4(cameraPosition + r, 1.); gl_Position = projectionMatrix * mv; float d = max(-mv.z, .05);
+          gl_PointSize = clamp((.018 + .02 * fract(position.x * 7.)) * uS / d, 1., 9.); vA = uK * smoothstep(12., 7., length(r)) * smoothstep(.5, 1.6, d); }`,
+      fragmentShader: 'uniform vec3 uL; varying float vA; void main(){ vec2 q = gl_PointCoord - .5; float r = dot(q, q) * 4.; if (r > 1.) discard; gl_FragColor = vec4(uL, vA * (1. - r)); }' });
+    this.motes = new THREE.Points(g, m); this.motes.name = 'motes426'; this.motes.frustumCulled = false; this.motes.renderOrder = 9; this.motes.userData.noAO = true; scene.add(this.motes); },
+  /* ── 사람들 ── */
+  snd() { RC373.snd.one((ac, t) => { for (const [o, v] of [[0, 0.1], [0.26, 0.075]]) { RC373.snd.burst(ac, t + o, 0.17, v, 'bandpass', 620, 0.9); RC373.snd.burst(ac, t + o + 0.02, 0.1, v * 0.5, 'bandpass', 1500, 1.4); } }); },
+  SAY: ['콜록콜록…', '하늘이 뿌옇네…', '목이 칼칼해…', '오늘은 얼른 들어가야겠다'], SAYM: ['마스크 챙기길 잘했어 😷', '앞이 뿌옇네…', '오늘 미세먼지 심하대요'],
+  folks(dt, bad, g) { if ((this.fT = (this.fT || 0) - dt) > 0) return; this.fT = 0.25;   // 한 번에 한 명씩만 바꿔 끊김 없이
+    const L = app.ext.walkers406 || [], i = this.fi = ((this.fi || 0) + 1) % Math.max(1, L.length), a = L[i]; if (a) { const C = a.m.userData.chibi, on = bad && (i * 7 % 10) < (g >= 3 ? 9 : 7); if (C && !!a.mk426 !== on) { a.mk426 = on; SICK.wear(C, on ? 'm' : ''); } }
+    if (!bad || (this.sayT = (this.sayT ?? 3) - 0.25) > 0) return; this.sayT = 5 + Math.random() * 6; const P = app.player.pos, N = L.filter(b => b.m.visible && Math.hypot(b.m.position.x - P.x, b.m.position.z - P.z) < 24); if (!N.length) return;
+    const b = N[Math.random() * N.length | 0], S = b.mk426 ? this.SAYM : this.SAY; (b.bub426 ||= makeBubble(b.m, 1.95)).say(S[Math.random() * S.length | 0]); },
+  me(dt, bad, a) { const pl = app.player, out = app.state === 'play' && VIT.outside() && !RIDE.C && !BUS349.riding && !RACE.on && !HS.lockActive(), mask = VIT.wearS().includes('m');
+    if (bad && out && this.told !== a.g) { this.told = a.g; ui.toast(`🌫 ${a.demo ? '(체험) ' : ''}미세먼지 '${this.G[a.g].n}' · 초미세먼지 ${Math.round(a.pm25 ?? 0)}㎍/㎥ · ${mask ? '마스크를 쓰고 있어 안심이에요 😷' : VIT.d.own?.m ? '가방 속 😷 마스크를 써 주세요' : '😷 마스크는 동쪽 거리 끝 모리아 약국에 있어요'}`); }
+    if (!bad) this.told = null;
+    this.coughT = Math.max(0, (this.coughT || 0) - dt); if (!out) { this.th = Math.max(0, (this.th || 0) - dt / 30); return; }
+    // 목이 칼칼한 정도: 미세먼지(천천히) + 매연 바로 뒤(빨리) · 마스크를 쓰면 쌓이지 않아요
+    const fume = this.exOn ? this.fume || 0 : 0, up = (bad ? (a.g >= 3 ? 1 / 45 : 1 / 80) : -1 / 40) + (fume > 0.15 ? fume / 2.5 : 0);
+    if (mask) { this.th = 0; if (fume > 0.4 && !this.coughT) { this.coughT = 90; pl.bubble?.say('마스크 덕분에 매연도 괜찮아 😷'); } return; }
+    this.th = Math.max(0, (this.th || 0) + up * dt);
+    if (this.th >= 1 && !this.coughT) { this.th = 0; this.coughT = 18; pl.bubble?.say(fume > 0.15 ? '콜록콜록! 매연이…' : '콜록콜록… 목이 칼칼해'); this.snd(); VIT.d.en = clamp(VIT.d.en - 1.5, 0, 100); VIT.d.md = clamp(VIT.d.md - 1.5, 0, 100); VIT.ui(); } },
+  tick(dt) { if (!this.ready) return; const out = app.bld.current === 1, a = this.now(), bad = this.bad(), n = app.atmo.night, uS = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), lit = lerp(1, 0.07, n), T = this.T = app.t % 3600; if (T < (this.T0 || 0)) { this.A.inf.array.fill(-1e3); this.dirty = true; this.liveT = 0; } this.T0 = T;   // 한 시간마다 시계를 되감아 정밀도 유지
+    if (this.warm) { this.warm.removeFromParent(); this.warm = null; }
+    this.fume = 0; if (this.exOn && out) this.exhaust(dt);
+    if (this.dirty) { this.dirty = false; for (const k in this.A) this.A[k].needsUpdate = true; }
+    const S = this.sm.uniforms; this.smoke.visible = out && (this.liveT || 0) > T; S.uT.value = T; S.uS.value = uS; S.uFog.value = scene.fog.density; S.uL.value.setRGB(lit, lit, lit * (1 + 0.15 * n));
+    const M = this.mm.uniforms, V = light331.dust426.value, mk = this.k * (1 - WX.inK); this.motes.visible = out && mk > 0.2; M.uT.value = T; M.uS.value = uS; M.uK.value = mk * 0.5; M.uL.value.setRGB(V.x * 1.15, V.y * 1.1, V.z);
+    if (out) { this.folks(dt, bad, a?.g || 0); } this.me(dt, bad, a); }
+};
+TICKS.push(['air426', dt => AIR426.tick(dt)]);
 
 boot();
