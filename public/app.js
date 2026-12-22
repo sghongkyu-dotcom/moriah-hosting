@@ -22654,7 +22654,7 @@ function compilePost419() {
   if (!app.usePost) return null;
   const g = new THREE.BufferGeometry(), G = new THREE.Group(), seen = new Set();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
-  for (const p of app.post.composer.passes) for (const v of Object.values(p)) for (const m of [].concat(v)) if (m?.isShaderMaterial && !seen.has(m)) { seen.add(m); G.add(new THREE.Mesh(g, m)); }
+  for (const p of app.post.composer.passes) for (const v of Object.values(p)) for (const m of [].concat(v)) if (m?.isShaderMaterial && !seen.has(m)) { seen.add(m); const q = new THREE.Mesh(g, m); q.frustumCulled = false; G.add(q); }
   return renderer.compileAsync(G, camera).catch(() => {}).then(() => G);
 }
 async function boot() {
