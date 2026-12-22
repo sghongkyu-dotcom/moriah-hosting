@@ -5329,7 +5329,7 @@ class Exterior {
               const near = on && Math.abs(pl.pos.y - SITE_Y) < 1.5 && Math.hypot(Math.max(0, Math.abs(pl.pos.x - G.cx) - (G.col.x2 - G.col.x1) / 2), pl.pos.z - BZ) < 2.0;
               const tgt = Math.max(G.want, near ? 1 : 0); G.a += (tgt - G.a) * (1 - Math.exp(-(near ? 5 : 3.2) * dt));
               G.piv.rotation.z = G.dir * G.a * 1.5; G.lampM.color.set(G.a > 0.6 ? '#39ff6a' : '#ff2a1a'); G.col.y1 = G.a < 0.35 ? G.y1 : 1e6; }
-            D.a += (D.want - D.a) * (1 - Math.exp(-2.6 * dt)); door.position.y = FLY + (1 - D.a) * (OH - 0.05);
+            D.a += (D.want - D.a) * (1 - Math.exp(-2.6 * dt)); { const up = (1 - D.a) * (OH - 0.05); door.position.y = FLY + up; door.scale.y = Math.min(1, (BH - up) / OH); }   // 올라간 문이 지하 천장을 지나 1층 카페 바닥 위로 솟지 않게 천장 속에서 접힘
             const R = routes[S.r], st = R[S.i]; let vmax = 0, moving = false;
             const next = () => { S.i++; S.t = 0; if (S.i >= R.length) { S.r = (S.r + 1) % routes.length; S.i = 0; } };
             if (!Array.isArray(st)) {   // 동작 단계
