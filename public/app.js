@@ -22597,6 +22597,32 @@ const res419={k:1,min:.7,slow:0,fast:0,cap:1,
 };
 let ready404;
 const world404=new Promise(r=>ready404=r);
+/* v419: 셰이더는 컴파일이 끝나도 그래픽카드가 '처음 그리는 순간' 한 번 더 준비해요 (첫 접속에서 타이틀 화면이 10초 넘게 멈춘 원인)
+   → 셰이더마다 대표 물체 하나씩만 골라 로딩 중에 조금씩 나눠 그려 둠. 진행 막대도 계속 움직임 */
+async function warmDraw419() {
+  if (!app.usePost) return;
+  const reps = new Map(), masks = [], rt = app.post.composer.readBuffer, prev = renderer.getRenderTarget();
+  scene.traverse(o => {
+    if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+    masks.push([o, o.layers.mask]);
+    if (!o.layers.mask || o.isInstancedMesh && !o.count) return;
+    for (let p = o; p; p = p.parent) if (!p.visible) return;
+    const g = o.geometry, k = [].concat(o.material).map(m => { const ps = renderer.properties.get(m).programs; return ps ? [...ps.values()].map(p => p.id).join('.') : m.uuid; }).join('/')
+      + '|' + (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 1 : 0) + (o.isSkinnedMesh ? 1 : 0) + (o.receiveShadow ? 1 : 0) + (o.castShadow ? 1 : 0) + '|' + Object.keys(g.attributes).sort().join(',');
+    if (!reps.has(k)) reps.set(k, o);
+  });
+  const list = [...reps.values()], n = 6;
+  try {
+    for (let i = 0; i < list.length; i += n) {
+      const part = list.slice(i, i + n), cull = part.map(o => o.frustumCulled);
+      for (const [o] of masks) o.layers.mask = 0;
+      for (const o of part) { o.layers.mask = 1; o.frustumCulled = false; }
+      try { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
+      finally { renderer.setRenderTarget(prev); part.forEach((o, j) => { o.frustumCulled = cull[j]; }); for (const [o, m] of masks) o.layers.mask = m; }
+      ui.progress(0.88 + 0.09 * Math.min(1, (i + n) / list.length), '그래픽 준비 중'); await nextFrame();
+    }
+  } catch (e) { console.warn('[Moriah] warm', e); }
+}
 async function boot() {
   window.__moriahBootStarted = true;
   $('loader').classList.remove('err');
@@ -22641,6 +22667,7 @@ async function boot() {
     ui.progress(0.86, '셰이더 컴파일 중'); await nextFrame();
     LB.now();   // v263: 실제 게임과 같은 조명 수로 컴파일 (예전엔 55개로 컴파일 → 입장할 때 전부 다시)
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (_) { renderer.compile(scene, camera); }
+    await warmDraw419();
     // Upload only visible materials on the first pass.
     ui.progress(0.97, '첫 화면 그리는 중'); await nextFrame();
     try { LB.now(); if (app.usePost) app.post.composer.render(0.016); else renderer.render(scene, camera); } catch (_) {}
