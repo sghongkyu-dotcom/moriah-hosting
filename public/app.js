@@ -2697,8 +2697,14 @@ class PostFX {
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: IS_TOUCH?0:4 });   // v418: PC는 2 → 4 (난간 · 창틀 · 전선 같은 가는 선이 걸을 때 반짝이는 것 줄임)
     rt.depthTexture = new THREE.DepthTexture(s.x, s.y, THREE.UnsignedIntType);
-    this.composer = new EffectComposer(renderer, rt);
-    this.composer.addPass(new RenderPass(scene, camera));
+    // v419: 4배 안티앨리어싱은 마을을 그리는 버퍼(scene419)에만 — 예전엔 후처리 단계마다 4배 버퍼에 다시 그려 그래픽카드 시간이 많이 샜음 (화면 결과는 같음)
+    const C = this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, depthBuffer: false }));
+    this.scene419 = rt;
+    const reset = () => { C.readBuffer = rt; C.writeBuffer = C.renderTarget1; }, draw = C.render;
+    C.swapBuffers = () => { const t = C.readBuffer; C.readBuffer = C.writeBuffer; C.writeBuffer = t === rt ? C.renderTarget2 : t; };
+    C.render = dt => { reset(); try { draw.call(C, dt); } finally { reset(); } };
+    reset();
+    C.addPass(new RenderPass(scene, camera));
     this.gtao = new GTAOPass(scene, camera, s.x, s.y);
     this.gtao.blendIntensity = .90;
     this.gtao.updateGtaoMaterial({ radius: .48, distanceExponent: 1.6, thickness: .65, scale: 1.13 });
@@ -2709,7 +2715,7 @@ class PostFX {
       this.scene.traverse(o => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.userData.noAO || (o.material?.transparent && o.material.depthWrite===false && !o.material.alphaTest)) o.visible = false; });
     };
     // v419: AO가 쓰는 깊이 · 법선을 이미 그린 화면의 깊이에서 얻기 — 마을 전체를 AO용으로 한 번 더 그리던 일(그리기 명령 약 2,500번)이 없어짐
-    if (AO_DEPTH419) { g.setGBuffer(this.composer.readBuffer.depthTexture, undefined);
+    if (AO_DEPTH419) { g.setGBuffer(rt.depthTexture, undefined);
       g.render = function (r, w, rd, ...a) { this.gtaoMaterial.uniforms.tDepth.value = this.pdMaterial.uniforms.tDepth.value = rd.depthTexture; GTAOPass.prototype.render.call(this, r, w, rd, ...a); }; }
     this.composer.addPass(this.gtao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(s.x, s.y), 0.32, 0.55, 1.05);
@@ -2717,8 +2723,7 @@ class PostFX {
     this.grade415=new ShaderPass(VignetteShader);this.composer.addPass(this.grade415);
     this.composer.addPass(new OutputPass());
   }
-  resize(w, h, pr) { this.composer.setPixelRatio(pr); this.composer.setSize(w,h);const s=AO_DEPTH419?.62:visual415.detail()?.9:.62;   // v419: 그늘은 원래 흐린 그림이라 .9 → .62 로 계산해도 거의 같음 (이 PC 기준 약 5~10ms 절약)
-    
+  resize(w, h, pr) { this.composer.setPixelRatio(pr); this.composer.setSize(w,h); this.scene419.setSize(w*pr,h*pr);const s=visual415.detail()?.9:.62;
     this.gtao.setSize(Math.ceil(w*pr*s),Math.ceil(h*pr*s));
     if(!visual415.detail())this.bloom.setSize(Math.ceil(w*pr*.64),Math.ceil(h*pr*.64)); }
 }
