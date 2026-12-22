@@ -22626,6 +22626,9 @@ async function warmDraw419() {
       for (const o of part) { o.layers.mask = 1; o.frustumCulled = false; }
       try { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
       finally { renderer.setRenderTarget(prev); part.forEach((o, j) => { o.frustumCulled = cull[j]; o.layers.mask = 0; }); }
+      // 그리기 명령은 뒤에서 밀려 처리되므로, 그래픽카드가 이 조각을 끝낼 때까지 기다린 뒤 다음 조각으로 (안 기다리면 마지막 '첫 화면'에서 한꺼번에 멈춤)
+      const gl = renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+      if (f) { while (performance.now() - t < 5000 && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost()) await nextFrame(); gl.deleteSync(f); }
       const ms = performance.now() - t; base = Math.min(base, ms);
       if (i < first) n = Math.min(6, first - i);
       else if (!t1) { t1 = performance.now(); n = 300; }
