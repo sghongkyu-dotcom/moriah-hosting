@@ -22605,7 +22605,12 @@ let ready404;
 const world404=new Promise(r=>ready404=r);
 /* v419: 셰이더는 컴파일이 끝나도 그래픽카드가 '처음 그리는 순간' 한 번 더 준비해요 (첫 접속에서 타이틀 화면이 10초 넘게 멈춘 원인)
    → 셰이더마다 대표 물체 하나씩만 골라 로딩 중에 조금씩 나눠 그려 둠. 진행 막대도 계속 움직임 */
-async function warmDraw419() {
+// 그리기 명령은 뒤에서 밀려 처리되므로, 그래픽카드가 이 조각을 끝낼 때까지 기다린 뒤 다음 조각으로 (안 기다리면 마지막 '첫 화면'에서 한꺼번에 멈춤)
+async function gpuDone419(t) {
+  const gl = renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  if (f) { while (performance.now() - t < 5000 && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost()) await nextFrame(); gl.deleteSync(f); }
+}
+async function warmDraw419(post) {
   if (!app.usePost) return;
   const reps = new Map(), masks = [], rt = app.post.composer.readBuffer, prev = renderer.getRenderTarget();
   scene.traverse(o => {
@@ -22626,9 +22631,7 @@ async function warmDraw419() {
       for (const o of part) { o.layers.mask = 1; o.frustumCulled = false; }
       try { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
       finally { renderer.setRenderTarget(prev); part.forEach((o, j) => { o.frustumCulled = cull[j]; o.layers.mask = 0; }); }
-      // 그리기 명령은 뒤에서 밀려 처리되므로, 그래픽카드가 이 조각을 끝낼 때까지 기다린 뒤 다음 조각으로 (안 기다리면 마지막 '첫 화면'에서 한꺼번에 멈춤)
-      const gl = renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
-      if (f) { while (performance.now() - t < 5000 && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost()) await nextFrame(); gl.deleteSync(f); }
+      await gpuDone419(t);
       const ms = performance.now() - t; base = Math.min(base, ms);
       if (i < first) n = Math.min(6, first - i);
       else if (!t1) { t1 = performance.now(); n = 300; }
@@ -22637,6 +22640,14 @@ async function warmDraw419() {
     }
   } catch (e) { console.warn('[Moriah] warm', e); }
   finally { for (const [o, m] of masks) o.layers.mask = m; }
+  // 후처리 셰이더도 하나씩, 그다음 마을 전체를 한 번 — 각각 따로 끝내 두면 첫 화면에서 몰아서 멈추지 않음
+  try {
+    for (const m of [...(post?.children || []), scene]) {
+      const t = performance.now();
+      try { renderer.setRenderTarget(m === scene ? rt : app.post.composer.renderTarget1); renderer.render(m, camera); } finally { renderer.setRenderTarget(prev); }
+      await nextFrame(); await gpuDone419(t);
+    }
+  } catch (e) { console.warn('[Moriah] warm post', e); }
 }
 /* v419: 후처리(그늘 · 빛 번짐 · 색 보정) 셰이더도 로딩 중에 함께 컴파일 */
 function compilePost419() {
@@ -22644,7 +22655,7 @@ function compilePost419() {
   const g = new THREE.BufferGeometry(), G = new THREE.Group(), seen = new Set();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
   for (const p of app.post.composer.passes) for (const v of Object.values(p)) for (const m of [].concat(v)) if (m?.isShaderMaterial && !seen.has(m)) { seen.add(m); G.add(new THREE.Mesh(g, m)); }
-  return renderer.compileAsync(G, camera).catch(() => {}).finally(() => g.dispose());
+  return renderer.compileAsync(G, camera).catch(() => {}).then(() => G);
 }
 async function boot() {
   window.__moriahBootStarted = true;
@@ -22691,7 +22702,7 @@ async function boot() {
     LB.now();   // v263: 실제 게임과 같은 조명 수로 컴파일 (예전엔 55개로 컴파일 → 입장할 때 전부 다시)
     const post419 = compilePost419();
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (_) { renderer.compile(scene, camera); }
-    await post419; await warmDraw419();
+    await warmDraw419(await post419);
     // Upload only visible materials on the first pass.
     ui.progress(0.97, '첫 화면 그리는 중'); await nextFrame();
     try { LB.now(); if (app.usePost) app.post.composer.render(0.016); else renderer.render(scene, camera); } catch (_) {}
