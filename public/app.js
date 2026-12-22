@@ -2918,7 +2918,7 @@ const RIDE = {
   resetPose(pl) { const c = pl.chibi; pl.rig.position.y = 0; pl.rig.rotation.z = 0; pl.rig.rotation.x = 0; if (!c) return; for (const L of [...c.legs, ...c.arms]) { L.rotation.set(0, 0, 0); L.scale.set(1, 1, 1); } c.bodyG.rotation.set(0, 0, 0); c.bodyG.position.set(0, 0, 0); c.head.rotation.set(0, 0, 0); },
   pose(dt) { const pl = app.player, S = this.ps ||= {}; Object.assign(S, { k: this.k, V: this.mesh, c: pl.chibi, rig: pl.rig, rigS: this.mesh.parent === pl.model ? pl.model.scale.y : 1, root: pl.root, sp: Math.hypot(pl.vel.x, pl.vel.z), vx: pl.vel.x, yaw: pl.root.rotation.y });
     S.push = app.input.getMove().length() > 0.15 && S.sp > 0.3; if (this.lyaw === undefined) { S.lyaw = undefined; this.lyaw = 0; }
-    { const n = app.atmo ? app.atmo.night : (this.night || 0); if (this.head) this.head.intensity = n > 0.15 ? 18 * n : 0; }   // 밤엔 앞 라이트 켜기
+    { const n = app.atmo ? app.atmo.night : (this.night || 0); if (this.head) this.head.intensity = n > 0.15 ? 5 * n : 0; }   // 밤엔 앞 라이트 켜기 · v427: 스포트라이트는 조명 종류가 늘어 빌리는 순간 셰이더를 전부 다시 만들며 몇 초 멈췄음 → 개수가 고정된 점광원 자리를 하나 씀
     this.poseCore(S, dt); },
   remote(R, dt, full) { const code = R.rd || '', k = { k: 'kick', b: 'bike', s: 'scoot', c: 'car', v: 'van' }[code] || null;
     if (R.rideK !== k) { if (R.rideM) { R.rideM.parent?.remove(R.rideM); R.rideM = null; } if (R.model && R.rideK && !this.K[R.rideK].top) { this.resetPose({ rig: R.model, chibi: R.chibi }); R.model.position.y = 0; } if (R.model) R.model.visible = true; R.rideK = k; R.rs = {};
@@ -2992,7 +2992,7 @@ const RIDE = {
     this.place(C, dt); },
   /* 타기 · 내리기 */
   rentFoot(k) { const K = this.K[k]; if (!WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · ${K.em} ${K.n} ${K.fee} 달란트`); this.closePanel(); this.k = k; const pl = app.player;
-    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); (pl.chibi && pl.model ? pl.model : pl.rig).add(this.mesh); { const P = this.mesh.userData.lp, sp = new THREE.SpotLight('#fff4dc', 0, 16, 0.42, 0.55, 1.3), tg = new THREE.Object3D(); sp.position.set(P.x, P.y, P.z + 0.02); tg.position.set(P.x, P.y - 0.6, P.z + 4); P.par.add(sp, tg); sp.target = tg; this.head = sp; if (!this.nfn) { this.nfn = 1; nightFns.push(n => { this.night = n; }); } } this.lyaw = undefined;   /* v224: 캐릭터 모형 안에 넣어 크기(1.35배)를 함께 */ this.ca = 0; this.kt = 0; if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (−${K.fee}) · 걷기보다 훨씬 빨라요! ${k === 'bike' ? '· 스페이스/점프 = 🔔' : ''}`); this.ui(); },
+    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); (pl.chibi && pl.model ? pl.model : pl.rig).add(this.mesh); { const P = this.mesh.userData.lp, sp = this.hl427 ||= new THREE.PointLight('#fff4dc', 0, 12, 1.4); sp.userData.lbKeep = 1; sp.position.set(P.x, P.y + 0.2, P.z + 1.5); P.par.add(sp); this.head = sp; if (!this.nfn) { this.nfn = 1; nightFns.push(n => { this.night = n; }); } } this.lyaw = undefined;   /* v224: 캐릭터 모형 안에 넣어 크기(1.35배)를 함께 */ this.ca = 0; this.kt = 0; if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (−${K.fee}) · 걷기보다 훨씬 빨라요! · ${IS_TOUCH ? '🛑 급브레이크 · 🔥 부스터 버튼을 써 보세요' : '스페이스 급브레이크 · Shift 부스터 · H 벨'}`); this.ui(); },
   wkend() { const d = new Date(Date.now() + (net.skew || 0) + 9 * 3600e3).getUTCDay(); return d === 0 || d === 6 || /[?&]shuttle=1/.test(location.search); },   // v225: 셔틀 알바는 토 · 일 (한국 시간)
   /* v238: 🚗 운전석에 운전자(내 캐릭터 복제)가 앉아 보이고 · 차 위에 'OOO 운전중' 이름표 */
   seat(car, src, vk) { this.unseat(car); if (!src) return; const K = VEH.K[vk] || VEH.K.sedan, d = src.clone(true); d.visible = true; d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.updateMatrixWorld(true);
@@ -21684,7 +21684,7 @@ class Player {
     const tx = (rx * mv.x + fx * mv.y) * sp, tz = (rz * mv.x + fz * mv.y) * sp;
     const k = 1 - Math.exp(-(this.onGround ? 14 : 3) * dt);
     if (!(this === app.player && RIDE.foot() && RIDE416.foot(this, dt, tx, tz, sp))) { this.vel.x = lerp(this.vel.x, tx, k); this.vel.z = lerp(this.vel.z, tz, k); }   // v416: 탈것은 관성 · 미끄러짐
-    if (input.consumeJump() && this.onGround) { if (this === app.player && RIDE.k) RIDE.bell(); else { this.vel.y = 7.6; this.onGround = false; } }
+    if (input.consumeJump() && this.onGround) { if (this === app.player && RIDE.k) { if (!input.keys.has('Space')) RIDE.bell(); } else { this.vel.y = 7.6; this.onGround = false; } }
     this.vel.y -= 24 * dt;
     const p = this.pos, y0 = p.y, px0 = p.x, pz0 = p.z;
     p.x += this.vel.x * dt; p.z += this.vel.z * dt; p.y += this.vel.y * dt;
@@ -28518,7 +28518,7 @@ const VNET416 = {
     if (C && (k === 'car' || k === 'van')) { const D = C.d373 || {}, H = C.health || {}, night = (app.atmo?.night || 0) > 0.15, I = RC373.I || {};
       return { k: k === 'car' ? 'c' : 'v', col: k === 'car' ? this.col() : '#f4f4f0', b: ((I.brk > 0.1 && Math.abs(C.v) > 0.3) || I.hb) ? 1 : 0, l: night ? 1 : 0, n: D.nOn ? 1 : 0, bh: D.brokeH || 0, bt: D.brokeT || 0, d: Math.round((D.dmg ?? H.dmg) || 0), hn: this.horn,
         h: JSON.stringify((H.hits || []).slice(-24).map(h => h.map(v => Math.round(v * 100) / 100))) }; }
-    return { k: k[0], f: RIDE416.F ? RIDE416.F.side : 0 }; },
+    return { k: k[0], f: RIDE416.F ? RIDE416.F.side : 0, x: THR427.code, xs: (THR427.dr ? THR427.dr.s : THR427.scrS) || 1, cn: THR427.cn }; },
   send() { if (!net.joined || !net.conn || !net.uid) return; const now = performance.now(), st = this.state(), L = this.lastO;
     if (!st) { if (L) { this.lastO = null; net.D.remove(this.ref(net.uid)).catch(() => {}); } return; }
     if (L && now - this.lastT < 300) return; const up = {}; let n = 0; for (const k in st) if (!L || L[k] !== st[k]) { up[k] = st[k]; n++; } if (!n) return;
@@ -28539,7 +28539,7 @@ const VNET416 = {
       if (R._hn416 !== undefined && st.hn !== R._hn416) snd416.horn(wp.x, wp.z, R.rideK === 'van' ? 1 : 0); R._hn416 = st.hn;
       const d = Math.hypot(P.x - wp.x, P.z - wp.z); if (d < nd) { nd = d; near = R; } }
     this.engine(near, nd); },
-  fallPose(R, st, dt) { if (!R.model) return; const f = st?.f || 0; R._f416 = (R._f416 || 0) + ((f ? f * 1.25 : 0) - (R._f416 || 0)) * (1 - Math.exp(-7 * dt)); if (Math.abs(R._f416) > 0.01) R.model.rotation.z = R._f416; },
+  fallPose(R, st, dt) { THR427.remote(R, st, dt); if (!R.model) return; const f = st?.f || 0; R._f416 = (R._f416 || 0) + ((f ? f * 1.25 : 0) - (R._f416 || 0)) * (1 - Math.exp(-7 * dt)); if (Math.abs(R._f416) > 0.01) R.model.rotation.z = R._f416; },
   /* 가장 가까운 다른 사람 차의 엔진 소리 */
   engine(R, d) { const ac = snd416.ac(); if (!ac) return; let E = this.E; const want = R && !RIDE.C ? clamp(1 - d / 40, 0, 1) : 0;
     if (!E) { if (!want) return; const t = ac.currentTime, o1 = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0; o1.connect(f); o2.connect(f); f.connect(g); g.connect(ac.destination); o1.start(t); o2.start(t); E = this.E = { o1, o2, f, g }; }
@@ -28634,28 +28634,160 @@ const RIDE416 = {
   F: null, h: 0, v: 0, lat: 0,
   /* 플레이어 속도 계산 — true면 원래 걷기 계산을 건너뜀 */
   foot(pl, dt, tx, tz, sp) { const k = RIDE.k, P = this.P[k]; if (!P) return false; if (this.k !== k) { this.k = k; this.h = pl.root.rotation.y; this.v = Math.hypot(pl.vel.x, pl.vel.z); this.lat = 0; this.F = null; }
-    const wet = WX.rainK || 0, grip = P.grip * (1 - 0.38 * wet), aMax = grip * 9.8, mag = Math.min(1, Math.hypot(tx, tz) / Math.max(sp, 1e-3)); let w = 0;
-    if (this.F) { this.F.t -= dt; this.v *= Math.exp(-6 * dt); if (this.F.t <= 0) { this.F = null; ui.toast('🙂 다시 일어났어요 · 천천히 출발해요'); } }
-    else if (mag > 0.15) { const want = Math.atan2(tx, tz); let d = want - this.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+    const wet = WX.rainK || 0, grip = P.grip * (1 - 0.38 * wet), aMax = grip * 9.8, mag = Math.min(1, Math.hypot(tx, tz) / Math.max(sp, 1e-3)), T = THR427, I = T.input(); let w = 0; if (!I.brk) T.lock = false; const hb = I.brk && !T.lock && !this.F; sp = T.boost(dt, I.nit && !hb, mag, sp, this); T.brk = 0;
+    const want = Math.atan2(tx, tz), dv = Math.atan2(Math.sin(want - this.h), Math.cos(want - this.h)), turn = Math.abs(dv);
+    if (this.F) { this.F.t -= dt; if (this.F.slide) this.v = Math.max(0, this.v - 5.5 * dt); else this.v *= Math.exp(-6 * dt); if (this.F.t <= 0) { this.F = null; this.v = Math.max(0, this.v); ui.toast('🙂 다시 일어났어요 · 천천히 출발해요'); } }
+    else if (T.dr || (hb && this.v > 5 && mag > 0.15 && turn > 0.4 && turn < 2.6)) {   // v427: 드리프트 — 뒤를 흘리며 크게 꺾기
+      if (!T.dr) T.driftGo(dv); const yr = clamp(aMax * 2.7 / Math.max(this.v, 3), 1.4, 3.2) * dt, step = mag > 0.15 ? clamp(dv, -yr, yr) : 0; this.h += step; w = step / Math.max(dt, 1e-3); this.v = Math.max(0, this.v - 3.2 * dt); if (!T.driftTick(dt, w) || !hb || this.v < 3) T.driftEnd(I.brk); }
+    else if (hb) { T.brk = this.v > 0.4 ? 1 : 0; this.v = Math.max(0, this.v - P.brk * 1.9 * (1 - 0.35 * wet) * dt); if (mag > 0.15 && turn < 2.3) { const yr = 0.9 * dt; this.h += clamp(dv, -yr, yr); } }   // v427: 급브레이크
+    else if (mag > 0.15) { const d = dv; if (this.v > sp) this.v = Math.max(sp, this.v - 2.5 * dt);   // v427: 부스터가 끝나면 서서히 원래 속도로
       if (Math.abs(d) > 2.3 && this.v > 1.2) this.v = Math.max(0, this.v - P.brk * dt * mag);   // 반대로 누르면 브레이크
       else { /* v421: 거의 멈췄을 땐 제자리에서 바로 돌려 세우기 (예전엔 스쿠터가 뒤로 도는 데 5초 넘게 걸림) */
         const yr = Math.min(3.4, Math.max(this.v, 0.9) / P.rmin, aMax * (1.22 + wet * 0.5) / Math.max(this.v, 0.5)) + 3.6 * clamp(1 - this.v / 2.2, 0, 1), step = clamp(d, -yr * dt, yr * dt); this.h += step; w = step / Math.max(dt, 1e-3);
-        if (Math.abs(d) < 1.4) this.v = Math.min(Math.max(this.v, sp * mag), this.v + P.a * dt * mag * Math.max(0, 1 - this.v / (sp * mag + 0.01))); else this.v = Math.max(0, this.v - P.brk * 0.35 * dt); } }
+        if (Math.abs(d) < 1.4) this.v = Math.min(Math.max(this.v, sp * mag), this.v + P.a * (T.on ? 2.6 : 1) * dt * mag * Math.max(0, 1 - this.v / (sp * mag + 0.01))); else this.v = Math.max(0, this.v - P.brk * 0.35 * dt); } }
     else this.v = Math.max(0, this.v - (P.coast + this.v * 0.02) * dt);   // 손을 떼면 관성으로 굴러감
     // 코너에서 타이어 한계를 넘으면 바깥으로 미끄러짐 (젖은 길은 더 쉽게)
     const need = this.v * w, over = Math.abs(need) - aMax; if (over > 0) this.lat -= Math.sign(need) * over * dt * 0.9; if (wet > 0.2 && Math.abs(need) > aMax * 0.6) this.lat -= Math.sign(need) * wet * 0.6 * dt;
     this.lat *= Math.exp(-(over > 0 ? 1.5 : 5 + grip * 4) * dt); this.lat = clamp(this.lat, -4, 4);
-    if (!this.F && Math.abs(this.lat) > 2.4 && this.v > 5.5) this.fall(-Math.sign(this.lat), wet > 0.2 ? '💦 젖은 길에서 미끄러졌어요! 꽈당' : '💥 너무 빨리 꺾어서 미끄러졌어요! 꽈당');
+    if (T.dr) this.lat = clamp(this.lat, -2.2, 2.2);
+    if (!this.F && !T.dr && Math.abs(this.lat) > 2.4 && this.v > 5.5) this.fall(-Math.sign(this.lat), wet > 0.2 ? '💦 젖은 길에서 미끄러졌어요! 꽈당' : '💥 너무 빨리 꺾어서 미끄러졌어요! 꽈당', true);
     const fx = Math.sin(this.h), fz = Math.cos(this.h), lx = fz, lz = -fx; pl.vel.x = fx * this.v + lx * this.lat; pl.vel.z = fz * this.v + lz * this.lat; this.pre = { x: pl.pos.x, z: pl.pos.z, vx: pl.vel.x, vz: pl.vel.z }; return true; },
   /* 몸 방향 = 바퀴 방향 */
   head(pl, dt) { if (!RIDE.foot() || this.k !== RIDE.k) return false; let d = this.h - pl.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); pl.root.rotation.y += d * (1 - Math.exp(-18 * dt)); return true; },
-  fall(side, msg) { if (this.F) return; this.F = { t: 2.0, side: side || 1 }; this.v *= 0.2; ui.toast(msg || '💥 꽈당! 부딪혀서 넘어졌어요'); try { RA.thud(); } catch (_) {} try { navigator.vibrate && navigator.vibrate([50, 30, 80]); } catch (_) {} },
+  fall(side, msg, slide) { if (this.F) return; this.F = { t: 2.0, side: side || 1, slide }; this.v *= slide ? 0.85 : 0.2; if (slide) { THR427.zoom = 0.6; THR427.shake = 0.4; } ui.toast(msg || '💥 꽈당! 부딪혀서 넘어졌어요'); try { RA.thud(); } catch (_) {} try { navigator.vibrate && navigator.vibrate([50, 30, 80]); } catch (_) {} },
   /* 매 프레임 (플레이어 이동 뒤): 벽에 세게 부딪혔는지 · 넘어진 자세 */
-  tick(dt) { const pl = app.player; if (!pl || !RIDE.foot()) { this.k = null; this.F = null; return; }
-    const Q = this.pre; if (Q && dt > 0) { const ex = Q.vx * dt, ez = Q.vz * dt, ax = pl.pos.x - Q.x, az = pl.pos.z - Q.z, el = Math.hypot(ex, ez); if (el > 1e-4) { const along = (ax * ex + az * ez) / el, lost = (el - along) / dt; this.imp = (this.imp || 0) * 0.5 + Math.max(0, lost); if (this.imp > 3.6 && !this.F) this.fall((Math.random() < 0.5 ? -1 : 1), '💥 꽈당! 부딪혀서 넘어졌어요'); if (lost > 1.5) this.v = Math.max(0, along / dt) * 0.6; } } this.pre = null;
+  tick(dt) { const pl = app.player; if (!pl || !RIDE.foot()) { this.k = null; this.F = null; THR427.tick(dt); return; }
+    const Q = this.pre; if (Q && dt > 0) { const ex = Q.vx * dt, ez = Q.vz * dt, ax = pl.pos.x - Q.x, az = pl.pos.z - Q.z, el = Math.hypot(ex, ez); if (el > 1e-4) { const along = (ax * ex + az * ez) / el, lost = (el - along) / dt; this.imp = (this.imp || 0) * 0.5 + Math.max(0, lost); const T = THR427, qx = ex - ax, qz = ez - az, ql = Math.hypot(qx, qz) || 1, dn = ql / dt, nx = -qx / ql, nz = -qz / ql;   // n = 벽에서 나오는 방향
+        if (lost > 1.5) this.v = Math.max(0, along / dt) * 0.6;
+        if (this.imp > 3.6 && dn < 60 && (!this.F || (this.F.slide && !this.F.hit))) { const s = Math.max(lost, this.imp); this.fall((Math.random() < 0.5 ? -1 : 1), '💥 꽈당! 부딪혀서 넘어졌어요'); this.F.hit = 1; this.F.slide = false; if (qx * Q.vx + qz * Q.vz > 0) this.v = -Math.min(3, s * 0.28); T.crash(pl, nx, nz, s); }
+        else if (!this.F && dn > 0.7 && dn < 60 && el / dt > 3.5) { T.scr = 1; T.scrT = app.t; T.scrS = Math.sign(qx * Math.cos(this.h) - qz * Math.sin(this.h)) || 1; T.shake = Math.max(T.shake, 0.12); } } } this.pre = null;
     const tgt = this.F ? this.F.side * 1.25 : 0; this.fz = (this.fz || 0) + (tgt - (this.fz || 0)) * (1 - Math.exp(-(this.F ? 9 : 5) * dt)); if (Math.abs(this.fz) > 0.005) pl.rig.rotation.z += this.fz;
-    if (this.F && Math.random() < 0.3) try { this.F.t > 1.6 && FX373.smoke?.(pl.pos.x + (Math.random() - 0.5) * 0.6, pl.pos.y + 0.1, pl.pos.z + (Math.random() - 0.5) * 0.6, 0, 0.3, 0, 0.6); } catch (_) {} }
+    if (this.F && Math.random() < 0.3) try { this.F.t > 1.6 && FX373.smoke?.(pl.pos.x + (Math.random() - 0.5) * 0.6, pl.pos.y + 0.1, pl.pos.z + (Math.random() - 0.5) * 0.6, 0, 0.3, 0, 0.6, 0.8, 0.7, 0.8, 0.3); } catch (_) {} THR427.tick(dt); }
 };
+
+/* ── ⑥ v427: 🔥 킥보드 · 자전거 · 스쿠터 스릴 연출 ──
+   급브레이크(스페이스) · 드리프트(급브레이크 + 꺾기 → 놓으면 부스터) · 부스터(Shift) · 벽 긁힘 · 충돌 슬로모션 · 아슬아슬 통과
+   불꽃은 태어날 때 한 번만 기록하고 움직임(중력 · 바닥 튕김 · 식는 색)은 그래픽카드가 계산 · 그리기 1번 · 셰이더는 로딩 중에 준비 */
+const THR427 = {
+  AX: { kick: [-0.28, 0.36], bike: [-0.23, 0.48], scoot: [-0.2, 0.6] },   // 뒷바퀴 · 앞바퀴 위치 (캐릭터 크기 1.35배 반영)
+  calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  T: 0, i: 0, liveT: 0, n: 0.35, bt: 0, on: 0, dr: null, brk: 0, scr: 0, shake: 0, zoom: 0, df: 0, pitch: 0, pv: 0, yaw: 0, hop: 0, hopV: 0, code: 0, codeT: 0, cn: 0, combo: 0, comboT: 0, seen: new WeakMap(), hud: {},
+  /* 로딩 중에 불러 셰이더를 미리 준비 (타다가 처음 부딪힐 때 멈추지 않게) */
+  init() { if (this.m) return;
+    const F = FX373; F.init(); F._m.makeScale(0, 0, 0); F.sh.setMatrixAt(0, F._m); F.sh.setColorAt(0, F._c.set('#fff')); F.sh.count = 1; F.sk.setMatrixAt(0, F._m); F.sk.count = 1;
+    const N = this.N = IS_TOUCH ? 420 : 900, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = N;
+    const at = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
+    this.A = { aP: at('aP'), aV: at('aV'), aK: at('aK') }; for (let i = 0; i < N; i++) this.A.aP.setW(i, -1e4);
+    // aP = 자리 · 태어난 때 / aV = 속도 · 수명 / aK = 종류(0 불꽃 줄기 · 1 바닥 빛 · 2 충격 고리 · 3 섬광), 크기, 바닥 높이, 색(0 쇠 불꽃 · 1 파랑 · 2 보라)
+    const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uPx: { value: 0.002 } },
+      vertexShader: `attribute vec4 aP, aV, aK; uniform float uT, uPx; varying vec2 vU; varying vec4 vI;
+        vec3 at(float t){ float h = max(aP.y - aK.z, 0.), g = 9.8, t1 = (aV.y + sqrt(aV.y * aV.y + 2. * g * h)) / g; float s = (1. - exp(-.9 * t)) / .9; vec3 p = aP.xyz + vec3(aV.x, 0., aV.z) * s;
+          if (t < t1) p.y = aP.y + aV.y * t - .5 * g * t * t; else { float u = t - t1, v = .42 * (g * t1 - aV.y); p.y = aK.z + max(0., v * u - .5 * g * u * u); } p.y += .015; return p; }
+        void main(){ float t = uT - aP.w, f = t / max(aV.w, .001); vU = vec2(position.x, position.y * 2. - 1.); vI = vec4(f, aK.x, aK.w, fract(aP.w * 13.7 + aP.x));
+          if (f < 0. || f >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+          if (aK.x < .5) { vec4 a = viewMatrix * vec4(at(t), 1.), b = viewMatrix * vec4(at(max(0., t - .045)), 1.); vec2 d = a.xy - b.xy; float l = length(d); d = l > 1e-4 ? d / l : vec2(0., 1.);
+            float w = max(aK.y * (1. - .6 * f), uPx * max(-a.z, .05)); vec4 q = mix(b, a, position.y); q.xy += vec2(-d.y, d.x) * position.x * w + d * (position.y * 2. - 1.) * w; gl_Position = projectionMatrix * q; }
+          else if (aK.x < 2.5) { float r = aK.y * (aK.x < 1.5 ? 1. : .15 + .85 * sqrt(f)); vec3 p = aP.xyz + vec3(vU.x * r, .05 + aV.x * vU.x * r, vU.y * r); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }
+          else { vec4 q = viewMatrix * vec4(aP.xyz, 1.); q.xy += vU * aK.y * (.6 + .6 * f); q.z += .3; gl_Position = projectionMatrix * q; } }`,
+      fragmentShader: `varying vec2 vU; varying vec4 vI;
+        void main(){ float f = vI.x, k = vI.y, r = length(vU), a; vec3 hot = vec3(1., .74, .34), mid = vec3(1., .34, .035), end = vec3(.7, .07, .01);
+          if (vI.z > 1.5) { hot = vec3(1., .85, 1.); mid = vec3(.75, .25, 1.); end = vec3(.35, .05, .8); } else if (vI.z > .5) { hot = vec3(.85, .97, 1.); mid = vec3(.2, .6, 1.); end = vec3(.05, .2, .8); }
+          vec3 c = f < .4 ? mix(hot, mid, f / .4) : mix(mid, end, (f - .4) / .6);
+          if (k < .5) { a = (1. - vU.x * vU.x) * (.15 + .85 * (vU.y * .5 + .5)) * (1. - f * f) * (.7 + .3 * sin(f * 60. + vI.w * 40.)); c *= 3.2; }
+          else if (k < 1.5) { a = max(0., 1. - r); a *= a * (1. - f); c = mid * .7; }
+          else if (k < 2.5) { a = smoothstep(.8, .95, r) * smoothstep(1., .96, r) * (1. - f) * (1. - f); c = mix(hot, mid, min(1., f * 2.)) * .5; }
+          else { float s = max(0., 1. - r), x = abs(vU.x), y = abs(vU.y); a = (s * s * s + s * (.05 / (.05 + x * 9.) + .05 / (.05 + y * 9.)) * .8) * (1. - f) * (1. - f); c = hot * 2.; }
+          if (a < .003) discard; gl_FragColor = vec4(c * a, 1.); }` });
+    this.m = new THREE.Mesh(g, mt); this.m.name = 'thrill427'; this.m.frustumCulled = false; this.m.renderOrder = 13; this.m.userData.noAO = true; scene.add(this.m);
+    this.li = new THREE.PointLight('#ff9a3c', 0, 7, 1.6); this.li.userData.lbKeep = 1; scene.add(this.li); },   // 불꽃이 길 · 벽 · 캐릭터를 비추는 빛 (타는 동안 점광원 자리 하나를 계속 씀 → 개수가 안 바뀜)
+  put(k, x, y, z, vx, vy, vz, life, sz, gy, heat) { const i = this.i, A = this.A; this.i = (i + 1) % this.N; A.aP.setXYZW(i, x, y, z, this.T); A.aV.setXYZW(i, vx, vy, vz, life); A.aK.setXYZW(i, k, sz, gy, heat); this.dirty = 1; this.liveT = Math.max(this.liveT, this.T + life); },
+  slope(x, z) { return clamp(RIDE.gy(x + 0.5, z) - RIDE.gy(x - 0.5, z), -0.12, 0.12); },
+  /* (dx, dz) 쪽으로 튀는 불꽃 n개 · sp 속도 · up 위로 · wide 퍼짐 */
+  sparks(x, y, z, dx, dz, n, sp, up, wide, gy, heat = 0, sz = 0.011) { for (n = n < 1 ? +(Math.random() < n) : Math.round(n); n > 0; n--) { const a = (Math.random() - 0.5) * wide, s = sp * (0.3 + Math.random() * 0.9), c = Math.cos(a), q = Math.sin(a);
+    this.put(0, x + (Math.random() - 0.5) * 0.06, y, z + (Math.random() - 0.5) * 0.06, (dx * c - dz * q) * s, up * (0.15 + Math.random()), (dx * q + dz * c) * s, 0.3 + Math.random() * 0.55, sz * (0.6 + Math.random() * 0.8), gy, heat); } },
+  glow(x, y, z, r, life, heat) { this.put(1, x, y, z, this.slope(x, z), 0, 0, life, r, y, heat); },
+  /* 달리는 동안의 효과 (나 · 다른 사람 공통) — code: 1 급브레이크 · 2 드리프트 · 3 긁힘 · 4 부스터 · 5 넘어져 미끄러짐 */
+  trail(o, code, k, x, y, z, h, v, tier, side, dt) { const ax = this.AX[k] || this.AX.kick, fx = Math.sin(h), fz = Math.cos(h), rx = x + fx * ax[0], rz = z + fz * ax[0], q = (IS_TOUCH ? 0.5 : 1) * dt, sv = Math.min(v, 14) / 10;
+    if ((o.gT = (o.gT || 0) - dt) <= 0 && code) { o.gT = 0.05; const gx = code === 3 ? x + fz * side * 0.4 : rx, gz = code === 3 ? z - fx * side * 0.4 : rz; this.glow(gx, y, gz, 0.55 + 0.3 * sv, 0.16, code === 4 || code === 2 ? tier : 0); }
+    if (code === 1) { this.sparks(rx, y + 0.05, rz, fx, fz, 130 * sv * q, v * 0.75, 2.2, 1.5, y); if (Math.random() < 26 * q) this.puff(rx, y, rz, 0.3); this.mark(o, rx, y, rz, k); }
+    else if (code === 2) { const s = side || 1; this.sparks(rx, y + 0.05, rz, fx * 0.35 - fz * s, fz * 0.35 + fx * s, (90 + 50 * tier) * sv * q, 5 + v * 0.35, 2.6, 1.1, y, tier, 0.013); if (Math.random() < 30 * q) this.puff(rx, y, rz, 0.32); this.mark(o, rx, y, rz, k); }
+    else o.mk = null;
+    if (code === 3) this.sparks(x + fz * side * 0.4, y + 0.35 + Math.random() * 0.3, z - fx * side * 0.4, -fx * 0.4 - fz * side * 0.35, -fz * 0.4 + fx * side * 0.35, 150 * sv * q, v * 0.7, 2.4, 1.1, y);
+    if (code === 4) { this.sparks(rx, y + 0.08, rz, -fx, -fz, 70 * q, 5, 1.6, 0.8, y, tier); for (let n = 110 * q; n > 0; n--) if (n >= 1 || Math.random() < n) { const s = v * (0.35 + Math.random() * 0.4), w = (Math.random() - 0.5) * 1.3;   // 뒷바퀴에서 길게 끌리는 불꼬리
+        this.put(0, rx + (Math.random() - 0.5) * 0.1, y + 0.08 + Math.random() * 0.12, rz + (Math.random() - 0.5) * 0.1, fx * s + fz * w, 0.7 + Math.random() * 1.3, fz * s - fx * w, 0.12 + Math.random() * 0.2, 0.03 + Math.random() * 0.035, y, tier); } }
+    if (code === 5) this.sparks(x + (Math.random() - 0.5) * 0.7, y + 0.05, z + (Math.random() - 0.5) * 0.7, fx, fz, 190 * sv * q, v * 0.9, 2.6, 1.7, y); },
+  puff(x, y, z, a) { FX373.smoke(x, y + 0.08, z, (Math.random() - 0.5) * 0.9, 0.35 + Math.random() * 0.4, (Math.random() - 0.5) * 0.9, 0.16, 1.0, 0.7 + Math.random() * 0.6, 0.86, a); },
+  /* 외줄 스키드 마크 (자동차와 같은 자국 묶음을 씀) */
+  mark(o, x, y, z, k) { const F = FX373, L = o.mk; if (!L) { o.mk = { x, z }; return; } const dx = x - L.x, dz = z - L.z, d = Math.hypot(dx, dz); if (d < 0.18) return; o.mk = { x, z }; if (d > 2) return;
+    F._q.setFromEuler(F._e.set(0, Math.atan2(dx, dz), 0)); F._m.compose(F._v.set((x + L.x) / 2, y + 0.022, (z + L.z) / 2), F._q, F._s.set(k === 'scoot' ? 0.09 : 0.055, 1, d + 0.03)); F.sk.setMatrixAt(F.skI, F._m); F.skI = (F.skI + 1) % 900; F.skN = Math.min(900, F.skN + 1); F.sk.count = F.skN; F.sk.instanceMatrix.needsUpdate = true; },
+  /* 💥 부딪힌 자리 (nx, nz = 벽에서 나오는 쪽) */
+  burst(x, y, z, gy, nx, nz, s) { const k = Math.min(1, s / 12), q = IS_TOUCH ? 0.5 : 1; this.put(3, x + nx * 0.1, y, z + nz * 0.1, 0, 0, 0, 0.16 + 0.1 * k, 0.7 + 0.8 * k, gy, 0); this.put(2, x, gy, z, this.slope(x, z), 0, 0, 0.45, 1.2 + 1.8 * k, gy, 0); this.glow(x, gy, z, 1.6 + k, 0.5, 0);
+    this.sparks(x, y, z, nx, nz, (40 + 110 * k) * q, 4 + 6 * k, 5 + 2 * k, 2.8, gy, 0, 0.015); if (s > 5) FX373.debris(x, y + 0.6, z, nx, nz, Math.round(4 + 8 * k), s * 0.7); for (let i = 0; i < 5; i++) this.puff(x, gy, z, 0.3); },
+  /* ── 조작 ── */
+  input() { const K = app.input.keys, off = app.menuOpen; return { brk: !off && (K.has('Space') || !!this.tB), nit: !off && (K.has('ShiftLeft') || K.has('ShiftRight') || !!this.tN) }; },
+  boost(dt, nit, mag, sp, R) { this.bt = Math.max(0, this.bt - dt); const ok = !R.F && mag > 0.15 && !HS.lockActive(), was = this.on;   // 숨바꼭질 중엔 부스터 없이
+    if (nit && ok && !this.bt && !this.dry && this.n > 0.02 && (was || this.n > 0.12)) { this.n = Math.max(0, this.n - dt / 2.4); this.on = 1; if (this.n <= 0.02) this.dry = 1; } else this.on = ok && this.bt > 0 ? 1 : 0;
+    if (!nit) this.dry = 0; if (!this.on) this.n = Math.min(1, this.n + dt / 26); if (this.on && !was) { RC373.snd.whoosh(); this.pop(this.bt ? '⚡ 드리프트 부스터!' : '🔥 부스터!', this.bt ? '#8fd8ff' : '#ffb04a'); this.pv -= 2.2; } return this.on ? sp * 1.36 : sp; },
+  /* 드리프트 시작 · 진행 · 끝 (놓는 순간 모은 만큼 부스터) */
+  driftGo(d) { this.dr = { s: Math.sign(d) || 1, t: 0, g: 0.45, tier: 0 }; this.pop('드리프트!', '#ffd27a'); },
+  driftTick(dt, w) { const D = this.dr; if (Math.abs(w) > 0.35) { D.g = 0.45; D.t += dt; D.s = Math.sign(w); } else D.g -= dt; const t = D.t > 0.85 ? 2 : D.t > 0.4 ? 1 : 0; if (t > D.tier) { D.tier = t; snd416.beep(t === 2 ? 1180 : 880, 0.12, 0.05, 'triangle'); } this.n = Math.min(1, this.n + dt * 0.1); return D.g > 0; },
+  driftEnd(held) { const D = this.dr; this.dr = null; this.lock = held; if (D && D.tier && !HS.lockActive()) this.bt = D.tier === 2 ? 1.3 : 0.7; },
+  crash(pl, nx, nz, s) { const p = pl.pos, k = Math.min(1, s / 12); this.cn = (this.cn + 1) % 1000; this.burst(p.x - nx * 0.38, p.y + 0.45, p.z - nz * 0.38, p.y, nx, nz, s); RC373.snd.crash(3 + s * 0.9); this.shake = Math.max(this.shake, 0.5 + k); this.zoom = Math.max(this.zoom, 0.55 + 0.45 * k); this.pv += 5 + 5 * k; this.hopV = 1.6 + 1.6 * k; this.dr = null; this.bt = 0; this.combo = 0; this.fl = 16 + 14 * k; this.pop('💥 쾅!', '#ff8a5a');
+    if (this.calm) return; RC373.dom(); RC373.flash('#ff9a4a', 0.2 + 0.2 * k); if (s > 6 && RC373.slowT <= 0 && !HS.lockActive()) { RC373.slowT = 0.4 + 0.25 * k; RC373.ts = 0.3; } },
+  /* 기둥 · 차 옆을 아슬아슬하게 스치면 부스터가 차요 */
+  near(pl, R, dt) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; if (R.v < 8 || R.F || app.t - (this.scrT ?? -9) < 0.5) return; const p = pl.pos, fx = Math.sin(R.h), fz = Math.cos(R.h), win = R.v * dt + 0.15;
+    const hit = o => { if (app.t - (this.seen.get(o) ?? -99) < 6) return; this.seen.set(o, app.t); this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = 4; this.n = Math.min(1, this.n + 0.12 + 0.04 * Math.min(4, this.combo)); RC373.snd.whoosh(); this.punch = 1; this.pop(this.combo > 1 ? `아슬아슬! ×${this.combo}` : '아슬아슬!', '#9ff0c0'); };
+    for (const c of app.world.ext.colliders) { if (c.x1 > p.x + 2 || c.x2 < p.x - 2 || c.z1 > p.z + 2 || c.z2 < p.z - 2 || c.x2 - c.x1 > 1.6 || c.z2 - c.z1 > 1.6 || (c.y1 !== undefined && (p.y + 1 < c.y1 || p.y > c.y2))) continue;
+      const cx = (c.x1 + c.x2) / 2 - p.x, cz = (c.z1 + c.z2) / 2 - p.z; if (Math.abs(cx * fx + cz * fz) > win) continue; if (Math.hypot(p.x - clamp(p.x, c.x1, c.x2), p.z - clamp(p.z, c.z1, c.z2)) < 0.95) hit(c); }
+    for (const c of app.ext.cars || []) { const q = c.car.position; if (!c.car.visible || Math.abs(q.x - p.x) > 4 || Math.abs(q.z - p.z) > 2.6 || Math.abs(q.y - p.y) > 3) continue; if (Math.abs(R.v * fx - c.dir * c.v) > 7) hit(c); } },
+  /* ── 매 프레임 (RIDE416.tick 끝에서) ── */
+  tick(dt) { if (!this.m) return; this.T += dt; const pl = app.player, R = RIDE416, k = RIDE.k, foot = !!(pl && RIDE.foot() && app.state === 'play');
+    if (foot !== this.was) { this.was = foot; document.body.classList.toggle('th427', foot); if (foot) { this.dom(); this.n = Math.max(this.n, 0.35); } else { this.dr = null; this.bt = this.on = this.brk = this.scr = this.code = 0; this.tB = this.tN = 0; this.fl = this.li.intensity = 0; this.loop(0, 0, 0); if (pl) pl.rig.rotation.y = 0; RC373.lines(dt, 0); if ($('rc373vg')) $('rc373vg').style.opacity = 0; } }
+    if (foot) { const p = pl.pos, v = Math.abs(R.v), F = R.F; this.near(pl, R, dt);
+      // 턱을 넘을 때 덜컹 + 불꽃
+      const dy = p.y - (this.ly ?? p.y); this.ly = p.y; if (this.bump > 0) this.bump -= dt; if (v > 6 && Math.abs(dy) > 0.045 && Math.abs(dy) < 0.5 && !(this.bump > 0)) { this.bump = 0.5; this.hopV = 1.1; this.shake = Math.max(this.shake, 0.22); this.sparks(p.x, p.y + 0.05, p.z, Math.sin(R.h), Math.cos(R.h), 14, v * 0.8, 2, 1.6, p.y); }
+      this.scr = Math.max(0, this.scr - dt * 6);
+      const c = F ? (F.slide && v > 1 ? 5 : 0) : this.dr ? 2 : this.brk && v > 2 ? 1 : this.scr > 0.2 ? 3 : this.on ? 4 : 0; if (c !== this.code && (c || app.t - this.codeT > 0.15)) this.code = c; if (c) this.codeT = app.t;
+      { const L = this.li, b = c === 4 ? -0.35 : c === 1 || c === 2 ? -0.25 : 0.1; this.fl = Math.max((this.fl || 0) * Math.exp(-9 * dt), c ? [0, 5, 6, 5, 6, 7][c] * Math.min(1, v / 7) * (0.65 + Math.random() * 0.35) : 0); L.position.set(p.x + Math.sin(R.h) * b, p.y + 0.4, p.z + Math.cos(R.h) * b); L.color.set(c === 2 && this.dr.tier || c === 4 && this.bt ? (this.dr?.tier === 2 ? '#b060ff' : '#4aa8ff') : '#ff9a3c'); L.intensity = Math.max(0.001, this.fl); }
+      const side = c === 2 ? this.dr.s : this.scrS || 1, tier = c === 2 ? this.dr.tier : this.bt ? 1 : 0; this.trail(this.me ||= {}, c, k, p.x, p.y, p.z, R.h, v, tier, side, dt);
+      // 자세: 급브레이크 = 뒷바퀴 들림 · 부스터 = 앞바퀴 들림 · 충돌 = 앞으로 튀어 오름
+      const tp = F ? 0 : this.brk ? Math.min(0.24, v * 0.03) : this.on ? -0.1 : 0; this.pv += ((tp - this.pitch) * 90 - this.pv * 11) * dt; this.pitch = clamp(this.pitch + this.pv * dt, -0.3, 0.7);
+      this.hopV -= 9.8 * dt; this.hop = Math.max(0, this.hop + this.hopV * dt); if (!this.hop) this.hopV = Math.max(0, this.hopV);
+      this.yaw += ((this.dr ? this.dr.s * 0.5 : 0) - this.yaw) * (1 - Math.exp(-8 * dt)); pl.rig.rotation.y = this.yaw; pl.rig.rotation.x += this.pitch; pl.rig.position.y += this.hop + Math.abs(Math.sin(this.pitch)) * 0.36; if (this.dr) pl.rig.rotation.z -= this.dr.s * 0.16;
+      const sk = clamp((v - 11) / 9, 0, 1); if (v > 10 || this.on) RC373.dom(); RC373.lines(dt, Math.min(1, sk * 0.5 + (this.on ? 0.5 : 0) + (this.punch || 0) * 0.35)); const vg = $('rc373vg'); if (vg) vg.style.opacity = Math.min(0.75, sk * 0.25 + (this.on ? 0.3 : 0) + this.zoom * 0.6).toFixed(2);
+      this.loop(v, c === 1 ? 1 : c === 2 ? 0.8 : 0, c === 3 || c === 5 ? 1 : 0); this.gauge(); }
+    this.punch = Math.max(0, (this.punch || 0) - dt * 2.5);
+    if (this.dirty) { this.dirty = 0; for (const n in this.A) this.A[n].needsUpdate = true; }
+    const U = this.m.material.uniforms; this.m.visible = this.liveT > this.T; U.uT.value = this.T; U.uPx.value = 0.9 * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / renderer.domElement.height; if (!this.m.visible && this.T > 600) { this.T = this.liveT = 0; for (let i = 0; i < this.N; i++) this.A.aP.setW(i, -1e4); this.dirty = 1; } },
+  /* ── 🎥 카메라: 속도 · 부스터 = 화각 넓게 · 급브레이크 = 쏠림 · 충돌 = 가까이 + 흔들림 ── */
+  preCam(cam) { if (this.df && Math.abs(cam.fov - this.fv) < 1e-3) { cam.fov -= this.df; this.keep = this.df; } else this.keep = 0; this.df = 0; },
+  cam(cc, dt) { const cam = cc.cam, R = RIDE416, on = RIDE.foot() && app.state === 'play' && app.bld.current === 1 && !cc.close, q = this.calm ? 0.35 : 1; this.shake *= Math.exp(-4.5 * dt); this.zoom *= Math.exp(-(RC373.slowT > 0 ? 0.5 : 2.4) * dt);
+    const v = Math.abs(R.v), want = on ? (9 * clamp((v - 6) / 12, 0, 1) + (this.on ? 10 : 0) + (this.punch || 0) * 3 - (this.brk && v > 2 ? 6 : 0) - this.zoom * 6) * q : 0; let d = this.keep + (want - this.keep) * (1 - Math.exp(-(this.brk ? 9 : 5) * dt)); if (Math.abs(d) < 0.02) d = 0;
+    if (d || this.keep) { this.df = d; cam.fov += d; this.fv = cam.fov; cam.updateProjectionMatrix(); }
+    const roll = on ? ((RIDE.ps?.lean || 0) * 0.22 + (this.dr ? this.dr.s * -0.05 : 0)) * q : 0; this.rl = (this.rl || 0) + (roll - (this.rl || 0)) * (1 - Math.exp(-6 * dt)); if (!on) return;
+    const T = app.t, nz = k => Math.sin(T * 41 + k) * 0.6 + Math.sin(T * 67 + k * 2.1) * 0.4, sh = (this.shake * 0.16 + (this.on ? 0.012 : 0) + (this.brk && v > 3 ? 0.012 : 0) + (this.dr ? 0.01 : 0) + clamp((v - 9) / 10, 0, 1) * 0.008) * q;
+    cam.position.lerp(cc.target, 0.32 * Math.min(1, this.zoom) * q); cam.position.x += nz(1) * sh; cam.position.y += nz(2) * sh; cam.position.z += nz(3) * sh; cam.lookAt(cc.target); cam.rotateZ(this.rl + nz(4) * sh * 0.25); },
+  /* ── 화면 ── */
+  dom() { if ($('th427g')) return; const s = document.createElement('style'); s.textContent = `
+#th427g{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:26;display:none;width:min(330px,38vw);color:#fff;font:800 12px "Noto Sans KR",sans-serif;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}body.th427 #th427g{display:block}
+#th427g i{display:block;height:9px;margin:4px 0;border-radius:9px;background:rgba(10,14,18,.6);overflow:hidden;border:1px solid rgba(255,255,255,.25)}#th427g i b{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#ff5a2a,#ffb02e,#fff0a0)}#th427g.hot i{box-shadow:0 0 14px #ff8a2a}#th427g small{font-size:11px;font-weight:700;opacity:.85}body.touch #th427g small{display:none}body.touch #th427g{width:92px}
+#th427p{position:fixed;left:50%;top:max(24%,122px);transform:translate(-50%,0);z-index:27;pointer-events:none;opacity:0;font:900 italic clamp(26px,5vw,44px) "Noto Sans KR",sans-serif;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 22px currentColor}#th427p.go{animation:th427p .85s ease-out}@keyframes th427p{0%{opacity:0;transform:translate(-50%,12px) scale(1.5)}14%{opacity:1;transform:translate(-50%,0) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-18px)}}
+#th427b{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));z-index:27;display:none;flex-direction:row-reverse;gap:10px}body.touch.th427 #th427b{display:flex}#th427b button{width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(20,26,30,.55);color:#fff;font:800 12px "Noto Sans KR",sans-serif;line-height:1.2;touch-action:none;-webkit-user-select:none;user-select:none}#th427b button span{display:block;font-size:22px}#th427b button.on{background:rgba(255,140,50,.55);border-color:#ffe0b0}
+body.th427 #rdView{display:none!important}`; document.head.appendChild(s);
+    const mk = (id, h) => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; document.body.appendChild(e); return e; }; mk('th427p', ''); const g = mk('th427g', '🔥 부스터<i><b></b></i><small>Shift 부스터 · 스페이스 급브레이크 · 꺾으면 드리프트</small>'); this.hud = { g, b: g.querySelector('b') };
+    for (const b of mk('th427b', '<button data-k="tN"><span>🔥</span>부스터</button><button data-k="tB"><span>🛑</span>브레이크</button>').querySelectorAll('button')) { const set = v => e => { e.preventDefault(); this[b.dataset.k] = v; b.classList.toggle('on', !!v); }; b.addEventListener('pointerdown', set(1)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, set(0)); } },
+  gauge() { const H = this.hud, n = Math.round(this.n * 100); if (!H.b) return; if (n !== H.n) { H.n = n; H.b.style.transform = `scaleX(${n / 100})`; } if (this.on !== H.on) { H.on = this.on; H.g.classList.toggle('hot', !!this.on); } },
+  pop(t, c) { const e = $('th427p'); if (!e) return; e.textContent = t; e.style.color = c; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
+  /* ── 🔊 바람 · 타이어 끼익 · 쇠 긁는 소리 ── */
+  loop(v, sq, sc) { let L = this.L; const S = RC373.snd; if (!L) { if (!v || !S.ok()) return; const ac = RA.ac(); if (!ac) return; const mk = (type, f, q) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = S.nbuf(ac); s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(ac.destination); s.start(ac.currentTime, Math.random()); return { b, g }; };
+      L = this.L = { ac, w: mk('lowpass', 500, 0.7), q: mk('bandpass', 2300, 9), s: mk('bandpass', 4200, 2) }; }
+    const t = L.ac.currentTime, on = S.ok() ? 1 : 0; L.w.g.gain.setTargetAtTime(on * Math.min(0.14, (v / 20) ** 2 * 0.13), t, 0.12); L.w.b.frequency.setTargetAtTime(350 + v * 45, t, 0.1); L.q.g.gain.setTargetAtTime(on * sq * Math.min(0.13, v * 0.013), t, 0.03); L.q.b.frequency.setTargetAtTime(1900 + v * 60 + Math.sin(t * 27) * 160, t, 0.02); L.s.g.gain.setTargetAtTime(on * sc * Math.min(0.16, v * 0.016), t, 0.03); },
+  /* ── 다른 사람 화면 ── */
+  remote(R, st, dt) { if (!this.m || !st || !R.root?.visible) return; const p = R.root.position, far = Math.hypot(camera.position.x - p.x, camera.position.z - p.z) > 45, h = R.root.rotation.y; if (R._cn427 !== undefined && st.cn !== R._cn427 && !far) this.burst(p.x + Math.sin(h) * 0.4, p.y + 0.45, p.z + Math.cos(h) * 0.4, p.y, -Math.sin(h), -Math.cos(h), 8); R._cn427 = st.cn;
+    if (!far) this.trail(R._th427 ||= {}, st.x || 0, R.rideK, p.x, p.y, p.z, h, Math.min(R.rsp || 0, 20), st.x === 4 ? 0 : st.x === 2 ? 1 : 0, st.xs || 1, dt); }
+};
+{ const bl = RIDE.build; RIDE.build = function () { const r = bl.apply(this, arguments); THR427.init(); return r; }; }   // 로딩 중(셰이더 준비 전)에 불림
+{ const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, ...a) { THR427.preCam(this.cam); up.call(this, dt, ...a); THR427.cam(this, dt); }; }
 
 /* ── ① 남부순환로 카 레이스 ── */
 const CR416 = {
