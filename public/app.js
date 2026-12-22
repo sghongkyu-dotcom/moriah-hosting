@@ -914,6 +914,7 @@ function plane(parent, w, h, m, x, y, z, ry = 0, rx = 0) {
 const G = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const CG = (rt, rb, h, x = 0, y = 0, z = 0, s = 16) => new THREE.CylinderGeometry(rt, rb, h, s).translate(x, y, z);
 /* ── v184: 🚗 자동차 새 디자인 — 옆모습 실루엣 압출 · 바퀴 아치 · 유리 · 램프 · 차종 9가지 (세단·SUV·해치백·미니밴·택시·쿠페·전기차·1톤 트럭·시내버스) ── */
+const BIKE_LAMP = { front: [0.5, 0.72, 0.2], rear: [-0.72, 0.45, 0.185] };   // v425: 도로 스쿠터 깜빡이 자리 [x, y, ±z] — 앞가리개 양옆 · 뒤 빨간등 양옆
 const VEH = { cache: {}, pm: {},
   K: {   // 앞 = +x · 바닥 y=0 · top: 앞범퍼 위 → 지붕 → 뒤범퍼 위 ([x, y, 둥글기])
     sedan: { L: 4.66, W: 1.84, r: 0.33, gc: 0.16, wx: [1.42, -1.36], head: [0.66, 0.1], tail: [0.8, 0.09, 0.42], grille: 0.5,
@@ -3808,7 +3809,9 @@ const CARE = {
     const mesh=new THREE.Mesh(this.bulb??=new THREE.BoxGeometry(1,1,1),this.amber??=new THREE.MeshBasicMaterial({color:0xffa000,toneMapped:false}));
     const x=k.L*.5*end,z=k.W*.37*side;
     mesh.position.set(own?-z:x,end>0?k.head[0]:k.tail[0],own?x:z);
-    mesh.scale.set(own?.14:.058,.048,own?.058:.14);mesh.userData.noDent=true;g.add(mesh);arr.push(mesh)
+    mesh.scale.set(own?.14:.058,.048,own?.058:.14);
+    if(g.userData.veh?.kind==='bike'){const [bx,by,bz]=end>0?BIKE_LAMP.front:BIKE_LAMP.rear;mesh.position.set(bx,by,bz*side);mesh.scale.set(.05,.05,.07)}   // v425: 승용차 크기로 달려 허공에 뜨던 것
+    mesh.userData.noDent=true;g.add(mesh);arr.push(mesh)
    }
   }
   g.userData.turn380.forEach((m,i)=>m.visible=(sig===2||sig===(i<2?-1:1))&&performance.now()%800<410)
@@ -28542,7 +28545,7 @@ const TRAF416 = {
   LZ: [1.6, 4.9, 8.2, 11.6],
   wrap(ext) { if (ext.__416) return; ext.__416 = 1; const up = ext.update; ext.update = function (dt, rr) { const cs = this.cars; if (!cs) return up.call(this, dt, rr); const live = cs.filter(c => !c.tr416); this.cars = live; try { up.call(this, dt, rr); } finally { this.cars = cs; } try { TRAF416.post(this, cs, Math.min(dt, 0.1)); } catch (e) { if (!TRAF416._e) { TRAF416._e = 1; console.warn('[Moriah] traf416', e); } } }; },
   blink(c, side) { let B = c.bl416; if (!B) { const m = this.bm ||= new THREE.MeshBasicMaterial({ color: '#ffae1a', toneMapped: false }), geo = this.bg ||= new THREE.BoxGeometry(0.12, 0.09, 0.08), K = VEH.K[c.car.userData.veh?.kind] || VEH.K.sedan; B = c.bl416 = [];
-      for (const [x, s] of [[K.L / 2 - 0.05, -1], [K.L / 2 - 0.05, 1], [-K.L / 2 + 0.05, -1], [-K.L / 2 + 0.05, 1]]) { const b = new THREE.Mesh(geo, m); b.position.set(x, 0.72, s * (K.W / 2 - 0.12)); b.visible = false; b.userData.s = s; c.car.add(b); B.push(b); } }
+      for (const [x, s] of [[K.L / 2 - 0.05, -1], [K.L / 2 - 0.05, 1], [-K.L / 2 + 0.05, -1], [-K.L / 2 + 0.05, 1]]) { const b = new THREE.Mesh(geo, m); b.position.set(x, 0.72, s * (K.W / 2 - 0.12)); if (c.car.userData.veh?.kind === 'bike') { const [bx, by, bz] = x > 0 ? BIKE_LAMP.front : BIKE_LAMP.rear; b.position.set(bx, by, bz * s); b.scale.set(0.42, 0.56, 0.88); } b.visible = false; b.userData.s = s; c.car.add(b); B.push(b); } }
     const on = side && (app.t * 2.6 % 1) < 0.55; for (const b of B) b.visible = on && b.userData.s === side; },
   laneFree(cs, c, lz, x) { for (const o of cs) { if (o === c || !o.belt || o.dir !== c.dir || o.tr416) continue; const oz = o.lc416 ? o.lc416.to : o.lz; if (Math.abs(oz - lz) > 0.5 && Math.abs(o.car.position.z - lz) > 1.4) continue; const d = (o.car.position.x - x) * c.dir; if (d > -11 && d < 18) return false; } const P = RIDE.C; if (P && Math.abs(P.z - lz) < 2 && Math.abs(P.x - x) < 14) return false; return true; },
   post(ext, cs, dt) { const P = RIDE.C;
