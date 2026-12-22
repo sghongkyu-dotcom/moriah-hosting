@@ -22621,12 +22621,15 @@ async function warmDraw419() {
   for (const [o, m] of masks) if (m && !done.has(o)) list.push(o);   // 셰이더 대표가 끝나면 나머지 물체의 모양 · 그림도 미리 올려 둠
   for (const e of masks) e[0].layers.mask = 0;
   try {
-    for (let i = 0, n = 6; i < list.length;) {
+    for (let i = 0, n = 6, base = 1e9, t1 = 0; i < list.length;) {   // base: 물체 수와 상관없이 한 번 그릴 때마다 드는 시간 (느린 PC에서 조각이 너무 잘게 쪼개져 로딩이 길어지지 않게)
       const part = list.slice(i, i + n), cull = part.map(o => o.frustumCulled), t = performance.now(); i += n;
       for (const o of part) { o.layers.mask = 1; o.frustumCulled = false; }
       try { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
       finally { renderer.setRenderTarget(prev); part.forEach((o, j) => { o.frustumCulled = cull[j]; o.layers.mask = 0; }); }
-      const ms = performance.now() - t; if (i >= first) n = Math.max(40, Math.min(1500, Math.round(n * Math.min(2.5, 90 / ms)))); else n = Math.min(6, first - i);
+      const ms = performance.now() - t; base = Math.min(base, ms);
+      if (i < first) n = Math.min(6, first - i);
+      else if (!t1) { t1 = performance.now(); n = 300; }
+      else { if (performance.now() - t1 > 6000) break; n = Math.max(300, Math.min(2500, Math.round(n * Math.min(2.5, 120 / Math.max(1, ms - base))))); }
       ui.progress(0.88 + 0.09 * Math.min(1, i / list.length), '그래픽 준비 중'); await nextFrame();
     }
   } catch (e) { console.warn('[Moriah] warm', e); }
