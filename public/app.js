@@ -2717,7 +2717,8 @@ class PostFX {
     this.grade415=new ShaderPass(VignetteShader);this.composer.addPass(this.grade415);
     this.composer.addPass(new OutputPass());
   }
-  resize(w, h, pr) { this.composer.setPixelRatio(pr); this.composer.setSize(w,h);const s=visual415.detail()?.9:.62;
+  resize(w, h, pr) { this.composer.setPixelRatio(pr); this.composer.setSize(w,h);const s=AO_DEPTH419?.62:visual415.detail()?.9:.62;   // v419: 그늘은 원래 흐린 그림이라 .9 → .62 로 계산해도 거의 같음 (이 PC 기준 약 5~10ms 절약)
+    
     this.gtao.setSize(Math.ceil(w*pr*s),Math.ceil(h*pr*s));
     if(!visual415.detail())this.bloom.setSize(Math.ceil(w*pr*.64),Math.ceil(h*pr*.64)); }
 }
@@ -22611,17 +22612,28 @@ async function warmDraw419() {
       + '|' + (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 1 : 0) + (o.isSkinnedMesh ? 1 : 0) + (o.receiveShadow ? 1 : 0) + (o.castShadow ? 1 : 0) + '|' + Object.keys(g.attributes).sort().join(',');
     if (!reps.has(k)) reps.set(k, o);
   });
-  const list = [...reps.values()], n = 6;
+  const list = [...reps.values()], first = list.length, done = new Set(list);
+  for (const [o, m] of masks) if (m && !done.has(o)) list.push(o);   // 셰이더 대표가 끝나면 나머지 물체의 모양 · 그림도 미리 올려 둠
+  for (const e of masks) e[0].layers.mask = 0;
   try {
-    for (let i = 0; i < list.length; i += n) {
-      const part = list.slice(i, i + n), cull = part.map(o => o.frustumCulled);
-      for (const [o] of masks) o.layers.mask = 0;
+    for (let i = 0, n = 6; i < list.length;) {
+      const part = list.slice(i, i + n), cull = part.map(o => o.frustumCulled), t = performance.now(); i += n;
       for (const o of part) { o.layers.mask = 1; o.frustumCulled = false; }
       try { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
-      finally { renderer.setRenderTarget(prev); part.forEach((o, j) => { o.frustumCulled = cull[j]; }); for (const [o, m] of masks) o.layers.mask = m; }
-      ui.progress(0.88 + 0.09 * Math.min(1, (i + n) / list.length), '그래픽 준비 중'); await nextFrame();
+      finally { renderer.setRenderTarget(prev); part.forEach((o, j) => { o.frustumCulled = cull[j]; o.layers.mask = 0; }); }
+      const ms = performance.now() - t; if (i >= first) n = Math.max(40, Math.min(1500, Math.round(n * Math.min(2.5, 90 / ms)))); else n = Math.min(6, first - i);
+      ui.progress(0.88 + 0.09 * Math.min(1, i / list.length), '그래픽 준비 중'); await nextFrame();
     }
   } catch (e) { console.warn('[Moriah] warm', e); }
+  finally { for (const [o, m] of masks) o.layers.mask = m; }
+}
+/* v419: 후처리(그늘 · 빛 번짐 · 색 보정) 셰이더도 로딩 중에 함께 컴파일 */
+function compilePost419() {
+  if (!app.usePost) return null;
+  const g = new THREE.BufferGeometry(), G = new THREE.Group(), seen = new Set();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
+  for (const p of app.post.composer.passes) for (const v of Object.values(p)) for (const m of [].concat(v)) if (m?.isShaderMaterial && !seen.has(m)) { seen.add(m); G.add(new THREE.Mesh(g, m)); }
+  return renderer.compileAsync(G, camera).catch(() => {}).finally(() => g.dispose());
 }
 async function boot() {
   window.__moriahBootStarted = true;
@@ -22666,8 +22678,9 @@ async function boot() {
     try { await Promise.race([Promise.all([surfaces317.start(), glazing318.load()]), wait(2500)]); } catch (_) {}
     ui.progress(0.86, '셰이더 컴파일 중'); await nextFrame();
     LB.now();   // v263: 실제 게임과 같은 조명 수로 컴파일 (예전엔 55개로 컴파일 → 입장할 때 전부 다시)
+    const post419 = compilePost419();
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (_) { renderer.compile(scene, camera); }
-    await warmDraw419();
+    await post419; await warmDraw419();
     // Upload only visible materials on the first pass.
     ui.progress(0.97, '첫 화면 그리는 중'); await nextFrame();
     try { LB.now(); if (app.usePost) app.post.composer.render(0.016); else renderer.render(scene, camera); } catch (_) {}
