@@ -2707,6 +2707,8 @@ class PostFX {
     this.composer.addPass(this.gtao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(s.x, s.y), 0.32, 0.55, 1.05);
     this.composer.addPass(this.bloom);
+    // v422: 가는 전선 같은 물체에서 계산이 깨진 점(NaN · 수만 배 밝기) 하나가 빛 번짐을 타고 화면을 하얗게 번쩍이게 하던 문제 — 깨진 점은 번짐에서 제외
+    { const m = this.bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', '$& if ( any( isnan( texel ) ) || ! ( max( texel.r, max( texel.g, texel.b ) ) < 200.0 ) ) texel = vec4( 0.0 );'); }
     this.grade415=new ShaderPass(VignetteShader);this.composer.addPass(this.grade415);
     this.composer.addPass(new OutputPass());
   }
@@ -22708,6 +22710,8 @@ async function boot() {
     ui.progress(1, '완료');
     $('loader').style.opacity = 0; setTimeout(() => $('loader').remove(), 650);
     if(!early404)showTitle(); METRO390.init();
+    // v422: 로딩 중에 틀어 둔 드론 영상이 보여 주던 바로 그 지점부터 실제 3D가 이어서 움직이게
+    { const v = $('clip422'); if (v?.classList.contains('on')) { TT.t = v.currentTime; TT.envT = 9; } setTimeout(() => { v?.pause(); v?.remove(); }, 1200); }
     $('tTour').disabled=false;document.body.classList.remove('preparing404');ready404();
     window.__moriahReady = true;
     $('quality').value = visual415.mode;
