@@ -11,6 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
+import { createMarket438, MK_CAP } from './market438.js?v=439';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -2364,15 +2365,7 @@ function details331(g,ext){
   const stalls337=[
     ['수박 · 참외','오이 · 당근','떡 · 한과','건어물','윤가네반찬','잡곡 · 콩'],
     ['사과 · 복숭아','배 · 감귤','손만두','정육','두부 · 묵','달걀']];
-  const stock343=['수박 참외 방울토마토','오이 당근 애호박','인절미 송편 약과','멸치 오징어 황태','김치 나물 장조림','찰보리 서리태 현미','사과 복숭아 자두','배 감귤 한라봉','고기만두 김치만두 왕만두','삼겹살 목살 한우','손두부 도토리묵 순두부','특란 대란 유정란'].map(s=>s.split(' '));
-  const melons337=[],cartons337=[];
   const fruit337=(x,y,z,sx,sy,sz,color,ry=0)=>produce.push({x,y,z,sx,sy,sz,color,ry});
-  const melonSkin337=canvasTex(256,128,(c,w,h)=>{
-    c.fillStyle='#65923a';c.fillRect(0,0,w,h);
-    for(let i=0;i<12;i++)for(let y=0;y<h;y++){
-      c.fillStyle='#204b2c';c.fillRect(i*w/12+Math.sin(y*.17+i)*1.6+random()*2,y,5+random()*4,1)
-    }
-  });
   // 인헌시장 통로와 양쪽 청과 좌판
   const cover=new THREE.MeshStandardMaterial({color:0x81c7c1,opacity:.28,transparent:true,depthWrite:false,side:THREE.DoubleSide});
   for(let k=0;k<6;k++){
@@ -2383,37 +2376,9 @@ function details331(g,ext){
       bx(g,2.23,.075,.09,metal,175.5+s*1.04,3.88,z).rotation.z=-s*.31;
       bx(g,2.19,.032,2.63,cover,175.5+s*1.04,3.89,z-1.32).rotation.z=-s*.31;
       box(x,.59,z-1,.91,.76,2.05,0x825330);
-      for(let j=0;j<3;j++){
-        const v=z-.32-j*.68,kind=k+(s>0?6:0);
-        box(x,1,v,.94,.12,.65,kind===9?0xd3d6d1:0x96734a);
-        for(let d of [-1,1]){
-          box(x+d*.445,1.095,v,.03,.106,.65,0x4b503c);
-          box(x,1.095,v+d*.309,.9,.106,.028,0x4b503c)
-        }
-        if(kind===0&&j!==1){
-          for(let a of [-1,0,1])for(let b of [-1,1])melons337.push({x:x+a*.276,y:1.205,z:v+b*.145,sx:.131,sy:.151,sz:.136,ry:random()*4,rz:random()*.46})
-        }else if([2,4,5,9,10].includes(kind)){
-          for(let a of [-1,0,1])for(let b of [-1,1]){
-            const X=x+a*.276,Z=v+b*.145;
-            box(X,1.091,Z,.255,.06,.266,0xf2ede2);
-            if(kind===10||kind===9){
-              box(X,1.151,Z,.22,.061,.23,kind===10?[0xf2e8c3,0x83654b,0xfff2d6][j]:[0xca5750,0x9e302c,0xea8880][j]);
-              if(kind===9)for(let l=-2;l<=2;l++)box(X+l*.04,1.185,Z,.009,.008,.206,0xf5c7ae)
-            }else for(let l=0;l<16;l++)fruit337(X+(l%4-1.5)*.052,1.146+random()*.016,Z+(Math.floor(l/4)-1.5)*.052,.028,.026,.029,
-              (kind===2?[0xf0e9d7,0x9bac66,0xe8b7aa]:kind===4?[0xbb4521,0x557131,0x824129]:[0xcba973,0x473c35,0xe0cfa4])[j])
-          }
-        }else{
-          for(let a=0;a<6;a++)for(let b=0;b<4;b++){
-            const X=x+(a-2.5)*.134+random()*.012,Z=v+(b-1.5)*.139;
-            const color=({0:[0xf5d536],1:[0x41632c,0xe67520,0x658443],3:[0xb28f58,0xb5b1a8,0xc68f52],6:[0xb92017,0xe77952,0xc43622],7:[0xe4b652,0xf38b11,0xffac25],8:[0xf5dfb9],11:[0xbe8852,0xe7af70,0xd89b61]})[kind];
-            fruit337(X,1.124+random()*.012,Z,kind===1||kind===3?.04:.063,kind===11?.081:.062,kind===8?.043:.064,new THREE.Color(color[j%color.length]).multiplyScalar(.69+random()*.42),random()*.27)
-          }
-        }
-      }
-      bx(g,.15,.13,1.36,lamp,x,2.49,z-1);
+      // v439: 물건 · 가격표 · 선반 · 등은 market439.js에서
     }
   }
-  inst(g,new THREE.SphereGeometry(1,20,14),new THREE.MeshStandardMaterial({map:melonSkin337,roughness:.54}),melons337);
   const turquoise337=mat('shade337',{color:0x53969b,roughness:.84,side:THREE.DoubleSide});
   for(let d of [-1,1]){
     bx(g,1.99,.06,5.3,turquoise337,175.5+d*1.45,3.12,-32.26).rotation.z=d*.235;
@@ -2445,14 +2410,9 @@ function details331(g,ext){
     ext.colliders.push({x1:x-.47,x2:x+.47,z1:-46.79,z2:-31.32});
     for(let k=0;k<6;k++){
       const z=-32.4-2.65*k;
-      for(let j=0;j<4;j++)box(x,.4+j*.153,z,.936,.119,2.03,0xb7895a);
-      for(let j=0;j<3;j++){
-        sign(stock343[k+(side>0?6:0)][j],x-side*.494,.926,z+.68-j*.68,.51,.137,'#fff1cf','#482518',-side*Math.PI/2);
-      }
       box(x,2.78,z,.94,.36,2.55,(k+side+1)%2?0x226d63:0xa94028);
       for(let n=0;n<6;n++)box(x-side*.48,2.62,z-1.05+n*.41,.04,.082,.36,0xf3d49d);
       sign(stalls337[side>0?1:0][k],x,2.77,z+1.29,.93,.35,'#214b43','#ffefc6');
-      for(let j=0;j<2;j++)box(x+side*.42,1.62+j*.4,z,.09,.06,2.02,0x89512d);
     }
   }
   const pool335=canvasTex(128,128,(c,w,h)=>{
@@ -2531,9 +2491,7 @@ function details331(g,ext){
     bx(g,.8,.08,.16,lamp,175.5,3.76,z);
     for(let side of [-1,1]){
       const x=175.5+side*1.72;
-      const id=j+(side>0?6:0),yaw=-side*Math.PI/2,mid=z+.25;
-      shop343(g,x+side*.34,1.823,mid,yaw,2.45,1.36,stalls337[side>0?1:0][j],stock343[id],'stall',id);
-      for(const y of [1.17,1.71])box(x+side*.26,y,mid,.145,.038,2.41,0x875937);
+      const yaw=-side*Math.PI/2,mid=z+.25;
       sign(stalls337[side>0?1:0][j],x-side*.477,2.78,mid,2.46,.342,j%2?'#893a26':'#17534c','#ffefbe',yaw);
     }
   }
@@ -13666,7 +13624,7 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
   show() { $('talBal').textContent = fmtT(this.d.bal); },
   add(n, why) { if (!n) return; this.d.bal += n; if (n > 0) TAL.earn(n); this.save(); this.show(); talFx(`+${fmtT(n)}`, why); },
   spend(n) { if (this.d.bal < n) return false; this.d.bal -= n; this.save(); this.show(); talFx(`−${fmtT(n)}`, '', true); return true; },
-  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
+  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
   stamped() { return this.d.last === dayKey(); },
   reward(st) { return 100 + (st % 7 === 0 ? 350 : 0) + (st % 30 === 0 ? 1500 : 0); },
   nextStreak() { return this.d.last === dayKey(-1) ? this.d.streak + 1 : 1; },
@@ -13743,6 +13701,7 @@ function poseRentalUmbrella(c, m, obj, open, seated) {
 }
 function poseHand(c, m, h, obj, t, seated, buzz, eat = null) {   // 매 프레임 손 · 소품 위치
   if (!h || !obj) return; const A0 = c.arms[0], A1 = c.arms[1];
+  if (h.t === 'prop' && /^mk/.test(h.id)) return MKT438.pose(c, m, h, obj, t, seated);   // v438
   if (h.t === 'prop' && /^cl\d$/.test(h.id)) return poseCleanKit(c, m, obj, t);   // v266
   if (h.t === 'prop' && h.id === 'vc') { const mv = c.ph !== obj.userData.lp; obj.userData.lp = c.ph; return poseVacuum(c, m, obj, t, mv); }   // v267
   if (h.t === 'prop' && h.id === 'mp') return poseMop(c, m, obj, t);   // v268
@@ -15352,7 +15311,7 @@ const GW = { on: false, st: 'idle', q: [], t: 0,
   render() { VW.render(); },
 };
 /* ── v191: 📰 활동 소식 · 🏆 달란트 순위 ── */
-const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스', cl: '🧹 청소 · 플로깅 알바' };
+const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스', cl: '🧹 청소 · 플로깅 알바', mk: '🧺 인헌시장 장보기 심부름' };
 /* ── v266: 🧹 청소 알바 1단계 — 교회 · 모리아홀 주변 쓰레기 줍기 → 모리아홀 앞 분리수거장에서 종류별로 넣기 ──
    집게(오른손) + 봉투(왼손 · 담을수록 불룩) · 줍는 동작(허리 숙이기 · 집게 오므리기) · 먼지 풀풀 · 봉투로 휙 · 통 뚜껑 덜컥 · 반짝 */
 const CLN_BINS = [{ n: '플라스틱', c: '#2f7fd8', em: '🧴' }, { n: '캔 · 고철', c: '#d84a3a', em: '🥫' }, { n: '종이', c: '#3f9a4f', em: '📦' }, { n: '비닐', c: '#e6b81e', em: '🛍', ic: '♻' }, { n: '일반쓰레기', c: '#6f747a', em: '🗑', ic: '✕' }];
@@ -15770,7 +15729,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
-      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
+      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
       { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 47.5, z: 11.6, c: '#c99a00' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '인헌중고 정류장 · 사당 방면', e: '🚌', x: 126, z: BW0 - 1.5, c: '#2f6fb0' }, { n: '모리아홀 건너편 정류장 · 낙성대 방면', e: '🚌', x: 49, z: BW1 + 2, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
@@ -18380,8 +18339,8 @@ const GAMES = {
   init() { $('gameBtn').onclick = () => this.open(); },
   async load() {
     if (this.loaded) return this.loaded;
-    if (!this.pending) this.pending = import('./games.js?v=303').then(({ createGames }) => {
-      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS });
+    if (!this.pending) this.pending = import('./games.js?v=438').then(({ createGames }) => {
+      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP });
       games.init(); this.loaded = games; return games;
     }).catch(e => { this.pending = null; console.error(e); ui.toast('목록을 불러오지 못했어요. 다시 눌러 주세요.'); throw e; });
     return this.pending;
@@ -19821,6 +19780,7 @@ const GD364 = {
     INV.add(id, 1, INV.slotOf(id) ? '아래 [지금 착용하기]로 바로 써 볼 수 있어요' : '가방에서 손에 들 수 있어요'); this.sel = id; this.render(); const P = $('shop'); P.classList.remove('gdOk'); void P.offsetWidth; P.classList.add('gdOk'); }
 };
 const BADGES = [
+  { id: 'basket', em: '🧺', name: '장보기 달인', d: '인헌시장 심부름을 5번 완벽하게 마쳤어요' }, { id: 'gourmet', em: '😋', name: '시장 미식가', d: '인헌시장 간식 4가지를 모두 먹어 봤어요' },
   { id: 'nbmz', em: '🚪', name: '마중지기', d: '교회를 찾아온 이웃을 마중했어요' }, { id: 'nbpin', em: '🙏', name: '마음에 품은 사람', d: '거리의 이웃을 태신자로 품었어요' },
   { id: 'arch', em: '🏗', name: '모리아 건축가', d: '내가 제보한 사진으로 공간이 지어졌어요' },
   { id: 'first', em: '🌱', name: '첫 걸음', d: '모리아 타운에 처음 왔어요' }, { id: 'order', em: '☕', name: '첫 주문', d: '카페에서 처음 주문했어요' },
@@ -19998,6 +19958,7 @@ function applyEquip(c, list) {
 }
 /* ── 손에 드는 소품 ── */
 function makeProp(id) {
+  if (/^mk/.test(id)) return MKT438.prop(id);   // v438: 장바구니 · 길거리 음식
   if (/^cl\d$/.test(id)) return makeCleanKit(+id.slice(2));   // v266: 청소 집게 + 봉투
   if (id === 'vc') return makeVacuum();   // v267: 진공청소기
   if (id === 'mp') return makeMop();   // v268: 밀대
@@ -22161,14 +22122,15 @@ class CameraController {
     const inTun = (lv === 1 || lv === -1) && TUN.in(p.x, p.z) && p.y < TUN.floor(p.x, p.z) + 2.2;
     const inPh = lv === 1 && PHARM.inside(p.x, p.z);
     const gsR = lv === 1 && !inPh && !app.player?.seat ? GSROOM.at(p.x, p.z, p.y) : null;   // v351: 편의점 안
+    const mkR = lv === 1 && !inPh && !gsR && MKT438.inAisle(p);   // v438: 인헌시장 골목 — 좌판 지붕 위로 넘어가지 않게
     const rampK = !up348 && (lv === 1 || lv === -1) && p.x > RMP.x1 - 1.2 && p.x < RMP.x2 + 1.2 && p.z > RMP.zE - 3 && p.z < RMP.zTop + 2.5
       ? smooth(RMP.x1 - 1.2, RMP.x1 + 0.1, p.x) * smooth(RMP.x2 + 1.2, RMP.x2 - 0.1, p.x) * smooth(RMP.zTop + 2.5, RMP.zTop - 0.2, p.z) * smooth(RMP.zE - 3, RMP.zE + 0.2, p.z) : 0;   // v294: 경사로 진입/이탈 부드러운 전환
     const tunK = (lv === 1 || lv === -1) && p.y < -1.2 && p.x > TUN.bx1 - 1.2 && p.x < TUN.sx2 + 1.2 && p.z > TUN.sz1 - 3 && p.z < TUN.sz2 + 2.5
       ? smooth(TUN.sz1 - 3, TUN.sz1 + 0.2, p.z) * smooth(TUN.sz2 + 2.5, TUN.sz2 - 0.3, p.z) * (p.z > TUN.bz1 && p.z < TUN.bz2 ? smooth(TUN.bx1 - 1.2, TUN.bx1 + 0.1, p.x) : smooth(TUN.sx1 - 1.2, TUN.sx1 + 0.1, p.x)) * smooth(TUN.sx2 + 1.2, TUN.sx2 - 0.1, p.x) : 0;
-    { const off = onRamp || inTun ? 1.05 : pk ? 1.2 : inPh || gsR ? 1.25 : 1.5; this.tyo = this.tyo == null ? off : lerp(this.tyo, off, 1 - Math.exp(-5 * dt)); }
+    { const off = onRamp || inTun ? 1.05 : pk ? 1.2 : inPh || gsR || mkR ? 1.25 : 1.5; this.tyo = this.tyo == null ? off : lerp(this.tyo, off, 1 - Math.exp(-5 * dt)); }
     this.target.set(p.x, p.y + this.tyo, p.z); this.frame++;
     const inside = world.inside(p.x, p.z) || onRamp;
-    const shoulder=shoulderMode&&app.state==='play'&&lv===1&&!inside&&!inTun&&!inPh&&!gsR&&!pk&&!app.player.seat;
+    const shoulder=shoulderMode&&app.state==='play'&&lv===1&&!inside&&!inTun&&!inPh&&!gsR&&!mkR&&!pk&&!app.player.seat;
     this.shoulderK=lerp(this.shoulderK||0,shoulder?1:0,1-Math.exp(-7*dt));
     const sk=this.shoulderK;
     this.target.x+=Math.cos(this.yaw)*.46*sk;this.target.z-=Math.sin(this.yaw)*.46*sk;
@@ -22190,7 +22152,7 @@ class CameraController {
     if (!inside) { this.tight = false; this.ceil = 1e9; }
     this.tightK += ((this.tight ? 1 : 0) - this.tightK) * (1 - Math.exp(-2.5 * dt));
     // v294: 경사로·북쪽 터널 기울기에 맞춘 피치 (내려갈 땐 바닥 관통 방지, 올라갈 땐 천장 충돌 방지 · 1층↔B1 끊김 없음)
-    let wantPitch = pk ? clamp(this.pitch, 0.14, 0.52) : inPh || gsR ? clamp(this.pitch, -0.08, 0.45) : clamp(this.pitch - .155*sk + 0.14 * this.tightK, -0.3, 1.3);
+    let wantPitch = pk ? clamp(this.pitch, 0.14, 0.52) : inPh || gsR || mkR ? clamp(this.pitch, -0.08, 0.45) : clamp(this.pitch - .155*sk + 0.14 * this.tightK, -0.3, 1.3);
     if (onRamp || rampK > 0) {
       const z0 = clamp(p.z, RMP.zE, RMP.zTop);
       const rSlope = Math.atan((rampY(Math.min(RMP.zTop, z0 + 0.6)) - rampY(Math.max(RMP.zE, z0 - 0.6))) / 1.2);
@@ -22230,6 +22192,10 @@ class CameraController {
         if (tCeil > 0) allowed = Math.min(allowed, Math.max(0.55, tCeil));
       }
     }
+    if (mkR) {
+      allowed = Math.min(allowed, 3, this.castWalls2D(this.target, dir, Math.min(allowed, 3), MKT438.camWalls, 0.12, 0.12));
+      if (dir.y > 0.02) allowed = Math.min(allowed, Math.max(0.6, (p.y + 2.05 - this.target.y) / dir.y));
+    }
     if (gsR) {   // v351: 편의점 안 — 매장 벽 · 천장 안쪽에서 멈춤
       allowed = Math.min(allowed, 2.8, this.castWalls2D(this.target, dir, Math.min(allowed, 2.8), gsR.walls, 0.26, 0.18));
       const den = dir.y + (gsR.sl ? SLOPE_S * dir.x : 0);
@@ -22257,7 +22223,7 @@ class CameraController {
     if (inside || lists.length > 1) allowed = Math.max(pk && !onRamp && !inTun ? 1.1 : 0.48, Math.min(allowed, this.blkDist - 0.34));
     if (app.inShaft) allowed = Math.min(allowed, 2.6);
     this.dist = allowed < this.dist
-      ? (onRamp || rampK > 0 || pk || inTun || tunK > 0 || inPh || gsR ? lerp(this.dist, allowed, 1 - Math.exp(-16 * dt)) : allowed)
+      ? (onRamp || rampK > 0 || pk || inTun || tunK > 0 || inPh || gsR || mkR ? lerp(this.dist, allowed, 1 - Math.exp(-16 * dt)) : allowed)
       : lerp(this.dist, allowed, 1 - Math.exp(-4.5 * dt));   // v292: 가릴 땐 즉각 당기고 트이면 부드럽게 복귀
     const c = this.cam.position.copy(this.target).addScaledVector(dir, this.dist);
     const nearSouthRamp = !up348 && (lv === 1 || lv === -1) && (onRamp || (p.x > RMP.x1 - 2.5 && p.x < RMP.x2 + 2.5 && p.z > RMP.zE - 5 && p.z < RMP.zTop + 3));
@@ -29734,5 +29700,10 @@ const IN436 = new Interiors436({ lite: IS_TOUCH || iosHome397, night: () => app.
 TICKS.push(['in436', dt => { if (app.ext && app.bld?.current === 1) IN436.tick(dt, camera); }]);
 /* v435: 까치고개 너머 거리는 모리아홀 근처에서는 고개와 안개에 가려 보이지 않으므로 그리지 않음 */
 { let G = null; TICKS.push(['sadang435', () => { if (!app.ext) return; G ||= app.ext.group.getObjectByName('sadang435'); if (G) G.visible = camera.position.x < SEE435 || camera.position.y > 45; }]); }
+
+/* v438: 인헌시장 — 장보기 심부름 · 분식 노점 · 먹방 */
+const MKT438 = createMarket438({ app, scene, $, ui, WAL, INV, VIT, CLN, FEED, net, dayKey, makeChibi, animChibi, custLook, makeBubble, holdAt, handLocal, addSteam, canvasTex, nightGlow, CSS2DObject,
+  winter: () => VIT.winter(), busy: () => !!(RACE.on || RIDE.k || BUS349.riding || METRO390.active || HS.lockActive() || EV.on || CLN.on) });
+TICKS.push(['mkt438', dt => MKT438.tick(dt)]);
 
 boot();
