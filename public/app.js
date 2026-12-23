@@ -4673,7 +4673,7 @@ class Exterior {
       P(-1500, CHR.x1, -1500, Z1); P(CHR.x1, LOWN.x1, -1500, CHR.z1); P(CHR.x1, LOWN.x1, CHR.z2, Z1); /* v248: 교회 북쪽 오르막 구멍 */ P(LOWN.x1, LOWN.x2, -1500, LOWN.z1); P(LOWN.sx2, LOWN.st1, LOWN.z2, Z1); P(LOWN.st2, -HX - 0.2, LOWN.z2, Z1); P(-HX - 0.2, LOWN.x2, LOWN.z2, -HZ); P(-HX - 0.2, LOWN.x2, HZ + 2.5, Z1);   /* v265: 지하 진입 경사로 위를 덮던 바닥 조각 없앰 */ P(LOWN.st1, LOWN.st2, LOWN.sz2, Z1); P(LOWN.x1, LOWN.sx2, LOWN.sz2, Z1); /* v136: 북쪽 아랫길 구멍 · v241: 동쪽 골목도 구멍 */ { const sh = new THREE.Shape(), A = ALY; sh.moveTo(LOWN.x2, 1500); sh.lineTo(1500, 1500); sh.lineTo(1500, -Z1); sh.lineTo(RMP.x2, -Z1); sh.lineTo(RMP.x2, -RMP.zE); sh.lineTo(LOWN.x2, -RMP.zE);
         const XS = A.xs(A.X0, A.XE + 1.3); for (const x of XS) sh.lineTo(x, -A.zHA(Math.min(x, A.XE))); for (const x of XS.slice().reverse()) sh.lineTo(x, -A.zHB(Math.min(x, A.XE))); sh.lineTo(LOWN.x2, 1500);
         const hole333=new THREE.Path();hole333.moveTo(245.5,-20.2);hole333.lineTo(253.4,-20.2);hole333.lineTo(253.4,-23);hole333.lineTo(245.5,-23);hole333.closePath();sh.holes.push(hole333);
-        const ge = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2); const me = new THREE.Mesh(ge, am); me.position.y = -0.15; me.receiveShadow = true; g.add(me); }   /* v153: 북쪽 아랫길 위로 겹치던 윗길 조각 제거 */ P(RMP.x1, RMP.x2, RMP.zTop, Z1); P(-1500, 1500, Z2, 1500); }
+        const ge = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2); const me = new THREE.Mesh(ge, am); me.position.y = -0.15; me.receiveShadow = true; g.add(me); }   /* v153: 북쪽 아랫길 위로 겹치던 윗길 조각 제거 */ P(RMP.x1, RMP.x2, RMP.zTop, Z1); P(-1500, 5.2, Z2, 1500); P(14.8, 1500, Z2, 1500); P(5.2, 14.8, GS_Z345 + 4.66, 1500);   /* v436: GS25 모리아홀점 매장 바닥 위로 덮이던 아스팔트 비움 */ }
     // 광장 보도
     const tile = canvasTex(512, 512, (c, w, h) => {
       const R = rng(11); const n = 8, s = w / n;
@@ -7119,7 +7119,7 @@ class Exterior {
     {
       const cx=101.835,w=2.33;   // v351: 예전 좁은 매장 가운데 (큰길 쪽 매장 간판 위치 기준)
       const M=(color,intensity=.38)=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,roughness:.46});
-      const ice=M(0xf3f6f6),blue=M(0x0066ac),cyan=M(0x00bdd3),ink=M(0x172d40),led=M(0xf3ffff,2),glass=new THREE.MeshStandardMaterial({color:0x92cde0,transparent:true,opacity:.14,depthWrite:false});
+      const ice=M(0xeef1f1,.13),blue=M(0x0066ac),cyan=M(0x00bdd3),ink=M(0x172d40),led=M(0xf3ffff,2),glass=new THREE.MeshStandardMaterial({color:0x92cde0,transparent:true,opacity:.14,depthWrite:false});
       const B=(x,y,d,a,b,c,m)=>bx(g,a,b,c,m,cx+x,y,FZ-d,E);
       function tag(x,y,d,a,b,s,bg='#005d9c',fg='#ffffff',ry=0){
         const t=canvasTex(512,160,(c,W,H)=>{
@@ -7165,6 +7165,8 @@ class Exterior {
       }
       block(104.2,108.1,16.35,16.45);block(110.1,114,16.35,16.45);
       shelf(109.1,.19,15.83,1.96,.02,1.06,ink);
+      shop436({g,x:109.07,y:.19,z:16.36,rot:0,w:9.48,h:2.89,d:11.78,open:1,kind:'gsOpen',title:'GS25',seed:330});
+      block(104.3,105.05,11.1,14.7);block(104.3,107.45,15.55,16.4);   // v436: 커피 · 전자레인지 대, 아이스크림 냉동고, 창가 취식대
       const drinks330=new THREE.TextureLoader().load('assets/drinks330.jpg',()=>window.refreshGS328?.());
       drinks330.colorSpace=THREE.SRGBColorSpace;drinks330.anisotropy=8;
       const cans=Array.from({length:16},()=>[]),rims=[],tickets=[];
@@ -8657,7 +8659,7 @@ class Exterior {
       const y0=GS_Y345;
       const shop=new THREE.Group();shop.name='GS25 모리아홀';shop.position.set(10,y0,ZS);g.add(shop);
       const solid=(color,power=.35)=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:power,roughness:.54});
-      const white=solid(0xf0f2ef),navy=solid(0x123658),blue=solid(0x0065a5,.65),mint=solid(0x00bdd0,.69),silver=solid(0xabbac0),black=solid(0x17242c),wood=solid(0xd9b584),lamp=solid(0xeefaff,2.3);
+      const white=solid(0xf0f2ef,.13),navy=solid(0x123658),blue=solid(0x0065a5,.65),mint=solid(0x00bdd0,.69),silver=solid(0xabbac0),black=solid(0x17242c),wood=solid(0xd9b584),lamp=solid(0xeefaff,2.3);
       const glass=new THREE.MeshStandardMaterial({color:0x9bcbd7,transparent:true,opacity:.12,roughness:.13,depthWrite:false});
       const box=(x,y,z,w,h,d,m)=>bx(shop,w,h,d,m,x,y,z);
       const print=(name,bg,fg,ratio=4)=>{
@@ -8754,6 +8756,7 @@ class Exterior {
       for(let j=0;j<3;j++)box(3.35,1.153,1.16+.023*j,.06,.003,.012,white);
       for(let j=0;j<4;j++)box(3.1,.009,.8+j*.22,.42,.009,.048,mint);
       mergeRack404(shop);
+      shop436({g:shop,x:0,y:.03,z:.06,rot:Math.PI,w:9.26,h:3.05,d:4.42,open:1,kind:'gsSmall',title:'GS25',seed:328});
       this.colliders.push(...[[-4.8,-1.02,0,.1],[1.02,4.8,0,.1],[-4.8,4.8,3.5,44],[-3.02,-1.02,1.48,2.22],[1.02,3.02,1.48,2.22],[3.46,4.8,.24,2.72],[-4.8,-3.9,.28,3.5]].map(([a,b,c,d])=>({x1:10+a,x2:10+b,z1:ZS+c,z2:ZS+d})));
       { const post=solid(0x3c4247,.1);box(-5.9,1.9,-1.9,.16,3.8,.16,post);const pl=print('GS25','#0062a2','white',.62);box(-5.9,3.25,-1.9,.95,1.5,.14,white);for(const s of [-1,1])plane(shop,.86,1.38,pl,-5.9,3.25,-1.9+s*.075,s<0?Math.PI:0); }   // 상가 앞 기둥 간판
     }
@@ -20444,13 +20447,14 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
       const t = canvasTex(256, 72, (c, w, h) => { c.fillStyle = '#2f8a55'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 32px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('💊 영양제 · 건강', w / 2, h / 2 + 2); });
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.28), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 })); pl.rotation.y = -Math.PI / 2; pl.position.set(IX - 0.07, 1.33, 8.15); g.add(pl);
       bx(g, 0.6, 0.96, 6.98 - z1 - 0.3, M('#f4f6f4', 0.5), 100.25, 0.48, (z1 + 0.3 + 6.98) / 2); bx(g, 0.64, 0.04, 6.98 - z1 - 0.26, M('#ffffff', 0.3), 100.25, 0.98, (z1 + 0.3 + 6.98) / 2); bx(g, 0.02, 0.5, 6.98 - z1 - 0.3, band, 100.56, 0.5, (z1 + 0.3 + 6.98) / 2, E);   // 옆 카운터 (직원 공간 막기)
-      bx(g, x2 - 100.6, 2.4, 0.36, M('#e9ece8', 0.6), (100.6 + x2) / 2, 1.2, z1 + 0.22); for (let r = 0; r < 4; r++) { const y = 0.5 + r * 0.55; bx(g, x2 - 100.6, 0.03, 0.4, M('#d4d8d4', 0.5), (100.6 + x2) / 2, y, z1 + 0.42, E); for (let x = 100.75; x < x2 - 0.2; x += 0.24) bx(g, 0.2, 0.2, 0.3, M(['#f1f1ec', '#e6efe9', '#f6efe4'][(r + Math.round(x * 4)) % 3], 0.6), x + 0.1, y + 0.12, z1 + 0.42, E); } }   // 조제실 선반 (약 상자)
+      bx(g, x2 - 100.6, 2.4, 0.36, M('#e9ece8', 0.6), (100.6 + x2) / 2, 1.2, z1 + 0.22); for (let r = 0; r < 4; r++) { const y = 0.5 + r * 0.55; bx(g, x2 - 100.6, 0.03, 0.4, M('#d4d8d4', 0.5), (100.6 + x2) / 2, y, z1 + 0.42, E); } }   // 조제실 선반 (약 상자)
 
     { const t = canvasTex(256, 72, (c, w, h) => { c.fillStyle = '#2f8a55'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 32px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('😷 위생 · 🔥 핫팩', w / 2, h / 2 + 2); });
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.28), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 })); pl.rotation.y = -Math.PI / 2; pl.position.set(100.21, 1.78, 8.1); g.add(pl); }
     // 계산대 위 작은 진열대 (목캔디 · 안약 · 밴드)
     bx(g, 0.5, 0.03, 0.22, M('#ffffff', 0.4), 99.75, 1.06, 6.6, E); bx(g, 0.5, 0.12, 0.02, M('#2f8a55', 0.5), 99.75, 1.06, 6.71, E); phRow(IT, ['cdy', 'eye'], 99.52, 99.98, 1.075, 6.62, 'x', R);
     phInst(g, IT);
+    shop436({ g, x: cx, y: .022, z: FZ - .02, rot: 0, w: x2 - x1 - .06, h: PY - .05, d: FZ - z1 - .06, open: 1, kind: 'pharmOpen', title: '모리아 약국', seed: 270 });   // v436: 바닥 · 벽 · 천장 · 조명 · 소품
     // 대기 의자 · 혈압계
     for (const z of [8.55, 9.25]) { bx(g, 0.45, 0.06, 0.45, M('#2f8a55', 0.6), 96.45, 0.45, z); bx(g, 0.45, 0.45, 0.06, M('#2f8a55', 0.6), 96.24, 0.7, z, E); for (const [dx, dz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) bx(g, 0.03, 0.42, 0.03, frame, 96.45 + dx, 0.21, z + dz, E); }
     bx(g, 0.6, 0.5, 0.6, M('#f4f6f4', 0.5), 96.55, 0.25, 7.55); bx(g, 0.55, 0.06, 0.5, M('#5a6470', 0.6), 96.55, 0.53, 7.55); bx(g, 0.5, 0.8, 0.18, M('#f4f6f4', 0.5), 96.36, 0.95, 7.55);

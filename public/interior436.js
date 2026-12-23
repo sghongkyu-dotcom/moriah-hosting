@@ -198,8 +198,11 @@ vec3 room(vec3 p,vec3 r){
  if(t==t3.z&&r.z>0.)c=mix(c*.4,uSky*1.6,step(h.y,uWin.w));
  return c; }
 void main(){
- vec3 V=vP-vE; if(vE.z<=0.) discard; vec2 q=vE.xy+V.xy*(vE.z/max(1e-4,vE.z-vP.z));
+ vec3 V=vP-vE;
+ #ifndef OPEN
+ if(vE.z<=0.) discard; vec2 q=vE.xy+V.xy*(vE.z/max(1e-4,vE.z-vP.z));
  if(abs(q.x)>uWin.x||q.y<uWin.z||q.y>uWin.w) discard;
+ #endif
  vec3 n=normalize(vN); V=normalize(V); if(dot(n,V)>0.) n=-n;
  int L=int(vS.x+.5); float sc=L<16?uScale[L]:1.; vec3 a=abs(n); vec3 P=vP/sc;
  vec2 st=a.y>.7?vec2(P.x,P.z):a.x>.7?vec2(P.z,P.y):vec2(P.x,P.y);
@@ -235,16 +238,17 @@ export class Interiors436 {
   }
   prepare() { if (this.arr) return; this.arr = makeArray(this.lite); this.atlas = makeAtlas(this.lite); this.dark = this.night(); }
   place(it) {
-    const { o } = it, G = it.G = new THREE.Group(); G.name = 'interior436'; G.position.set(o.x, o.y - o.h / 2, o.z); G.rotation.y = o.rot || 0; o.g.add(G); G.updateMatrix(); G.updateWorldMatrix(true, false); it.inv = G.matrixWorld.clone().invert(); it.c = new THREE.Vector3(0, o.h / 2, 0).applyMatrix4(G.matrixWorld);
+    const { o } = it, G = it.G = new THREE.Group(); G.name = 'interior436'; G.position.set(o.x, o.open ? o.y : o.y - o.h / 2, o.z); G.rotation.y = o.rot || 0; o.g.add(G); G.updateMatrix(); G.updateWorldMatrix(true, false); it.inv = G.matrixWorld.clone().invert(); it.c = new THREE.Vector3(0, o.h / 2, 0).applyMatrix4(G.matrixWorld);
   }
   build(it) {
-    this.prepare(); const { o } = it, sill = Math.min(o.sill ?? .16, .9), w = o.w, H = Math.max(2.55, Math.min(3.1, o.h + sill + (o.head ?? .3))), D = o.d || 5.2;
+    this.prepare(); const { o } = it, sill = Math.min(o.sill ?? .16, .9), w = o.w, H = o.open ? o.h : Math.max(2.55, Math.min(3.1, o.h + sill + (o.head ?? .3))), D = o.d || 5.2;
     const b = new Builder436(w, H, D, o.seed ?? it.i), look = roomKinds436(b, { ...o, sill, LAYER, cell: cell436 });
     const u = THREE.UniformsUtils.clone(THREE.UniformsLib.fog); const L = b.lights.slice(0, 6); while (L.length < 6) L.push(new THREE.Vector4(0, -99, 0, 0));
     const sign = new THREE.CanvasTexture(b.sign); sign.colorSpace = THREE.SRGBColorSpace; sign.anisotropy = this.lite ? 2 : 8; const col = c => new THREE.Color(c);
     it.lamp = look.power ?? 1; it.tex = [sign, b.shade()];
     Object.assign(u, { tArr: { value: this.arr }, tAtlas: { value: this.atlas }, tSign: { value: sign }, tShade: { value: it.tex[1] }, uRoom: { value: new THREE.Vector3(w, H, D) }, uWin: { value: new THREE.Vector4(w / 2, 0, sill, sill + o.h) }, uL: { value: L }, uLamp: { value: col(look.lamp || '#fff1dc') }, uAmb: { value: col(look.amb || '#8d8378').multiplyScalar(.62) }, uWall: { value: col(look.wall || '#b9ad9c') }, uSky: { value: new THREE.Color() }, uGain: { value: 1 }, uScale: { value: METRES } });
-    it.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, fog: true, side: THREE.DoubleSide }); it.mesh = new THREE.Mesh(b.geometry(), it.mat); it.mesh.position.y = -sill; it.mesh.renderOrder = 9001;
+    it.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, fog: true, side: THREE.DoubleSide, defines: o.open ? { OPEN: 1 } : {} }); it.mesh = new THREE.Mesh(b.geometry(), it.mat); it.mesh.position.y = -sill; it.mesh.renderOrder = 9001;
+    if (o.open) { it.mesh.position.y = 0; it.mesh.renderOrder = 0; it.G.add(it.mesh); it.mesh.updateMatrix(); it.mesh.matrixAutoUpdate = false; it.G.updateMatrixWorld(true); it.on = 1; return; }   // 들어갈 수 있는 가게: 창 구멍 없이 그대로 그림
     it.pm = new THREE.ShaderMaterial({ uniforms: { uFade: { value: 0 } }, vertexShader: PLANE_V, fragmentShader: PORTAL_F, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp });
     const hole = new THREE.Mesh(this.unit, it.pm), punch = it.punch = new THREE.Mesh(this.unit, this.punchM ||= new THREE.ShaderMaterial({ vertexShader: PLANE_V, fragmentShader: PUNCH_F, depthFunc: THREE.AlwaysDepth, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }));
     for (const m of [hole, punch]) { m.scale.set(w, o.h, 1); m.position.set(0, o.h / 2, .004); } hole.renderOrder = 9000; punch.renderOrder = 9001; it.mesh.renderOrder = 9002; it.G.add(hole, punch, it.mesh); it.hole = hole;
@@ -252,8 +256,9 @@ export class Interiors436 {
     punch.onBeforeRender = it.mesh.onBeforeRender = r => { const t = r.getRenderTarget(), ok = !t || t.stencilBuffer; punch.material.depthFunc = ok ? THREE.AlwaysDepth : THREE.NeverDepth; };
     for (const m of [hole, punch, it.mesh]) { m.userData.interior436 = true; m.updateMatrix(); m.matrixAutoUpdate = false; } it.G.updateMatrixWorld(true); it.tris = b.I.length / 3;
   }
-  drop(it) { it.mesh.geometry.dispose(); it.mat.dispose(); it.pm.dispose(); it.tex.forEach(t => t.dispose()); it.G.remove(it.mesh, it.hole, it.punch); it.mesh = null; it.on = 0; }
+  drop(it) { it.mesh.geometry.dispose(); it.mat.dispose(); it.pm?.dispose(); it.tex.forEach(t => t.dispose()); it.G.remove(it.mesh); if (it.hole) it.G.remove(it.hole, it.punch); it.mesh = null; it.on = 0; }
   shown(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
+  light(it, N) { const u = it.mat.uniforms; u.uSky.value.setRGB(.5, .58, .66).multiplyScalar(1 - N).addScalar(.015); u.uGain.value = it.lamp * (1.45 - .4 * N); }
   tick(dt, camera) {
     if ((this.t -= dt) > 0 && !this.fading) return; if (this.t <= 0) this.t = .12;
     while (this.items.length < SHOPS.length) this.items.push({ o: SHOPS[this.items.length], i: this.items.length, on: 0 });   // 거리는 나중에 이어서 지어짐
@@ -261,10 +266,11 @@ export class Interiors436 {
     for (const it of this.items) { if (!it.G) this.place(it); it.d = it.c.distanceTo(C); it.front = this.v.copy(C).applyMatrix4(it.inv).z > .02; if (it.d < this.near + 14) list.push(it); else if (it.mesh && it.d > this.near + 70) this.drop(it); }
     list.sort((a, b) => a.d - b.d); let n = 0; this.fading = false;
     for (const it of list) {
+      if (it.o.open) { const v = it.d < this.near && this.shown(it.o.g); if (v && !it.mesh) { if (built) continue; built = true; this.build(it); } if (it.mesh) { it.G.visible = v; this.light(it, N); } continue; }
       if (!it.front || !this.shown(it.o.g)) { if (it.mesh) it.G.visible = false; continue; }
       if (!it.mesh) { if (built) continue; built = true; this.build(it); }
       const want = n++ < this.max && it.d < this.near ? 1 : 0; it.on = it.on < want ? Math.min(1, it.on + dt * 4) : Math.max(0, it.on - dt * 4); if (it.on !== want) this.fading = true;
-      it.G.visible = it.on > 0; it.pm.uniforms.uFade.value = it.on; const u = it.mat.uniforms; u.uSky.value.setRGB(.5, .58, .66).multiplyScalar(1 - N).addScalar(.015); u.uGain.value = it.lamp * (1.45 - .4 * N);
+      it.G.visible = it.on > 0; it.pm.uniforms.uFade.value = it.on; this.light(it, N);
     }
   }
 }
