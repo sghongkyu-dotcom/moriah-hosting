@@ -11,6 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
+import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* =========================================================
@@ -265,7 +266,7 @@ function buildStreetHardware(parent, north, south) {
   }
 }
 
-const lamps403=[];
+const lamps403=[],SEE435=-20;
 function phase403(x){return (VSIG.t+(x===-577?0:13))%37}
 function buildPass402(g,sideM,stone,strip,floor,wall){
  const R=rng(402),lo=-800,hi=-216,t=new THREE.Group();g.add(t);
@@ -279,13 +280,16 @@ function buildPass402(g,sideM,stone,strip,floor,wall){
  floor(lo,hi,ROAD0,SR1,x=>edge402(x)+.005,new THREE.MeshStandardMaterial({map:road,roughness:.76}));
  floor(lo,hi,SR1,SR1+1.85,x=>edge402(x)+.17,pave);
  floor(lo,-118,ROAD0-3.5,ROAD0,x=>edge402(x)+.15,pave);
+ // v435: 사당 쪽 건너편 보도의 늘어진 무늬를 제 크기 보도블록으로
+ const pave435=sideM.clone();pave435.map=sideM.map.clone();pave435.map.repeat.set(94,3);pave435.map.needsUpdate=true;
+ floor(lo,hi,BW1+.15,BW1+5.98,x=>beltY(x)+.158,pave435);
  for(const z of [ROAD0,SR1]){
    strip(lo,hi,z,x=>edge402(x)+.17,x=>edge402(x)-.16,wall);
    floor(lo,hi,z-.12,z+.12,x=>edge402(x)+.17,stone)
  }
  strip(lo,hi,SR1+1.84,x=>edge402(x)+.18,x=>edge402(x)-.16,wall);
  floor(lo,hi,24.65,24.95,x=>edge402(x)+.184,new THREE.MeshStandardMaterial({color:0xe1b548}));
- const boxes=[],lights=[],trees=[],white=0xe3ded0,steel=0x50575f;
+ const boxes=[],lights=[],white=0xe3ded0,steel=0x50575f;
  const box=(x,y,z,sx,sy,sz,color,rz=0)=>boxes.push({x,y,z,sx,sy,sz,color,rz});
  const glow=(x,y,z,sx,sy,sz,color)=>lights.push({x,y,z,sx,sy,sz,color});
  const sign=(x,y,z,w,h,str,bg,rot=0)=>{
@@ -308,36 +312,6 @@ function buildPass402(g,sideM,stone,strip,floor,wall){
    }
  }
 
- for(let x=-269;x>=-795;x-=6+R()*3){
-   for(const z of [14.7,62]){
-     if(z<20&&(x< -711||Math.abs(x+535)<10))continue;
-     const y=z>60?beltY(x):edge402(x),h=3+R()*2;
-     box(x,y+h/2,z,.24,h,.23,0x55463b);
-     for(let j=0;j<4;j++)trees.push({x:x+R()*2-1,y:y+h+R()*1.7,z:z+R()*1.9-.95,sx:1.35+R(),sy:1.8+R(),sz:1.7,color:[0x426344,0x557441,0x36533c,0x60804a][j]})
-   }
- }
- for(let i=0;i<260;i++){
-    const x=-275-R()*206,z=R()<.5?3-R()*35:70+R()*32,s=3+R()*5;
-    trees.push({x,y:edge402(x)+s*.7,z,sx:s*.74,sy:s*1.2,sz:s*.81,color:R()<.5?0x36553b:0x476239})
- }
- const names=['예술인 공방','온누리 약국','서울 부동산','카페  이음','사당동 서점','한빛 의원','오늘의 빵','한결 안경','사당 한식당','커피 로스터스','우리 꽃집','서울 문구'];
- for(const side of [-1,1])for(let i=0;i<20;i++){
-   const x=-469-i*16.4,z=side<0?10:68,y=edge402(x),n=3+Math.floor(R()*(i>14?9:5));
-   const c=side<0&&i===2?0x986157:[0x8e6255,0xcfcbc3,0x959ca2,0xa68a78,0x657887][i%5],f=z-side*.12;
-   box(x,y+n*1.56-1,z+side*7,15.9,n*3.12+2,14,c);
-   box(x,y+n*3.12+.16,z+side*7,16.12,.32,14.3,white);
-   box(x-3,y+n*3.12+1.27,z+side*6,4,2.45,5,0x939898);
-   for(let j=1;j<n;j++){
-     box(x,y+1.49+j*3.12,f,15.1,1.98,.17,0x304152);
-     for(let k=-2;k<=2;k++){
-       box(x+3*k-1.41,y+1.49+j*3.12,f-side*.11,.11,2,.1,white);
-       if(R()<.33)glow(x+3*k,y+1.49+j*3.12,f-side*.105,2.54,1.63,.03,R()<.55?0xffd89c:0xb8d3e3)
-     }
-   }
-   box(x,y+1.11,f,15.1,2.5,.12,0x263844);
-   sign(x,y+2.94,f-side*.14,12.7,1.47,(side<0?({2:'한국엔지니어링협회',6:'WB 빌딩',13:'다이소  사당2호점'}[i]):({15:'수협',17:'올리브영'}[i]))||(side<0?names.concat(['남현 부동산','생활용품','참숯 갈비','서울 치과','남현 약국','커피 하우스','안경나라','사당 문고']):['서울 가구','공인중개사','동작 의원','커피숍','한식 뷔페','백반집','미술학원','치과의원','한의원','남현 꽃집','숯불구이','헤어샵','베이커리','사진관','분식','은행','라멘','화장품','김밥','약국'])[i],side<0&&i===13?'#dc1925':side>0&&i===15?'#1169af':['#234940','#872e28','#2d4256','#4c3931'][i%4],side<0?0:Math.PI);
-   for(let k=-3;k<=3;k++)box(x+k*2.08,y+1,f-side*.13,.08,2.56,.09,steel)
- }
  for(const [x,name] of [[-182,'↑ 까치고개   ·   사당역'],[-314,'내리막  ·  감속 운행'],[-507,'↑ 사당역    Sadang'],[-707,'사당역 앞  ·  감속']]){
     const y=beltY(x);
     box(x,y+3.8,29,.27,7.6,.27,steel);box(x,y+7.44,34,.21,.23,10,steel);
@@ -386,34 +360,6 @@ function buildPass402(g,sideM,stone,strip,floor,wall){
    sign(x+5.4,y+3.27,z-.11,2.35,.84,name,'#175988',Math.PI);
    sign(x+5.4,y+2.4,z-.11,1.84,.66,'버스 타는 곳','#203847',Math.PI)
  }
- for(let i=0;i<20;i++){
-   const x=-469-i*16.4,y=edge402(x),tone=[0x206651,0xb54032,0x2a4357,0xab772f][i%4];
-   for(let k=-6;k<=6;k+=2){
-     const h=edge402(x+k);
-     box(x+k,h+1.05,10.34,1.9,2.21,.08,0x35404a);
-     for(let j=0;j<3;j++)box(x+k,h+.43+j*.47,10.41,1.8,.08,.16,0x9e937a);
-     for(let j=0;j<8;j++)box(x+k-.73+j*.2,h+.64+((i+j)%3)*.47,10.46,.15,.31,.11,[white,tone,0xdab983][(i+j)%3]);
-     glow(x+k,h+2.06,10.45,1.66,.065,.06,0xffdaa0)
-   }
-   box(x,y+2.35,10.73,15.2,.21,1.4,tone);
-   box(x+5,y+1.06,10.58,1.65,2.28,.12,0x192731);
-   box(x+5.59,y+1.16,10.69,.06,.73,.08,white);
-   sign(x+6.6,y+4.05,11,1.85,.92,['공방','약국','회관','카페','서점','의원','빌딩','안경','한식','커피','꽃집','문구','공방','다이소','갈비','치과','약국','커피','안경','문고'][i],'#284351',Math.PI/2)
- }
- // Station frontage and skyline closing the long view
- for(let i=0;i<14;i++){
-   const z=-65+i*16,x=-815-(i%3)*12,y=edge402(x),h=20+R()*42;
-   box(x,y+h/2-3,z,24,h+6,15,i%2?0x9c9084:0x697880);
-   for(let j=3;j<h;j+=3.35){
-     box(x+12.1,y+j,z,.16,1.88,14,0x283745);
-     if(R()<.32)glow(x+12.22,y+j,z+3,.08,1.78,3,0xffedbe)
-   }
- }
- for(let i=0;i<6;i++){
-   const x=-690-i*18,y=edge402(x),h=22+i*3;
-   box(x,y+h/2-2,93,17,h+4,26,0x918a82);
-   for(let j=3;j<h;j+=3.25)box(x,y+j,79.8,16,1.85,.25,0x283547)
- }
  const ax=-755,ay=edge402(ax);
  for(const z of [11,16.6]){
    box(ax,ay+.48,z,12,.98,.21,steel);
@@ -428,7 +374,9 @@ function buildPass402(g,sideM,stone,strip,floor,wall){
  for(const s of [-1,1])for(let j=0;j<5;j++)box(-773,edge402(-773)+.48,21.5+s*j,.36,.99,.36,j%2?0xe6b52a:steel);
  blocks404(t,new THREE.BoxGeometry(),new THREE.MeshStandardMaterial({roughness:.72}),boxes,{cast:false});
  blocks404(t,new THREE.BoxGeometry(),nightGlow(new THREE.MeshStandardMaterial({color:0x404850,emissive:0xffe4bc}),0,1.45),lights,{cast:false});
- blocks404(t,new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),trees,{cast:false});
+ // v435: 고개 정상부터 사당역 네거리까지의 건물 · 숲 · 거리 소품
+ const town435=new THREE.Group();town435.name='sadang435';t.add(town435);
+ buildSadang435(town435,{canvasTex,nightGlow,inst,floor,edge402,beltY,fade:m=>SEE348.fade(m),lite:IS_TOUCH||iosHome397});
 }
 function streetCurb(parent, left, right, z, stone) {
   if(!streetDetail || left>=25 || right<=-25) {
@@ -2191,7 +2139,7 @@ function street338(g,ext){
     const walkers=[];
     for(const x of walks406)for(let i=0;i<4;i++){
       const m=person(walkers.length+2);g.add(m);
-      m.position.set(x+(i-1.5)*.93,beltY(x),i%2?58.77:29.14);
+      m.position.set(x+(i-1.5)*.93,beltY(x)+(i%2?.15:0),i%2?58.77:29.14);
       walkers.push({m,x,dir:i%2?-1:1,delay:.18+i*.24,ready:true});
     }
     ext.walkers406=walkers;
@@ -29673,5 +29621,7 @@ TICKS.push(['air426', dt => AIR426.tick(dt)]);
 /* v436: 가게 내부 — 가까운 가게만 짓고 그림 */
 const IN436 = new Interiors436({ lite: IS_TOUCH || iosHome397, night: () => app.atmo?.night || 0 });
 TICKS.push(['in436', dt => { if (app.ext && app.bld?.current === 1) IN436.tick(dt, camera); }]);
+/* v435: 까치고개 너머 거리는 모리아홀 근처에서는 고개와 안개에 가려 보이지 않으므로 그리지 않음 */
+{ let G = null; TICKS.push(['sadang435', () => { if (!app.ext) return; G ||= app.ext.group.getObjectByName('sadang435'); if (G) G.visible = camera.position.x < SEE435 || camera.position.y > 45; }]); }
 
 boot();
