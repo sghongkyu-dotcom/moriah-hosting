@@ -11,6 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
+import { createMarket438, MK_CAP } from './market438.js?v=438';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -13666,7 +13667,7 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
   show() { $('talBal').textContent = fmtT(this.d.bal); },
   add(n, why) { if (!n) return; this.d.bal += n; if (n > 0) TAL.earn(n); this.save(); this.show(); talFx(`+${fmtT(n)}`, why); },
   spend(n) { if (this.d.bal < n) return false; this.d.bal -= n; this.save(); this.show(); talFx(`−${fmtT(n)}`, '', true); return true; },
-  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
+  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
   stamped() { return this.d.last === dayKey(); },
   reward(st) { return 100 + (st % 7 === 0 ? 350 : 0) + (st % 30 === 0 ? 1500 : 0); },
   nextStreak() { return this.d.last === dayKey(-1) ? this.d.streak + 1 : 1; },
@@ -13743,6 +13744,7 @@ function poseRentalUmbrella(c, m, obj, open, seated) {
 }
 function poseHand(c, m, h, obj, t, seated, buzz, eat = null) {   // 매 프레임 손 · 소품 위치
   if (!h || !obj) return; const A0 = c.arms[0], A1 = c.arms[1];
+  if (h.t === 'prop' && /^mk/.test(h.id)) return MKT438.pose(c, m, h, obj, t, seated);   // v438
   if (h.t === 'prop' && /^cl\d$/.test(h.id)) return poseCleanKit(c, m, obj, t);   // v266
   if (h.t === 'prop' && h.id === 'vc') { const mv = c.ph !== obj.userData.lp; obj.userData.lp = c.ph; return poseVacuum(c, m, obj, t, mv); }   // v267
   if (h.t === 'prop' && h.id === 'mp') return poseMop(c, m, obj, t);   // v268
@@ -15352,7 +15354,7 @@ const GW = { on: false, st: 'idle', q: [], t: 0,
   render() { VW.render(); },
 };
 /* ── v191: 📰 활동 소식 · 🏆 달란트 순위 ── */
-const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스', cl: '🧹 청소 · 플로깅 알바' };
+const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스', cl: '🧹 청소 · 플로깅 알바', mk: '🧺 인헌시장 장보기 심부름' };
 /* ── v266: 🧹 청소 알바 1단계 — 교회 · 모리아홀 주변 쓰레기 줍기 → 모리아홀 앞 분리수거장에서 종류별로 넣기 ──
    집게(오른손) + 봉투(왼손 · 담을수록 불룩) · 줍는 동작(허리 숙이기 · 집게 오므리기) · 먼지 풀풀 · 봉투로 휙 · 통 뚜껑 덜컥 · 반짝 */
 const CLN_BINS = [{ n: '플라스틱', c: '#2f7fd8', em: '🧴' }, { n: '캔 · 고철', c: '#d84a3a', em: '🥫' }, { n: '종이', c: '#3f9a4f', em: '📦' }, { n: '비닐', c: '#e6b81e', em: '🛍', ic: '♻' }, { n: '일반쓰레기', c: '#6f747a', em: '🗑', ic: '✕' }];
@@ -15770,7 +15772,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
-      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
+      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
       { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 47.5, z: 11.6, c: '#c99a00' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '인헌중고 정류장 · 사당 방면', e: '🚌', x: 126, z: BW0 - 1.5, c: '#2f6fb0' }, { n: '모리아홀 건너편 정류장 · 낙성대 방면', e: '🚌', x: 49, z: BW1 + 2, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
@@ -18380,8 +18382,8 @@ const GAMES = {
   init() { $('gameBtn').onclick = () => this.open(); },
   async load() {
     if (this.loaded) return this.loaded;
-    if (!this.pending) this.pending = import('./games.js?v=303').then(({ createGames }) => {
-      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS });
+    if (!this.pending) this.pending = import('./games.js?v=438').then(({ createGames }) => {
+      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP });
       games.init(); this.loaded = games; return games;
     }).catch(e => { this.pending = null; console.error(e); ui.toast('목록을 불러오지 못했어요. 다시 눌러 주세요.'); throw e; });
     return this.pending;
@@ -19821,6 +19823,7 @@ const GD364 = {
     INV.add(id, 1, INV.slotOf(id) ? '아래 [지금 착용하기]로 바로 써 볼 수 있어요' : '가방에서 손에 들 수 있어요'); this.sel = id; this.render(); const P = $('shop'); P.classList.remove('gdOk'); void P.offsetWidth; P.classList.add('gdOk'); }
 };
 const BADGES = [
+  { id: 'basket', em: '🧺', name: '장보기 달인', d: '인헌시장 심부름을 5번 완벽하게 마쳤어요' }, { id: 'gourmet', em: '😋', name: '시장 미식가', d: '인헌시장 간식 4가지를 모두 먹어 봤어요' },
   { id: 'nbmz', em: '🚪', name: '마중지기', d: '교회를 찾아온 이웃을 마중했어요' }, { id: 'nbpin', em: '🙏', name: '마음에 품은 사람', d: '거리의 이웃을 태신자로 품었어요' },
   { id: 'arch', em: '🏗', name: '모리아 건축가', d: '내가 제보한 사진으로 공간이 지어졌어요' },
   { id: 'first', em: '🌱', name: '첫 걸음', d: '모리아 타운에 처음 왔어요' }, { id: 'order', em: '☕', name: '첫 주문', d: '카페에서 처음 주문했어요' },
@@ -19998,6 +20001,7 @@ function applyEquip(c, list) {
 }
 /* ── 손에 드는 소품 ── */
 function makeProp(id) {
+  if (/^mk/.test(id)) return MKT438.prop(id);   // v438: 장바구니 · 길거리 음식
   if (/^cl\d$/.test(id)) return makeCleanKit(+id.slice(2));   // v266: 청소 집게 + 봉투
   if (id === 'vc') return makeVacuum();   // v267: 진공청소기
   if (id === 'mp') return makeMop();   // v268: 밀대
@@ -22161,14 +22165,15 @@ class CameraController {
     const inTun = (lv === 1 || lv === -1) && TUN.in(p.x, p.z) && p.y < TUN.floor(p.x, p.z) + 2.2;
     const inPh = lv === 1 && PHARM.inside(p.x, p.z);
     const gsR = lv === 1 && !inPh && !app.player?.seat ? GSROOM.at(p.x, p.z, p.y) : null;   // v351: 편의점 안
+    const mkR = lv === 1 && !inPh && !gsR && MKT438.inAisle(p);   // v438: 인헌시장 골목 — 좌판 지붕 위로 넘어가지 않게
     const rampK = !up348 && (lv === 1 || lv === -1) && p.x > RMP.x1 - 1.2 && p.x < RMP.x2 + 1.2 && p.z > RMP.zE - 3 && p.z < RMP.zTop + 2.5
       ? smooth(RMP.x1 - 1.2, RMP.x1 + 0.1, p.x) * smooth(RMP.x2 + 1.2, RMP.x2 - 0.1, p.x) * smooth(RMP.zTop + 2.5, RMP.zTop - 0.2, p.z) * smooth(RMP.zE - 3, RMP.zE + 0.2, p.z) : 0;   // v294: 경사로 진입/이탈 부드러운 전환
     const tunK = (lv === 1 || lv === -1) && p.y < -1.2 && p.x > TUN.bx1 - 1.2 && p.x < TUN.sx2 + 1.2 && p.z > TUN.sz1 - 3 && p.z < TUN.sz2 + 2.5
       ? smooth(TUN.sz1 - 3, TUN.sz1 + 0.2, p.z) * smooth(TUN.sz2 + 2.5, TUN.sz2 - 0.3, p.z) * (p.z > TUN.bz1 && p.z < TUN.bz2 ? smooth(TUN.bx1 - 1.2, TUN.bx1 + 0.1, p.x) : smooth(TUN.sx1 - 1.2, TUN.sx1 + 0.1, p.x)) * smooth(TUN.sx2 + 1.2, TUN.sx2 - 0.1, p.x) : 0;
-    { const off = onRamp || inTun ? 1.05 : pk ? 1.2 : inPh || gsR ? 1.25 : 1.5; this.tyo = this.tyo == null ? off : lerp(this.tyo, off, 1 - Math.exp(-5 * dt)); }
+    { const off = onRamp || inTun ? 1.05 : pk ? 1.2 : inPh || gsR || mkR ? 1.25 : 1.5; this.tyo = this.tyo == null ? off : lerp(this.tyo, off, 1 - Math.exp(-5 * dt)); }
     this.target.set(p.x, p.y + this.tyo, p.z); this.frame++;
     const inside = world.inside(p.x, p.z) || onRamp;
-    const shoulder=shoulderMode&&app.state==='play'&&lv===1&&!inside&&!inTun&&!inPh&&!gsR&&!pk&&!app.player.seat;
+    const shoulder=shoulderMode&&app.state==='play'&&lv===1&&!inside&&!inTun&&!inPh&&!gsR&&!mkR&&!pk&&!app.player.seat;
     this.shoulderK=lerp(this.shoulderK||0,shoulder?1:0,1-Math.exp(-7*dt));
     const sk=this.shoulderK;
     this.target.x+=Math.cos(this.yaw)*.46*sk;this.target.z-=Math.sin(this.yaw)*.46*sk;
@@ -22190,7 +22195,7 @@ class CameraController {
     if (!inside) { this.tight = false; this.ceil = 1e9; }
     this.tightK += ((this.tight ? 1 : 0) - this.tightK) * (1 - Math.exp(-2.5 * dt));
     // v294: 경사로·북쪽 터널 기울기에 맞춘 피치 (내려갈 땐 바닥 관통 방지, 올라갈 땐 천장 충돌 방지 · 1층↔B1 끊김 없음)
-    let wantPitch = pk ? clamp(this.pitch, 0.14, 0.52) : inPh || gsR ? clamp(this.pitch, -0.08, 0.45) : clamp(this.pitch - .155*sk + 0.14 * this.tightK, -0.3, 1.3);
+    let wantPitch = pk ? clamp(this.pitch, 0.14, 0.52) : inPh || gsR || mkR ? clamp(this.pitch, -0.08, 0.45) : clamp(this.pitch - .155*sk + 0.14 * this.tightK, -0.3, 1.3);
     if (onRamp || rampK > 0) {
       const z0 = clamp(p.z, RMP.zE, RMP.zTop);
       const rSlope = Math.atan((rampY(Math.min(RMP.zTop, z0 + 0.6)) - rampY(Math.max(RMP.zE, z0 - 0.6))) / 1.2);
@@ -22230,6 +22235,10 @@ class CameraController {
         if (tCeil > 0) allowed = Math.min(allowed, Math.max(0.55, tCeil));
       }
     }
+    if (mkR) {
+      allowed = Math.min(allowed, 3, this.castWalls2D(this.target, dir, Math.min(allowed, 3), MKT438.camWalls, 0.12, 0.12));
+      if (dir.y > 0.02) allowed = Math.min(allowed, Math.max(0.6, (p.y + 2.05 - this.target.y) / dir.y));
+    }
     if (gsR) {   // v351: 편의점 안 — 매장 벽 · 천장 안쪽에서 멈춤
       allowed = Math.min(allowed, 2.8, this.castWalls2D(this.target, dir, Math.min(allowed, 2.8), gsR.walls, 0.26, 0.18));
       const den = dir.y + (gsR.sl ? SLOPE_S * dir.x : 0);
@@ -22257,7 +22266,7 @@ class CameraController {
     if (inside || lists.length > 1) allowed = Math.max(pk && !onRamp && !inTun ? 1.1 : 0.48, Math.min(allowed, this.blkDist - 0.34));
     if (app.inShaft) allowed = Math.min(allowed, 2.6);
     this.dist = allowed < this.dist
-      ? (onRamp || rampK > 0 || pk || inTun || tunK > 0 || inPh || gsR ? lerp(this.dist, allowed, 1 - Math.exp(-16 * dt)) : allowed)
+      ? (onRamp || rampK > 0 || pk || inTun || tunK > 0 || inPh || gsR || mkR ? lerp(this.dist, allowed, 1 - Math.exp(-16 * dt)) : allowed)
       : lerp(this.dist, allowed, 1 - Math.exp(-4.5 * dt));   // v292: 가릴 땐 즉각 당기고 트이면 부드럽게 복귀
     const c = this.cam.position.copy(this.target).addScaledVector(dir, this.dist);
     const nearSouthRamp = !up348 && (lv === 1 || lv === -1) && (onRamp || (p.x > RMP.x1 - 2.5 && p.x < RMP.x2 + 2.5 && p.z > RMP.zE - 5 && p.z < RMP.zTop + 3));
@@ -29734,5 +29743,10 @@ const IN436 = new Interiors436({ lite: IS_TOUCH || iosHome397, night: () => app.
 TICKS.push(['in436', dt => { if (app.ext && app.bld?.current === 1) IN436.tick(dt, camera); }]);
 /* v435: 까치고개 너머 거리는 모리아홀 근처에서는 고개와 안개에 가려 보이지 않으므로 그리지 않음 */
 { let G = null; TICKS.push(['sadang435', () => { if (!app.ext) return; G ||= app.ext.group.getObjectByName('sadang435'); if (G) G.visible = camera.position.x < SEE435 || camera.position.y > 45; }]); }
+
+/* v438: 인헌시장 — 장보기 심부름 · 분식 노점 · 먹방 */
+const MKT438 = createMarket438({ app, scene, $, ui, WAL, INV, VIT, CLN, FEED, net, dayKey, makeChibi, animChibi, custLook, makeBubble, holdAt, handLocal, addSteam, canvasTex, nightGlow, CSS2DObject,
+  winter: () => VIT.winter(), busy: () => !!(RACE.on || RIDE.k || BUS349.riding || METRO390.active || HS.lockActive() || EV.on || CLN.on) });
+TICKS.push(['mkt438', dt => MKT438.tick(dt)]);
 
 boot();
