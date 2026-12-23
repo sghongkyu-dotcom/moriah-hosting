@@ -13,6 +13,7 @@ import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
 import { createMarket438, MK_CAP } from './market438.js?v=439';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
+import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* =========================================================
@@ -4647,7 +4648,7 @@ class Exterior {
     this.site.matrixAutoUpdate = false; this.site.matrix.set(1, 0, 0, 0, -SLOPE_S, 1, 0, SITE_Y + SLOPE_S * DOOR_X, 0, 0, 1, 0, 0, 0, 0, 1); this.site.matrixWorldNeedsUpdate = true;   // v140: 오르막 (y += dyX(x))
     this.group = this.site; this.buildGround(); this.group = main;
     this.buildTower();
-    this.group = this.site; await nextFrame(); this.buildBrick(); this.buildChurchLot(); await nextFrame(); this.buildCity(); await nextFrame(); this.buildEastBlock(); if (LIVE_ALL) { this.buildSouthBlock(); this.buildEcoBridge(); this.buildSouthWest(); this.buildNorthRow(); this.buildEastRow(); this.buildInheonW(); this.buildAlley(); } await nextFrame();this.buildStreet();this.buildHills(); this.buildMountains(); this.group = main;
+    this.group = this.site; await nextFrame(); this.buildBrick(); this.buildChurchLot(); await nextFrame(); this.buildCity(); await nextFrame(); this.buildEastBlock(); if (LIVE_ALL) { this.buildSouthBlock(); this.buildEcoBridge(); this.buildSouthWest(); this.buildNorthRow(); this.buildEastRow(); this.buildInheonW(); this.buildAlley(); this.buildAlley440(); } await nextFrame();this.buildStreet();this.buildHills(); this.buildMountains(); this.group = main;
     await nextFrame();details331(this.site,this);await nextFrame();street338(this.site,this);
     this.buildNorthTunnel();
     surfaces317.apply(main,'exterior');
@@ -4655,12 +4656,19 @@ class Exterior {
 
   /* v263: 빠른 시작 — 먼 구역(교회 뒤 · 남서쪽 · 생태다리 · 북쪽 줄 · 동쪽 상가 · 골목)은 타이틀이 뜬 뒤에 한 구역씩 짓기 */
   async buildLater(preview=false,quick=false) { if (this.zonesDone || this._zl) return; this._zl = 1; const main = this.group;
-    const Z = [() => this.buildChurchNorth(this._chnH), () => this.buildSouthBlock(), () => this.buildAlley(), () => this.buildEastRow(), () => this.buildInheonW(), () => this.buildSouthWest(), () => this.buildNorthRow(), () => this.buildEcoBridge()];
+    const Z = [() => this.buildChurchNorth(this._chnH), () => this.buildSouthBlock(), () => this.buildAlley(), () => this.buildEastRow(), () => this.buildInheonW(), () => this.buildSouthWest(), () => this.buildNorthRow(), () => this.buildEcoBridge(), () => this.buildAlley440()];
     for (const f of Z) { await (quick?nextFrame():idleFrame()); const zg = new THREE.Group(); this.site.add(zg); this.group = zg;
       try { f(); surfaces317.apply(zg,'zone'+Z.indexOf(f));if([1,2,3,4,5,6].includes(Z.indexOf(f)))batchStreet336(zg); } catch (e) { console.warn('[Moriah] zone', e); } this.group = main; if(!preview)LB.now();
       if (app.atmo) for (const n of nightMats) n.m.emissiveIntensity = lerp(n.day, n.night, app.atmo.night);
       try { if(!preview&&app.state==="lobby"&&renderer.compileAsync)await renderer.compileAsync(zg,camera,scene); } catch (_) {} }
     this.zonesDone = true; COPLANE.add(this.group); }
+  /* v440: 원당프라자약국 옆 골목(인헌2길) → 초원옥 앞 네거리 · 시장 앞 강감찬 조형물 */
+  buildAlley440() {
+    const D = { g: this.group, ext: this, canvasTex, nightGlow, shop436, plats: EXT_PLATS, floor: x => SITE_Y + dyX(x), low: IS_TOUCH || iosHome397, carMk: (...a) => this.carMk(...a) };
+    buildAlley440(D); buildStatue440({ ...D, x: 185.15, z: -27.95, ry: -.16 });
+    // 시장 앞 네 모퉁이 건물: 조형물을 볼 때 카메라가 맞은편 건물 속으로 들어가지 않게
+    for (const [x1, x2, z1, z2] of [[164, 173, -22.3, -9.1], [178, 198, -22.3, -9.1], [164, 173, -37.1, -30.5], [178, 187, -37.1, -30.5]]) this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x1, SITE_Y + dyX(x2) - 1, z1), new THREE.Vector3(x2, SITE_Y + dyX(x1) + 12, z2)));
+  }
   buildGround() {
     const g = this.group;
     { const am = mat('asphaltFar', { color: '#3a3c40', roughness: 0.95 }), P = (xa, xb, za, zb) => {
@@ -6636,7 +6644,7 @@ class Exterior {
     for (const b of TOWN) { const fl = b[0], use = b[1], P = []; for (let k = 2; k < b.length; k += 2) P.push([b[k] / 10, b[k + 1] / 10]);
       const xx332=P.map(v=>v[0]),zz332=P.map(v=>v[1]);
       const hits332=(a,b,c,d)=>Math.max(...xx332)>a&&Math.min(...xx332)<b&&Math.max(...zz332)>c&&Math.min(...zz332)<d;
-      if(hits332(165,186,-51,5)||hits332(147,204,-30,-22))continue;
+      if(hits332(165,186,-51,5)||hits332(147,204,-30,-22)||ALLEY440.hits(P))continue;   // v440: 인헌2길 골목 자리
       if (P.some(([x, z]) => [EAST_BLOCK, EAST_STREET, SOUTH_BLOCK, INHEON_W, CHN_BLOCK, CHW_BLOCK, SW_BLOCK, NR_BLOCK, ER_BLOCK].some(B => x > B.x1 && x < B.x2 && z > B.z1 && z < B.z2) || ALY.near(x, z, 10.5))) continue;   // v207: 손으로 만든 동쪽 거리
       let A = 0; for (let k = 0; k < P.length; k++) { const [x0, z0] = P[k], [x1, z1] = P[(k + 1) % P.length]; A += x0 * z1 - x1 * z0; } if (A > 0) P.reverse();
       const h = fl * 3.0 + (use === 'c' || use === 'o' ? 1.0 : 0) + (R() < 0.3 ? 0.6 : 0), y0 = -1.2, y1 = h;
@@ -8272,14 +8280,14 @@ class Exterior {
         }
       }
       plane(g,4.98,38.6,mat('m332road',{color:0x525354}),175.5,.2,-2.9,0,-PI2);
-      plane(g,65,8,mat('m332cross',{color:0x515359}),175.5,.2,-26.2,0,-PI2);
+      plane(g,44.2,8,mat('m332cross',{color:0x515359}),185.9,.2,-26.2,0,-PI2);   // v440: 서쪽은 인헌2길 골목으로 이어짐
       plane(g,5,24,mat('m332tiles',{color:0x8d8980}),175.5,.2,-42.2,0,-PI2);
       EXT_PLATS.push({x1:173,x2:178,z1:-54,z2:16.4,f:x=>SITE_Y+dyX(x)+.2});
       const stripe=mat('line332',{color:0xf2ae2b}),chalk=mat('cross332',{color:0xecece9}),pave=mat('walk332',{color:0x989793});
       for(const side of [-1,1]){
         bx(g,.84,.14,38.45,pave,175.5+side*2.06,.24,-2.9,E);
         bx(g,.06,.012,38,stripe,175.5+side*1.58,.213,-2.9,E);
-        for(let j=0;j<8;j++)bx(g,2.6,.014,.09,stripe,175.5+side*(5+j*3.8),.215,-26.2,E);
+        for(let j=0;j<(side<0?2:8);j++)bx(g,2.6,.014,.09,stripe,175.5+side*(5+j*3.8),.215,-26.2,E);
       }
       for(let i=0;i<10;i++)bx(g,3.7,.01,.42,chalk,175.5,.214,-22.75-i*.76,E);
       for(let i=0;i<6;i++)bx(g,.36,.01,1.25,chalk,174.15+i*.54,.214,-20.86,E);
@@ -15724,12 +15732,12 @@ Object.assign(CLN, {
    v275: 🗺 미니맵 — 동네 전체를 위에서 한 번 찍어 둔 지도 위에 내 위치(화살표) · 장소 아이콘 · 다른 사람 · 길 안내
    - 오른쪽 위 동그란 지도 (내가 보는 방향이 위 · 'N' 은 북쪽) · 누르면 큰 지도 · 장소를 고르면 길 안내 선 + 남은 거리
    ========================================================= */
-const MAPIMG419 = !/[?&]bakemap=1/.test(location.search);   // 동네 모양을 바꾸면 ?bakemap=1 로 열어 지도 그림(assets/minimap423.webp)을 다시 만들어 주세요
+const MAPIMG419 = !/[?&]bakemap=1/.test(location.search);   // 동네 모양을 바꾸면 ?bakemap=1 로 열어 지도 그림(assets/minimap440.webp)을 다시 만들어 주세요
 const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt: null, big: false, bigC: null, bigZ: 4, bigX: 0, bigZc: 0, northUp: false,
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
-      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
+      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '강감찬 조형물 · 인헌시장 입구', e: '⭐', x: 185.1, z: -26.6, c: '#c99a00' }, { n: '인헌2길 골목', e: '🏘', x: 130, z: -39.7, c: '#4a7a9a' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
       { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 47.5, z: 11.6, c: '#c99a00' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '인헌중고 정류장 · 사당 방면', e: '🚌', x: 126, z: BW0 - 1.5, c: '#2f6fb0' }, { n: '모리아홀 건너편 정류장 · 낙성대 방면', e: '🚌', x: 49, z: BW1 + 2, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
@@ -15792,7 +15800,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   /* 동그란 미니맵 (초당 20번) */
   tick(dt) { if (app.state !== 'play' && app.state !== 'moving' && app.state !== 'elev') { this.el && (this.el.style.display = 'none'); return; }
     this.el ||= $('mmap'); if (!this.el) return; this.el.style.display = '';
-    if (!this.img) { this.bt = (this.bt || 0) + dt; if (MAPIMG419 && !this._png) { this._png = 1; const im = new Image(); im.onload = () => { this.img ||= im; }; im.onerror = () => { this._png = 2; }; im.src = 'assets/minimap423.webp'; }   // v419: 입장 뒤 마을을 한 번 더 그려 지도를 굽느라 약 3초 멈추던 것 → 미리 구운 그림 (못 받으면 예전처럼 굽기)
+    if (!this.img) { this.bt = (this.bt || 0) + dt; if (MAPIMG419 && !this._png) { this._png = 1; const im = new Image(); im.onload = () => { this.img ||= im; }; im.onerror = () => { this._png = 2; }; im.src = 'assets/minimap440.webp'; }   // v419: 입장 뒤 마을을 한 번 더 그려 지도를 굽느라 약 3초 멈추던 것 → 미리 구운 그림 (못 받으면 예전처럼 굽기)
       if ((!MAPIMG419 || this._png === 2) && this.bt > 2.5 && app.ext?.zonesDone && !this._baking) this.bake(); return; }
     this.t -= dt; if (this.t > 0) return; this.t = 0.05; const c = this.ctx, W = 280, R = 140, pl = app.player, p = pl.pos, PX = 2.6, k = PX / this.PPM;   // 2.6 px/m → 반지름 약 54 m
     const head = this.northUp ? 0 : app.camCtl.yaw, out = app.bld.current === 1 && !app.world.inside(p.x, p.z) && app.state === 'play';
@@ -22196,6 +22204,7 @@ class CameraController {
       allowed = Math.min(allowed, 3, this.castWalls2D(this.target, dir, Math.min(allowed, 3), MKT438.camWalls, 0.12, 0.12));
       if (dir.y > 0.02) allowed = Math.min(allowed, Math.max(0.6, (p.y + 2.05 - this.target.y) / dir.y));
     }
+    if (lv === 1 && !inside) allowed = ALLEY440.cam(this.target, dir, allowed);   // v440: 인헌2길 골목
     if (gsR) {   // v351: 편의점 안 — 매장 벽 · 천장 안쪽에서 멈춤
       allowed = Math.min(allowed, 2.8, this.castWalls2D(this.target, dir, Math.min(allowed, 2.8), gsR.walls, 0.26, 0.18));
       const den = dir.y + (gsR.sl ? SLOPE_S * dir.x : 0);
