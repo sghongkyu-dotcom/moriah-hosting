@@ -1,6 +1,7 @@
 // v438: 인헌시장 장보기 심부름 · 시장 먹방.
 // 골목 좌판 12곳에 상인이 서고, 입구의 집사님이 장보기를 부탁해요. 골목 끝 분식 노점에서는 들고 다니며 먹어요.
 import * as THREE from 'three';
+import { createStalls439 } from './market439.js?v=439';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ---------- 좌판 ---------- */
@@ -54,12 +55,12 @@ const vmat = k => mats[k] ||= new THREE.MeshStandardMaterial(k === 'g' ? { verte
 const lamp = { value: 0 };
 const lit = k => mats['L' + k] ||= (() => { const m = vmat(k).clone(); m.onBeforeCompile = s => { s.uniforms.uLamp = lamp; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamp;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vec3(1.0, .8, .56) * uLamp;'); }; return m; })();
 function tint(geo, m4, color) {
-  const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n);
-  g.morphAttributes = {}; g.applyMatrix4(m4); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) color.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+  const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal' && n !== 'color') g.deleteAttribute(n);
+  g.morphAttributes = {}; g.applyMatrix4(m4); const n = g.attributes.position.count, a = new Float32Array(n * 3), v = g.attributes.color?.array; for (let i = 0; i < n * 3; i += 3) { a[i] = color.r * (v ? v[i] : 1); a[i + 1] = color.g * (v ? v[i + 1] : 1); a[i + 2] = color.b * (v ? v[i + 2] : 1); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
 }
 class Kit {
-  constructor() { this.b = {}; this.o = new THREE.Object3D(); }
-  add(geo, col, x = 0, y = 0, z = 0, { r = [0, 0, 0], s = 1, k = 'm' } = {}) { const o = this.o; o.position.set(x, y, z); o.rotation.set(...r); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.updateMatrix(); (this.b[k] ||= []).push(tint(geo, o.matrix, new THREE.Color(col))); return this; }
+  constructor() { this.b = {}; this.o = new THREE.Object3D(); this.M = null; }
+  add(geo, col, x = 0, y = 0, z = 0, { r = [0, 0, 0], s = 1, k = 'm' } = {}) { const o = this.o; o.position.set(x, y, z); o.rotation.set(...r); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.updateMatrix(); if (this.M) o.matrix.premultiply(this.M); (this.b[k] ||= []).push(tint(geo, o.matrix, new THREE.Color(col))); return this; }
   box(w, h, d, col, x, y, z, o) { return this.add(new THREE.BoxGeometry(w, h, d), col, x, y, z, o); }
   cyl(a, b, h, col, x, y, z, o, n = 16) { return this.add(new THREE.CylinderGeometry(a, b, h, n), col, x, y, z, o); }
   bake(to, shadow = true, glow = false) { for (const k in this.b) { const m = new THREE.Mesh(mergeGeometries(this.b[k]), glow ? lit(k) : vmat(k)); m.castShadow = shadow; m.receiveShadow = true; m.userData.cln = 1; to.add(m); } return to; }
@@ -170,10 +171,10 @@ export function createMarket438(D) {
       if (this.built || !app.ext?.zonesDone || !app.world) return; this.built = true; const g = this.g = new THREE.Group(); g.name = 'market438'; scene.add(g);
       const LOOK = [[1, '#2f6b4f', '#e2574a'], [5, '#4a7a3a', '#f2c230'], [3, '#a5485e', null], [8, '#2f5f8a', '#2f5f8a'], [6, '#b0452e', '#f4efe2'], [0, '#7a5a34', null], [2, '#c0392b', null], [11, '#d9822b', '#d9822b'], [13, '#f1ece0', '#f1ece0'], [4, '#8a1f24', null], [16, '#e9e4d6', '#5a7a9a'], [9, '#c99a2a', null]];
       STALLS.forEach((s, i) => { const [l, ap, hb] = LOOK[i], o = Object.assign({}, custLook(l), { apron: ap, headband: hb, dress: false, tie: null, vest: null, cup: false, beanie: null, cap: null, suit: false, bible: false });
-        s.npc = this.person(o, CX + s.side * 1.66, stZ(s) - 1.34, -s.side * Math.PI / 2); s.npc.st = s; s.npc.m.position.y += .2; new Kit().box(.52, .24, .5, '#8a6238', 0, -.02, 0).box(.54, .03, .52, '#a87a48', 0, .1, 0).bake(s.npc.box = new THREE.Group()); s.npc.box.position.set(s.npc.x, s.npc.m.position.y - .115, s.npc.z); g.add(s.npc.box); });
+        s.npc = this.person(o, CX + s.side * 1.66, stZ(s) - 1.34, -s.side * Math.PI / 2); s.npc.st = s; s.npc.m.position.y += .2; s.npc.m.traverse(o => { o.castShadow = false; }); new Kit().box(.52, .24, .5, '#8a6238', 0, -.02, 0).box(.54, .03, .52, '#a87a48', 0, .1, 0).bake(s.npc.box = new THREE.Group()); s.npc.box.position.set(s.npc.x, s.npc.m.position.y - .115, s.npc.z); g.add(s.npc.box); });
       const R = this.req = this.person(Object.assign({}, custLook(1), { cloth: '#7a4a6a', scarf: '#e8b84a', hair: '#6b5a52', hairStyle: 'curly', glasses: true, dress: true, apron: null, tie: null }), 176.98, -30.42, -.55);
       { const el = document.createElement('div'); el.className = 'tag mkTag'; el.textContent = '🧺 정 권사님 · 장보기 심부름'; const t = new CSS2DObject(el); t.position.y = 1.62; R.m.add(t); this.reqTag = el; }
-      this.snack(g);
+      this.snack(g); this.st = createStalls439({ Kit, lit, STALLS, group: g, gy: (x, z) => this.gy(x, z), nightGlow, addSteam, low: document.body.classList.contains('touch') });
       const E = app.ext.colliders; E.push({ x1: 176.74, x2: 177.25, z1: -30.66, z2: -30.18 }, { x1: 173.4, x2: 177.6, z1: -50.7, z2: SNACK_Z + .42 });
     },
     /* 골목 끝 분식 노점 — 골목 바닥이 옆으로 살짝 기울어 있어서 몸통과 기둥을 바닥 아래까지 내려 수평을 맞춤 */
@@ -297,15 +298,15 @@ export function createMarket438(D) {
     turn(n, ry, dt) { n.m.rotation.y += Math.atan2(Math.sin(ry - n.m.rotation.y), Math.cos(ry - n.m.rotation.y)) * Math.min(1, dt * 5); },
     tick(dt) { const pl = app.player; if (!pl) return; this.t += dt; this.biteT = Math.max(0, this.biteT - dt); this.blowT = Math.max(0, this.blowT - dt); this.chew = Math.max(0, this.chew - dt);
       const p = pl.pos, d = Math.hypot(p.x - CX, p.z + 40), out = app.bld.current === 1, on = out && !busy() && app.state === 'play'; if (out && !this.built && d < 110) this.build();
-      if (this.g) this.g.visible = out && d < 75;
+      if (this.g) { this.g.visible = out && d < 90; if (this.st?.step) { if (!this.st.step()) this.st.step = null; } }
       const E = this.er; if (E && app.state === 'play') { const a = E.t > 0, c = E.see > 0; E.t -= dt; if (E.see < 1e6) E.see -= dt; if (a && E.t <= 0) ui.toast('⏰ 시간이 지났어요 · 그래도 가져다드리면 기뻐하실 거예요'); if (c && E.see <= 0) this.memo(); }
       if (this.food) this.food.tp = Math.max(18, this.food.tp - dt * (winter() ? 1.5 : .8));
       this.near = null;
       if (this.g?.visible) { const ry = pl.root.rotation.y, fx = Math.sin(ry);
         if (on && !pl.seat && Math.abs(p.x - CX) < 2.3) { if (Math.hypot(p.x - this.req.x, p.z - this.req.z) < 1.7) this.near = { t: 'req' }; else if (p.z < -47.5) this.near = { t: 'sn' };
           else if (p.z < -31.1 && p.z > -47) { const sd = Math.abs(fx) > .35 ? Math.sign(fx) : Math.sign(p.x - CX) || 1, s = STALLS.find(s => s.side === sd && Math.abs(p.z - stZ(s) - 0) < STEP / 2); if (s) this.near = { t: 'st', s }; } }
-        if (d < 45) { for (const n of this.npc) { animChibi(n.c, dt, 'idle'); const q = Math.hypot(p.x - n.x, p.z - n.z); if (n !== this.eater) this.turn(n, q < 3.2 ? Math.atan2(p.x - n.x, p.z - n.z) : n.ry, dt); if (n.giveT > 0) { n.giveT -= dt; n.c.arms[1].rotation.x = -1.3; } else if (n === this.boss) { n.c.arms[1].rotation.x = -.95 + Math.sin(this.t * 3) * .18; n.c.arms[1].rotation.z = .1; } else if (n.wv > 0) { n.wv -= dt; n.c.arms[1].rotation.z = 2.5 + Math.sin(this.t * 9) * .3; } }
-          this.pose(this.eater.c, this.eater.m, this.eater.h, this.eater.obj, this.t, false); for (const s of this.steam) s.userData.tick(this.t, true); const nt = app.atmo?.night || 0; lamp.value = .03 + .21 * nt;
+        if (d < 45) { const far = document.body.classList.contains('touch') ? 13 : 24; for (const n of this.npc) { const q = Math.hypot(p.x - n.x, p.z - n.z); n.m.visible = n === this.req || q < far; if (!n.m.visible) continue; animChibi(n.c, dt, 'idle'); if (n !== this.eater) this.turn(n, q < 3.2 ? Math.atan2(p.x - n.x, p.z - n.z) : n.ry, dt); if (n.giveT > 0) { n.giveT -= dt; n.c.arms[1].rotation.x = -1.3; } else if (n === this.boss) { n.c.arms[1].rotation.x = -.95 + Math.sin(this.t * 3) * .18; n.c.arms[1].rotation.z = .1; } else if (n.wv > 0) { n.wv -= dt; n.c.arms[1].rotation.z = 2.5 + Math.sin(this.t * 9) * .3; } }
+          this.pose(this.eater.c, this.eater.m, this.eater.h, this.eater.obj, this.t, false); for (const s of this.steam) s.userData.tick(this.t, true); for (const s of this.st.steams) s.userData.tick(this.t, true); const nt = app.atmo?.night || 0; lamp.value = .03 + .12 * nt; for (const l of this.st.lamps) l.intensity = 9 * nt;
           this.callT -= dt; if (this.callT < 0 && !this.open && on) { this.callT = 6 + Math.random() * 6; const L = this.npc.filter(n => (n.st || n === this.boss) && Math.hypot(p.x - n.x, p.z - n.z) < 6.5); if (L.length) { const n = pick(L); n.wv = 1.6; n.bub.say(n.st ? n.st.call : '떡볶이 어묵 있어요~ 뜨끈해요!'); } } } }
       if (this.open && (!on || (this.open === 'st' ? this.near?.t !== 'st' : this.open === 'sn' ? this.near?.t !== 'sn' : this.near?.t !== 'req'))) this.close(); else if (this.open === 'st' && this.near.s !== this.lastS) this.show('st');
       if (out || this.er || this.food) this.hand();

@@ -11,7 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=438';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { createMarket438, MK_CAP } from './market438.js?v=439';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -2365,15 +2365,7 @@ function details331(g,ext){
   const stalls337=[
     ['수박 · 참외','오이 · 당근','떡 · 한과','건어물','윤가네반찬','잡곡 · 콩'],
     ['사과 · 복숭아','배 · 감귤','손만두','정육','두부 · 묵','달걀']];
-  const stock343=['수박 참외 방울토마토','오이 당근 애호박','인절미 송편 약과','멸치 오징어 황태','김치 나물 장조림','찰보리 서리태 현미','사과 복숭아 자두','배 감귤 한라봉','고기만두 김치만두 왕만두','삼겹살 목살 한우','손두부 도토리묵 순두부','특란 대란 유정란'].map(s=>s.split(' '));
-  const melons337=[],cartons337=[];
   const fruit337=(x,y,z,sx,sy,sz,color,ry=0)=>produce.push({x,y,z,sx,sy,sz,color,ry});
-  const melonSkin337=canvasTex(256,128,(c,w,h)=>{
-    c.fillStyle='#65923a';c.fillRect(0,0,w,h);
-    for(let i=0;i<12;i++)for(let y=0;y<h;y++){
-      c.fillStyle='#204b2c';c.fillRect(i*w/12+Math.sin(y*.17+i)*1.6+random()*2,y,5+random()*4,1)
-    }
-  });
   // 인헌시장 통로와 양쪽 청과 좌판
   const cover=new THREE.MeshStandardMaterial({color:0x81c7c1,opacity:.28,transparent:true,depthWrite:false,side:THREE.DoubleSide});
   for(let k=0;k<6;k++){
@@ -2384,37 +2376,9 @@ function details331(g,ext){
       bx(g,2.23,.075,.09,metal,175.5+s*1.04,3.88,z).rotation.z=-s*.31;
       bx(g,2.19,.032,2.63,cover,175.5+s*1.04,3.89,z-1.32).rotation.z=-s*.31;
       box(x,.59,z-1,.91,.76,2.05,0x825330);
-      for(let j=0;j<3;j++){
-        const v=z-.32-j*.68,kind=k+(s>0?6:0);
-        box(x,1,v,.94,.12,.65,kind===9?0xd3d6d1:0x96734a);
-        for(let d of [-1,1]){
-          box(x+d*.445,1.095,v,.03,.106,.65,0x4b503c);
-          box(x,1.095,v+d*.309,.9,.106,.028,0x4b503c)
-        }
-        if(kind===0&&j!==1){
-          for(let a of [-1,0,1])for(let b of [-1,1])melons337.push({x:x+a*.276,y:1.205,z:v+b*.145,sx:.131,sy:.151,sz:.136,ry:random()*4,rz:random()*.46})
-        }else if([2,4,5,9,10].includes(kind)){
-          for(let a of [-1,0,1])for(let b of [-1,1]){
-            const X=x+a*.276,Z=v+b*.145;
-            box(X,1.091,Z,.255,.06,.266,0xf2ede2);
-            if(kind===10||kind===9){
-              box(X,1.151,Z,.22,.061,.23,kind===10?[0xf2e8c3,0x83654b,0xfff2d6][j]:[0xca5750,0x9e302c,0xea8880][j]);
-              if(kind===9)for(let l=-2;l<=2;l++)box(X+l*.04,1.185,Z,.009,.008,.206,0xf5c7ae)
-            }else for(let l=0;l<16;l++)fruit337(X+(l%4-1.5)*.052,1.146+random()*.016,Z+(Math.floor(l/4)-1.5)*.052,.028,.026,.029,
-              (kind===2?[0xf0e9d7,0x9bac66,0xe8b7aa]:kind===4?[0xbb4521,0x557131,0x824129]:[0xcba973,0x473c35,0xe0cfa4])[j])
-          }
-        }else{
-          for(let a=0;a<6;a++)for(let b=0;b<4;b++){
-            const X=x+(a-2.5)*.134+random()*.012,Z=v+(b-1.5)*.139;
-            const color=({0:[0xf5d536],1:[0x41632c,0xe67520,0x658443],3:[0xb28f58,0xb5b1a8,0xc68f52],6:[0xb92017,0xe77952,0xc43622],7:[0xe4b652,0xf38b11,0xffac25],8:[0xf5dfb9],11:[0xbe8852,0xe7af70,0xd89b61]})[kind];
-            fruit337(X,1.124+random()*.012,Z,kind===1||kind===3?.04:.063,kind===11?.081:.062,kind===8?.043:.064,new THREE.Color(color[j%color.length]).multiplyScalar(.69+random()*.42),random()*.27)
-          }
-        }
-      }
-      bx(g,.15,.13,1.36,lamp,x,2.49,z-1);
+      // v439: 물건 · 가격표 · 선반 · 등은 market439.js에서
     }
   }
-  inst(g,new THREE.SphereGeometry(1,20,14),new THREE.MeshStandardMaterial({map:melonSkin337,roughness:.54}),melons337);
   const turquoise337=mat('shade337',{color:0x53969b,roughness:.84,side:THREE.DoubleSide});
   for(let d of [-1,1]){
     bx(g,1.99,.06,5.3,turquoise337,175.5+d*1.45,3.12,-32.26).rotation.z=d*.235;
@@ -2446,14 +2410,9 @@ function details331(g,ext){
     ext.colliders.push({x1:x-.47,x2:x+.47,z1:-46.79,z2:-31.32});
     for(let k=0;k<6;k++){
       const z=-32.4-2.65*k;
-      for(let j=0;j<4;j++)box(x,.4+j*.153,z,.936,.119,2.03,0xb7895a);
-      for(let j=0;j<3;j++){
-        sign(stock343[k+(side>0?6:0)][j],x-side*.494,.926,z+.68-j*.68,.51,.137,'#fff1cf','#482518',-side*Math.PI/2);
-      }
       box(x,2.78,z,.94,.36,2.55,(k+side+1)%2?0x226d63:0xa94028);
       for(let n=0;n<6;n++)box(x-side*.48,2.62,z-1.05+n*.41,.04,.082,.36,0xf3d49d);
       sign(stalls337[side>0?1:0][k],x,2.77,z+1.29,.93,.35,'#214b43','#ffefc6');
-      for(let j=0;j<2;j++)box(x+side*.42,1.62+j*.4,z,.09,.06,2.02,0x89512d);
     }
   }
   const pool335=canvasTex(128,128,(c,w,h)=>{
@@ -2532,9 +2491,7 @@ function details331(g,ext){
     bx(g,.8,.08,.16,lamp,175.5,3.76,z);
     for(let side of [-1,1]){
       const x=175.5+side*1.72;
-      const id=j+(side>0?6:0),yaw=-side*Math.PI/2,mid=z+.25;
-      shop343(g,x+side*.34,1.823,mid,yaw,2.45,1.36,stalls337[side>0?1:0][j],stock343[id],'stall',id);
-      for(const y of [1.17,1.71])box(x+side*.26,y,mid,.145,.038,2.41,0x875937);
+      const yaw=-side*Math.PI/2,mid=z+.25;
       sign(stalls337[side>0?1:0][j],x-side*.477,2.78,mid,2.46,.342,j%2?'#893a26':'#17534c','#ffefbe',yaw);
     }
   }
