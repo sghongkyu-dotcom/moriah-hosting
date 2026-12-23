@@ -22745,7 +22745,7 @@ async function boot() {
     RIDE.build();droneTick(0);
     // v419: 먼 구역과 성탄 트리도 여기서 지어 셰이더를 한 번에 준비 (예전엔 입장한 뒤에 짓느라 3~5초 멈춤)
     ui.progress(0.76, '동네 전체 짓는 중'); if (!LIVE_ALL) await app.ext.buildLater(true,true);
-    await nextFrame(); IN436.prepare(); await nextFrame(); for (const o of [CLN, REC]) try { o.build(); } catch (e) { console.warn('[Moriah] prebuild', e); }   // 입장 뒤 첫 프레임에 짓던 플로깅 소품 · 레코드 가게
+    await nextFrame(); IN436.warm(); await nextFrame(); for (const o of [CLN, REC]) try { o.build(); } catch (e) { console.warn('[Moriah] prebuild', e); }   // 입장 뒤 첫 프레임에 짓던 플로깅 소품 · 레코드 가게
     await nextFrame(); try { XTREE.build(); XT353.tick(0, app.atmo.night, XTREE); } catch (e) { console.warn('[Moriah] xtree', e); }
     applyQuality(app.quality);   // 방금 지은 구역의 재질에도 화질 설정을 미리 적용
     for (const n of nightMats) n.m.emissiveIntensity = lerp(n.day, n.night, app.atmo.night);

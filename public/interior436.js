@@ -259,17 +259,20 @@ export class Interiors436 {
   drop(it) { it.mesh.geometry.dispose(); it.mat.dispose(); it.pm?.dispose(); it.tex.forEach(t => t.dispose()); it.G.remove(it.mesh); if (it.hole) it.G.remove(it.hole, it.punch); it.mesh = null; it.on = 0; }
   shown(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
   light(it, N) { const u = it.mat.uniforms; u.uSky.value.setRGB(.5, .58, .66).multiplyScalar(1 - N).addScalar(.015); u.uGain.value = it.lamp * (1.45 - .4 * N); }
+  sync() { while (this.items.length < SHOPS.length) this.items.push({ o: SHOPS[this.items.length], i: this.items.length, on: 0 }); }   // 거리는 나중에 이어서 지어짐
+  // 불러오는 동안 창 너머 방과 들어가는 방을 하나씩 지어, 셰이더를 다른 재질과 함께 미리 준비 (걷다가 멈칫하지 않게)
+  warm() { this.prepare(); this.sync(); for (const open of [false, true]) { const it = this.items.find(i => !!i.o.open === open); if (!it || it.mesh) continue; if (!it.G) this.place(it); this.build(it); it.keep = true; this.light(it, this.night()); } }
   tick(dt, camera) {
     if ((this.t -= dt) > 0 && !this.fading) return; if (this.t <= 0) this.t = .12;
-    while (this.items.length < SHOPS.length) this.items.push({ o: SHOPS[this.items.length], i: this.items.length, on: 0 });   // 거리는 나중에 이어서 지어짐
+    this.sync();
     const C = camera.position, N = this.night(); let built = false; const list = [];
-    for (const it of this.items) { if (!it.G) this.place(it); it.d = it.c.distanceTo(C); it.front = this.v.copy(C).applyMatrix4(it.inv).z > .02; if (it.d < this.near + 14) list.push(it); else if (it.mesh && it.d > this.near + 70) this.drop(it); }
+    for (const it of this.items) { if (!it.G) this.place(it); it.d = it.c.distanceTo(C); it.front = this.v.copy(C).applyMatrix4(it.inv).z > .02; if (it.d < this.near + 14) list.push(it); else if (it.mesh) { it.G.visible = false; if (!it.keep && it.d > this.near + (this.lite ? 30 : 70)) this.drop(it); } }
     list.sort((a, b) => a.d - b.d); let n = 0; this.fading = false;
     for (const it of list) {
       if (it.o.open) { const v = it.d < this.near && this.shown(it.o.g); if (v && !it.mesh) { if (built) continue; built = true; this.build(it); } if (it.mesh) { it.G.visible = v; this.light(it, N); } continue; }
       if (!it.front || !this.shown(it.o.g)) { if (it.mesh) it.G.visible = false; continue; }
       if (!it.mesh) { if (built) continue; built = true; this.build(it); }
-      const want = n++ < this.max && it.d < this.near ? 1 : 0; it.on = it.on < want ? Math.min(1, it.on + dt * 4) : Math.max(0, it.on - dt * 4); if (it.on !== want) this.fading = true;
+      const want = n++ < this.max && it.d < this.near ? 1 : 0; it.on = it.on < want ? Math.min(1, it.on + dt * 4) : it.on > want ? Math.max(0, it.on - dt * 4) : want; if (it.on !== want) this.fading = true;
       it.G.visible = it.on > 0; it.pm.uniforms.uFade.value = it.on; this.light(it, N);
     }
   }
