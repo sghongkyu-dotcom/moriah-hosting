@@ -268,6 +268,22 @@ function buildStreetHardware(parent, north, south) {
 
 const lamps403=[],SEE435=-20;
 function phase403(x){return (VSIG.t+(x===-577?0:13))%37}
+/* v437: 까치고개~낙성대역 건너편 보도 — 늘어진 무늬를 제 크기 블록으로 바꾸고, 옹벽 앞은 연석을 내밀어 걸을 폭을 만듦 */
+function farWalk437(t,floor,strip,sideM,stone,wall){
+ const m=sideM.clone();m.map=sideM.map.clone();m.map.repeat.set(78,3);m.map.needsUpdate=true;
+ floor(-216,267,BW1+.15,BW1+5.98,x=>beltY(x)+.158,m);
+ const xs=[];for(let x=-190;x<=39;x+=1)xs.push(x);
+ const band=(f,mat,uv)=>{   // 길을 따라 휘는 띠: f(x) = [[z,y],[z,y]]
+   const P=[],U=[],I=[];
+   xs.forEach((x,i)=>{for(const [z,y] of f(x)){P.push(x,y,z);U.push(...uv(x,y,z))}if(i){const k=i*2;I.push(k-2,k-1,k,k,k-1,k+1)}});
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
+   const o=new THREE.Mesh(g,mat);o.receiveShadow=true;t.add(o)
+ };
+ band(x=>[[farCurb437(x)+.14,beltY(x)+.186],[BW1+.2,beltY(x)+.186]],m,(x,y,z)=>[(x+216)/483,(BW1+5.98-z)/5.83]);
+ band(x=>[[farCurb437(x)-.14,beltY(x)+.19],[farCurb437(x)+.16,beltY(x)+.19]],stone,(x,y,z)=>[x/2,z]);
+ const face=wall.clone();face.side=THREE.DoubleSide;
+ band(x=>[[farCurb437(x)-.14,beltY(x)+.19],[farCurb437(x)-.14,beltY(x)-.02]],face,(x,y,z)=>[x/6,y/6]);
+}
 function buildPass402(g,sideM,stone,strip,floor,wall){
  const R=rng(402),lo=-800,hi=-216,t=new THREE.Group();g.add(t);
  const road=canvasTex(512,256,(c,w,h)=>{
@@ -278,17 +294,28 @@ function buildPass402(g,sideM,stone,strip,floor,wall){
  },{repeat:true});road.repeat.x=38;
  const pave=sideM.clone();pave.map=sideM.map.clone();pave.map.repeat.set(110,1);pave.map.needsUpdate=true;
  floor(lo,hi,ROAD0,SR1,x=>edge402(x)+.005,new THREE.MeshStandardMaterial({map:road,roughness:.76}));
- floor(lo,hi,SR1,SR1+1.85,x=>edge402(x)+.17,pave);
+ const [u0,u1]=UTURN437;
+ for(const [a,b] of [[lo,u0],[u1,hi]])floor(a,b,SR1,SR1+1.85,x=>edge402(x)+.17,pave);
  floor(lo,-118,ROAD0-3.5,ROAD0,x=>edge402(x)+.15,pave);
  // v435: 사당 쪽 건너편 보도의 늘어진 무늬를 제 크기 보도블록으로
  const pave435=sideM.clone();pave435.map=sideM.map.clone();pave435.map.repeat.set(94,3);pave435.map.needsUpdate=true;
  floor(lo,hi,BW1+.15,BW1+5.98,x=>beltY(x)+.158,pave435);
- for(const z of [ROAD0,SR1]){
-   strip(lo,hi,z,x=>edge402(x)+.17,x=>edge402(x)-.16,wall);
-   floor(lo,hi,z-.12,z+.12,x=>edge402(x)+.17,stone)
+ const tactile=new THREE.MeshStandardMaterial({color:0xe1b548});
+ for(const [a,b,z] of [[lo,hi,ROAD0],[lo,u0,SR1],[u1,hi,SR1]]){
+   strip(a,b,z,x=>edge402(x)+.17,x=>edge402(x)-.16,wall);
+   floor(a,b,z-.12,z+.12,x=>edge402(x)+.17,stone)
  }
- strip(lo,hi,SR1+1.84,x=>edge402(x)+.18,x=>edge402(x)-.16,wall);
- floor(lo,hi,24.65,24.95,x=>edge402(x)+.184,new THREE.MeshStandardMaterial({color:0xe1b548}));
+ for(const [a,b] of [[lo,u0],[u1,hi]]){
+   strip(a,b,SR1+1.84,x=>edge402(x)+.18,x=>edge402(x)-.16,wall);
+   floor(a,b,24.65,24.95,x=>edge402(x)+.184,tactile)
+ }
+ // v437: 사당역 앞에서 작은 길 차가 큰길로 나가는 곳
+ for(let j=0;j<6;j++){
+   const m=floor(u0,u1,SR1+j,SR1+j+1,()=>0,new THREE.MeshStandardMaterial({color:0x47494d,roughness:.85})),p=m.geometry.attributes.position;
+   for(let i=0;i<p.count;i++)p.setY(i,uturnY437(p.getX(i),p.getZ(i))+.012);
+   m.geometry.computeVertexNormals()
+ }
+ farWalk437(t,floor,strip,sideM,stone,wall);
  const boxes=[],lights=[],white=0xe3ded0,steel=0x50575f;
  const box=(x,y,z,sx,sy,sz,color,rz=0)=>boxes.push({x,y,z,sx,sy,sz,color,rz});
  const glow=(x,y,z,sx,sy,sz,color)=>lights.push({x,y,z,sx,sy,sz,color});
@@ -298,7 +325,7 @@ function buildPass402(g,sideM,stone,strip,floor,wall){
    });plane(t,w,h,new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),x,y,z,rot)
  };
  for(let x=-162;x>=-798;x-=2){
-   if(x< -246&&x> -264||[-535,-739,-577,-695].some(q=>Math.abs(q-x)<8))continue;
+   if(x< -246&&x> -264||x<u1&&x>u0-1||[-535,-739,-577,-695].some(q=>Math.abs(q-x)<8))continue;
    const y=edge402(x),s=Math.atan(edge402(x+1)-edge402(x-1)===0?0:(edge402(x+1)-edge402(x-1))*.5);
    box(x,y+.7,25.67,.064,1.08,.062,steel);
    for(const h of [.68,1.22])box(x,y+h,25.67,2.025,.054,.052,steel,s)
@@ -360,6 +387,28 @@ function buildPass402(g,sideM,stone,strip,floor,wall){
    sign(x+5.4,y+3.27,z-.11,2.35,.84,name,'#175988',Math.PI);
    sign(x+5.4,y+2.4,z-.11,1.84,.66,'버스 타는 곳','#203847',Math.PI)
  }
+ // v437: 건너편(낙성대 방면) 정류장 — 지붕 · 유리 · 벤치 다섯 자리 · 표지
+ const pane437=new THREE.MeshStandardMaterial({color:0x9db7be,transparent:true,opacity:.3,depthWrite:false,roughness:.12,side:THREE.DoubleSide});
+ UP437.forEach(([k,name,x],i)=>{
+   const y=beltY(x)+.158,zb=upBack437(x),s=Math.atan((beltY(x+1)-beltY(x-1))/2),Y=q=>beltY(q)+.158;
+   for(const dx of [-2.9,0,2.9])box(x+dx,Y(x+dx)+1.42,zb,.1,2.84,.1,steel);
+   box(x,y+2.9,zb-.72,6.5,.14,1.8,0x234051,s);
+   glow(x,y+2.81,zb-.75,5.8,.04,.16,0xfff4da);
+   const pane=plane(t,5.7,1.9,pane437,x,y+1.4,zb,Math.PI);pane.rotation.set(0,Math.PI,-s,'YXZ');
+   for(let j=0;j<5;j++){
+     const q=x+(j-2)*.69;
+     box(q,Y(q)+.46,zb-.45,.64,.07,.46,0xae7749,s);box(q,Y(q)+.8,zb-.2,.64,.34,.05,0xae7749,s);
+     if(j%2===0)box(q,Y(q)+.22,zb-.42,.1,.44,.3,steel)
+   }
+   const to=k==='n'?'종점':'낙성대역 방면';
+   sign(x,y+3.2,zb-1.55,5.6,.5,'5530   '+name+'   ·   '+to,'#124636',Math.PI);sign(x,y+3.2,zb-1.5,5.6,.5,'5530   '+name+'   ·   '+to,'#124636');
+   box(x,y+3.2,zb-1.525,5.66,.54,.04,0x1c2b30);
+   const px=x+4.3;
+   box(px,Y(px)+1.55,58.75,.09,3.1,.09,steel);box(px,Y(px)+2.72,58.98,.05,.68,.5,0x1c2b30);
+   for(const d of [-1,1])sign(px+d*.035,Y(px)+2.72,59.02,.62,.62,i===4?'종점':'5530','#175988',d*Math.PI/2);
+ });
+ sign(u1+.4,edge402(u1)+2.5,24.9,1.9,.6,'↶ 낙성대 방면','#146447',Math.PI/2);
+ box(u1+.3,edge402(u1)+1.45,24.9,.09,2.7,.09,steel);
  const ax=-755,ay=edge402(ax);
  for(const z of [11,16.6]){
    box(ax,ay+.48,z,12,.98,.21,steel);
@@ -2255,6 +2304,45 @@ function street338(g,ext){
       plane(g,.39,.39,m,x,2.69-j*.41,z-dir*.13,dir>0?Math.PI:0);lamps.push([m,j]);
     }
   }
+  // v437: 낙성대 방면으로 다니는 5530 (문이 열리는 같은 차체 · 전광판만 다름)
+  {
+    const map=new Map(),swap=new Map([[stopInfo340,label('5530  모리아홀 · 낙성대역','#10201d','#b4ffab',91)],[plate,label('서울 74사 0340','#ffbe24','#231f13',99)],
+      [board,label('5530   ▶ 낙성대역','#07110f','#ffb930',104)]]);
+    const twin=o=>{
+      const b=o.isMesh?new THREE.Mesh(o.geometry,swap.get(o.material)||o.material):new THREE.Group();
+      b.position.copy(o.position);b.quaternion.copy(o.quaternion);b.scale.copy(o.scale);b.visible=o.visible;
+      b.castShadow=o.castShadow;b.receiveShadow=o.receiveShadow;b.renderOrder=o.renderOrder;map.set(o,b);
+      for(const k of o.children)b.add(twin(k));
+      return b
+    };
+    const b=twin(body),lz=(BW0+BW1)/2+11.6;b.name='5530 낙성대 방면';
+    const leaves=doors.map(({leaf,x,s})=>({leaf:map.get(leaf),x,s})),axles=wheels.map(w=>map.get(w));
+    let x=-330;for(let i=0;i<60&&ext.cars.some(q=>q.belt&&q.lz===lz&&Math.abs(q.car.position.x-x)<24);i++)x+=9;
+    b.position.set(x,beltY(x),lz);b.rotation.set(0,0,0);g.add(b);
+    const q={car:b,lz,dir:1,belt:true,bus338:true,speed:11,v:9};
+    const E=ext.up437={c:q,body:b,dw:-1,key:null,done:null};
+    q.service=(dt,v)=>{
+      if(E.dw>=0){E.dw+=dt;if(E.dw<9)return 0;E.dw=-1;E.done=E.key;E.key=null}
+      for(const [k,,at] of UP437){
+        const d=at-b.position.x;
+        if(k===E.done||d< -.6||d>23)continue;
+        if(d<.12){b.position.x=at;q.v=0;E.dw=0;E.key=k;return 0}
+        v=Math.min(v,Math.sqrt(4.8*d),d*2.2)
+      }
+      return v
+    };
+    q.animate=dt=>{
+      const near=Math.min(...UP437.map(u=>Math.abs(u[2]-b.position.x)));
+      b.position.z=lz+.86*(1-smooth(1,9,near));
+      const open=E.dw<0?0:smooth(0,.58,Math.min(E.dw-.6,8.3-E.dw));
+      for(const {leaf,x,s} of leaves){
+        if(x>0){const a=open*1.52;leaf.rotation.y=-s*a;leaf.position.set(x+s*(.62-.31*Math.cos(a)),0,1.273-.31*Math.sin(a))}
+        else leaf.position.set(x+s*(.31+.62*open),0,1.273+.075*open)
+      }
+      for(const w of axles)w.rotation.z-=q.v*dt/.485
+    };
+    ext.cars.push(q)
+  }
   const refresh=c.animate;c.animate=dt=>{
     refresh(dt);const phase=VSIG.phase(),active=phase==='r'?0:phase==='y'?1:2;
     for(const l of lamps)if(l.length===3)l.forEach((m,j)=>m.color.setHex(j===active?[0xff2921,0xffbc12,0x1bff99][j]:0x253035));
@@ -2711,7 +2799,13 @@ const WEST402=-772;
 // v423: 인헌길 입구 한가운데(x=90)에 있던 횡단보도를 버스정류장 쪽 보도 앞으로 옮김 — 합류 · 우회전하는 차가 대기 자리를 지나가던 문제
 const XW423=112,CITYWALKS=[XW423,175.5],walks406=[...CITYWALKS,-577,-695];
 function crossing406(x){return walks406.find(a=>Math.abs(x-a)<3.45)}
-function far406(x){return x<0?[-753,-547]:[43,267]}
+// v437: 건너편 보도는 사당역부터 낙성대역까지 한 줄로 이어짐. 옹벽 앞 좁은 구간은 연석을 차로 쪽으로 내밀어 넓힘
+const FAR437=[-770,267],UTURN437=[-772,-757];
+const UP437=[['d','사당역',-739],['a','예술인마을',-535],['m','모리아홀 건너편',49],['s','인헌중고·서울미술고',134],['n','낙성대역',217]];   // 5530 낙성대 방면 정류장
+const upBack437=x=>x<183?61.75:61.4;
+function farCurb437(x){return BW1-.95*smooth(-190,-182,x)*(1-smooth(34,39,x))}
+function farBack437(x){return x<-180.4?61.23:x<41.4?58.86:x<183?62:x>=232.6&&x<=243.4?61.47:61.5}
+function uturnY437(x,z){const t=clamp((z-SR1)/(BW0-SR1),0,1);return lerp(edge402(x),beltY(x)+.02,t)}   // 사당역 앞: 작은 길에서 큰길로 나가는 곳
 function pedestrian406(x){const t=x<0?phase403(x):VSIG.t%41;return x<0?t>=24&&t<36:t>28&&t<40}
 
 function beltY(x){
@@ -2827,7 +2921,7 @@ const RIDE = {
   k: null, C: null, g: null, near: null, kidsOn: 0, job: null, cars: {},
   foot() { return this.k && this.K[this.k].sp; },
   footSp(pl) { const K = this.K[this.k]; let s = K.sp; if (this.k === 'bike') s *= pl.vel.x > 1 ? 1.15 : pl.vel.x < -1 ? 0.82 : 1; return s; },
-  gy(x, z, y) { if (z > SR1 + 0.15 && z < BW1 + 6.2) { const b = SITE_Y + dyX(x), zA = SR1 + 1.75; if(x< -118&&z<zA)return b+edge402(x)+.17; if (z >= BW1 - 0.1) return b + beltY(x) + 0.15; if (z >= BW0) return b + beltY(x); if (inJX(x)) return b; return z < zA ? b + 0.17 : b + beltY(x); }   /* v256 · v303: 옹벽 아래 갓길 + 남부순환로 남쪽 보도 포함 */ return app.world.groundAt(x, z, y ?? SITE_Y + 2); },
+  gy(x, z, y) { if (x > UTURN437[0] - 2 && x < UTURN437[1] && z > SR1 - 0.05 && z < BW0) return SITE_Y + dyX(x) + uturnY437(x, z); if (z > SR1 + 0.15 && z < BW1 + 6.2) { const b = SITE_Y + dyX(x), zA = SR1 + 1.75; if(x< -118&&z<zA)return b+edge402(x)+.17; if (z >= BW1 - 0.1) return b + beltY(x) + 0.15; if (z >= BW0) return b + beltY(x); if (inJX(x)) return b; return z < zA ? b + 0.17 : b + beltY(x); }   /* v256 · v303: 옹벽 아래 갓길 + 남부순환로 남쪽 보도 포함 */ return app.world.groundAt(x, z, y ?? SITE_Y + 2); },
   /* 모형 */
   /* v224: 꼬마 캐릭터 크기에 맞춘 탈것 — userData: 바퀴 · 핸들(조향) · 손잡이 · 크랭크/페달 · 발판 위치 (모형 원점 = 땅) */
   lamp(par, x, y, z) { const hm = nightGlow(mat('rdHead', { color: '#fff', emissive: '#fff6d8', emissiveIntensity: 1 }), 0.15, 2.5); bx(par, 0.05, 0.04, 0.03, MAT.black, x, y, z - 0.01); const l = cyl(par, 0.018, 0.018, 0.012, hm, x, y, z + 0.008, 10); l.rotation.x = Math.PI / 2; return { par, x, y, z }; },   // v227: 앞 라이트
@@ -2949,7 +3043,7 @@ const RIDE = {
   place(C, dt) { const fx = Math.sin(C.yaw), fz = Math.cos(C.yaw), h = C.wb / 2, y0 = (C.y || SITE_Y) + 0.8, yf = this.gy(C.x + fx * h, C.z + fz * h, y0), yb = this.gy(C.x - fx * h, C.z - fz * h, y0); C.y = (yf + yb) / 2;
     C.g.position.set(C.x, C.y, C.z); C.g.rotation.set(Math.atan2(yb - yf, C.wb), C.yaw, 0,'YXZ'); for (const w of C.g.userData.veh?.wheels || []) w.rotation.x += C.v * dt / 0.34; },
   /* 자동차 몰기: 충돌(건물 · 기둥 · 난간 · 다른 차) · 남부순환로 진입로 */
-  walls() { if (this._w) return this._w; const M = this.MERGE, z = SR1 + 1.7; return this._w = [{x1:-805,x2:-120,z1:15,z2:17},{x1:-802,x2:WEST402-3,z1:16,z2:BW1},{ x1: -805, x2: M.x1, z1: z - 0.15, z2: z + 0.15 }, { x1: M.x2, x2: 400, z1: z - 0.15, z2: z + 0.15 }, { x1: -805, x2: 400, z1: BW1 - 0.1, z2: BW1 + 0.4 }, { x1: M.x1 - 0.3, x2: M.x1, z1: SR1 + 1.35, z2: BW0 }, { x1: M.x2, x2: M.x2 + 0.3, z1: SR1 + 1.35, z2: BW0 }]; },
+  walls() { if (this._w) return this._w; const M = this.MERGE, z = SR1 + 1.7; return this._w = [{x1:-805,x2:-120,z1:15,z2:17},{x1:-802,x2:WEST402-3,z1:16,z2:BW1},{ x1: -805, x2: UTURN437[0] - 3, z1: z - 0.15, z2: z + 0.15 }, { x1: UTURN437[1], x2: M.x1, z1: z - 0.15, z2: z + 0.15 }, { x1: -186, x2: 37, z1: BW1 - 1.1, z2: BW1 }, { x1: M.x2, x2: 400, z1: z - 0.15, z2: z + 0.15 }, { x1: -805, x2: 400, z1: BW1 - 0.1, z2: BW1 + 0.4 }, { x1: M.x1 - 0.3, x2: M.x1, z1: SR1 + 1.35, z2: BW0 }, { x1: M.x2, x2: M.x2 + 0.3, z1: SR1 + 1.35, z2: BW0 }]; },
   drive(C, dt, thr, steer, brake) { const top = this.K[this.k].top; if (this.k === 'car') DRV.roadKm(Math.abs(C.v) * dt);
     if (thr > 0.1) C.v = C.v < -0.1 ? Math.min(0, C.v + 10 * dt) : Math.min(top * thr, C.v + 4.2 * dt); else if (thr < -0.1) C.v = C.v > 0.1 ? Math.max(0, C.v - 10 * dt) : Math.max(-3.5, C.v - 2.5 * dt); else C.v *= Math.max(0, 1 - 0.9 * dt);
     if (brake) C.v *= Math.max(0, 1 - 6 * dt); if (Math.abs(C.v) < 0.03 && Math.abs(thr) < 0.1) C.v = 0;
@@ -2986,7 +3080,7 @@ const RIDE = {
       const keepShift = !forceQuit && this.k === 'van' && this.job && this.job.phase === 'run';
       if (keepShift && (C.z > SR1 + 0.5 || Math.abs(C.x) > 116)) return ui.toast('⚠ 큰 도로(남부순환로) 위에서는 위험해서 내릴 수 없어요 · 📯 클락션이나 📞 전화를 이용해 주세요');
       C.v = 0; for (const s of C.spots || []) s.intensity = 0; if (C.g.userData.lm) { C.g.userData.lm.hm.emissiveIntensity = 0.15; C.g.userData.lm.tm.emissiveIntensity = 0.25; } this.col(C, true); this.unseat(C.g);
-      const sx = C.x< -118?clamp(C.x,WEST402+1,-118):clamp(C.x + Math.cos(C.yaw) * 1.65, -118, EAST346 - 2), sz = C.x< -118?23.25:clamp(C.z - Math.sin(C.yaw) * 1.65, -59, SR1 + 1.1);
+      const sx = C.x< -118?clamp(C.x,WEST402+1,-118):clamp(C.x + Math.cos(C.yaw) * 1.65, -118, EAST346 - 2), sz = C.z>(BW0+BW1)/2?farCurb437(sx)+.8:C.x< -118?23.25:clamp(C.z - Math.sin(C.yaw) * 1.65, -59, SR1 + 1.1);
       pl.pos.set(sx, app.world.groundAt(sx, sz, C.y + 1), sz); pl.vel.set(0, 0, 0); pl.root.visible = true; pl.rig.visible = true;
       if (keepShift) {
         this.parkedVan = C; this.label(C.g, '🚐 정차 중 · 다시 타기 [E]'); this.C = null; this.k = null;
@@ -4704,7 +4798,7 @@ class Exterior {
       this.beltWall = { strip, floorS, concW, bandM };
       buildPass402(g,sideM,curbStone,strip,floorS,concW);
       const shoulder = mat('beltShoulder', { color: '#8e8c86', roughness: 0.9 });
-      const edge423 = [[-800, JX.x1], [JX.x2, XW423 - 2.9], [XW423 + 2.9, 118], [134, 172.6], [178.4, 800]];   // v423: 횡단보도로 걸어 나가는 자리는 낮은 턱 · 띠 조명 · 관목을 비움
+      const edge423 = [[-800, UTURN437[0]], [UTURN437[1], JX.x1], [JX.x2, XW423 - 2.9], [XW423 + 2.9, 118], [134, 172.6], [178.4, 800]];   // v423: 횡단보도로 걸어 나가는 자리는 낮은 턱 · 띠 조명 · 관목을 비움
       for (const [ax, bx2] of edge423) { strip(ax, bx2, z0 + 0.02, edge402, x => beltY(x), concW); strip(ax, bx2, z0 + 0.04, x => beltY(x) + 0.4, x => beltY(x), bandM); }
       for (const [ax, bx2] of [[-800, JX.x1], [JX.x2,118],[134, 800]]) { floorS(ax, bx2, z0, BW0, x => beltY(x) + 0.012, shoulder); }
       { const geo = [], R = rng(256); for (const [ax, bx2] of [[-216, JX.x1 - 1]]) for (let x = ax; x < bx2; x += 1.1) { const h = 0.4 + R() * (R() < 0.25 ? 1.8 : 0.9), w = 0.5 + R() * 0.8; geo.push(new THREE.IcosahedronGeometry(1, 0).scale(w, h, 0.25).translate(x, 0.25 - h * 0.5, z0 + 0.14)); if (R() < 0.6) geo.push(new THREE.IcosahedronGeometry(0.5 + R() * 0.3, 0).scale(1.2, 0.7, 0.8).translate(x + 0.5, 0.45, z0 - 0.05)); }
@@ -13452,12 +13546,13 @@ class World {
   inside(x, z) { return Math.abs(x) < HX && z > -HZN && z < HZ; }
   groundAt(x, z, y) {
     const lv = this.bld.current, base = levelY(lv);
-    if(lv===1&&z>=BW1-.15&&(x>=42||x< -540))return roadHeight402(x)+.15;
+    if(lv===1&&x>UTURN437[0]&&x<UTURN437[1]&&z>SR1&&z<BW0)return SITE_Y+dyX(x)+uturnY437(x,z);
+    if(lv===1&&z>=farCurb437(x)-.15&&(x>=42||x< -180||z<BW1+1.3))return roadHeight402(x)+(x>-190&&x<39?.186:.15);
     if(lv===1&&z>SR1+.15&&z<SR1+1.75&&x>0&&crossing406(x)!==undefined)return SITE_Y+dyX(x)+.17;   // v423: 화단 사이 보도 판 위
     if(lv===1&&z>SR1+1.45&&crossing406(x)!==undefined)return roadHeight402(x)+.035;
     if(lv===1&&[-535,-739].some(q=>Math.abs(x-q)<7.8)&&z>=SR1+1.5&&z<BW0)return SITE_Y+dyX(x)+edge402(x)+.19;
     if(lv===1&&x< -118&&z>=16&&z<SR1+1.8)return SITE_Y+dyX(x)+edge402(x)+(z>SR1+.1?.17:.005);
-    if(lv===1&&x>5.1&&x<14.9&&z>=BW1&&z<GS_Z345+3.8)return SITE_Y+dyX(10)+GS_Y345;
+    if(lv===1&&x>5.1&&x<14.9&&z>=BW1+1.3&&z<GS_Z345+3.8)return SITE_Y+dyX(10)+GS_Y345;
     if ((lv === 1 || lv === -1) && inRampXZ(x, z) && !(lv === 1 && y > base + FH - 1.2 && z > 0.5)) return Math.max(rampY(z), base + 0.02 - (lv === 1 ? 9 : 0));   // 주차장 경사로 (v194: 2층 중층 위는 제외)
     if (lv === 1 && TUN.in(x, z) && y < TUN.floor(x, z) + 2.0) return TUN.floor(x, z);   // v143: 북쪽 연결 터널
     let gy = lv === 1 && !this.inside(x, z) ? (LOWN.in(x, z) ? LOWN.y(x, z) : CHR.in(x, z) ? SITE_Y + CHR.y(x) : WLG.in(x, z) ? SITE_Y + WLG.y(x) : WSR.in(x, z) ? SITE_Y + WSR.y(z) : ALY.in(x, z) ? SITE_Y - ALY.dd(x, z) : SITE_Y) + dyX(x) : base + 0.02;
@@ -13498,17 +13593,17 @@ class World {
   }
   resolve(p, r) {
     for (let i = 0; i < 4 && this.push418(p, r); i++);   // v418: 옆 박스로 밀려 들어가면 한 번 더 풀어 줌
-    if(this.bld.current===1&&p.z>=BW1&&p.x>4.8&&p.x<15.2){
+    if(this.bld.current===1&&p.z>=BW1+2&&p.x>4.8&&p.x<15.2){
       p.x=clamp(p.x,5.2+r,14.8-r);p.z=clamp(p.z,GS_Z345-1.2+r,GS_Z345+3.5-r);return;
     }
     if(p===app.player?.pos&&(p.z<29.45||p.z>58.21))this.onCross406=null;
     // Crosswalks join the two sidewalks. Keep lateral motion inside painted stripes.
-    if(this.bld.current===1&&p.z>SR1+1.45&&(p.x>=41||p.x< -540)){
-      const x=crossing406(p.x);
-      if(p.z>=BW1+.22||(p.z>BW1-1&&x===undefined)){
-        const [lo,hi]=far406(p.x);p.x=clamp(p.x,lo,hi);
+    if(this.bld.current===1&&p.z>SR1+1.45){
+      const x=crossing406(p.x),curb=farCurb437(p.x);
+      if(p.z>=curb+.22||(p.z>curb-1&&x===undefined)){
+        p.x=clamp(p.x,...FAR437);
         const canopy=p.x>=232.6&&p.x<=243.4;
-        p.z=clamp(p.z,canopy?61.47:BW1+.32,p.x<0?61.23:p.x<183?62:61.5);
+        p.z=clamp(p.z,canopy?61.47:farCurb437(p.x)+.32,farBack437(p.x));
         return
       }
       if(x!==undefined){
@@ -15677,7 +15772,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
       { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
       { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 47.5, z: 11.6, c: '#c99a00' },
-      {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '남부순환로 버스정류장', e: '🚌', x: 40, z: BW1 - 1.6, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
+      {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '인헌중고 정류장 · 사당 방면', e: '🚌', x: 126, z: BW0 - 1.5, c: '#2f6fb0' }, { n: '모리아홀 건너편 정류장 · 낙성대 방면', e: '🚌', x: 49, z: BW1 + 2, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
     try { const T = XMAS_ON && XMAS.wpos(); if (T) L.push({ n: '성탄 트리', e: '🎄', x: T.x, z: T.z, c: '#2f6a4a' }); } catch (_) {}
     return L; },
@@ -23125,17 +23220,24 @@ let gsButton328;
    ========================================================= */
 const BUS349 = { PX1: 118.3, PX2: 133.7, PZ2: 29.5, FARE: 5, XFER: 90,
   B: null, ready: false, riding: null, leaving: false, mDw: -1, mAway: 99, lastOff: -1e9, belled: false, said: false, busy: false, _k: '', boardT: 0,
-  STOPS: { S: { n: '인헌중고·서울미술고', x: 126, no: '21-124' }, M: { n: '모리아홀 앞', x: 24, no: '21-125' }, A:{n:'예술인마을',x:-535}, D:{n:'사당역',x:-739} },
+  STOPS: { S: { n: '인헌중고·서울미술고', x: 126, no: '21-124' }, M: { n: '모리아홀 앞', x: 24, no: '21-125' }, A:{n:'예술인마을',x:-535}, D:{n:'사당역',x:-739}, ...Object.fromEntries(UP437.map(([k,n,x])=>[k,{n,x,up:1}])) },
   V: new THREE.Vector3(),
-  next403(k){return ({S:'M',M:'A',A:'D',D:'S'})[k]},
+  next403(k){return ({S:'M',M:'A',A:'D',D:'S',d:'a',a:'m',m:'s',s:'n',n:'d'})[k]},
+  up(k){return !!this.STOPS[k]?.up},              // 낙성대 방면(건너편) 정류장인가
+  end(k){return this.up(k)?'n':'D'},
+  bodyOf(k){return this.up(k)?this.U.body:this.B.body},
+  dwelling(k){return this.up(k)?this.U.dw>=0&&this.U.key===k:k==='S'?this.B.dw()>=0:this.mDw>=0&&this.dwKey===k},
   wy(x) { return SITE_Y + dyX(x)+edge402(x); },
-  init() { const E = app.ext, B = E && E.bus349; if (!B || !E.site) return false; this.B = B; this.ready = true;
+  init() { const E = app.ext, B = E && E.bus349; if (!B || !E.site || !E.up437) return false; this.B = B; this.U = E.up437; this.ready = true;
     // 승강장 바닥 높이 · 유리 벽 · 벤치 충돌
     EXT_PLATS.push({ x1: 118, x2: 134, z1: SR1 + 0.1, z2: 29.95, f: x => this.wy(x) + 0.19 });
     E.colliders.push({ x1: 122.42, x2: 128.68, z1: 26.62, z2: 26.8 }, { x1: 122.42, x2: 122.58, z1: 26.62, z2: 27.88 }, { x1: 128.52, x2: 128.68, z1: 26.62, z2: 27.88 },
       { x1: 123.84, x2: 127.27, z1: 26.8, z2: 27.42 }, { x1: 22.85, x2: 23.15, z1: SR1 + 1.27, z2: SR1 + 1.57 });
     // 벤치 다섯 자리 (앞쪽 = 버스 오는 남쪽)
     this.bench = []; for (let i = 0; i < 5; i++) { const x = 124.17 + i * 0.69; this.bench.push({ x, y: this.wy(x) + 0.68, z: 27.17, ry: 0, pose: 'sit', fy: this.wy(x) + 0.19, out349: [x, 27.85], i }); }
+    // v437: 건너편 정류장 다섯 곳 — 유리 벽 · 벤치 · 표지 기둥 충돌, 앉을 자리
+    for (const [, , X] of UP437) { const zb = upBack437(X); E.colliders.push({ x1: X - 2.95, x2: X + 2.95, z1: zb - 0.06, z2: zb + 0.06 }, { x1: X - 1.75, x2: X + 1.75, z1: zb - 0.68, z2: zb - 0.06 }, { x1: X + 4.25, x2: X + 4.35, z1: 58.7, z2: 58.8 });
+      for (let i = 0; i < 5; i++) { const x = X + (i - 2) * 0.69, fy = roadHeight402(x) + 0.15; this.bench.push({ x, y: fy + 0.5, z: zb - 0.47, ry: Math.PI, pose: 'sit', fy, out349: [x, zb - 1.15], i: -1 }); } }
     // 모리아홀 앞에도 정차 (원래 정류장 정차는 그대로)
     const c = B.c, orig = c.service;
     c.service = (dt, v) => {
@@ -23160,16 +23262,20 @@ const BUS349 = { PX1: 118.3, PX2: 133.7, PZ2: 29.5, FARE: 5, XFER: 90,
     const st = new THREE.CanvasTexture(sg); st.colorSpace = THREE.SRGBColorSpace; const sm = new THREE.MeshBasicMaterial({ map: st, transparent: true, toneMapped: false });
     for (const r of [0, Math.PI]) { const o = new THREE.Mesh(new THREE.CircleGeometry(0.34, 32), sm); o.position.set(x, 2.82, z + (r ? -0.012 : 0.012)); o.rotation.y = r; site.add(o); }
     box(1.0, 0.36, 0.06, dark, x, 1.86, z); face(M, x, 1.86, z + 0.032, 0); face(M, x, 1.86, z - 0.032, Math.PI);
-    this.boards = [S, M]; this.drawBoards(true); },
-  eta(k) { const B = this.B, x = B.body.position.x, xs = this.STOPS[k].x;
+    this.boards = [S, M]; S.x = 125.5; S.z = 27; M.x = 23; M.z = SR1;
+    for (const [k, , X] of UP437) { if (k === 'n') continue; const b = board(k, 1.35, 0.42), y = beltY(X) + 2.58, z = upBack437(X) - 1.2; b.x = X; b.z = z; box(1.45, 0.5, 0.07, dark, X - 1.7, y, z); face(b, X - 1.7, y, z + 0.04, 0); face(b, X - 1.7, y, z - 0.04, Math.PI); this.boards.push(b); }
+    this.drawBoards(true); },
+  eta(k) { if (this.up(k)) { if (this.dwelling(k)) return 0; const U = this.U, x = U.body.position.x, dist = q => q >= x - 0.1 && !(U.done === k && q === this.STOPS[k].x && q - x < 0.7) ? Math.max(0, q - x) : q - x + 1076, D = dist(this.STOPS[k].x);
+      let t = D / 9.6 + (U.dw >= 0 ? 9 - U.dw : 0); for (const [id, , q] of UP437) if (id !== k && id !== U.key && id !== U.done && dist(q) < D) t += 9; return t; }
+    const B = this.B, x = B.body.position.x, xs = this.STOPS[k].x;
     if(k==='S'?B.dw()>=0:this.mDw>=0&&k===this.dwKey)return 0;
     const dist=q=>x>=q-.1?Math.max(0,x-q):x+1076-q;
     let t=dist(xs)/9.2+Math.max(0,9-this.mDw)*(this.mDw>=0?1:0)+Math.max(0,10.4-B.dw())*(B.dw()>=0?1:0);
     for(const [id,s] of Object.entries(this.STOPS))if(dist(s.x)>.1&&dist(s.x)<dist(xs))t+=id==='S'?10.4:9;
     return t; },
   etaTxt(k) { const t = this.eta(k), open = this.doorOpen(k); return open ? '도착 · 지금 타세요' : t <= 0.01 ? '도착' : t < 8 ? '곧 도착' : `${Math.ceil(t)}초 후 도착`; },
-  doorOpen(k) { return k === 'S' ? this.B.dw() > 0.9 && this.B.dw() < 9.4 : k===this.dwKey && this.mDw > 0.9 && this.mDw < 8.3; },
-  drawBoards(force) { for (const b of this.boards) { const k = b.k, to = '사당역', txt = this.etaTxt(k), air = AIR426.bad() && performance.now() % 8000 < 3500 ? `😷 미세먼지 ${AIR426.G[AIR426.now().g].n}` : '', key = txt + air; if (!force && key === b.last) continue; b.last = key;
+  doorOpen(k) { return this.up(k) ? this.dwelling(k) && this.U.dw > 0.9 && this.U.dw < 8.3 : k === 'S' ? this.B.dw() > 0.9 && this.B.dw() < 9.4 : k===this.dwKey && this.mDw > 0.9 && this.mDw < 8.3; },
+  drawBoards(force) { const P = app.player?.pos; for (const b of this.boards) { if (!force && (!P || Math.hypot(P.x - b.x, P.z - b.z) > 70)) continue; const k = b.k, to = this.STOPS[this.end(k)].n, txt = this.etaTxt(k), air = AIR426.bad() && performance.now() % 8000 < 3500 ? `😷 미세먼지 ${AIR426.G[AIR426.now().g].n}` : '', key = txt + air; if (!force && key === b.last) continue; b.last = key;
       const c = b.cv.getContext('2d'), W = b.cv.width, H = b.cv.height; c.fillStyle = '#05100d'; c.fillRect(0, 0, W, H); c.textBaseline = 'middle';
       c.fillStyle = '#7dff8a'; c.font = '900 64px Arial'; c.textAlign = 'left'; c.fillText('5530', 22, 52);
       c.fillStyle = air ? '#ffb04a' : '#d8fbe0'; c.font = 'bold 34px "Malgun Gothic",sans-serif'; c.fillText(air || '▶ ' + to + ' 방면', 200, 54, W - 214);
@@ -23179,13 +23285,14 @@ const BUS349 = { PX1: 118.3, PX2: 133.7, PZ2: 29.5, FARE: 5, XFER: 90,
   // ── 앉을 자리: 벤치 (실사형 대기자가 앉은 자리는 빼기) ──
   seats() { if (!this.ready || this.riding) return []; const R = (this.B.bench || []).filter(r => r.root.visible), occ = this.B.occ || []; return this.bench.filter(s => !occ.includes(s.i) && !R.some(r => Math.abs(r.root.position.x - s.x) < 0.3)); },
   onPlatform(p) { return p.x > 117.5 && p.x < 134.5 && p.z > SR1 + 1.2 && p.z < 30; },
-  atStop(p) { for(const k of ['A','D'])if(Math.abs(p.x-this.STOPS[k].x)<7&&p.z>SR1-.45)return k; if (this.onPlatform(p)) return 'S'; if (Math.hypot(p.x - 23, p.z - SR1 - 1.1) < 3) return 'M'; return null; },
+  atStop(p) { if (p.z > BW0) { if (p.z > BW1 - 0.5) for (const [k, , x] of UP437) if (Math.abs(p.x - x) < 7) return k; return null; }
+    for(const k of ['A','D'])if(Math.abs(p.x-this.STOPS[k].x)<7&&p.z>SR1-.45)return k; if (this.onPlatform(p)) return 'S'; if (Math.hypot(p.x - 23, p.z - SR1 - 1.1) < 3) return 'M'; return null; },
   beep(kind) { try { this.ac ??= new (window.AudioContext || window.webkitAudioContext)(); const ac = this.ac, t0 = ac.currentTime, seq = kind === 'ding' ? [[880, 0, 0.35], [660, 0.32, 0.5]] : kind === 'no' ? [[220, 0, 0.25]] : [[1568, 0, 0.12]];
       for (const [f, s, d] of seq) { const o = ac.createOscillator(), g = ac.createGain(); o.type = kind === 'ding' ? 'sine' : 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + s); g.gain.exponentialRampToValueAtTime(kind === 'ding' ? 0.2 : 0.09, t0 + s + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d); o.connect(g); g.connect(ac.destination); o.start(t0 + s); o.stop(t0 + s + d + 0.02); } } catch (_) {} },
-  seatWorld(st) { const b = this.B.body; b.updateWorldMatrix(true, false); const v = b.localToWorld(this.V.set(-1.9, 0.88, 0.84)); st.x = v.x; st.y = v.y; st.z = v.z; st.fy = v.y - 0.5; st.ry = b.rotation.y + Math.PI / 2; },
+  seatWorld(st) { const b = this.bodyOf(st.k437); b.updateWorldMatrix(true, false); const v = b.localToWorld(this.V.set(-1.9, 0.88, 0.84)); st.x = v.x; st.y = v.y; st.z = v.z; st.fy = v.y - 0.5; st.ry = b.rotation.y + Math.PI / 2; },
   // ── 타기 ──
   async board(k) { const pl = app.player; if (this.busy || this.riding || app.state !== 'play') return;
-    if(k==='D'||!this.doorOpen(k)||this.atStop(pl.pos)!==k)return; if (!pl.chibi) return ui.toast('이 캐릭터로는 버스 좌석에 앉을 수 없어요');
+    if(k===this.end(k)||!this.doorOpen(k)||this.atStop(pl.pos)!==k)return; if (!pl.chibi) return ui.toast('이 캐릭터로는 버스 좌석에 앉을 수 없어요');
     if (RIDE.k || RIDE.C) return ui.toast('🛴 타고 있는 탈것을 먼저 반납해 주세요');
     const now = performance.now() / 1000, xfer = now - this.lastOff < this.XFER, fare = xfer ? 0 : this.FARE;
     if (fare && !WAL.spend(fare)) { this.beep('no'); return ui.toast(`💳 달란트가 부족해요 · 버스 요금 ${fare} 달란트 (출석 도장과 활동으로 모아 보세요)`); }
@@ -23193,21 +23300,21 @@ const BUS349 = { PX1: 118.3, PX2: 133.7, PZ2: 29.5, FARE: 5, XFER: 90,
     const to=this.next403(k);
     if (pl.seat) { this.leaving = true; pl.standUp(); this.leaving = false; }
     app.state = 'moving'; pl.vel.set(0, 0, 0); $('fade').classList.add('on'); await wait(260);
-    const st = { x: 0, y: 0, z: 0, ry: 0, pose: 'sit', fy: 0, bus349: true }; this.seatWorld(st);
+    const st = { x: 0, y: 0, z: 0, ry: 0, pose: 'sit', fy: 0, bus349: true, k437: k }; this.seatWorld(st);
     this.riding = { from: k, to, st, jumped: false, t: 0 }; this.belled = false; this.said = false;
-    pl.pos.set(st.x, st.y, st.z); pl.sitDown(st); pl.sitK = 1; app.camCtl.pitch = 0.1; app.camCtl.yaw = this.B.body.rotation.y - Math.PI / 2; this.camOn = false;
+    pl.pos.set(st.x, st.y, st.z); pl.sitDown(st); pl.sitK = 1; app.camCtl.pitch = 0.1; app.camCtl.yaw = this.bodyOf(k).rotation.y - Math.PI / 2; this.camOn = false;
     await nextFrame(); $('fade').classList.remove('on'); app.state = 'play'; this.busy = false;
     ui.toast(fare ? `💳 삑! 교통카드 −${fare} 달란트 · 다음 정류장은 ${this.STOPS[to].n}` : `💳 삑! 환승입니다 (무료) · 다음 정류장은 ${this.STOPS[to].n}`); },
   bell() { if (!this.riding) return; if (!this.belled) { this.belled = true; this.beep('ding'); ui.toast(`🔔 하차 벨을 눌렀어요 · 다음 정류장 ${this.STOPS[this.riding.to].n}에서 내려요`); } },
   // ── 내리기 ──
   async alight(force) { const R = this.riding, pl = app.player; if (!R || this.busy) return; const k = R.to;
     this.leaving = true; if (pl.seat) pl.standUp(); this.leaving = false; this.riding = null; this.restoreCam();
-    if (k === 'S') pl.pos.set(122.6, this.wy(122.6) + 0.21, 28.9); else {const x=this.STOPS[k].x+1.2;pl.pos.set(x,this.wy(x)+.17,SR1+.85)}
-    pl.vel.set(0, 0, 0); pl.root.rotation.y = 0; app.camCtl.yaw = Math.PI; app.camCtl.pitch = 0.28; this.lastOff = performance.now() / 1000; this.noBoard = k;   // 방금 내린 버스엔 다시 타라고 하지 않기
+    if (k === 'S') pl.pos.set(122.6, this.wy(122.6) + 0.21, 28.9); else if (this.up(k)) { const x = this.STOPS[k].x + 2.4; pl.pos.set(x, roadHeight402(x) + 0.17, 59.4); } else {const x=this.STOPS[k].x+1.2;pl.pos.set(x,this.wy(x)+.17,SR1+.85)}
+    pl.vel.set(0, 0, 0); { const far = this.up(k); pl.root.rotation.y = far ? Math.PI : 0; app.camCtl.yaw = far ? 0 : Math.PI; } app.camCtl.pitch = 0.28; this.lastOff = performance.now() / 1000; this.noBoard = k;   // 방금 내린 버스엔 다시 타라고 하지 않기
     ui.toast(`🚏 ${this.STOPS[k].n} 정류장에 내렸어요 · ${this.XFER}초 안에 다시 타면 환승 무료`);
     if (force || app.state !== 'play') return; this.busy = true; $('fade').classList.add('on'); await wait(200); await nextFrame(); $('fade').classList.remove('on'); this.busy = false; },
   restoreCam() { const C = app.camCtl; if (this.fov0) { C.cam.fov = this.fov0; C.cam.updateProjectionMatrix(); this.fov0 = 0; } this.camOn = false; },
-  cam(C, dt) { const b = this.B.body; b.updateWorldMatrix(true, false); const pos = b.localToWorld(this.V.set(-4.25, 2.02, 0.12));
+  cam(C, dt) { const b = this.bodyOf(this.riding.from); b.updateWorldMatrix(true, false); const pos = b.localToWorld(this.V.set(-4.25, 2.02, 0.12));
     if (!this.camOn) { this.camOn = true; this.fov0 = C.cam.fov; }
     const fov = C.cam.aspect < 1 ? 82 : 70; if (Math.abs(C.cam.fov - fov) > 0.1) { C.cam.fov = lerp(C.cam.fov, fov, 1 - Math.exp(-5 * dt)); C.cam.updateProjectionMatrix(); }
     const pitch = clamp(C.pitch, -0.35, 0.6), fw = new THREE.Vector3(-Math.sin(C.yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(C.yaw) * Math.cos(pitch));
@@ -23223,7 +23330,7 @@ const BUS349 = { PX1: 118.3, PX2: 133.7, PZ2: 29.5, FARE: 5, XFER: 90,
       for (const { leaf, x, s } of B.doors) { if (x > 0) { const an = open * 1.52; leaf.rotation.y = -s * an; leaf.position.set(x + s * (0.62 - 0.31 * Math.cos(an)), 0, 1.273 - 0.31 * Math.sin(an)); } else leaf.position.set(x + s * (0.31 + 0.62 * open), 0, 1.273 + 0.075 * open); }
       for (const a of B.passengers || []) a.root.visible = false; }
     const p = pl.pos, R = this.riding;
-    if ((this._bt = (this._bt || 0) - dt) <= 0) { this._bt = 0.4; const near = Math.min(Math.hypot(p.x - 125.5, p.z - 27), Math.hypot(p.x - 23, p.z - SR1)); if (near < 70 || R) this.drawBoards(); }
+    if ((this._bt = (this._bt || 0) - dt) <= 0) { this._bt = 0.4; this.drawBoards(); }
     if (R) { R.t += dt; const st = R.st;
       if (app.bld.current !== 1 || app.state === 'lobby' || pl.seat !== st) { if (!this.busy) this.alight(true); return; }
       this.seatWorld(st); pl.pos.set(st.x, st.y, st.z);
@@ -23233,20 +23340,24 @@ const BUS349 = { PX1: 118.3, PX2: 133.7, PZ2: 29.5, FARE: 5, XFER: 90,
       }
       if (!this.said && left < 7 && left > 0) { this.said = true; this.beep('ding'); ui.toast(`📢 이번 정류장은 ${this.STOPS[R.to].n}입니다`); }
       if(this.doorOpen(R.to)&&R.t>3){
-        if(this.belled||R.to==='D'||R.to==='S'){this.alight(false);return}
+        if(this.belled||R.to==='D'||R.to==='S'||R.to==='n'){this.alight(false);return}
         if(!R.passed403){R.passed403=R.to;ui.toast(this.STOPS[R.to].n+' 정차 중 · 내리려면 하차 벨을 눌러 주세요')}
       }
       this.hud(`<span>🚌 5530 · 다음 정류장 <b>${this.STOPS[R.to].n}</b> · ${left < 0.5 ? '도착' : left < 8 ? '곧 도착' : '약 ' + Math.ceil(left) + '초'}</span><button style="border:0;border-radius:16px;background:${this.belled ? '#c9372c' : '#2c6b48'};color:#fff;font:700 13px system-ui;padding:7px 12px;cursor:pointer">🔔 ${this.belled ? '벨 누름' : '하차 벨'}</button>`, () => this.bell());
       return; }
-    if (this.noBoard && !this.doorOpen(this.noBoard) && !(this.noBoard !== 'S' ? this.mDw >= 0 : this.B.dw() >= 0)) this.noBoard = null;
+    if (this.noBoard && !this.doorOpen(this.noBoard) && !this.dwelling(this.noBoard)) this.noBoard = null;
     const k = app.state === 'play' && app.bld.current === 1 && !app.menuOpen && !RIDE.C && !HS.lockActive() ? this.atStop(p) : null;
-    if(k==='D'){this.hud('<span>🚏 사당역 · 5530 종점</span>');return} if (!k || k === this.noBoard) { this.hud(null); return; }
-    const open = this.doorOpen(k), to = k==='D'?'S':'D', xfer = performance.now() / 1000 - this.lastOff < this.XFER;
+    if(k==='D'||k==='n'){this.hud(k==='D'?'<span>🚏 사당역 · 5530 종점 · 낙성대 방면은 <b>길 건너편</b>에서 타요</span>':'<span>🚏 낙성대역 · 5530 종점 · 사당 방면은 <b>길 건너편</b>에서 타요</span>');return} if (!k || k === this.noBoard) { this.hud(null); return; }
+    this.hurry(k);
+    const open = this.doorOpen(k), to = this.end(k), xfer = performance.now() / 1000 - this.lastOff < this.XFER;
     const btn = open ? `<button style="border:0;border-radius:16px;background:#ffb619;color:#1b1406;font:800 14px system-ui;padding:8px 14px;cursor:pointer">💳 타기 ${xfer ? '(환승 무료)' : '(' + this.FARE + ' 달란트)'}</button>` : '';
-    this.hud(`<span>🚏 <b>${this.STOPS[k].n}</b> · 5530 ${this.STOPS[to].n} 방면 · <b style="color:#ffd23f">${this.etaTxt(k)}</b>${!open && k === 'S' && !pl.seat ? ' · 벤치에 앉아 기다려요' : ''}</span>${btn}`, open ? () => this.board(k) : null); },
-  jump() { const B = this.B, cs = app.ext.cars, lz = B.c.lz; let x = 200;
-    for (let t = 0; t < 30; t++, x += 5) if (!cs.some(o => o !== B.c && o.belt && o.lz === lz && Math.abs(o.car.position.x - x) < 16)) break;
-    B.body.position.x = Math.min(x, 280); B.c.v = B.c.speed; ui.toast('🚌 버스가 동네를 한 바퀴 돌아요…'); }
+    this.hud(`<span>🚏 <b>${this.STOPS[k].n}</b> · 5530 ${this.STOPS[to].n} 방면 · <b style="color:#ffd23f">${this.etaTxt(k)}</b>${!open && (k === 'S' || this.up(k)) && !pl.seat ? ' · 벤치에 앉아 기다려요' : ''}</span>${btn}`, open ? () => this.board(k) : null); },
+  // v437: 정류장에서 기다리는데 버스가 한참 멀면, 보이지 않는 먼 곳에서 이쪽으로 바로 출발시킴 (오래 기다리지 않게)
+  hurry(k) { if (this.riding || k === this.end(k) || this.eta(k) < 32) return; const up = this.up(k), c = up ? this.U.c : this.B.c, b = this.bodyOf(k), px = app.player.pos.x;
+    if (Math.abs(b.position.x - px) < 260 || (up ? this.U.dw >= 0 : this.mDw >= 0 || this.B.dw() >= 0)) return;
+    const s = up ? 1 : -1, x = clamp(this.STOPS[k].x - s * 230, -790, 281);
+    if (app.ext.cars.some(o => o !== c && o.belt && Math.abs(o.lz - c.lz) < 0.6 && Math.abs(o.car.position.x - x) < 13)) return;
+    b.position.x = x; b.position.y = beltY(x); c.v = c.speed; if (up) this.U.done = null; }
 };
 /* ── v350: 🎄 성탄 이벤트 — ① 닉네임 필수 입력 ② 성탄 굿즈 1차 (산타 모자 3색 · 포토 프레임 · 2026 성탄 배지) ③ 본당 앞 마당 대형 트리 · 거리별 캐롤 · 그림 카드 걸기
    카드 저장: board/xtree/{id} = { uid, name, title:'', body, bg, t, likes:{uid:true}, rep:{uid:true} } (게시판과 같은 규칙 · 새 규칙 배포 필요 없음)
@@ -23771,8 +23882,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 function gsVisit328(){
   const p=app.player?.pos;
-  const inside=p&&p.z>=BW1&&p.z<GS_Z345+3.8&&Math.abs(p.x-10)<4.9;
-  const near=p&&Math.abs(p.x-10)<4&&Math.abs(p.z-SR1)<3;
+  const inside=p&&p.z>=BW1+2&&p.z<GS_Z345+3.8&&Math.abs(p.x-10)<4.9;
+  const near=p&&Math.abs(p.x-10)<4&&(Math.abs(p.z-SR1)<3||p.z>BW1-1&&p.z<BW1+2);
   if(!p||app.state!=='play'||app.bld.current!==1||app.menuOpen||HS.lockActive()||app.player.seat||(!near&&!inside)){
     if(gsButton328)gsButton328.hidden=true;return;
   }
@@ -23782,7 +23893,7 @@ function gsVisit328(){
     document.body.append(b);
     b.onclick=()=>{
       if(HS.lockActive()||app.state!=='play')return;
-      if(app.player.pos.z>=BW1)linkTeleport(1,10,SITE_Y+dyX(10)+.18,SR1-.4,Math.PI,'모리아홀 앞길');
+      if(app.player.pos.z>=BW1+2)linkTeleport(1,10,SITE_Y+dyX(10)+.18,SR1-.4,Math.PI,'모리아홀 앞길');
       else linkTeleport(1,10,SITE_Y+dyX(10)+GS_Y345,GS_Z345-.57,0,'GS25 모리아홀점');
     };
   }
@@ -28125,7 +28236,7 @@ function loop() {
     // 위치 표시 · 엘리베이터 안내
     const p = app.player.pos, inside = app.world.inside(p.x, p.z);
     const F = floorInfo(app.state === 'elev' ? ELV.lv : lv === 1 && p.y > FH - 1.2 ? 2 : lv);
-    if(lv===1&&!inside&&p.z>BW1+.2)ui.where('1F',p.x<0?'사당 방면 맞은편 보도':p.x<96?'해오름교회 앞':p.x>222?'낙성대역 8번 출구':'남부순환로 상점가','횡단보도로 건너가세요');
+    if(lv===1&&!inside&&p.z>BW1+.2)ui.where('1F',p.x< -706?'사당역 건너편':p.x< -550?'사당동 상점가 건너편':p.x< -360?'예술인마을 건너편':p.x< -145?'까치고개 건너편':p.x<41?'모리아홀 건너편':p.x<96?'해오름교회 앞':p.x>222?'낙성대역 8번 출구':'남부순환로 상점가',p.x< -250?'낙성대역 방면 오르막':p.x<41?'낙성대역 방면으로 이어져요':'횡단보도로 건너가세요');
     else if(lv===1&&!inside&&p.z>23&&crossing406(p.x)!==undefined)ui.where('1F','남부순환로 횡단보도',pedestrian406(crossing406(p.x))?'보행 신호 · 건너세요':'보행 신호를 기다리세요');
     else if (lv === 1 && !inside && app.state !== 'elev') ui.where('1F',p.x< -706?'사당역 앞':p.x< -550?'사당동 상점가':p.x< -360?'예술인마을 방면':p.x< -145?'까치고개':p.x< -115?'남부순환로':'모리아홀 앞 광장',p.x< -706?'낙성대역 방면으로 돌아갈 수 있어요':p.x< -115?(p.x< -260?'사당역 방면 내리막':p.x< -235?'관악까치자연길':'까치고개 오르막'):'정문으로 들어가 보세요');
     else ui.where(F.key, F.name, F.sub);
