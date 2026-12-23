@@ -10,6 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
+import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* =========================================================
@@ -608,7 +609,15 @@ function direction343(){
 }
 
 
+// v436: 가게 이름 → 업종
+const KIND436={'김창일스시':['sushi'],'식당':['sushi'],'두리닭발':['korean',{food:[56],more:[60,59]}],'복권판매점':['lotto'],'부대찌개':['korean',{theme:{lamp:'pendant',shade:'#e0ab24',steel:1,seat:{metal:1,seat:'#d9a021'},menuBg:'#6b4a10'}}],'로마양복점':['tailor'],'초원옥':['korean'],
+  '분식':['snack'],'약국':['pharmacy'],'아이스크림':['ice'],'똥머리 헤어':['hair'],'종보당':['gold'],'시드 스터디카페':['study'],'문구 · 복사':['variety',{goods:[45,46,42,40,38],accent:'#2f6fb0'}],'수제 빵집':['bakery'],'국수 · 김밥':['korean',{food:[50,50,51],more:[51,59]}],
+  'zero STORE':['variety',{accent:'#3a4152'}],'송사부':['snack',{food:[54,53,54],accent:'#a5722a'}],'착한손만두':['steam'],'곡물 가게':['grain'],'생활 잡화':['variety'],'프랭크버거':['burger',{accent:'#1b6243'}],'우수빌딩':['clinic'],'MEGA':['cafe',{theme:{shade:'#f2bd16',wood:'#33302d',seat:'#d9a61a',apron:'#2a2723'}}],'신전떡볶이':['snack',{accent:'#b3261e'}]};
 function shop343(g,x,y,z,rot,width,height,title,items,mode,seed){
+  if(KIND436[title]&&mode!=='stall'){
+    const [kind,more]=KIND436[title];
+    shop436({g,x:x+.006*Math.sin(rot),y,z:z+.006*Math.cos(rot),rot,w:width-.04,h:height-.03,sill:Math.max(.08,y-height/2-.14),kind,title,items,seed,...more});
+  }
   const r=rng(343+seed*131),market=mode==='stall',W=market?512:1024,H=market?320:384;
   const accent=['#7d3526','#285751','#364759','#975a26','#563940','#35533e'][seed%6];
   const map=canvasTex(W,H,c=>{
@@ -705,7 +714,7 @@ function shop343(g,x,y,z,rot,width,height,title,items,mode,seed){
     for(const d of [-1,1]){
       const u=d*width*.135;
       bx(g,.045,height,.056,frame,x+u*Math.cos(rot)+.057*Math.sin(rot),y,z-u*Math.sin(rot)+.057*Math.cos(rot)).rotation.y=rot;
-      bx(g,.039,.44,.045,mat('handle343',{color:0xdbbe89,metalness:.63}),x+.102*Math.sin(rot)+d*.09*Math.cos(rot),y-.14,z+.102*Math.cos(rot)-d*.09*Math.sin(rot)).rotation.y=rot;
+      bx(g,.026,.46,.034,mat('handle343',{color:0xc4c9cc,metalness:.85,roughness:.24}),x+.102*Math.sin(rot)+d*.09*Math.cos(rot),y-.14,z+.102*Math.cos(rot)-d*.09*Math.sin(rot)).rotation.y=rot;
     }
   }
 }
@@ -2123,6 +2132,20 @@ function street338(g,ext){
   const glow406=[];
   for(const [x,w,h,name] of [...shops406,[191,15,0,'세븐일레븐'],[207,15,0,'한밀'],[220,10,0,'싸다김밥'],[233,15,0,'GS25'],[249,16,0,'한국해양소년단연맹']]){
     const z=h?62.93:61.67,shop=x===191||x===233||x===117;
+    {
+      const K={'축산신문':['news'],'한길약국':['pharmacy'],'낙성대 치과':['clinic'],'정다운 식당':['korean',{items:['솥밥정식','된장찌개','제육볶음'],food:[49,60],theme:{lamp:'pendant',shade:'#6f2d22'}}],'인헌 부동산':['realty'],'봉천커피':['cafe'],'세븐일레븐':['mart',{accent:'#1f7a4c'}],'한밀':['bakery',{items:['식빵','단팥빵','소금빵']}],'싸다김밥':['korean',{items:['야채김밥','참치김밥','라볶이'],food:[51],more:[52,50],mix:[52],theme:{wall:[3,'#f8f3e6',.2],back:[3,'#f8f3e6',.2],wain:[2,'#e08a34',.5],menuBg:'#d8641f',beam:'#e07a26',apron:'#d8641f',wood:'#e0bd86'}}],'GS25':['mart',{accent:'#0e7fb0'}]}[name];
+      if(K){
+        const sw=w-.24,fz=z-.31,fm=mat('front436',{color:0x2d3236,metalness:.5,roughness:.36});
+        shop436({g,x,y:1.52,z:fz+.02,rot:Math.PI,w:sw,h:2.56,sill:.12,head:.24,d:w>13?6.6:6,kind:K[0],title:name,seed:300+x,...K[1]});
+        // 어두운 색유리 대신 맑은 유리와 가는 문틀
+        const n=Math.round(sw/1.9);
+        for(let i=0;i<=n;i++)bx(g,.06,2.62,.1,fm,x+(i/n-.5)*sw,1.51,fz,{cast:false});
+        for(const y of [.24,2.32,2.8])bx(g,sw,.06,.11,fm,x,y,fz,{cast:false});
+        const glassM=shop343.glass436??=(()=>{const m=new THREE.MeshStandardMaterial({color:0x9fb6bd,roughness:.08,metalness:.1,transparent:true,opacity:.035,envMapIntensity:.5,depthWrite:false});return m})();
+        plane(g,sw,2.56,glassM,x,1.52,fz-.03,Math.PI).userData.noAO=true;
+        const dx=sw/n*(n%2?0:.5);for(const s of [-1,1])bx(g,.03,.5,.04,mat('pull436',{color:0xc9ced0,metalness:.8,roughness:.25}),x+dx+s*.1,1.2,fz-.09,{cast:false});
+      }
+    }
     for(let i=-3;i<=3;i++){
       const u=x+i*w/7;
       block(u,1.45,z,w/7-.05,2.6,.09,0x233540);
@@ -2538,7 +2561,7 @@ function details331(g,ext){
   blocks404(g,new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial(),leaves);
 }
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !iosHome397, alpha: true, powerPreference: 'high-performance' });   // v193: LED 자리에 구멍을 뚫어 뒤의 유튜브가 비치게
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !iosHome397, alpha: true, stencil: true, powerPreference: 'high-performance' });   // v193: LED 자리에 구멍을 뚫어 뒤의 유튜브가 비치게
 renderer.localClippingEnabled = true;
 renderer.setPixelRatio(iosHome397 ? 1 : Math.min(devicePixelRatio, IS_TOUCH?1.2:1.5));
 renderer.setSize(innerWidth, innerHeight);
@@ -2692,8 +2715,8 @@ const AO_DEPTH419 = !/[?&]ao=old/.test(location.search);   // ?ao=old : 예전 �
 class PostFX {
   constructor() {
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
-    const rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: IS_TOUCH?0:4 });   // v418: PC는 2 → 4 (난간 · 창틀 · 전선 같은 가는 선이 걸을 때 반짝이는 것 줄임)
-    rt.depthTexture = new THREE.DepthTexture(s.x, s.y, THREE.UnsignedIntType);
+    const rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: IS_TOUCH?0:4, stencilBuffer: true });   // v418: PC는 2 → 4 (난간 · 창틀 · 전선 같은 가는 선이 걸을 때 반짝이는 것 줄임)
+    rt.depthTexture = new THREE.DepthTexture(s.x, s.y, THREE.UnsignedInt248Type); rt.depthTexture.format = THREE.DepthStencilFormat;   // v436: 가게 내부는 유리창 자리를 스텐실로 표시해 그림
     // v419: 4배 안티앨리어싱은 마을을 그리는 버퍼(scene419)에만 — 예전엔 후처리 단계마다 4배 버퍼에 다시 그려 그래픽카드 시간이 많이 샜음 (화면 결과는 같음)
     const C = this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, depthBuffer: false }));
     this.scene419 = rt;
@@ -6709,6 +6732,7 @@ class Exterior {
       ribbon(x0 + 3.0, x1 - 0.6, 5.0, 1.7, FZ + 0.02, 4); ribbon(x0 + 3.0, x1 - 0.6, 8.4, 1.5, FZ + 0.02, 4); bx(g, 3.2, 1.3, 0.08, winD, x0 + 4.8, 11.6, FZ + 0.02, E);
       front(new THREE.PlaneGeometry(4.4, 0.6), sign('서울 지휘 아카데미', '#1a1a1d', '#f4f4f4', 4.4, 0.6, 'n'), x0 + 6.4, 6.75, FZ + 0.08);
       bx(g, x1 - x0 - 2.2, 2.6, 0.1, warm, (x0 + x1) / 2 + 0.9, 1.3, FZ + 0.03, E);   // 1층 식당 유리
+      shop436({ g, x: (x0 + x1) / 2 + 0.9, y: 1.36, z: FZ + 0.125, rot: 0, w: x1 - x0 - 2.3, h: 2.44, sill: .14, d: 6.4, kind: 'korean', title: '삼계탕', items: ['삼계탕', '설렁탕', '수육'], food: [49], theme: { lamp: 'pendant', shade: '#3a2a20' }, seed: 28 });
       { const roofT = canvasTex(128, 64, (c, w, h) => { c.fillStyle = '#26272a'; c.fillRect(0, 0, w, h); c.fillStyle = '#3b3d41'; for (let x = 0; x < w; x += 8) c.fillRect(x, 0, 4, h); }, { repeat: true }); roofT.repeat.set(6, 1); const rm = new THREE.MeshStandardMaterial({ map: roofT, roughness: 0.7 });
         const W = x1 - x0 - 1.6, cx = (x0 + x1) / 2 + 0.8, eave = new THREE.Mesh(new THREE.BoxGeometry(W, 0.12, 1.5), rm); eave.position.set(cx, 3.0, FZ + 0.65); eave.rotation.x = 0.38; eave.castShadow = true; g.add(eave);
         bx(g, W, 0.16, 0.18, black, cx, 3.27, FZ + 0.05); bx(g, W + 0.1, 0.1, 0.12, mat('ebWood', { color: '#5a3a24', roughness: 0.6 }), cx, 2.72, FZ + 1.3, E);   // 기와 마루 · 서까래 끝
@@ -7927,6 +7951,11 @@ class Exterior {
           c.fillStyle=gradient;c.fillRect(0,0,W,H);
           for(let j=0;j<18;j++){c.fillStyle='rgba(15,18,24,.06)';c.fillRect(j,0,1,H);c.fillRect(W-j-1,0,1,H)}
         });
+        {
+          const home=x<130,K={home:'appliance',retail:'variety',books:'books',suits:'tailor',mobile:'mobile',pharmacy:'pharmacy',food:x>252?'burger':'korean'}[type];
+          const M=home?{title:'CUCKOO'}:type==='retail'?{items:['주방','욕실','수납','문구'],title:'다이소'}:type==='suits'?{items:['맞춤정장','셔츠 · 타이']}:type==='mobile'?(x<182?{items:['LG U+','인터넷 · TV'],accent:'#d6007f'}:{items:['KT','기가 인터넷'],accent:'#1b1d22'}):x>252?{items:['와퍼','치즈와퍼','불고기와퍼'],accent:'#b5261c'}:type==='food'?{items:['소고기쌀국수','분짜','볶음밥'],food:[57],more:[51,60],theme:{wall:[7,'#e9eadb'],wain:[15,'#4f7058',.6],apron:'#355c46',menuBg:'#24483a',beam:'#355c46'},extra:['월남쌈','짜조','사이공 맥주','연유커피']}:{};
+          shop436({g,x,y:h*.5+.11,z:F-.03,rot:0,w:w-.14,h:h-.3,sill:.22,head:.2,d:type==='retail'?6.4:5.4,kind:K,seed:Math.round(x),...M});
+        }
         const ground=plane(g,w,2.8,new THREE.MeshBasicMaterial({map:spill,transparent:true,depthWrite:false}),x,.201,F-1.39,0,-Math.PI/2);ground.userData.noAO=true;
         if(type==='food'||type==='books'){
           for(const side of [-1,1]){
@@ -8167,7 +8196,7 @@ class Exterior {
         }
       },184);
       m.map.anisotropy=4;m.emissiveMap=m.map;m.emissive.setScalar(1);nightGlow(m,.33,.81);
-      m.metalness=.14;m.roughness=.19;m.envMapIntensity=.64;
+      m.metalness=.14;m.roughness=.19;m.envMapIntensity=.64;m.transparent=false;
       m.onBeforeCompile=sh=>{
         light331.shader(sh);
         sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
@@ -8279,19 +8308,19 @@ class Exterior {
             bx(g,.14,.08,1.55,pave,x-side*.08,y-.86,z+k*1.94,E);
           }
           bx(g,.045,2.38,w-.24,dark,x-side*.04,1.52,z,E);
-          for(let k=-2;k<=2;k++)bx(g,.088,2.4,.054,pave,x-side*.09,1.52,z+k*w*.18,E);
+          for(let k=-2;k<=2;k++)if(Math.abs(k)===2||side<0&&j<2||j===5||j===6)bx(g,.088,2.4,.054,mat('mull436',{color:0x3b3f42,metalness:.5,roughness:.4}),x-side*.09,1.52,z+k*w*.18,E);
           const profiles343=side<0?[null,null,['goods','생활용품 주방용품 욕실용품'],['food','찹쌀도넛 꽈배기 고로케'],['food','고기만두 김치만두 찐빵']]:[['gold','순금 예물 시계'],['study','집중석 자유석 스터디룸'],['goods','필기구 노트 복사용지'],['food','소금빵 단팥빵 식빵'],['food','잔치국수 비빔국수 김밥']];
           const profile=profiles343[j];
           if(profile)poster343(g,x-side*.183,1.394,z+side*w*.39,-side*PI2,.62,1.01,profile[1].split(' ')[0],profile[1].split(' ')[2],j+(side>0?5:0));
           if(profile)shop343(g,x-side*.085,1.426,z,-side*PI2,w-.26,2.18,names[j],profile[1].split(' '),profile[0],12+j+(side>0?5:0));
           if(j===7)shop343(g,x-side*.085,1.42,z,-side*PI2,w-.26,2.15,side>0?'곡물 가게':'생활 잡화',(side>0?'흑미 찹쌀 보리':'그릇 수저 도마').split(' '),'goods',24+(side>0?1:0));
           if(side<0&&j<3){
-            if(j<2)display334(w-.25,x+.076,z,PI2,j===0);
+            if(j<2){display334(w-.25,x+.076,z,PI2,j===0);shop436({g,x:x+.09,y:1.45,z,rot:PI2,w:w-.3,h:2.16,sill:.2,d:6,kind:j?'burger':'beauty',title:names[j],items:j?['클래식버거','치즈버거','베이컨버거']:['스킨케어'],accent:j?'#ab2d23':'#8fbf2f',seed:90+j});}
             fascia334(names[j],w-.17,1,x+.14,3.04,z,PI2);
             if(!j)txt(5.8,.76,'#474741','#eee','고 래 가 주','800 62px serif',x+.15,4.87,z,PI2)
           }else if(names[j])txt(w-.17,.85,colors[j],j===4?'#ffe788':'#fff',names[j],'800 60px "Malgun Gothic",sans-serif',x-side*.11,3.02,z,-side*PI2);
           for(let n=-1;n<=1;n++){
-            bx(g,.048,.12,w*.28,pave,x-side*.079,1.16,z+n*w*.31,E);
+            if(!profile&&j!==7&&!(side<0&&j<2))bx(g,.048,.12,w*.28,pave,x-side*.079,1.16,z+n*w*.31,E);
             bx(g,.048,.05,w*.28,mat('lamp332',{color:0xffedcb,emissive:0xffdc9a,emissiveIntensity:.5}),x-side*.079,2.43,z+n*w*.31,E);
           }
           if(j>0&&j<5&&names[j]&&j!==3)bx(g,.8,.11,w-.1,mat('shop332'+j,{color:colors[j]}),x-side*.4,2.54,z,E).rotation.z=side*.19;
@@ -8305,7 +8334,7 @@ class Exterior {
       for(let [i,name] of ['프랭크버거','우수빌딩','MEGA','신전떡볶이'].entries()){
         const x=180.5+i*5,paint=mat('paint334'+i,{color:[0x186044,0x807568,0xffc518,0xc34140][i]});
         bx(g,4.83,2.37,.08,dark,x,1.42,-22.31,E);
-        for(let k=-2;k<=2;k++)bx(g,.067,2.36,.11,paint,x+k*1.15,1.42,-22.38,E)
+        for(let k of [-2,2])bx(g,.067,2.36,.11,paint,x+k*1.15,1.42,-22.38,E)
         shop343(g,x,1.402,-22.36,Math.PI,4.76,2.22,name,['치즈버거 불고기버거 감자튀김','한의원 안내 치과','아메리카노 카페라테 티','떡볶이 튀김 오뎅'][i].split(' '),['food','study','cafe','food'][i],27+i);
         fascia334(name,4.93,1.12,x,3.12,-22.41,Math.PI);
         if(i!==1)bx(g,4.86,.095,1,paint,x,2.44,-22.8,E).rotation.x=-.19;
@@ -8336,7 +8365,7 @@ class Exterior {
     // ⑧ 주황 타일 6층 ((주)마드모아젤 · 가로 현수막 · 1층 공차 · 요양센터)
     { const x1 = 194.8, x2 = 207.0, H = 19.8; box(x1, x2, H, tt('#d9a24a', 'rgba(140,90,30,.35)', 269, 1.0, 48)); wins(x1, x2, 2.4, 3.6, 5, 3.1, wW, 1.5, 1.3);
       txt(7.0, 0.8, null, '#7a2a1a', '(주)마드모아젤', '800 62px "Noto Sans KR"', (x1 + x2) / 2, H - 1.0, F + 0.05); txt(7.5, 0.7, '#ffffff', '#1f4fa8', '6·1가구필라테스 월9만9천원', '800 40px "Noto Sans KR"', (x1 + x2) / 2, 12.0, F + 0.06);
-      glazing.shop(g, 4.2, 2.6, shopGl, x1 + 2.6, 1.3, F + 0.02); txt(4.2, 0.7, '#c8202a', '#fff', '대실산요양센터 · Gong cha', '800 34px "Noto Sans KR"', x1 + 2.6, 3.0, F + 0.06); 
+      glazing.shop(g, 4.2, 2.6, shopGl, x1 + 2.6, 1.3, F + 0.02); shop436({ g, x: x1 + 2.6, y: 1.36, z: F + 0.034, rot: 0, w: 4.1, h: 2.44, sill: .14, kind: 'cafe', title: 'Gong cha', seed: 268, theme: { shade: '#a5232b', apron: '#a5232b', wood: '#a5764c', seat: '#a5232b' } }); txt(4.2, 0.7, '#c8202a', '#fff', '대실산요양센터 · Gong cha', '800 34px "Noto Sans KR"', x1 + 2.6, 3.0, F + 0.06); 
       for (let k = 0; k < 4; k++) cyl(g, 0.12, 0.2, 0.7, mat('coneOr'), x1 + 0.6 + k * 0.6, 0.53, F + 1.3, 10); }
     // ⑨ 흰 벽 6층 (창 거의 없음 · 꼭대기 세로 간판)
     { const x1 = 207.2, x2 = 213.2, H = 20.0; box(x1, x2, H, tt('#ecebe6', 'rgba(170,170,165,.25)', 270, 3, 128)); txt(0.8, 3.2, '#ffffff', '#c8302a', '마드모아젤', '800 40px "Noto Sans KR"', x2 - 0.8, H - 2.5, F + 0.05); plane(g, 2.4, 2.4, dark, (x1 + x2) / 2, 1.2, F + 0.02); }
@@ -8361,6 +8390,7 @@ class Exterior {
         const glass321=new THREE.MeshStandardMaterial({map:lounge,roughness:.14,metalness:.35,emissiveMap:lounge,emissive:0xffce91});
         glass321.userData.storefront318=true;nightGlow(glass321,.045,1.16);
         plane(g,8,2.6,glass321,x1+6.2,y,zf+.02);
+        shop436({g,x:x1+6.2,y,z:zf+.032,rot:0,w:7.94,h:2.54,sill:.22,head:.2,d:6,kind:y<2?'cafe':'lounge',title:'STARBUCKS',seed:320+Math.round(y),theme:{shade:'#1e3932',apron:'#00704a',wood:'#5d4030',seat:'#3f5a4e',menu:'black'}});
         for(let j=0;j<9;j++)bx(g,.048,2.6,.085,mat('er321Frame'),x1+2.2+j,y,zf+.075,E);
       } bx(g, 8.2, 0.12, 0.1, mat('erMull', { color: '#2a2a2a' }), x1 + 6.2, 3.35, zf + 0.06, E); for (let x = x1 + 2.2; x <= x1 + 10.2; x += 2) bx(g, 0.08, 6.2, 0.08, mat('erMull'), x, 3.4, zf + 0.06, E);
       bx(g,8.26,.94,.18,mat('er321CafeBand',{color:'#bebab1'}),x1+6.2,3.4,zf+.18,E);
@@ -8581,6 +8611,7 @@ class Exterior {
       for (const [a, b, h, name, col] of [[17, 25, 3.3, '행복 공인중개사', '#2f6b4f'], [27.5, 35.5, 3.3, '세탁 · 수선', '#2c5c8f']]) { const cx = (a + b) / 2, w = b - a;
         bx(g, w, h, 0.2, lit, cx, YT + h / 2, ZS + 2.2, E); for (const s of [a, b]) bx(g, 0.2, h, 2.2, podT, s, YT + h / 2, ZS + 1.1, E); bx(g, w, 0.2, 2.2, podT, cx, YT + h, ZS + 1.1, E);
         bx(g, w - 0.1, h - 0.15, 0.04, dglass, cx, YT + h / 2, ZS + 0.25, E); for (let k = 0; k <= 4; k++) bx(g, 0.08, h, 0.1, frame, a + 0.05 + k * (w - 0.1) / 4, YT + h / 2, ZS + 0.25, E); bx(g, w, 0.08, 0.1, frame, cx, YT + 2.3, ZS + 0.25, E);
+        shop436({ g, x: cx, y: YT + h / 2 + .03, z: ZS + 0.222, rot: Math.PI, w: w - 0.2, h: h - 0.3, sill: .14, head: .1, kind: a === 17 ? 'realty' : 'laundry', title: name, seed: 400 + a });
         const sm = new THREE.MeshStandardMaterial({ map: canvasTex(512, 48, (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); c.fillStyle = 'white'; c.font = '700 34px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, W / 2, H / 2 + 2); }), roughness: 0.5 });
         nightGlow(sm, 0.1, 0.55); face(w - 0.6, 0.38, sm, cx, YT + h + 0.25, ZS - 0.02); }
       // 옹벽 위 관목 띠 (스트리트뷰처럼 길게 이어짐)
@@ -22710,7 +22741,7 @@ async function boot() {
     RIDE.build();droneTick(0);
     // v419: 먼 구역과 성탄 트리도 여기서 지어 셰이더를 한 번에 준비 (예전엔 입장한 뒤에 짓느라 3~5초 멈춤)
     ui.progress(0.76, '동네 전체 짓는 중'); if (!LIVE_ALL) await app.ext.buildLater(true,true);
-    await nextFrame(); for (const o of [CLN, REC]) try { o.build(); } catch (e) { console.warn('[Moriah] prebuild', e); }   // 입장 뒤 첫 프레임에 짓던 플로깅 소품 · 레코드 가게
+    await nextFrame(); IN436.prepare(); await nextFrame(); for (const o of [CLN, REC]) try { o.build(); } catch (e) { console.warn('[Moriah] prebuild', e); }   // 입장 뒤 첫 프레임에 짓던 플로깅 소품 · 레코드 가게
     await nextFrame(); try { XTREE.build(); XT353.tick(0, app.atmo.night, XTREE); } catch (e) { console.warn('[Moriah] xtree', e); }
     applyQuality(app.quality);   // 방금 지은 구역의 재질에도 화질 설정을 미리 적용
     for (const n of nightMats) n.m.emissiveIntensity = lerp(n.day, n.night, app.atmo.night);
@@ -29634,5 +29665,9 @@ const AIR426 = {
     if (out) { this.folks(dt, bad, a?.g || 0); } this.me(dt, bad, a); }
 };
 TICKS.push(['air426', dt => AIR426.tick(dt)]);
+
+/* v436: 가게 내부 — 가까운 가게만 짓고 그림 */
+const IN436 = new Interiors436({ lite: IS_TOUCH || iosHome397, night: () => app.atmo?.night || 0 });
+TICKS.push(['in436', dt => { if (app.ext && app.bld?.current === 1) IN436.tick(dt, camera); }]);
 
 boot();
