@@ -141,7 +141,8 @@ export class Kit443 extends Builder436 {
     for (const [x, z, w, d, k] of this.feet) if (w < 6 && d < 6) put(x, z, w * .9, d * .9, k * .45, .3);
     const px = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) px[i * 4 + 3] = 255 * Math.min(.62, a[i]);
     const t = new THREE.DataTexture(px, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1 })); const uv = m.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setY(i, 1 - uv.getY(i));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1 })); m.geometry.type = 'BufferGeometry';   // decalize가 앞으로 당기면 러그 위로 비쳐서 대상에서 뺌
+    const uv = m.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setY(i, 1 - uv.getY(i));
     m.position.set(0, ctx.shade443, -5); m.userData.noCam = m.userData.noAO = true; m.renderOrder = 1; return m;
   }
 }
