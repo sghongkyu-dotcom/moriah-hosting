@@ -1,6 +1,6 @@
-// v443: 층마다 덧붙이는 몰딩 · 천장 설비 · 창가 · 가구 · 소품. 좌표는 층 안 좌표(동 +x · 남 +z · 바닥 0), 가구 앞은 +z.
+// v444: 층마다 덧붙이는 몰딩 · 천장 설비 · 창가 · 가구 · 소품. 좌표는 층 안 좌표(동 +x · 남 +z · 바닥 0), 가구 앞은 +z.
 import { CylinderGeometry } from 'three';
-import { M } from './interior443.js?v=443';
+import { M } from './interior444.js?v=444';
 
 const FONT = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif', PI = Math.PI, H2 = PI / 2, FH = 4.4, RZ = 9.62, RX = 13.62, Y0 = .04;
 const txt = (c, s, x, y, z, f, w, al = 'center', wt = 800) => { c.fillStyle = f; c.font = `${wt} ${z}px ${FONT}`; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y, w); };

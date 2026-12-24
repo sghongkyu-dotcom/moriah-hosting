@@ -1,10 +1,10 @@
-// v443: 모리아홀 내부 그래픽 — 창에서 들어온 빛과 구석 그늘 · 실제 크기의 재질 무늬와 요철 · 층마다 몰딩, 설비, 가구, 소품.
-// 한 층에 덧붙이는 물건은 재질 하나짜리 메시로 합쳐서 그리기 횟수를 늘리지 않아요. 층별 물건은 interior443-floors.js에 있어요.
+// v444: 모리아홀 내부 그래픽 — 창에서 들어온 빛과 구석 그늘 · 실제 크기의 재질 무늬와 요철 · 층마다 몰딩, 설비, 가구, 소품.
+// 한 층에 덧붙이는 물건은 재질 하나짜리 메시로 합쳐서 그리기 횟수를 늘리지 않아요. 층별 물건은 interior444-floors.js에 있어요.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Builder436, LAYER, cell436 } from './interior436.js?v=436';
-import { FLOORS443, PLANT443, SHELF443 } from './interior443-floors.js?v=443';
+import { FLOORS443, PLANT443, SHELF443 } from './interior444-floors.js?v=444';
 
 /* ---------- 실내 빛: 모든 표준 재질에 붙는 조각 ----------
    하늘빛은 창에서 멀어질수록 약해지고, 천장은 바닥에서 되비친 빛만 받아요. (예전엔 방 안쪽도 바깥과 똑같은 하늘빛을 받아 하얗게 떴음) */
@@ -30,16 +30,16 @@ export const LIGHT443 = { in: { value: new THREE.Vector4(0, 4.4, 0, 0) }, win: {
 /* ---------- 재질 무늬 ---------- */
 const TEX_GLSL = `
 uniform highp sampler2DArray tD443; uniform vec4 uF443,uG443; uniform vec2 uR443;
-vec3 wn443; vec2 st443; vec3 tu443,tv443; float h443; vec3 rb443=vec3(0.);
+vec3 wn443; vec2 st443; vec3 tu443,tv444; float h443; vec3 rb443=vec3(0.);
 // 세로 골 패널: x 간격(m) · y 1=둥근 골, 2=네모 루버
 float ribs443(){ if(uR443.x<=0.)return 1.; vec3 u=abs(wn443.x)>abs(wn443.z)?vec3(0.,0.,1.):vec3(1.,0.,0.); float c=dot(world331,u)/uR443.x,w=fwidth(c),x=(fract(c)-.5)*2.,a=clamp(1.5-w*3.,0.,1.),e=abs(x),g;
   if(uR443.y<1.5){ rb443=u*x*.95*a; g=mix(1.,.36,smoothstep(.62,1.,e)); return mix(.84,g*1.05,a); }
   float f=smoothstep(.6,.6+max(w*2.,.05),e); rb443=u*sign(x)*smoothstep(.5,.6,e)*(1.-f)*.7*a; return mix(.7,mix(1.,.14,f),a); }
-void axis443(float s,float turn){ vec3 a=abs(wn443),p=world331/s; tu443=vec3(1.,0.,0.); tv443=vec3(0.,1.,0.);
-  if(a.y>.707){tv443=vec3(0.,0.,1.);} else if(a.x>a.z){tu443=vec3(0.,0.,1.);}
-  if(turn>.5){vec3 t=tu443;tu443=tv443;tv443=t;} st443=vec2(dot(p,tu443),dot(p,tv443)); }
+void axis443(float s,float turn){ vec3 a=abs(wn443),p=world331/s; tu443=vec3(1.,0.,0.); tv444=vec3(0.,1.,0.);
+  if(a.y>.707){tv444=vec3(0.,0.,1.);} else if(a.x>a.z){tu443=vec3(0.,0.,1.);}
+  if(turn>.5){vec3 t=tu443;tu443=tv444;tv444=t;} st443=vec2(dot(p,tu443),dot(p,tv444)); }
 void bump443(inout vec3 nm,float l,float s,float k){ if(k<=0.)return; float e=.0022; vec2 o=vec2(e,0.);
-  float a=texture(tD443,vec3(st443+o.xy,l)).g,b=texture(tD443,vec3(st443+o.yx,l)).g; vec3 g=(tu443*(a-h443)+tv443*(b-h443))*k; g-=wn443*dot(g,wn443); nm=normalize((viewMatrix*vec4(normalize(inverseTransformDirection(nm,viewMatrix)-g),0.)).xyz); }
+  float a=texture(tD443,vec3(st443+o.xy,l)).g,b=texture(tD443,vec3(st443+o.yx,l)).g; vec3 g=(tu443*(a-h443)+tv444*(b-h443))*k; g-=wn443*dot(g,wn443); nm=normalize((viewMatrix*vec4(normalize(inverseTransformDirection(nm,viewMatrix)-g),0.)).xyz); }
 `;
 // 층마다 평균 밝기로 나눠, 무늬를 입혀도 원래 색이 어두워지지 않게
 const MEAN = [.96, .6, .62, .8, .74, .8, .5, .9, .72, .82, .62, .62, .72, .74, .4, .5];
