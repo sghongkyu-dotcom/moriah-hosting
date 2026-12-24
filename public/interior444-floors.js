@@ -1,25 +1,25 @@
 // v444: 층마다 덧붙이는 몰딩 · 천장 설비 · 창가 · 가구 · 소품. 좌표는 층 안 좌표(동 +x · 남 +z · 바닥 0), 가구 앞은 +z.
 import { CylinderGeometry } from 'three';
-import { M } from './interior444.js?v=444';
+import { M } from './interior444.js?v=445';
 
 const FONT = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif', PI = Math.PI, H2 = PI / 2, FH = 4.4, RZ = 9.62, RX = 13.62, Y0 = .04;
-const txt = (c, s, x, y, z, f, w, al = 'center', wt = 800) => { c.fillStyle = f; c.font = `${wt} ${z}px ${FONT}`; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y, w); };
+export const txt = (c, s, x, y, z, f, w, al = 'center', wt = 800) => { c.fillStyle = f; c.font = `${wt} ${z}px ${FONT}`; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y, w); };
 let k, ctx, R, L;
 const pick = a => a[R() * a.length | 0], rr = (a, b) => a + (b - a) * R();
 const BOOK = ['#8c3b32', '#2f4c5f', '#d9cfba', '#53663f', '#c99a3d', '#e9e5da', '#3a3a40', '#a3604a', '#6c86a1', '#f2efe6', '#7a5a80'];
 const KID = ['#e8705c', '#f0bd4a', '#5aa6d8', '#6fb873', '#b48ad0', '#f2a0b0'];
 const fab = (c, r = .92) => ({ c, l: 10, r }), wd = (c, o = {}) => ({ c, l: 13, r: .5, ...o });
 /* 넓은 면 (바닥 그늘 자국은 남기지 않음) */
-function face(x1, y1, z1, x2, y2, z2, n, o) {
+export function face(x1, y1, z1, x2, y2, z2, n, o) {
   const P = n[1] ? (n[1] > 0 ? [[x1, y1, z2], [x2, y1, z2], [x2, y1, z1], [x1, y1, z1]] : [[x1, y1, z1], [x2, y1, z1], [x2, y1, z2], [x1, y1, z2]])
     : n[2] ? (n[2] > 0 ? [[x1, y1, z1], [x2, y1, z1], [x2, y2, z1], [x1, y2, z1]] : [[x2, y1, z1], [x1, y1, z1], [x1, y2, z1], [x2, y2, z1]])
       : (n[0] > 0 ? [[x1, y1, z2], [x1, y1, z1], [x1, y2, z1], [x1, y2, z2]] : [[x1, y1, z1], [x1, y1, z2], [x1, y2, z2], [x1, y2, z1]]);
   const a = k.P.length / 3; for (const p of P) k.v(...p, ...n, 0, 0); k.tint(4, o); k.quad(a);
 }
-const bar = (x, y, z, w, h, d, o) => k.box(x, y, z, w, h, d, { nf: 1, skip: '', ...o });
+export const bar = (x, y, z, w, h, d, o) => k.box(x, y, z, w, h, d, { nf: 1, skip: '', ...o });
 
 /* ================= 가구 ================= */
-const F = {
+export const F = {
   sofa(x, z, ry, w = 2.2, c = '#b9ab95', o = {}) { k.at(x, Y0, z, ry, () => { const n = Math.max(1, Math.round((w - .36) / .72)), s = (w - .36) / n, m = fab(c);
     k.rbox(0, .2, 0, w - .06, .2, .82, .04, m); for (const i of [-1, 1]) { k.rbox(i * (w / 2 - .09), .36, 0, .18, .44, .84, .07, m); for (const j of [-1, 1]) k.cyl(i * (w / 2 - .12), 0, j * .32, .022, .1, { ...M.walnut, nf: 1 }, 8); }
     k.rbox(0, .52, -.34, w - .34, .5, .16, .06, m); for (let i = 0; i < n; i++) { const X = -w / 2 + .18 + (i + .5) * s; k.rbox(X, .37, .07, s - .015, .17, .68, .06, m); k.rbox(X, .62, -.2, s - .03, .4, .17, .07, m, -.16); }
@@ -80,7 +80,7 @@ function ceiling(z1, z2, o = {}) {   // 흡음 텍스 천장 + 설비
   for (const [X, Z] of [[-5, -11], [-5, 2], [4, -9], [4, 6.4], [-11, -2], [10.5, -9.5]]) { if (Z < z1 || Z > z2) continue; k.lathe(X, yy - .05, Z, [[.001, 0], [.05, .004], [.062, .05]], { c: '#f4f3ee', r: .4 }, 18); k.box(X + .03, yy - .052, Z, .012, .008, .012, { c: '#e2362c', e: 1.2, nf: 1 }); }
   for (const [X, Z] of [[-7, -9.4], [-7, 5.9], [6.4, -14], [2.2, 2.2]]) { if (Z < z1 || Z > z2) continue; k.lathe(X, yy - .018, Z, [[.001, 0], [.115, .001], [.13, .018]], { c: dark ? '#3a3d40' : '#e5e5e1', l: 8, r: .6 }, 22); }
 }
-function walls(o = {}) {   // 벽을 따라 걸레받이 · 문틀
+export function walls(o = {}) {   // 벽을 따라 걸레받이 · 문틀
   const B = { c: o.base || '#e2dcd0', l: 13, r: .5 }, h = .1, t = .014, Wl = ctx.walls.filter(c => c.x1 > -13.7 && c.x2 < 13.7 && Math.min(c.x2 - c.x1, c.z2 - c.z1) < .2 && Math.max(c.x2 - c.x1, c.z2 - c.z1) > .3 && c.y1 === undefined);
   for (const c of Wl) { const X = (c.x1 + c.x2) / 2, Z = (c.z1 + c.z2) / 2, hor = c.x2 - c.x1 > c.z2 - c.z1; for (const s of [-1, 1]) { if (hor) { bar(X, Y0 + h / 2, Z + s * ((c.z2 - c.z1) / 2 + t / 2), c.x2 - c.x1, h, t, B); if (o.rail) bar(X, 1.05, Z + s * ((c.z2 - c.z1) / 2 + .012), c.x2 - c.x1, .05, .024, B); } else { bar(X + s * ((c.x2 - c.x1) / 2 + t / 2), Y0 + h / 2, Z, t, h, c.z2 - c.z1, B); } } }
   const D = { c: o.door || '#c39a6b', l: 13, r: .5 };
@@ -89,8 +89,8 @@ function walls(o = {}) {   // 벽을 따라 걸레받이 · 문틀
       const q = o.into ? o.into(X, Z) : 0; if (q) { const w = g - .09; k.at(-g / 2 + .05, 0, q * .1, 0, () => k.at(0, 0, 0, -q * 1.62, () => { k.rbox(w / 2, 1.16, 0, w, 2.28, .04, .006, { ...D, v: 1 }); for (const f of [-1, 1]) { k.rbox(w / 2, 1.62, f * .021, w - .24, 1.0, .008, .003, { ...D, c: o.door2 || '#b88d5e', v: 1 }); k.rbox(w / 2, .56, f * .021, w - .24, .7, .008, .003, { ...D, c: o.door2 || '#b88d5e', v: 1 }); k.rbox(w - .1, 1.0, f * .055, .13, .02, .02, .008, M.steel); k.cyl(w - .05, .99, f * .03, .022, .02, M.steel, 10); } })); }
       for (const f of [-1, 1]) { k.rbox(g / 2 + .22, 1.18, f * .076, .075, .12, .012, .004, { c: '#f6f5f1', r: .35 }); k.box(g / 2 + .22, 1.185, f * .084, .035, .06, .006, { c: '#e6e4de', nf: 1, skip: '' }); } }); }
 }
-function windows(o = {}) { lining();   // 남쪽 · 북쪽 유리벽: 창턱과 롤스크린
-  for (const [s, Z] of [[1, 9.92], [-1, -19.92]]) { if (o.only && o.only !== s) continue; const m = { c: '#e9e6de', r: .5 }; k.box(0, .1, Z, 27.8, .12, .22, { ...m, nf: 1 }); k.box(0, .17, Z - s * .03, 27.8, .025, .3, { c: '#d9d3c6', l: 5, r: .3, nf: 1 }); k.box(0, 3.92, Z - s * .02, 27.8, .15, .14, { ...m, nf: 1, skip: 't' });
+export function windows(o = {}) { lining();   // 남쪽 · 북쪽 유리벽: 창턱과 롤스크린
+  for (const [s, Z] of [[1, 9.92], [-1, -19.92]]) { if (o.only && o.only !== s) continue; const m = { c: '#e9e6de', r: .5 }; k.box(0, .1, Z, 27.8, .12, .22, { ...m, nf: 1 }); k.box(0, .17, Z - s * .03, 27.8, .025, .3, { c: '#ddd6c8', r: .35, nf: 1 }); k.box(0, 3.92, Z - s * .02, 27.8, .15, .14, { ...m, nf: 1, skip: 't' });
     if (o.noBlind) continue; for (let i = 0; i < 14; i++) { const X = -13 + i * 2, h = [.35, .35, .8, .55, .35, 1.0, .5][(i * 3 + (s > 0 ? 0 : 2) + ctx.lv) % 7]; k.box(X, 3.85 - h / 2, Z - s * .03, 1.92, h, .006, { c: o.blind || '#e7e0d2', l: 10, r: .95, e: .02, nf: 1, skip: 'bt' }); k.rbox(X, 3.85 - h, Z - s * .03, 1.92, .026, .02, .008, M.steel); k.cyl(X + .9, 3.85 - h - .5, Z - s * .05, .003, h + .5, { c: '#c9c6be' }, 4); } }
 }
 function lining() {   // 서쪽 바깥 벽돌벽의 안쪽 면: 흰 벽 마감 · 걸레받이 (예전엔 건물 바깥 벽돌이 크게 비쳐 보였음)
@@ -103,8 +103,8 @@ function utility(z = -5.2) {   // 동쪽 벽: 소화전 · 분전함 · 온도 �
   k.at(X, 0, z + .9, -H2, () => { k.rbox(0, 1.35, .012, .12, .12, .024, .008, { c: '#f7f6f2', r: .3 }); k.box(0, 1.365, .026, .08, .05, .003, { c: '#9fd3c8', e: .7, nf: 1 }); });
 }
 const outer = (c = '#e2dcd0') => { bar(13.66, Y0 + .05, -11, .014, .1, 17.6, { c, l: 13, r: .5 }); };
-const verse = (t, sub, bg = '#efe7d8', fg = '#4a3c2e') => (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = 1; c.strokeRect(8, 8, w - 16, h - 16); t.split('|').forEach((s, i, a) => txt(c, s, w / 2, h * .46 + (i - (a.length - 1) / 2) * h * .13, h * .085, fg, w * .8, 'center', 700)); txt(c, sub, w / 2, h * .84, h * .05, fg, w * .8, 'center', 500); };
-const art = seed => (c, w, h) => { const C = [['#f3e3cf', '#d98f6a', '#7b9a8c', '#2f4a55'], ['#e9eef0', '#8fb0c4', '#f0c57a', '#40586a'], ['#f5ead9', '#c96f5a', '#e7b75f', '#53704f']][seed % 3]; c.fillStyle = C[0]; c.fillRect(0, 0, w, h); c.fillStyle = C[2]; c.beginPath(); c.arc(w * .62, h * .34, w * .2, 0, 7); c.fill(); c.fillStyle = C[1]; c.beginPath(); c.moveTo(0, h * .62); c.bezierCurveTo(w * .3, h * .42, w * .5, h * .8, w, h * .52); c.lineTo(w, h); c.lineTo(0, h); c.fill(); c.fillStyle = C[3]; c.beginPath(); c.moveTo(0, h * .82); c.bezierCurveTo(w * .4, h * .66, w * .6, h * .95, w, h * .74); c.lineTo(w, h); c.lineTo(0, h); c.fill(); };
+export const verse = (t, sub, bg = '#efe7d8', fg = '#4a3c2e') => (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = 1; c.strokeRect(8, 8, w - 16, h - 16); t.split('|').forEach((s, i, a) => txt(c, s, w / 2, h * .46 + (i - (a.length - 1) / 2) * h * .13, h * .085, fg, w * .8, 'center', 700)); txt(c, sub, w / 2, h * .84, h * .05, fg, w * .8, 'center', 500); };
+export const art = seed => (c, w, h) => { const C = [['#f3e3cf', '#d98f6a', '#7b9a8c', '#2f4a55'], ['#e9eef0', '#8fb0c4', '#f0c57a', '#40586a'], ['#f5ead9', '#c96f5a', '#e7b75f', '#53704f']][seed % 3]; c.fillStyle = C[0]; c.fillRect(0, 0, w, h); c.fillStyle = C[2]; c.beginPath(); c.arc(w * .62, h * .34, w * .2, 0, 7); c.fill(); c.fillStyle = C[1]; c.beginPath(); c.moveTo(0, h * .62); c.bezierCurveTo(w * .3, h * .42, w * .5, h * .8, w, h * .52); c.lineTo(w, h); c.lineTo(0, h); c.fill(); c.fillStyle = C[3]; c.beginPath(); c.moveTo(0, h * .82); c.bezierCurveTo(w * .4, h * .66, w * .6, h * .95, w, h * .74); c.lineTo(w, h); c.lineTo(0, h); c.fill(); };
 const kidArt = seed => (c, w, h) => { const q = i => ((Math.sin(seed * 91.7 + i * 37.3) + 1) * 4999) % 1; c.fillStyle = '#fffdf6'; c.fillRect(0, 0, w, h); c.fillStyle = '#9fd4ee'; c.fillRect(6, 6, w - 12, h * .55); c.fillStyle = '#8cc56a'; c.fillRect(6, h * .6, w - 12, h * .36); c.fillStyle = '#f6c43c'; c.beginPath(); c.arc(w * (.2 + q(1) * .6), h * .2, h * .1, 0, 7); c.fill(); c.lineWidth = 3; for (let i = 0; i < 3; i++) { const x = w * (.22 + i * .28), y = h * .62, C = KID[(seed + i) % 6]; if (q(i + 3) < .5) { c.fillStyle = C; c.fillRect(x - w * .08, y - h * .14, w * .16, h * .2); c.fillStyle = '#b5563c'; c.beginPath(); c.moveTo(x - w * .11, y - h * .14); c.lineTo(x, y - h * .28); c.lineTo(x + w * .11, y - h * .14); c.fill(); } else { c.fillStyle = '#f3c9a5'; c.beginPath(); c.arc(x, y - h * .14, h * .06, 0, 7); c.fill(); c.fillStyle = C; c.beginPath(); c.moveTo(x, y - h * .1); c.lineTo(x - w * .06, y + h * .12); c.lineTo(x + w * .06, y + h * .12); c.fill(); } } };
 const notice = (title, col, rows) => (c, w, h) => { c.fillStyle = '#c9a274'; c.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { c.fillStyle = i % 2 ? '#0000000d' : '#ffffff14'; c.fillRect((i * 97.3) % w, (i * 57.1) % h, 2, 2); } c.fillStyle = col; c.fillRect(w * .04, h * .05, w * .92, h * .15); txt(c, title, w / 2, h * .13, h * .09, '#fff', w * .86); rows.forEach((s, i) => { const x = w * (.05 + (i % 3) * .315), y = h * (.26 + (i / 3 | 0) * .37), W = w * .28, Hh = h * .32; c.fillStyle = ['#fffdf5', '#fff3c9', '#e6f1f6', '#fbe6e2'][i % 4]; c.fillRect(x, y, W, Hh); c.fillStyle = '#c23b34'; c.beginPath(); c.arc(x + W / 2, y + 4, 2.6, 0, 7); c.fill(); txt(c, s, x + W / 2, y + Hh * .25, Hh * .15, '#38332c', W * .88); c.fillStyle = '#38332c55'; for (let j = 0; j < 4; j++) c.fillRect(x + W * .12, y + Hh * (.45 + j * .12), W * (j === 3 ? .45 : .76), 1.6); }); };
 // 북쪽 구역 가림벽 (화면 뒷면 등)
