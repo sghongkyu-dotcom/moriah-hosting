@@ -14,6 +14,7 @@ import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가�
 import { createMarket438, MK_CAP } from './market438.js?v=439';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
+import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* =========================================================
@@ -2237,8 +2238,7 @@ function street338(g,ext){
       const b=new THREE.Group(),r=new THREE.Group(),s=RIDE.mkScoot(i%2?'#df4931':'#f4f4e7');
       b.add(r);r.rotation.y=half;r.add(s);s.scale.setScalar(2);
       const m=person(i+6);m.scale.setScalar(1.15);m.position.set(0,.55,-.18);r.add(m);animChibi(m.userData.chibi,.5,'sit',0);
-      const helmet=new THREE.Mesh(new THREE.SphereGeometry(.37,16,8,0,Math.PI*2,0,half),i%2?ivory:dark);
-      helmet.position.set(0,.26,0);m.userData.chibi.head.add(helmet);
+      HELMET442.put(m.userData.chibi,'scoot',i%7,{fixed:true});   // v442: 예쁜 헬멧
       for(const side of [-1,1]){
         rod(r,[side*.19,.845,-.18],[side*.28,.94,.24],.052,dark);
         rod(r,[side*.25,.94,.24],[side*.33,1.1,.3],.012,dark);
@@ -2939,8 +2939,8 @@ const RIDE = {
     R.y = this.gy(bx0, ZF);mergeRack404(G); },
   /* 타는 자세 (단순 IK): 다리 · 팔을 목표 지점으로 향하게 돌리고 길이를 살짝 늘이거나 줄여 발은 페달/발판/땅에, 손은 손잡이에 */
   aim(limb, tgtW, reach, bodyG) { const t = bodyG.worldToLocal(tgtW.clone()).sub(limb.position), L = t.length(); if (L < 1e-4) return; limb.quaternion.setFromUnitVectors(this._dn ||= new THREE.Vector3(0, -1, 0), t.multiplyScalar(1 / L)); limb.scale.set(1, clamp(L / reach, 0.6, 1.6), 1); },
-  resetPose(pl) { const c = pl.chibi; pl.rig.position.y = 0; pl.rig.rotation.z = 0; pl.rig.rotation.x = 0; if (!c) return; for (const L of [...c.legs, ...c.arms]) { L.rotation.set(0, 0, 0); L.scale.set(1, 1, 1); } c.bodyG.rotation.set(0, 0, 0); c.bodyG.position.set(0, 0, 0); c.head.rotation.set(0, 0, 0); },
-  pose(dt) { const pl = app.player, S = this.ps ||= {}; Object.assign(S, { k: this.k, V: this.mesh, c: pl.chibi, rig: pl.rig, rigS: this.mesh.parent === pl.model ? pl.model.scale.y : 1, root: pl.root, sp: Math.hypot(pl.vel.x, pl.vel.z), vx: pl.vel.x, yaw: pl.root.rotation.y });
+  resetPose(pl) { const c = pl.chibi; pl.rig.position.y = 0; pl.rig.rotation.z = 0; pl.rig.rotation.x = 0; if (!c) return; HELMET442.off(c); for (const L of [...c.legs, ...c.arms]) { L.rotation.set(0, 0, 0); L.scale.set(1, 1, 1); } c.bodyG.rotation.set(0, 0, 0); c.bodyG.position.set(0, 0, 0); c.head.rotation.set(0, 0, 0); },
+  pose(dt) { const pl = app.player, S = this.ps ||= {}; Object.assign(S, { k: this.k, hc: HELMET442.color(net.uid), pop: true, V: this.mesh, c: pl.chibi, rig: pl.rig, rigS: this.mesh.parent === pl.model ? pl.model.scale.y : 1, root: pl.root, sp: Math.hypot(pl.vel.x, pl.vel.z), vx: pl.vel.x, yaw: pl.root.rotation.y });
     S.push = app.input.getMove().length() > 0.15 && S.sp > 0.3; if (this.lyaw === undefined) { S.lyaw = undefined; this.lyaw = 0; }
     { const n = app.atmo ? app.atmo.night : (this.night || 0); if (this.head) this.head.intensity = n > 0.15 ? 5 * n : 0; }   // 밤엔 앞 라이트 켜기 · v427: 스포트라이트는 조명 종류가 늘어 빌리는 순간 셰이더를 전부 다시 만들며 몇 초 멈췄음 → 개수가 고정된 점광원 자리를 하나 씀
     this.poseCore(S, dt); },
@@ -2949,14 +2949,15 @@ const RIDE = {
       if (k) { if (this.K[k].top) { R.rideM = this.mkCar(k === 'car' ? 'sedan' : 'mpv', k === 'car' ? '#2f7de1' : '#f4f4f0'); R.root.add(R.rideM); if (R.model) this.seat(R.rideM, R.model, k === 'car' ? 'sedan' : 'mpv'); } else if (R.model) { R.rideM = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); R.model.add(R.rideM); } } }
     if (!k || !R.rideM) return; const p = R.root.position, lp = R.lp || p.clone(), d = Math.hypot(p.x - lp.x, p.z - lp.z), v = d / Math.max(dt, 1e-3); R.lp = p.clone(); R.rsp = (R.rsp || 0) + (v - (R.rsp || 0)) * Math.min(1, dt * 4); R.rvx = (R.rvx || 0) + ((p.x - lp.x) / Math.max(dt, 1e-3) - (R.rvx || 0)) * Math.min(1, dt * 4);
     if (this.K[k].top) { if (R.model && !R.rideM.userData.drv) this.seat(R.rideM, R.model, k === 'car' ? 'sedan' : 'mpv'); if (R.model) R.model.visible = false; R.rideM.position.y = -0.2; for (const w of R.rideM.userData.veh?.wheels || []) w.rotation.x += R.rsp * dt / 0.34; return; }
-    if (!full || !R.model || !R.chibi) return; const S = R.rs; Object.assign(S, { k, V: R.rideM, c: R.chibi, rig: R.model, rigS: R.model.scale.y, root: R.root, sp: R.rsp, vx: R.rvx, yaw: R.root.rotation.y, push: R.rsp > 0.5 }); this.poseCore(S, dt); },
+    if (!full || !R.model || !R.chibi) return; const S = R.rs; Object.assign(S, { k, V: R.rideM, c: R.chibi, hc: HELMET442.color(R.id), pop: true, rig: R.model, rigS: R.model.scale.y, root: R.root, sp: R.rsp, vx: R.rvx, yaw: R.root.rotation.y, push: R.rsp > 0.5 }); this.poseCore(S, dt); },
   /* v234: 타는 자세 공통 (나 · 다른 사람 모두) — S: { k, V, c, rig, rigS, root, sp, push, vx, yaw, 상태값 } */
   poseCore(S, dt) { const c = S.c, V = S.V, U = V.userData, K = this.K[S.k], sp = S.sp, push = S.push, e = (r) => 1 - Math.exp(-r * dt);
     const yaw = S.yaw; let dyw = yaw - (S.lyaw ?? yaw); dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); S.lyaw = yaw; const yr = dyw / Math.max(dt, 1e-3);
     S.lean = (S.lean || 0) + (clamp(-yr * sp * 0.03, -0.35, 0.35) - (S.lean || 0)) * e(5); S.steer = (S.steer || 0) + (clamp(yr * 0.22, -0.55, 0.55) - (S.steer || 0)) * e(8);
     const stopped = sp < 0.3 && !push, footDown = stopped && S.k !== 'kick'; S.tilt = (S.tilt || 0) + ((footDown ? -0.14 : 0) - (S.tilt || 0)) * e(4);
     S.rig.position.y = K.y * S.rigS; S.rig.rotation.z = S.lean + S.tilt; V.position.set(0, -K.y, U.oz || 0); U.bar.rotation.y = S.steer; for (const w of U.wheels) w.rotation.x += sp * dt / U.wr;
-    if (!c) return; animChibi(c, dt, 'idle'); const B = c.bodyG, [lL, lR] = c.legs, [aL, aR] = c.arms, ground = 0.0;
+    if (!c) return; HELMET442.put(c, S.k, S.hc ?? 0, { pop: S.pop }); HELMET442.tick(c, dt);   // v442: 타면 꼭 헬멧
+    animChibi(c, dt, 'idle'); const B = c.bodyG, [lL, lR] = c.legs, [aL, aR] = c.arms, ground = 0.0;
     let bodyY = 0, bodyX = 0.1, bodyZ = 0, headX = 0, fL, fR;
     if (S.k === 'bike') { const cr = U.crank; if (push) S.ca = (S.ca || 0) + dt * Math.min(2.4 + sp * 0.45, 8.5); else S.ca = (S.ca || 0) + (Math.round((S.ca || 0) / Math.PI) * Math.PI - (S.ca || 0)) * e(3);   // 달릴 땐 굴리고 · 쉴 땐 페달 수평
       cr.rotation.x = -S.ca; const a = S.ca, r = U.crankR, bb = U.bb, uphill = S.vx < -1 && push;
@@ -3016,7 +3017,7 @@ const RIDE = {
     this.place(C, dt); },
   /* 타기 · 내리기 */
   rentFoot(k) { const K = this.K[k]; if (!WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · ${K.em} ${K.n} ${K.fee} 달란트`); this.closePanel(); this.k = k; const pl = app.player;
-    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); (pl.chibi && pl.model ? pl.model : pl.rig).add(this.mesh); { const P = this.mesh.userData.lp, sp = this.hl427 ||= new THREE.PointLight('#fff4dc', 0, 12, 1.4); sp.userData.lbKeep = 1; sp.position.set(P.x, P.y + 0.2, P.z + 1.5); P.par.add(sp); this.head = sp; if (!this.nfn) { this.nfn = 1; nightFns.push(n => { this.night = n; }); } } this.lyaw = undefined;   /* v224: 캐릭터 모형 안에 넣어 크기(1.35배)를 함께 */ this.ca = 0; this.kt = 0; if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (−${K.fee}) · 걷기보다 훨씬 빨라요! · ${IS_TOUCH ? '🛑 급브레이크 · 🔥 부스터 버튼을 써 보세요' : '스페이스 급브레이크 · Shift 부스터 · H 벨'}`); this.ui(); },
+    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); (pl.chibi && pl.model ? pl.model : pl.rig).add(this.mesh); { const P = this.mesh.userData.lp, sp = this.hl427 ||= new THREE.PointLight('#fff4dc', 0, 12, 1.4); sp.userData.lbKeep = 1; sp.position.set(P.x, P.y + 0.2, P.z + 1.5); P.par.add(sp); this.head = sp; if (!this.nfn) { this.nfn = 1; nightFns.push(n => { this.night = n; }); } } this.lyaw = undefined;   /* v224: 캐릭터 모형 안에 넣어 크기(1.35배)를 함께 */ this.ca = 0; this.kt = 0; if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (−${K.fee}) · 🪖 안전 헬멧도 썼어요! · ${IS_TOUCH ? '🛑 급브레이크 · 🔥 부스터 버튼을 써 보세요' : '스페이스 급브레이크 · Shift 부스터 · H 벨'}`); this.ui(); },
   wkend() { const d = new Date(Date.now() + (net.skew || 0) + 9 * 3600e3).getUTCDay(); return d === 0 || d === 6 || /[?&]shuttle=1/.test(location.search); },   // v225: 셔틀 알바는 토 · 일 (한국 시간)
   /* v238: 🚗 운전석에 운전자(내 캐릭터 복제)가 앉아 보이고 · 차 위에 'OOO 운전중' 이름표 */
   seat(car, src, vk) { this.unseat(car); if (!src) return; const K = VEH.K[vk] || VEH.K.sedan, d = src.clone(true); d.visible = true; d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.updateMatrixWorld(true);
@@ -3501,7 +3502,7 @@ const RIDE = {
     if (this.nearDoor) { b.innerHTML = `🚪 ${this.nearDoor.kids.map(k => k.n).join('·')} 집 초인종 누르기 <kbd>E</kbd>`; b.classList.add('show'); return; }
     if (!t) { b.classList.remove('show'); return; } b.innerHTML = t.rack ? '🛴🚲🛵 탈것 빌리기 <kbd>E</kbd>' : t.key === 'car' ? (!this.cars.car.free && !DRV.canCar() ? `🔒 카셰어 · ${DRV.st.lic ? '연습 주행 필요' : '운전면허 필요'} <kbd>E</kbd>` : `🚗 카셰어 타기 ${this.cars.car.free ? '(이미 빌림)' : `(${this.K.car.fee} 달란트)`} <kbd>E</kbd>`) : t.resume ? '🚐 셔틀 다시 타기 <kbd>E</kbd>' : this.wkend() ? (DRV.canVan() ? '🚐 주일학교 셔틀 알바 (토·일) <kbd>E</kbd>' : `🔒 교회차 · ${DRV.st.lic ? '도로 주행 연습 필요' : '운전면허 필요'} <kbd>E</kbd>`) : '🚐 셔틀 알바는 토·일에만 열려요'; b.classList.add('show'); },
   tap() { if (this.nearDoor) return this.knockDoor(this.nearDoor); const t = this.near; if (this.k) return this.off(); if (!t) return; if (t.rack) return this.openPanel(); this.enterCar(t.key); },
-  openPanel() { const P = $('ridePanel'); P.innerHTML = `<b>🛴🚲🛵 탈것 대여 · ${this.near.n}</b><small>걷기보다 빠르게 · 반납은 내릴 때 자동으로</small>` + ['kick', 'bike', 'scoot'].map(k => { const K = this.K[k]; return `<button data-k="${k}">${K.em} ${K.n}<span>${K.fee} 달란트 · 걷기의 ${(K.sp / 4.4).toFixed(1)}배</span></button>`; }).join('') + '<button data-x="1" class="x">닫기</button>';
+  openPanel() { const P = $('ridePanel'); P.innerHTML = `<b>🛴🚲🛵 탈것 대여 · ${this.near.n}</b><small>🪖 예쁜 안전 헬멧은 무료로 씌워 드려요 · 반납은 내릴 때 자동으로</small>` + ['kick', 'bike', 'scoot'].map(k => { const K = this.K[k]; return `<button data-k="${k}">${K.em} ${K.n}<span>${K.fee} 달란트 · 걷기의 ${(K.sp / 4.4).toFixed(1)}배</span></button>`; }).join('') + '<button data-x="1" class="x">닫기</button>';
     P.classList.add('show'); P.onclick = e => { const B = e.target.closest('button'); if (!B) return; if (B.dataset.x) return this.closePanel(); this.rentFoot(B.dataset.k); }; },
   closePanel() { $('ridePanel')?.classList.remove('show'); },
   bind() { if (this.bound) return; this.bound = 1; $('rideBtn').onclick = () => this.tap(); $('rdOff').onclick = () => this.off(); $('rdBell').onclick = () => this.bell(); $('rdCall').onclick = () => this.callStop();
@@ -17768,7 +17769,7 @@ function dlvWrap(m0) { const o = new THREE.Group(); o.position.copy(m0.position)
   const lb = new THREE.Mesh(cGeo('dlvLb', () => new THREE.BoxGeometry(0.22, 0.07, 0.006)), chibiM('#ffffff', 0.6)); lb.position.set(0, 0.5, -0.543); V.add(lb); for (const s of [-1, 1]) { const l2 = lb.clone(); l2.rotation.y = Math.PI / 2; l2.position.set(s * 0.152, 0.5, -0.4); V.add(l2); }
   V.traverse(k => { if (k.isMesh) k.castShadow = true; }); m0.add(V); return { o, m0, V, S: {} }; }
 function dlvPose(w, dt) { const R = w.ride; if (!R) return; const p = w.m.position, lp = R.lp || p.clone(), v = Math.min(9, Math.hypot(p.x - lp.x, p.z - lp.z) / Math.max(dt, 1e-3)); R.lp = p.clone(); R.sp = (R.sp || 0) + (v - (R.sp || 0)) * Math.min(1, dt * 4);
-  Object.assign(R.S, { k: 'scoot', V: R.V, c: w.c, rig: R.m0, rigS: R.m0.scale.y, root: w.m, sp: R.sp, push: R.sp > 0.4, vx: 0, yaw: w.m.rotation.y }); RIDE.poseCore(R.S, dt); }
+  Object.assign(R.S, { k: 'scoot', V: R.V, hc: HELMET442.DELIVERY, c: w.c, rig: R.m0, rigS: R.m0.scale.y, root: w.m, sp: R.sp, push: R.sp > 0.4, vx: 0, yaw: w.m.rotation.y }); RIDE.poseCore(R.S, dt); }
 /* ── v194: 🕊 거리 전도 — 노방전도(1년 내내) · 🎅 호데이(성탄 시즌: 산타모자·망토 입고 찬양하며 호빵 나누기)
    모리아홀 앞 인도에서 지나가는 이웃의 신호를 읽고 존중하며 다가가기 · 다시 만나면 기억 · 관계가 쌓이면 새가족이 되어 3층 예배에 ── */
 const EV_T = {   // 행인 종류: 신호 · 걷는 속도 · 처음 마음 온도 · 좋아하는 호빵
@@ -19963,6 +19964,7 @@ function applyEquip(c, list) {
   KR360.place(c, want);   // v360: 키링 · 캔뱃지는 가방 · 배낭 · 몸 모양에 맞춰 자리 잡기
   const jk = want.has('jkt'); if (c.bodyG) for (const k of c.bodyG.children) if (k.userData.under) k.visible = !jk;
   const hatOn = ['santa', 'santaG', 'santaW', 'bean', 'cap'].some(id => want.has(id)); if (c.head) for (const k of c.head.children) if (k.userData.hat) k.visible = !hatOn;   // v280: 산타모자 쓰면 원래 모자 · 머리띠는 숨기기   // v165: 잠바 속 옷 장식은 숨기기
+  HELMET442.refit(c);   // v442: 타는 중에 모자를 바꿔도 헬멧이 먼저
 }
 /* ── 손에 드는 소품 ── */
 function makeProp(id) {
