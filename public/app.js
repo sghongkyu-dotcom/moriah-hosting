@@ -14,7 +14,8 @@ import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가�
 import { createMarket438, MK_CAP } from './market438.js?v=439';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
-import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=444';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
+import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
+import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -10145,13 +10146,11 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
   const { g } = ctx;
   const H2 = FH * 2;                                   // 1~2층 통층 높이
   const ycol = (x1, z1, x2, z2, y1, y2) => ctx.colliders.push({ x1, z1, x2, z2, y1, y2 });
-  const oak = mat('oakFloor', { color: '#d9c4a5', roughness: 0.55 });
-  const oakTex = canvasTex(512, 512, (c, w, h) => { const R = rng(12); c.fillStyle = '#d8c3a3'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const y = R() * h; c.strokeStyle = R() < .5 ? `rgba(150,115,80,${R() * .18})` : `rgba(255,245,230,${R() * .2})`; c.lineWidth = .5 + R(); c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + (R() - .5) * 6); c.stroke(); } c.fillStyle = 'rgba(120,90,60,.35)'; for (let y = 0; y < h; y += 64) c.fillRect(0, y, w, 1.5); }, { repeat: true });
-  const oakM = mat('oakPlank', { map: oakTex, roughness: 0.5 }); oakM.userData.uvUnit = 2.0;
+  const oakM = ctx.in443.floor('cafe');
   { const xa = -HX + 0.25, xb = HX - 0.25, za = -HZN + 0.25, zb = HZ - 0.25, hz = 1.5, fy = 0.01;   // v65: 서쪽 뒤편(막힌 공간) 아래로 주차장 경사로가 지나감 → 바닥을 비움
     bx(g, RMP.x1 - xa, 0.06, zb - za, oakM, (xa + RMP.x1) / 2, fy, (za + zb) / 2, { cast: false }); bx(g, xb - RMP.x2, 0.06, zb - za, oakM, (RMP.x2 + xb) / 2, fy, (za + zb) / 2, { cast: false });
     bx(g, RMP.x2 - RMP.x1, 0.06, hz - za, oakM, (RMP.x1 + RMP.x2) / 2, fy, (za + hz) / 2, { cast: false }); }
-  const white = MAT.white, wood = mat('bleacherOak', { map: oakTex, roughness: 0.55 }); wood.userData.uvUnit = 2.0;
+  const white = MAT.white, wood = ctx.in443.floor('tier');
   const darkW = mat('cafeDarkWood', { color: '#3e2c22', roughness: 0.55 });
 
   /* ── 기준 좌표 ── */
@@ -10177,7 +10176,7 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
   };
 
   /* ── 계단식 좌석: 남쪽(2층)에서 북쪽(1층)으로 내려옴 ── */
-  const cush = [], outlets = [], stools = [], tops = [];
+  const cush = [], outlets = [], stools = [], tops = [], tier445 = [];   // tier445: 단 위 테이블 (잔과 책을 놓을 자리)
   const cushC = ['#c8762f', '#d6a72c', '#7c8590', '#3b3f55', '#8a7d6b', '#b9b7aa', '#1f2a44'];
   for (let k = 0; k < TIER; k++) {
     const z2 = ZM - k * TD, z1 = z2 - TD, h = FH - (k + 1) * TH;
@@ -10195,23 +10194,23 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     for (let x = BXW + 1.4; x < BX2; x += 2.6) outlets.push({ x, y: h - 0.2, z: z1 - 0.003 });
     if (k % 3 === 1) for (const x of [BX1 + 2.2 + k * 0.4, BX1 + 6.5 - k * 0.3]) { stools.push({ x, y: h, z: z2 - 0.5 }); }
   }
-  inst(g, new THREE.BoxGeometry(0.62, 0.12, 0.5), MAT.fabric, cush, { cast: false });
+  inst(g, GEO445.cushion(), MAT.fabric, cush);
   inst(g, G(0.08, 0.12, 0.01), MAT.black, outlets, { cast: false });
   // v42: 흰 원목 스툴 (둥근 좌판 + 살짝 벌어진 다리 3개 + 링) · 흰 원형 / 사각(검은 받침) 테이블 추가 (베이커리 장 쪽 서쪽 단)
   { const tierY = (k) => FH - (k + 1) * TH, tierZ = (k) => ZM - k * TD - 0.5;
     for (const [x, k] of [[-3.7, 7], [-2.5, 7], [-1.2, 7], [-0.7, 6], [-2.2, 6], [-3.6, 5], [-3.4, 4], [-2.5, 4]]) stools.push({ x, y: tierY(k), z: tierZ(k) - 0.15 });
-    const stoolGeo = mergeGeometries([CG(0.17, 0.17, 0.035, 0, 0.45, 0, 20), ...[0, 1, 2].map(i => new THREE.CylinderGeometry(0.016, 0.02, 0.46, 6).rotateZ(Math.cos(i * 2.09) * 0.14).rotateX(Math.sin(i * 2.09) * 0.14).translate(Math.cos(i * 2.09) * 0.11, 0.22, Math.sin(i * 2.09) * 0.11)),
-      new THREE.TorusGeometry(0.15, 0.01, 6, 20).rotateX(Math.PI / 2).translate(0, 0.16, 0)]);
+    const stoolGeo = GEO445.stool();
     inst(g, stoolGeo, mat('stoolWhite', { color: '#f3f2ee', roughness: 0.45 }), stools);
     const rT = [[-3.1, 7], [-1.45, 6], [-2.95, 4], [0.1, 7]].map(([x, k]) => ({ x, y: tierY(k), z: tierZ(k) }));
-    inst(g, mergeGeometries([CG(0.34, 0.34, 0.03, 0, 0.72, 0, 28), CG(0.03, 0.03, 0.7, 0, 0.36, 0, 10), CG(0.2, 0.22, 0.02, 0, 0.01, 0, 20)]), mat('tableWhite', { color: '#ecebe6', roughness: 0.4 }), rT);
+    inst(g, GEO445.round(0.34, 0.735), mat('tableWhite', { color: '#ecebe6', roughness: 0.4 }), rT);
     const sT = [[-1.95, 7], [-3.3, 6]].map(([x, k]) => ({ x, y: tierY(k), z: tierZ(k) }));
-    inst(g, G(1.15, 0.035, 0.68, 0, 0.73, 0), mat('tableWhiteSq', { color: '#ece8e0', roughness: 0.3 }), sT);
+    inst(g, GEO445.rb(1.15, 0.035, 0.68, 0.014, 0, 0.73, 0), mat('tableWhiteSq', { color: '#ece8e0', roughness: 0.3 }), sT);
     inst(g, mergeGeometries([-0.3, 0.3].flatMap(dx => [CG(0.03, 0.03, 0.7, dx, 0.36, 0, 10), G(0.42, 0.02, 0.05, dx, 0.01, 0).rotateY(0.785), G(0.42, 0.02, 0.05, dx, 0.01, 0).rotateY(-0.785)])), MAT.black, sT);
     const sC = sT.flatMap(t => [{ x: t.x - 0.3, y: t.y, z: t.z - 0.5, ry: 0 }, { x: t.x + 0.3, y: t.y, z: t.z - 0.5, ry: 0 }]);
     inst(g, mergeGeometries([...[[-0.18, -0.17], [0.18, -0.17], [-0.18, 0.17], [0.18, 0.17]].map(([x, z]) => new THREE.CylinderGeometry(0.01, 0.01, 0.46, 6).translate(x, 0.23, z)), ...[-0.17, 0.17].map(x => new THREE.CylinderGeometry(0.01, 0.01, 0.4, 6).translate(x, 0.66, -0.17))]), mat('chrome', { color: '#eef0f2', roughness: 0.08, metalness: 1 }), sC, { cast: false });
-    inst(g, G(0.4, 0.05, 0.38, 0, 0.47, 0), mat('seatCream', { color: '#e9e1d0', roughness: 0.5 }), sC);
-    inst(g, G(0.4, 0.18, 0.02, 0, 0.78, -0.18), mat('walnutChair', { color: '#6a3f24', roughness: 0.45 }), sC);
+    inst(g, GEO445.rb(0.4, 0.055, 0.38, 0.024, 0, 0.47, 0), mat('seatCream', { color: '#e9e1d0', roughness: 0.5 }), sC);
+    inst(g, GEO445.rb(0.4, 0.18, 0.022, 0.009, 0, 0.78, -0.18), mat('walnutChair', { color: '#6a3f24', roughness: 0.45 }), sC);
+    tier445.push(...rT.map(t => ({ ...t, h: 0.736 })), ...sT.map(t => ({ ...t, h: 0.748, sq: 1 })));
     { const TT = [...rT, ...sT].map(t => [t.x, t.z]); stools.forEach(t => addSeat(ctx, t.x, t.y + 0.485, t.z, seatFaceNearest(t.x, t.z, TT, 1.3), 'sit', t.y));
       sC.forEach(c => addSeat(ctx, c.x, c.y + 0.5, c.z, 0, 'sit', c.y)); }   // v85: 앉을 자리
     // v83: 단 위 테이블 · 의자 · 스툴도 통과하지 않게 (단 높이 기준 충돌 상자)
@@ -10237,7 +10236,8 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     inst(g, new THREE.SphereGeometry(0.045, 6, 5), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 }), blooms, { cast: false }); }
   // 작은 원형 테이블 (단 위)
   const smallT = [[BX1 + 4.0, 2], [BX2 - 2.0, 4], [BX1 + 2.0, 6]].map(([x, k]) => ({ x, y: FH - (k + 1) * TH, z: ZM - k * TD - 0.55 }));
-  inst(g, mergeGeometries([CG(0.32, 0.32, 0.03, 0, 0.62, 0, 24), CG(0.025, 0.025, 0.6, 0, 0.31, 0, 8), G(0.5, 0.02, 0.05, 0, 0.01, 0), G(0.05, 0.02, 0.5, 0, 0.01, 0)]), mat('tableWhite', { color: '#ecebe6', roughness: 0.4 }), smallT);
+  inst(g, GEO445.round(0.32, 0.635), mat('tableWhite', { color: '#ecebe6', roughness: 0.4 }), smallT);
+  tier445.push(...smallT.map(t => ({ ...t, h: 0.636 })));
   smallT.forEach(t => ctx.colliders.push({ x1: t.x - 0.3, z1: t.z - 0.3, x2: t.x + 0.3, z2: t.z + 0.3, y1: t.y - 0.15, y2: t.y + 0.68 }));   // v83
   // 금색 둥근 난간 + 검은 MORIAH 띠
   const goldM = mat('railGold', { color: '#c39a5f', roughness: 0.25, metalness: 0.9 });
@@ -10297,14 +10297,17 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
   /* ── 1층 남쪽 로비 (v29 · 실내 사진 반영) ──
      크림 라임스톤 벽 · 큰 타일 바닥 · 엘리베이터 2대(별무늬 금색 / 금색 프레임 반투명 유리) · 층별 안내 화면
      · 비상계단 문 · 화장실 2(진회색 문 · 노란 사인) 사이 소화전 · 진열장 · 원형 조명 + 방사형 날개 */
-  const limeT = canvasTex(512, 512, (c, w, h) => { const R = rng(29); c.fillStyle = '#e2d4b8'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 260; i++) { const x = R() * w, y = R() * h, r = 6 + R() * 40; const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(245,236,214,.14)' : 'rgba(170,150,118,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
-    for (let i = 0; i < 4000; i++) { c.fillStyle = `rgba(120,100,70,${R() * .08})`; c.fillRect(R() * w, R() * h, 1.5, 1.5); }
-    c.fillStyle = 'rgba(120,100,75,.55)'; c.fillRect(0, 0, w, 2); c.fillRect(0, 0, 2, h); c.fillRect(0, h / 2, w, 2); c.fillRect(w / 2, 0, 2, h); }, { repeat: true });
+  const limeT = canvasTex(1024, 1024, (c, w, h) => { const R = rng(29), P = w / 2;      // v445: 가로 결이 있는 라임스톤 판 4장 (판마다 밝기가 조금 다름)
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const L = 77 + R() * 3; c.save(); c.beginPath(); c.rect(i * P, j * P, P, P); c.clip(); c.fillStyle = `hsl(${36 + R() * 3},36%,${L}%)`; c.fillRect(i * P, j * P, P, P);
+      for (let k = 0; k < 150; k++) { const y0 = j * P + R() * P, a = 1 + R() * 5, f = 0.004 + R() * 0.012, p = R() * 7; c.strokeStyle = R() < .55 ? `rgba(166,144,108,${.03 + R() * .09})` : `rgba(255,250,236,${.05 + R() * .14})`; c.lineWidth = .6 + R() * R() * 9; c.beginPath(); for (let x = -8; x <= P + 8; x += 12) c.lineTo(i * P + x, y0 + Math.sin(x * f + p) * a + Math.sin(x * f * 4.3 + p) * a * .25); c.stroke(); }
+      for (let k = 0; k < 420; k++) { c.fillStyle = `rgba(118,98,68,${.06 + R() * .16})`; c.beginPath(); c.ellipse(i * P + R() * P, j * P + R() * P, 1 + R() * 5, .5 + R() * 1.1, 0, 0, 7); c.fill(); } c.restore(); }
+    c.fillStyle = 'rgba(108,90,64,.6)'; for (const q of [0, P]) { c.fillRect(0, q, w, 2.5); c.fillRect(q, 0, 2.5, h); } c.fillStyle = 'rgba(255,252,240,.4)'; for (const q of [0, P]) { c.fillRect(0, q + 2.5, w, 1.5); c.fillRect(q + 2.5, 0, 1.5, h); } }, { repeat: true });
   const limeW = new THREE.MeshStandardMaterial({ map: limeT, roughness: 0.32 }); limeW.userData.uvUnit = 2.4;      // 벽 판 1.2m
-  const tileT = canvasTex(512, 512, (c, w, h) => { const R = rng(31); c.fillStyle = '#e6dccb'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 180; i++) { const x = R() * w, y = R() * h, r = 8 + R() * 30; const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(250,246,236,.16)' : 'rgba(180,165,140,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
-    c.fillStyle = 'rgba(150,135,110,.6)'; c.fillRect(0, 0, w, 2); c.fillRect(0, 0, 2, h); c.fillRect(0, h / 2, w, 2); c.fillRect(w / 2, 0, 2, h); }, { repeat: true });
+  const tileT = canvasTex(1024, 1024, (c, w, h) => { const R = rng(31), P = w / 2;      // v445: 잔 입자가 있는 큰 석재 타일
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { c.fillStyle = `hsl(36,32%,${80.5 + R() * 3}%)`; c.fillRect(i * P, j * P, P, P); }
+    for (let k = 0; k < 16000; k++) { c.fillStyle = [`rgba(150,132,104,${R() * .2})`, `rgba(255,252,244,${R() * .28})`, `rgba(112,100,84,${R() * .13})`][k % 3]; c.beginPath(); c.arc(R() * w, R() * h, .5 + R() * 2, 0, 7); c.fill(); }
+    for (let v = 0; v < 12; v++) { c.strokeStyle = `rgba(160,142,112,${.05 + R() * .08})`; c.lineWidth = 1 + R() * 3; c.beginPath(); let x = R() * w, y = R() * h; for (let q = 0; q < 26; q++) { c.lineTo(x, y); x += (R() - .35) * 46; y += (R() - .5) * 34; } c.stroke(); }
+    c.fillStyle = 'rgba(128,112,88,.62)'; for (const q of [0, P]) { c.fillRect(0, q, w, 3); c.fillRect(q, 0, 3, h); } }, { repeat: true });
   const tileM = new THREE.MeshStandardMaterial({ map: tileT, roughness: 0.28 }); tileM.userData.uvUnit = 1.8;         // 바닥 타일 0.9m
   const LWX = DOOR_X - DOOR_HALF - 0.2;                                    // 로비 서쪽 벽 (문 ~ 계단)
   /* 계단 옆 벽 (v35 · 사진 반영): 로비 서쪽 라임스톤 벽과 한 면(x 5.5~5.7)으로 이어짐
@@ -10707,13 +10710,7 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
       c.font = 'italic 400 110px Georgia'; c.fillText('cafe', w / 2 + 120, 150); c.font = '500 190px Georgia'; c.fillText('MORIAH', w / 2, 350); });
     plane(cgx, 1.9, 0.74, new THREE.MeshStandardMaterial({ map: lg, transparent: true, alphaTest: 0.3, roughness: 0.3, metalness: 0.6, emissive: '#ffffff', emissiveMap: lg, emissiveIntensity: 0.35 }), -10.43, 0.52, czc, Math.PI / 2).userData.noAO = true;
     ctxS.colBox(-10.9, czc, 1.0, CL + 0.1);
-    // 에스프레소 머신 (흰 곡면 · 가로 줄무늬) + 위 잔
-    const emT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#f3f2ee'; c.fillRect(0, 0, w, h); for (let y = 40; y < h; y += 52) { const gr = c.createLinearGradient(0, y - 8, 0, y + 8); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(120,115,105,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, y - 8, w, 16); } });
-    const emM = new THREE.MeshStandardMaterial({ map: emT, roughness: 0.3 });
-    const em = new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.5, 0.9, 4, 0.1), emM); em.position.set(-11.0, 1.26, -15.45); em.castShadow = true; cgx.add(em);
-    bx(cgx, 0.62, 0.03, 0.8, MAT.metal, -11.0, 1.03, -15.45, { cast: false });
-    for (let i = 0; i < 6; i++) cyl(cgx, 0.045, 0.035, 0.07, MAT.white, -11.1 + (i % 2) * 0.16, 1.55, -15.75 + Math.floor(i / 2) * 0.3, 12);
-    for (const dz of [-0.25, 0.25]) { cyl(cgx, 0.03, 0.03, 0.1, MAT.metal, -10.73, 1.1, -15.45 + dz, 10); }
+    // 에스프레소 머신 · 잔 · 빵은 interior445-cafe.js
     const gp = new THREE.Group(); gp.position.z = cz2 + 10.4; cgx.add(gp);   // 상판 위 소품: 카운터 남쪽 끝 기준
     // 메뉴판 2장 (투명 아크릴 스탠드 · 손님 쪽) · 노란 메모
     const menuT = (photo) => canvasTex(256, 360, (c, w, h) => { c.fillStyle = '#f6f3ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a2d22'; c.font = 'italic 16px Georgia'; c.fillText('cafe', 18, 30); c.font = '600 20px Georgia'; c.fillText('MORIAH', 54, 30);
@@ -11120,12 +11117,12 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
   // 출입구 동쪽 코너 소품은 v34 블록(비상계단 벽 연장 부분)으로 옮김
 
   /* ── 통창 시어 커튼 (서쪽 · 북쪽, 2개 층 높이) ── */
-  const cg = new THREE.PlaneGeometry(1.4, H2 - 0.6, 28, 1); { const p = cg.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 26) * 0.06); cg.computeVertexNormals(); }
-  const sheer = new THREE.MeshStandardMaterial({ color: '#f6f3ec', roughness: 1, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+  const cg = curtain445(1.61, H2 - 0.6, 7), drape = ctx.in443.over(new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 1, side: THREE.DoubleSide, vertexColors: true }), { layer: 'fabric', s: 0.5, k: 0.6, bump: 0.8 });   // v445: 주름 골에 그늘이 지는 천 (벽 앞은 도톰한 천, 창 앞은 비치는 천)
+  const sheer = new THREE.MeshStandardMaterial({ color: '#f6f3ec', roughness: 1, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, vertexColors: true });
   const ct = [];
   for (let z = -RZN + 0.8; z < ZM - 0.5; z += 1.6) if (Math.abs(z + 8.5) > 0.7) ct.push([CWX + 0.12, z, Math.PI / 2]);
   for (let x = CWX + 0.8; x < -2.0; x += 1.6) ct.push([x, -RZN + 0.12, 0]);
-  for (const [x, z, ry] of ct) { const m = new THREE.Mesh(cg, sheer); m.position.set(x, (H2 - 0.6) / 2 + 0.05, z); m.rotation.y = ry; m.userData.noAO = true; m.renderOrder = 2; g.add(m); }
+  for (const [x, z, ry] of ct) { const m = new THREE.Mesh(cg, ry ? drape : sheer); m.position.set(x, (H2 - 0.6) / 2 + 0.05, z); m.rotation.y = ry; if (ry && Math.abs(z + 8.5) < 1) { m.scale.x = 0.6; m.position.z += Math.sign(z + 8.5) * 0.32; } m.userData.noAO = true; m.renderOrder = 2; g.add(m); }   // 짙은 우드 기둥 양옆은 폭을 줄여 기둥을 뚫지 않게
 
   /* ── 천장: 통층 부분은 원목 루버 + 간접조명 띠 · 2층 위는 흰 천장 + 짙은 파란 반짝이 타원 우물천장 ── */
   const louverZ1 = -RZN, louverZ2 = ZM;
@@ -11173,48 +11170,42 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
   const ug = new THREE.Group(); ug.position.y = FH; g.add(ug);
   { const walT = canvasTex(512, 256, (c, w, h) => { const R = rng(64); c.fillStyle = '#5a3620'; c.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { c.strokeStyle = `rgba(${R() < .5 ? '30,15,8' : '150,100,60'},${0.15 + R() * 0.25})`; c.lineWidth = 1 + R() * 3; c.beginPath(); let y = R() * h; c.moveTo(0, y); for (let x = 0; x <= w; x += 32) { y += (R() - 0.5) * 10; c.lineTo(x, y); } c.stroke(); }
       for (let i = 0; i < 6; i++) { c.strokeStyle = 'rgba(25,12,6,.5)'; c.lineWidth = 2; c.beginPath(); c.ellipse(R() * w, R() * h, 10 + R() * 20, 4 + R() * 8, 0, 0, 7); c.stroke(); } });
-    const walM = new THREE.MeshStandardMaterial({ map: walT, roughness: 0.35 }), walC = mat('walnutChair', { color: '#6a3f24', roughness: 0.45 }), blk = mat('steelBlk', { color: '#1c1d1f', roughness: 0.4, metalness: 0.5 }), leather = mat('seatBlk', { color: '#232325', roughness: 0.5 }), chrome = mat('chrome', { color: '#eef0f2', roughness: 0.08, metalness: 1 });
+    const walM = new THREE.MeshStandardMaterial({ map: walT, roughness: 0.35 }), walC = ctx.in443.floor('chair'), blk = mat('steelBlk', { color: '#1c1d1f', roughness: 0.4, metalness: 0.5 }), leather = mat('seatBlk', { color: '#232325', roughness: 0.5 }), chrome = mat('chrome', { color: '#eef0f2', roughness: 0.08, metalness: 1 });
     const slab = (len, wid, round) => { const R = rng(Math.round(len * 100 + wid * 10)), sh = new THREE.Shape(), N = 48;
       for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; let x, z; if (round) { const r = wid / 2 * (1 + (R() - 0.5) * 0.08); x = Math.cos(a) * r * 1.05; z = Math.sin(a) * r * 0.9; } else { const sx = Math.cos(a), sz = Math.sin(a), k = Math.pow(Math.abs(sx) ** 6 + Math.abs(sz) ** 6, -1 / 6); x = sx * k * len / 2; z = sz * k * wid / 2 * (1 + (R() - 0.5) * 0.18 * Math.abs(sx)); } i ? sh.lineTo(x, z) : sh.moveTo(x, z); }
       const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1 }); geo.rotateX(Math.PI / 2); geo.translate(0, 0.76, 0);
       const pa = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < pa.count; i++) uv.setXY(i, pa.getX(i) / 1.6 + 0.5, pa.getZ(i) / 1.6 + 0.5); return geo; };
     const trap = (span) => mergeGeometries([...[-1, 1].map(s2 => mergeGeometries([new THREE.BoxGeometry(0.05, 0.05, span).translate(0, 0.7, 0), new THREE.BoxGeometry(0.05, 0.05, span + 0.12).translate(0, 0.03, 0), new THREE.BoxGeometry(0.05, 0.7, 0.05).rotateX(0.08).translate(0, 0.37, -span / 2 + 0.02), new THREE.BoxGeometry(0.05, 0.7, 0.05).rotateX(-0.08).translate(0, 0.37, span / 2 - 0.02)]).translate(s2 * 0.0, 0, 0))]);
     // 월넛 팔걸이 의자 (둥글게 감싼 등받이 · 검은 방석)
-    const chW = mergeGeometries([...[[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.2], [0.2, 0.2]].map(([x, z]) => new THREE.CylinderGeometry(0.018, 0.022, 0.45, 6).translate(x, 0.225, z)),
-      new THREE.TorusGeometry(0.24, 0.025, 6, 16, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI).translate(0, 0.72, 0.04), ...[-0.22, 0.22].map(x => new THREE.BoxGeometry(0.03, 0.25, 0.03).translate(x, 0.6, 0.12)), new THREE.BoxGeometry(0.4, 0.03, 0.4).translate(0, 0.44, 0)]);
-    const chS = new THREE.BoxGeometry(0.4, 0.05, 0.38).translate(0, 0.48, -0.01);
+    const chW = GEO445.armWood(), chS = GEO445.armSeat();
     const tables = [[-10.6, 3.0, false, 0], [-10.6, 6.3, false, 0], [-6.9, 3.0, false, 0], [-6.9, 6.3, false, 0], [-2.8, 4.4, false, 0], [-2.9, 7.4, true, 0], [0.9, 3.6, true, 0], [1.1, 6.8, false, 0]];
-    const chairs = [], pots = [];
+    const chairs = [];
     for (const [x, z, round] of tables) {
       const len = round ? 1.15 : 2.2, wid = round ? 1.15 : 0.92; const m = new THREE.Mesh(slab(len, wid, round), walM); m.position.set(x, 0, z); m.castShadow = true; ug.add(m);
       if (round) inst(ug, trap(0.6), blk, [{ x, z, ry: Math.PI / 2 }]); else inst(ug, trap(0.75), blk, [{ x: x - len / 2 + 0.25, z }, { x: x + len / 2 - 0.25, z }]);
       ycol(x - len / 2, z - wid / 2, x + len / 2, z + wid / 2, FH - 0.5, H2);
       if (round) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; chairs.push({ x: x + Math.cos(a) * 0.78, z: z + Math.sin(a) * 0.78, ry: -a - Math.PI / 2 }); }
       else for (const dx of [-0.7, 0, 0.7]) chairs.push({ x: x + dx, z: z - 0.68, ry: 0 }, { x: x + dx, z: z + 0.68, ry: Math.PI });
-      pots.push({ x: x + (round ? 0.1 : -0.5), z: z - 0.05 }); }
+    }
     inst(ug, chW, walC, chairs); inst(ug, chS, leather, chairs, { cast: false });
     chairs.forEach(c => addSeat(ctx, c.x, FH + 0.52, c.z, seatFaceNearest(c.x, c.z, tables.map(t => [t[0], t[1]]), 2.0), 'sit', FH + 0.04));
-    inst(ug, mergeGeometries([new THREE.CylinderGeometry(0.06, 0.05, 0.12, 14).translate(0, 0.86, 0)]), MAT.white, pots);
-    const pR = rng(9), bl = []; for (const p of pots) for (let i = 0; i < 14; i++) bl.push({ x: p.x + (pR() - 0.5) * 0.14, y: 0.95 + pR() * 0.1, z: p.z + (pR() - 0.5) * 0.14, s: 0.7 + pR() * 0.6, color: pR() < 0.5 ? '#e0305a' : '#2f6b2a' });
-    inst(ug, new THREE.SphereGeometry(0.035, 6, 5), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 }), bl, { cast: false });
     // 남쪽 창가 바 (월넛) + 크롬 받침 바 스툴 (월넛 좌판 · 등받이)
     const sbz = HZ - 0.62, sbx1 = -12.3, sbx2 = -1.5;
     bx(ug, sbx2 - sbx1, 0.06, 0.45, walM, (sbx1 + sbx2) / 2, 1.05, sbz); for (let x = sbx1 + 0.3; x < sbx2; x += 2.4) bx(ug, 0.05, 1.02, 0.36, blk, x, 0.51, sbz);
     ycol(sbx1, sbz - 0.23, sbx2, sbz + 0.23, FH - 0.5, H2);
     const stA = []; for (let x = sbx1 + 0.6; x < sbx2 - 0.3; x += 1.2) stA.push({ x, z: sbz - 0.55, ry: Math.PI });
     stA.forEach(c => addSeat(ctx, c.x, FH + 0.69, c.z, 0, 'sit', FH + 0.04));
-    inst(ug, mergeGeometries([new THREE.CylinderGeometry(0.2, 0.22, 0.03, 20).translate(0, 0.015, 0), new THREE.CylinderGeometry(0.025, 0.025, 0.62, 10).translate(0, 0.33, 0), new THREE.TorusGeometry(0.15, 0.01, 6, 18).rotateX(Math.PI / 2).translate(0, 0.32, 0)]), chrome, stA);
-    inst(ug, mergeGeometries([new THREE.CylinderGeometry(0.19, 0.17, 0.05, 18).translate(0, 0.66, 0), new THREE.BoxGeometry(0.34, 0.16, 0.03).translate(0, 0.86, -0.15)]), walC, stA);
+    inst(ug, GEO445.barChrome(), chrome, stA);
+    inst(ug, GEO445.barWood(), walC, stA);
     // 서쪽 창가 바 (월넛) + 곡목 회전 바 스툴 (검은 좌석 · 크롬 발 링) + 흰 롤 블라인드 4폭
     const wbx = -RX + 0.32, wbz1 = 1.4, wbz2 = 8.4;
     bx(ug, 0.45, 0.06, wbz2 - wbz1, walM, wbx, 1.05, (wbz1 + wbz2) / 2); for (let z = wbz1 + 0.3; z < wbz2; z += 2.3) bx(ug, 0.36, 1.02, 0.05, blk, wbx, 0.51, z);
     ycol(wbx - 0.23, wbz1, wbx + 0.23, wbz2, FH - 0.5, H2);
     const stB = []; for (let z = wbz1 + 0.4; z < wbz2 - 0.2; z += 0.8) stB.push({ x: wbx + 0.55, z, ry: -Math.PI / 2 });
     stB.forEach(c => addSeat(ctx, c.x, FH + 0.76, c.z, -Math.PI / 2, 'sit', FH + 0.04));
-    inst(ug, mergeGeometries([...[0, 1, 2, 3].map(i => new THREE.BoxGeometry(0.035, 0.7, 0.05).rotateZ(Math.cos(i * 1.57) * 0.1).rotateX(Math.sin(i * 1.57) * 0.1).translate(Math.cos(i * 1.57) * 0.16, 0.35, Math.sin(i * 1.57) * 0.16)),
-      new THREE.TorusGeometry(0.2, 0.025, 6, 16, Math.PI * 1.2).rotateX(Math.PI / 2).rotateY(Math.PI * 0.4).translate(0, 0.78, 0)]), walC, stB);
+    inst(ug, GEO445.benWood(), walC, stB);
     inst(ug, new THREE.TorusGeometry(0.19, 0.01, 6, 18).rotateX(Math.PI / 2).translate(0, 0.3, 0), chrome, stB, { cast: false });
-    inst(ug, mergeGeometries([new THREE.CylinderGeometry(0.2, 0.18, 0.08, 18).translate(0, 0.72, 0), new THREE.BoxGeometry(0.36, 0.14, 0.05).translate(0, 0.86, 0.17)]), leather, stB);
+    inst(ug, GEO445.benSeat(), leather, stB);
     const blindM = new THREE.MeshStandardMaterial({ color: '#d9dcdc', roughness: 0.9, transparent: true, opacity: 0.92 });
     for (let i = 0; i < 4; i++) { const z = 1.2 + (i + 0.5) * 1.8; plane(ug, 1.76, FH - 2.15, blindM, -RX + 0.07, 1.6 + (FH - 2.15) / 2 + 0.2, z, Math.PI / 2).userData.noAO = true; bx(ug, 0.03, 0.03, 1.76, MAT.white, -RX + 0.08, 1.78, z, { cast: false }); bx(ug, 0.1, 0.1, 1.8, MAT.white, -RX + 0.1, FH - 0.72, z, { cast: false }); }
     // 짙은 무늬목 기둥 2 (남서쪽 · 북서쪽 2층 끝)
@@ -11222,9 +11213,9 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     const zebM = new THREE.MeshStandardMaterial({ map: zebT, roughness: 0.45 });
     for (const [x, z] of [[-12.95, 9.15], [-12.95, 1.05]]) { bx(ug, 0.85, FH, 0.85, zebM, x, FH / 2, z); ycol(x - 0.43, z - 0.43, x + 0.43, z + 0.43, FH - 0.5, H2); }
     // 2층 북쪽 끝 벽(서쪽 막음) 앞 회색 시어 커튼
-    const cg2 = new THREE.PlaneGeometry(1.4, FH - 0.5, 20, 1); { const pp = cg2.attributes.position; for (let i = 0; i < pp.count; i++) pp.setZ(i, Math.sin(pp.getX(i) * 26) * 0.05); cg2.computeVertexNormals(); }
+    const cg2 = curtain445(1.36, FH - 0.5, 6, { depth: 0.05, seed: 2 });
     const cur2 = []; for (let x = -12.0; x < CWX - 0.3; x += 1.35) cur2.push({ x, y: (FH - 0.5) / 2 + 0.1, z: ZM + 0.32 });
-    inst(ug, cg2, new THREE.MeshStandardMaterial({ color: '#d4d4d0', roughness: 1, side: THREE.DoubleSide }), cur2, { cast: false });
+    inst(ug, cg2, ctx.in443.over(new THREE.MeshStandardMaterial({ color: '#d9d7d0', roughness: 1, side: THREE.DoubleSide, vertexColors: true }), { layer: 'fabric', s: 0.5, k: 0.6, bump: 0.8 }), cur2, { cast: false });
     // 계단식 좌석 맨 위 가장자리: 대리석 작은 테이블 + 크림 방석 크롬 의자
     const mbT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#f1efec'; c.fillRect(0, 0, w, h); const R = rng(12); c.strokeStyle = 'rgba(120,120,125,.35)'; for (let i = 0; i < 14; i++) { c.lineWidth = 0.5 + R() * 1.5; c.beginPath(); let x = R() * w, y = 0; c.moveTo(x, y); while (y < h) { x += (R() - 0.5) * 30; y += 20; c.lineTo(x, y); } c.stroke(); } });
     const mt = [[-1.6, 1.6], [0.6, 1.6]];
@@ -11233,8 +11224,9 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     const crC = []; for (const [x, z] of mt) crC.push({ x: x - 0.55, z, ry: -Math.PI / 2 }, { x: x + 0.55, z, ry: Math.PI / 2 });
     crC.forEach(c => addSeat(ctx, c.x, FH + 0.5, c.z, seatFaceNearest(c.x, c.z, mt), 'sit', FH + 0.04));
     inst(ug, mergeGeometries([...[[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].map(([x, z]) => new THREE.CylinderGeometry(0.01, 0.01, 0.46, 6).translate(x, 0.23, z)), new THREE.CylinderGeometry(0.01, 0.01, 0.4, 6).translate(-0.17, 0.66, 0.17), new THREE.CylinderGeometry(0.01, 0.01, 0.4, 6).translate(0.17, 0.66, 0.17)]), chrome, crC, { cast: false });
-    inst(ug, mergeGeometries([new THREE.BoxGeometry(0.4, 0.05, 0.38).translate(0, 0.47, 0)]), mat('seatCream', { color: '#e9e1d0', roughness: 0.5 }), crC);
-    inst(ug, new THREE.BoxGeometry(0.4, 0.16, 0.02).translate(0, 0.78, 0.18), walC, crC);
+    inst(ug, GEO445.rb(0.4, 0.055, 0.38, 0.024, 0, 0.47, 0), mat('seatCream', { color: '#e9e1d0', roughness: 0.5 }), crC);
+    inst(ug, GEO445.rb(0.4, 0.16, 0.022, 0.009, 0, 0.78, 0.18), walC, crC);
+    ctx.set445 = { t2: tables, mt };
     /* ── v47: 2층 동쪽 경계 (x 5.7) — 북쪽: 흰 프레임 고정 유리 + 미닫이 자동문 (엘리베이터 홀) · 남쪽: 짙은 물결무늬 입체 벽 ── */
     const PXw = 5.7, PZ0 = ZM + 0.05, PD1 = 2.55, PD2 = 4.45, PZ3 = HZ - 0.3, CH2 = H2 - 0.66 - FH;      // CH2: 2층 천장 높이 (2층 바닥 기준)
     const wfM = mat('doorFrameW', { color: '#eef0ef', roughness: 0.35, metalness: 0.4 });
@@ -11283,18 +11275,14 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     const zkM = new THREE.MeshStandardMaterial({ map: zkT, roughness: 0.3 });
     const xLeg = (w2) => mergeGeometries([new THREE.BoxGeometry(0.04, 0.04, w2).translate(0, 0.71, 0), new THREE.BoxGeometry(0.04, 0.04, w2).translate(0, 0.02, 0), new THREE.BoxGeometry(0.035, 0.82, 0.035).rotateX(0.62).translate(0, 0.37, 0), new THREE.BoxGeometry(0.035, 0.82, 0.035).rotateX(-0.62).translate(0, 0.37, 0)]);
     const ez = [[4.95, 5.3, 0.62, 0.86, 2], [4.95, 7.0, 0.62, 0.86, 2], [3.4, 8.35, 1.6, 0.85, 4]];
-    const ech = [], epot = [];
+    const ech = []; ctx.set445.ez = ez;
     for (const [x, z, sx, sz, n] of ez) { const m = new THREE.Mesh(slab(sx, sz, false), zkM); m.position.set(x, 0, z); m.castShadow = true; ug.add(m);
       const lp = sx > 1 ? [[x - sx / 2 + 0.3, z], [x + sx / 2 - 0.3, z]] : [[x, z]]; inst(ug, xLeg(sz - 0.15), blk, lp.map(([lx, lz]) => ({ x: lx, z: lz })));
       ycol(x - sx / 2, z - sz / 2, x + sx / 2, z + sz / 2, FH - 0.5, H2);
       if (n === 2) ech.push({ x: x - 0.55, z, ry: -Math.PI / 2 }, { x: x - 0.0, z: z + 0.7, ry: Math.PI }); else for (const dx of [-0.45, 0.45]) ech.push({ x: x + dx, z: z - 0.68, ry: 0 }, { x: x + dx, z: z + 0.68, ry: Math.PI });
-      epot.push({ x: x + (sx > 1 ? -0.4 : 0.1), z: z - 0.15 }); }
+    }
     inst(ug, chW, walC, ech); inst(ug, chS, leather, ech, { cast: false });
     ech.forEach(c => addSeat(ctx, c.x, FH + 0.52, c.z, seatFaceNearest(c.x, c.z, ez.map(e => [e[0], e[1]]), 2.0), 'sit', FH + 0.04));
-    inst(ug, new THREE.CylinderGeometry(0.06, 0.05, 0.12, 14).translate(0, 0.86, 0), MAT.white, epot);
-    { const R2 = rng(31), b2 = []; for (const p of epot) for (let i = 0; i < 12; i++) b2.push({ x: p.x + (R2() - 0.5) * 0.14, y: 0.95 + R2() * 0.1, z: p.z + (R2() - 0.5) * 0.14, s: 0.7 + R2() * 0.5, color: R2() < 0.6 ? '#f08aa8' : '#2f6b2a' });
-      inst(ug, new THREE.SphereGeometry(0.035, 6, 5), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 }), b2, { cast: false });
-      const cards = [...epot, ...pots].map(p => ({ x: p.x + 0.18, y: 0.83, z: p.z + 0.12, ry: 0.3 })); inst(ug, new THREE.BoxGeometry(0.1, 0.13, 0.01), MAT.white, cards, { cast: false }); }
     // 계단 위: 통원목 벤치형 하이 테이블 + 소화기
     { const rw = mat('roughWood', { color: '#a8774c', roughness: 0.8 }); bx(ug, 1.6, 0.18, 0.38, rw, 3.2, 1.0, 1.0);
       inst(ug, trap(0.36), blk, [{ x: 2.6, z: 1.0 }, { x: 3.8, z: 1.0 }].map(o => ({ ...o, sy: 1.25 }))); ycol(2.4, 0.8, 4.0, 1.2, FH - 0.5, H2);
@@ -11303,8 +11291,12 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     bx(ug, EX - PXw - 0.1, 0.02, RB - PZ0, tileM, (PXw + EX) / 2 + 0.05, 0.055, (PZ0 + RB) / 2, { cast: false }); }
   // 1층 바닥: 작은 원형 테이블 몇 개
   const ft = [[0.6, -12.6], [5.0, -11.8], [4.2, -15.0], [1.2, -10.4]];
-  inst(g, mergeGeometries([CG(0.34, 0.34, 0.03, 0, 0.72, 0, 24), CG(0.03, 0.03, 0.7, 0, 0.35, 0, 8), G(0.55, 0.02, 0.06, 0, 0.01, 0), G(0.06, 0.02, 0.55, 0, 0.01, 0)]), mat('tableWhite'), ft.map(([x, z]) => ({ x, z })));
+  inst(g, GEO445.round(0.36, 0.735), mat('tableWhite'), ft.map(([x, z]) => ({ x, z })));
   ft.forEach(([x, z]) => ctx.colBox(x, z, 0.7, 0.7));
+  { const fc = [[4.32, -11.8, Math.PI / 2], [3.52, -15.05, Math.PI / 2], [4.88, -15.05, -Math.PI / 2]].map(([x, z, ry]) => ({ x, z, ry }));      // v445: 1층 둥근 테이블 의자 (손님과 직원이 오가는 길은 비움)
+    inst(g, GEO445.armWood(), ctx.in443.floor('chair'), fc); inst(g, GEO445.armSeat(), mat('seatBlk', { color: '#232325', roughness: 0.5 }), fc);
+    fc.forEach(c => { addSeat(ctx, c.x, 0.52, c.z, c.ry, 'sit', 0); ctx.colBox(c.x, c.z, 0.4, 0.4); }); }
+  Object.assign(ctx.set445, { cush, stools, floor: ft, tier: tier445 });
   ctx.plant(6.0, -9.0, 1.2);
 
   /* ── 사람들 ── */
@@ -11351,7 +11343,7 @@ B[1] = (ctx) => { // 카페 모리아 1~2층 — 2개 층 높이의 카페 · �
     const steam = new THREE.Group(), stM = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, depthWrite: false, roughness: 1 }); steam.visible = false; g.add(steam);
     for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(cGeo('steam', () => new THREE.SphereGeometry(0.03, 8, 6)), stM); s.userData.o = i / 6; s.userData.z = -15.45 + (i % 2 ? 0.25 : -0.25); steam.add(s); }
     const bY = FH - TIER * TH, bZ = ZM - (TIER - 1) * TD - 0.62, b1 = -10.35, breads = [], brM = chibiM('#c98a46', 0.7), brM2 = chibiM('#e0b070', 0.6), bread = { n: 5 };
-    for (const [tx, ty] of [[b1 + 0.75, 0.07], [b1 + 1.45, 0.07], [b1 + 1.0, 0.33], [-8.1 - 0.45, 0.33]]) for (const dx of [-0.15, 0, 0.15]) { const b = new THREE.Mesh(cGeo('bread', () => new THREE.SphereGeometry(0.045, 12, 8)), breads.length % 2 ? brM : brM2); b.scale.set(1.6 * 1.35, 0.75, 1.1 * 1.35); b.position.set(tx + dx + D, bY + ty + 0.075, bZ); g.add(b); breads.push(b); }
+    for (const [tx, ty] of [[b1 + 0.75, 0.07], [b1 + 1.45, 0.07], [b1 + 1.0, 0.33], [-8.1 - 0.45, 0.33]]) for (const dx of [-0.15, 0, 0.15]) { const b = new THREE.Mesh(cGeo('bread', () => new THREE.SphereGeometry(0.045, 12, 8)), breads.length % 2 ? brM : brM2); b.scale.set(1.25, 0.72, 0.95); b.position.set(tx + dx + D, bY + ty + 0.075, bZ + 0.115); g.add(b); breads.push(b); }
     let sellT = 0, takeT = 0;
     ctx.updaters.push((dt) => { breads.forEach((b, i) => b.visible = i < bread.n); const tn = performance.now() / 1000; pick.forEach((c, i) => { c.visible = i < cupsN.n; if (c.visible) c.userData.st.userData.tick(tn + i, true); });
       sellT += dt; if (sellT > 11) { sellT = 0; bread.n = Math.max(3, bread.n - 1); } takeT += dt; if (takeT > 8) { takeT = 0; cupsN.n = Math.max(0, cupsN.n - 1); }
@@ -12427,12 +12419,7 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
   const offM = (m) => { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; return m; };
 
   /* ── 바닥: 라운지 연회색 카펫 · 홀 크림 대리석 + 노란 점자블록 ── */
-  const carpetTex = canvasTex(256, 256, (c, w, hh) => {
-    const R = rng(21); c.fillStyle = '#c4bfb6'; c.fillRect(0, 0, w, hh);
-    for (let i = 0; i < 12000; i++) { c.fillStyle = R() < .5 ? `rgba(95,90,82,${R() * .16})` : `rgba(255,253,248,${R() * .15})`; c.fillRect(R() * w, R() * hh, 1 + R() * 2, 1); }
-  }, { repeat: true });
-  const carpetM = mat('carpet12', { map: carpetTex, roughness: 1 }); carpetM.userData.uvUnit = 1.6;
-  ctx.floor(carpetM);
+  ctx.floor(ctx.in443.floor('lounge'));
   bx(g, RX - LX + .2, 0.02, LZ + RZ + .1, MAT.stoneFloor, (LX + RX) / 2, 0.05, (LZ - RZ) / 2, { cast: false });
   const tactTex = canvasTex(256, 128, (c, w, hh) => {
     c.fillStyle = '#e9b81f'; c.fillRect(0, 0, w, hh);
@@ -12733,13 +12720,13 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
   const glowTex = canvasTex(8, 128, (c, w, hh) => { const gr = c.createLinearGradient(0, hh, 0, 0); gr.addColorStop(0, 'rgba(255,196,120,.9)'); gr.addColorStop(.35, 'rgba(255,200,130,.35)'); gr.addColorStop(1, 'rgba(255,200,130,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, hh); });
   const glow = new THREE.Mesh(fRibbon(SO, 0.02, 1.1, cy - 0.004), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }));
   glow.userData.noAO = true; g.add(glow);
-  const band = new THREE.Mesh(fRibbon(SO, -0.2, 0.75, 0.047), offM(new THREE.MeshStandardMaterial({ color: '#5a5c60', roughness: 1, side: THREE.DoubleSide })));
+  const band = new THREE.Mesh(fRibbon(SO, -0.2, 0.75, 0.047), offM(ctx.in443.floor('loungeDark').clone()));
   band.receiveShadow = true; g.add(band);
   const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
   const nearEdge = (x, z) => SO.some(([px, pz]) => Math.hypot(px - x, pz - z) < 0.4) && x < LX - 0.3;
   const inSoffit = (x, z) => inPoly(x, z, SO);
 
-  const walnut = mat('walnut', { color: '#6e4a31', roughness: 0.5 });
+  const walnut = mat('walnut12', { color: '#6e4a31', roughness: 0.5 });
   const CF_END = { x: 3.05, z: 4.2 + DZ };
   { const g = new THREE.Group(); g.position.z = DZ; ctx.g.add(g);
   /* ── 카페 카운터: 흰 카운터 · 붉은 무늬 하부 · 짙은 우드 벽 · 붉은 선반 ── */
@@ -12757,17 +12744,10 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
   ctx.col(LX - 0.68, CF.z1 - 0.2 + DZ, LX, CF.z2 + DZ);
   bx(g, 0.24, 0.07, 2.8, redM, LX - 0.22, 1.98, 0.7);
   // 카운터 위: 빵 진열 · 가격표 · POS · 카드단말 · 정수기 · 소독제
-  const tray = mat('trayWood', { color: '#c79a63', roughness: 0.6 }), bread = [], tags = [];
-  { const R = rng(9);
-    for (const tz of [-0.9, -0.25, 0.4]) {
-      bx(g, 0.34, 0.025, 0.58, tray, CF.x1 + 0.22, 1.095, tz);
-      for (let i = 0; i < 6; i++) bread.push({ x: CF.x1 + 0.12 + R() * 0.2, y: 1.125, z: tz - 0.22 + R() * 0.44, s: 0.045 + R() * 0.02, sy: 0.022, ry: R() * 3, color: ['#b77735', '#c98a45', '#9a5f2a', '#d9a45c'][i % 4] });
-      tags.push({ x: CF.x1 + 0.03, y: 1.12, z: tz, ry: -Math.PI / 2 });
-    } }
-  inst(g, new THREE.SphereGeometry(1, 10, 6), MAT.fabric, bread, { cast: false });
-  inst(g, new THREE.PlaneGeometry(0.1, 0.05).rotateX(-0.5), MAT.white, tags, { cast: false });
-  bx(g, 0.34, 0.5, 0.3, mat('posWhite', { color: '#f4f4f2', roughness: 0.35 }), CF.x1 + 0.3, 1.33, -1.15);              // 정수기
-  bx(g, 0.02, 0.18, 0.2, MAT.black, CF.x1 + 0.12, 1.4, -1.15, { cast: false });
+  const tray = mat('trayWood', { color: '#c79a63', roughness: 0.6 });
+  for (const tz of [-0.9, -0.25, 0.4]) bx(g, 0.34, 0.025, 0.58, tray, CF.x1 + 0.22, 1.095, tz);   // 빵은 interior445-cafe.js
+  inst(g, GEO445.merge([GEO445.rb(0.34, 0.13, 0.3, 0.02, 0, 0.065, 0), GEO445.rb(0.2, 0.5, 0.3, 0.03, 0.07, 0.25, 0), GEO445.rb(0.34, 0.2, 0.3, 0.035, 0, 0.41, 0)]), mat('posWhite', { color: '#f4f4f2', roughness: 0.35 }), [{ x: CF.x1 + 0.3, y: 1.083, z: -1.15 }]);              // 정수기
+  bx(g, 0.004, 0.1, 0.2, MAT.black, CF.x1 + 0.129, 1.5, -1.15, { cast: false }); for (const dz of [-0.05, 0.05]) cyl(g, 0.01, 0.012, 0.05, MAT.metal, CF.x1 + 0.17, 1.37, -1.15 + dz, 10); bx(g, 0.13, 0.008, 0.24, MAT.metal, CF.x1 + 0.2, 1.217, -1.15, { cast: false });
   for (const pz of [1.0, 1.55]) {                                                                                         // POS 태블릿
     bx(g, 0.2, 0.04, 0.16, mat('posWhite'), CF.x2 - 0.3, 1.1, pz);
     const scr = bx(g, 0.03, 0.2, 0.28, MAT.black, CF.x2 - 0.3, 1.25, pz); scr.rotation.z = -0.35;
@@ -12794,8 +12774,7 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
     inst(g, CG(0.04, 0.035, 0.07, 0, 0.035, 0, 12), mat('cup', { color: '#fbfbfa', roughness: .2 }), cups, { cast: false });
     const cans = []; for (let i = 0; i < 4; i++) cans.push({ x: ux, y: 0.92, z: 1.25 + i * 0.22 });
     inst(g, CG(0.08, 0.08, 0.24, 0, 0.12, 0, 16), mat('canister', { color: '#2c2723', roughness: 0.15, transparent: true, opacity: 0.9 }), cans);
-    inst(g, CG(0.082, 0.082, 0.03, 0, 0.255, 0, 16), MAT.metal, cans, { cast: false });
-    bx(g, 0.3, 0.25, 0.24, MAT.white, ux, 1.05, 2.4); }
+    inst(g, CG(0.082, 0.082, 0.03, 0, 0.255, 0, 16), MAT.metal, cans, { cast: false }); }
   // 선형 펜던트 두 개 (곡선 천장 단에 매달림)
   for (const [px, pz] of [[2.0, -0.4], [2.9, 2.2]]) {
     const py = 2.62, top = cy - 0.3; // (그룹 안 좌표)
@@ -12922,10 +12901,8 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
     bx(g, alongZ ? 0.06 : L - 0.9, 0.06, alongZ ? L - 0.9 : 0.06, legM, x, 0.22, z);
     ctx.colBox(x, z, (alongZ ? W : L) + 0.05, (alongZ ? L : W) + 0.05); };
   // 원목 팔걸이 의자 (가죽 등받이·좌석 색은 방마다 다름) · 앉을 수 있음
-  const chairWood = mergeGeometries([G(0.05, 0.44, 0.05, 0.27, 0.22, 0.2), G(0.05, 0.44, 0.05, -0.27, 0.22, 0.2), G(0.05, 0.44, 0.05, 0.27, 0.22, -0.22), G(0.05, 0.44, 0.05, -0.27, 0.22, -0.22),
-    G(0.58, 0.05, 0.5, 0, 0.43, 0), G(0.05, 0.22, 0.46, 0.28, 0.56, -0.01), G(0.05, 0.22, 0.46, -0.28, 0.56, -0.01), G(0.62, 0.07, 0.06, 0, 0.7, -0.25), G(0.06, 0.07, 0.5, 0.29, 0.7, 0), G(0.06, 0.07, 0.5, -0.29, 0.7, 0)]);
-  const chairLeather = mergeGeometries([G(0.5, 0.08, 0.44, 0, 0.5, 0.01), G(0.5, 0.2, 0.06, 0, 0.66, -0.2)]);
-  const chairWoodM = mat('chairOak', { color: '#9a6a3e', roughness: 0.55 }), leatherM = mat('chairLeather', { color: '#ffffff', roughness: 0.5 });
+  const chairWood = GEO445.meetWood(), chairLeather = GEO445.meetSeat();
+  const chairWoodM = ctx.in443.floor('chair'), leatherM = mat('chairLeather', { color: '#ffffff', roughness: 0.5 });
   const ayaChairs = (list, color) => { const items = list.map(([x, z, ry]) => ({ x, z, ry, color })); inst(g, chairWood, chairWoodM, items); inst(g, chairLeather, leatherM, items);
     for (const [x, z, ry] of list) { addSeat(ctx, x, 0.52, z, ry, 'sit', 0); ctx.colBox(x, z, 0.4, 0.4); } };
   // 작은 방(남쪽 · 사진 1)은 아래 기존 구성 그대로 · 디퓨저와 소화기만 더함
@@ -12999,10 +12976,9 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
   /* ── 창가: 기둥 · 시어 커튼 · 롤스크린 ── */
   const cols = [[-RX + 0.4, -3.2], [-RX + 0.4, 3.2], [-6.8, RZ - 0.4], [0, RZ - 0.4], [-RX + 0.4, -12.4], [-RX + 0.45, -RZN + 0.45]];
   for (const [x, z] of cols) { bx(g, 0.8, cy, 0.8, MAT.wall, x, cy / 2, z); ctx.colBox(x, z, 0.85, 0.85); }
-  const curtGeo = new THREE.PlaneGeometry(0.62, FH - 0.55, 18, 1);
-  { const p = curtGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 30) * 0.05); curtGeo.computeVertexNormals(); }
-  const sheerW = new THREE.MeshStandardMaterial({ color: '#f8f5ee', roughness: 1, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
-  const sheerY = new THREE.MeshStandardMaterial({ color: '#f0cf86', roughness: 1, transparent: true, opacity: 0.68, side: THREE.DoubleSide, depthWrite: false });
+  const curtGeo = curtain445(0.6, FH - 0.55, 6, { depth: 0.04, tie: 1.25 });   // v445: 끈으로 묶여 허리가 잘록한 커튼
+  const sheerW = new THREE.MeshStandardMaterial({ color: '#f8f5ee', roughness: 1, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false, vertexColors: true });
+  const sheerY = new THREE.MeshStandardMaterial({ color: '#f0cf86', roughness: 1, transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false, vertexColors: true });
   const curts = [];
   for (let i = 1; i < 7; i++) curts.push([-HX + i * TW / 10, RZ - 0.1, 0, i]);
   curts.push([LX - 0.45, RZ - 0.1, 0, 7]);
@@ -13011,10 +12987,10 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
   for (let i = 1; i < 10; i++) curts.push([-HX + i * TW / 10, -RZN + 0.1, 0, i + 2]);
   for (const [x, z, ry, i] of curts) for (const k of [-1, 1]) {
     const c = new THREE.Mesh(curtGeo, (i + (k > 0 ? 1 : 0)) % 3 === 0 ? sheerY : sheerW);
-    c.position.set(x + (ry ? 0 : k * 0.48), (FH - .55) / 2, z + (ry ? k * 0.48 : 0)); c.rotation.y = ry; c.scale.x=.45; c.userData.noAO = true; c.renderOrder = 2; g.add(c);
+    c.position.set(x + (ry ? 0 : k * 0.48), (FH - .55) / 2, z + (ry ? k * 0.48 : 0)); c.rotation.y = ry; c.userData.noAO = true; c.renderOrder = 2; g.add(c);
   }
   const tieM = mat('tieback', { color: '#c9b37a', roughness: 0.4, metalness: 0.6 });
-  for (const [x, z, ry] of curts) for (const k of [-1, 1]) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 14), tieM); t.position.set(x + (ry ? 0.04 : k * 0.48), 1.25, z + (ry ? k * 0.48 : -0.04)); t.rotation.y = ry; g.add(t); }
+  for (const [x, z, ry] of curts) for (const k of [-1, 1]) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 18).rotateX(Math.PI / 2).scale(1, 1.6, 0.6), tieM); t.position.set(x + (ry ? 0.04 : k * 0.48), 1.25, z + (ry ? k * 0.48 : -0.04)); t.rotation.y = ry; g.add(t); }
   const blindM = mat('blind12', { color: '#efe7d2', roughness: 0.95, emissive: '#5a5444', side: THREE.DoubleSide });
   const blinds = [];
   for (let i = 0; i < 6; i++) { const L = [1.55, 1.1, 1.55, 0.6, 1.55, 1.55, 1.1, 1.55, 0.6, 1.55][i]; blinds.push({ x: -HX + TW / 10 * (i + 0.5), y: cy - L / 2, z: RZ + 0.24, ry: Math.PI, sy: L }); }
@@ -13079,12 +13055,9 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
     bx(g, 0.05, 0.05, 1.76, oak, 1.25, 0.2, -9.55);
     ctx.colBox(1.25, -9.55, 1.15, 2.6);
     const cream = mat('creamSeat', { color: '#cfc8bc', roughness: 0.6 });
-    const pf = mergeGeometries([G(.04, .45, .04, -.2, .225, -.18), G(.04, .45, .04, .2, .225, -.18), G(.04, .45, .04, -.2, .225, .18), G(.04, .45, .04, .2, .225, .18),
-      new THREE.TorusGeometry(0.22, 0.035, 6, 20, Math.PI).rotateX(-Math.PI / 2).translate(0, 0.72, 0), G(.04, .3, .04, -.22, .6, 0), G(.04, .3, .04, .22, .6, 0)]);
-    const ps = mergeGeometries([G(.44, .08, .42, 0, .48, .02), new THREE.CylinderGeometry(0.2, 0.2, 0.18, 16, 1, true, -Math.PI / 2 - 1.1, 2.2).translate(0, .72, -0.02)]);
     const pc = [[0.43, -10.35, Math.PI / 2], [0.43, -9.55, Math.PI / 2], [0.43, -8.75, Math.PI / 2], [2.07, -10.35, -Math.PI / 2], [2.07, -9.55, -Math.PI / 2], [2.07, -8.75, -Math.PI / 2]].map(([x, z, ry]) => ({ x, z, ry }));
     pc.forEach(c => { addSeat(ctx, c.x, 0.5, c.z, c.ry, 'sit', 0); ctx.colBox(c.x, c.z, 0.38, 0.38); });
-    inst(g, pf, walnut, pc); inst(g, ps, cream, pc);
+    inst(g, GEO445.armWood(), ctx.in443.floor('chair'), pc); inst(g, GEO445.armSeat(), cream, pc);
     ctx.light(1.25, 3.0, -9.5, '#fff3e2', 8, 7);
   }
 
@@ -13098,14 +13071,9 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
   slabGeo.rotateX(-Math.PI / 2); slabGeo.translate(0, 0.72, 0);
   const trap = (x) => [G(0.05, 0.05, 0.6, x, 0.695, 0), G(0.05, 0.05, 0.78, x, 0.025, 0), new THREE.BoxGeometry(0.05, 0.7, 0.05).rotateX(0.12).translate(x, 0.36, -0.33), new THREE.BoxGeometry(0.05, 0.7, 0.05).rotateX(-0.12).translate(x, 0.36, 0.33)];
   const legGeo = mergeGeometries([...trap(-0.72), ...trap(0.72)]);
-  const chairFrame = mergeGeometries([
-    G(.04, .44, .04, -.19, .22, -.17), G(.04, .44, .04, .19, .22, -.17), G(.04, .44, .04, -.19, .22, .17), G(.04, .44, .04, .19, .22, .17),
-    G(.44, .04, .42, 0, .44, 0), G(.035, .3, .035, -.2, .6, -.19), G(.035, .3, .035, .2, .6, -.19),
-    new THREE.TorusGeometry(0.235, 0.032, 6, 24, Math.PI * 1.15).rotateX(-Math.PI / 2).rotateY(-Math.PI * 0.075).translate(0, 0.76, 0.0),
-  ]);
-  const cushGeo = G(0.42, 0.06, 0.4, 0, 0.49, 0.01);
-  const tables = [], chairs = [], rounds = [], pots = [], reds = [];
-  const flower = (x, z, y = 0.78) => { pots.push({ x, y: y + 0.06, z }); for (let k = 0; k < 7; k++) { const a = k * 0.9; reds.push({ x: x + Math.sin(a) * 0.07, y: y + 0.16 + (k % 3) * 0.025, z: z + Math.cos(a) * 0.07, s: 0.055, ry: a, color: k > 4 ? '#2f5a2a' : '#d4145a' }); } };
+  const chairFrame = GEO445.armWood(), cushGeo = GEO445.armSeat();
+  const tables = [], chairs = [], rounds = [], flowers = [];
+  const flower = (x, z, y = 0.79) => flowers.push([x, y, z, ['#d94a72', '#f0ead9', '#e8b04a'][flowers.length % 3]]);
   const seatAt = [];
   const addT = (x, z, fl, ry = 0) => {
     tables.push({ x, z, ry });
@@ -13131,17 +13099,13 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
     const rugTex = canvasTex(512, 384, (c, w, hh) => { const R = rng(61); c.fillStyle = '#a9a39a'; c.fillRect(0, 0, w, hh); for (let k = 0; k < 70; k++) { c.strokeStyle = [`rgba(60,52,44,${.2 + R() * .3})`, `rgba(235,230,220,${.2 + R() * .4})`, `rgba(140,110,80,${.2 + R() * .3})`][k % 3]; c.lineWidth = 2 + R() * 10; c.beginPath(); let x = R() * w, y = R() * hh; c.moveTo(x, y); for (let i = 0; i < 8; i++) { x += (R() - .5) * 120; y += (R() - .3) * 40; c.quadraticCurveTo(x + 30, y - 20, x, y); } c.stroke(); } c.strokeStyle = '#6d665c'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, hh - 8); });
     plane(g, 4.0, 3.0, new THREE.MeshStandardMaterial({ map: rugTex, roughness: 1 }), rx, 0.05, rz, 0, -Math.PI / 2);
     const grey = mat('loungeGrey', { color: '#6f6d6a', roughness: 0.95 }), lea = mat('leatherBlk', { color: '#26272a', roughness: 0.55 }), brown = mat('pillow', { color: '#7a5a40', roughness: 0.9 });
-    const hiback = mergeGeometries([G(.72, .16, .7, 0, .42, .02), new THREE.BoxGeometry(.74, 1.0, .14).rotateX(-0.22).translate(0, .95, -.3), G(.12, .22, .62, -.37, .58, 0), G(.12, .22, .62, .37, .58, 0), CG(.04, .04, .3, 0, .2, 0), CG(.3, .32, .04, 0, .02, 0, 20)]);
-    const sling = mergeGeometries([new THREE.BoxGeometry(.62, .06, .6).rotateX(0.12).translate(0, .4, 0), new THREE.BoxGeometry(.62, .66, .06).rotateX(-0.32).translate(0, .74, -.32)]);
-    const slingF = mergeGeometries([-.33, .33].flatMap(x => [new THREE.BoxGeometry(.035, .035, .85).rotateX(0.5).translate(x, .3, 0), G(.035, .035, .8, x, .03, 0), new THREE.BoxGeometry(.035, .8, .035).rotateX(-0.32).translate(x, .62, -.3)]));
-    const spanish = mergeGeometries([G(.1, .05, .7, -.4, .62, 0), G(.1, .05, .7, .4, .62, 0), G(.05, .6, .05, -.4, .3, -.3), G(.05, .6, .05, .4, .3, -.3), G(.05, .6, .05, -.4, .3, .3), G(.05, .6, .05, .4, .3, .3), G(.8, .05, .05, 0, .12, 0)]);
-    const spSeat = mergeGeometries([G(.7, .07, .62, 0, .36, 0), new THREE.BoxGeometry(.7, .55, .05).rotateX(-0.25).translate(0, .72, -.3)]);
+    const hiback = GEO445.hiback(), sling = GEO445.sling(), slingF = GEO445.slingF(), spanish = GEO445.spanish(), spSeat = GEO445.spSeat();
     inst(g, hiback, grey, [{ x: rx + 1.3, z: rz - 0.9, ry: 2.4 + Math.PI }]);
     inst(g, sling, lea, [{ x: rx + 0.4, z: rz + 0.6, ry: 0.3 + Math.PI }, { x: rx - 0.55, z: rz + 0.55, ry: -0.2 + Math.PI }]);
     inst(g, slingF, MAT.black, [{ x: rx + 0.4, z: rz + 0.6, ry: 0.3 + Math.PI }, { x: rx - 0.55, z: rz + 0.55, ry: -0.2 + Math.PI }]);
-    inst(g, G(.5, .3, .14, 0, .88, -.22), brown, [{ x: rx + 0.4, z: rz + 0.6, ry: 0.3 + Math.PI }, { x: rx - 0.55, z: rz + 0.55, ry: -0.2 + Math.PI }]);
+    inst(g, GEO445.rb(.48, .3, .15, .06, 0, .84, -.27, -.32), brown, [{ x: rx + 0.4, z: rz + 0.6, ry: 0.3 + Math.PI }, { x: rx - 0.55, z: rz + 0.55, ry: -0.2 + Math.PI }]);
     inst(g, spanish, walnut, [{ x: rx - 1.4, z: rz - 0.3, ry: -1.6 + Math.PI }]); inst(g, spSeat, mat('saddle', { color: '#6b3f22', roughness: 0.6 }), [{ x: rx - 1.4, z: rz - 0.3, ry: -1.6 + Math.PI }]);
-    cyl(g, 0.5, 0.5, 0.04, mat('coffeeTop', { color: '#e9e6df', roughness: 0.3 }), rx, 0.42, rz - 0.3, 32); cyl(g, 0.05, 0.25, 0.4, MAT.black, rx, 0.2, rz - 0.3, 16);
+    inst(g, GEO445.round(0.5, 0.44), mat('coffeeTop', { color: '#e9e6df', roughness: 0.3 }), [{ x: rx, z: rz - 0.3 }]);
     for (const [x, z, w2, d2] of [[rx, rz - 0.3, 1.0, 1.0], [rx + 1.3, rz - 0.9, .8, .8], [rx + 0.4, rz + 0.6, .7, .7], [rx - 0.55, rz + 0.55, .7, .7], [rx - 1.4, rz - 0.3, .8, .8]]) ctx.colBox(x, z, w2, d2);
     for (const [x, z, ry, y] of [[rx + 0.4, rz + 0.6, 0.3 + Math.PI, 0.46], [rx - 0.55, rz + 0.55, -0.2 + Math.PI, 0.46], [rx - 1.4, rz - 0.3, -1.6 + Math.PI, 0.42]]) addSeat(ctx, x, y, z, ry, 'sit', 0);   // v175: 창가 라운지 의자에도 앉기
     // 작은 라이브엣지 테이블 (X자 다리) + 의자 2
@@ -13161,7 +13125,7 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
     inst(g, shell, mat('shellCream', { color: '#ece4d4', roughness: 0.5, side: THREE.DoubleSide }), sc);
     inst(g, shellLegs, MAT.metal, sc); sc.forEach(c => addSeat(ctx, c.x, 0.52, c.z, c.ry, 'sit', 0)); }   // v175: 셸 체어에도 앉기
   /* ── 카운터 끝 ~ 남쪽 창: 짙은 회색 카펫 · 비상구 문 · 퇴식구 (좌석 없음) ── */
-  plane(g, 3.5, RZ - 4.0 + 0.2, offM(new THREE.MeshStandardMaterial({ color: '#55585d', roughness: 1 })), LX - 1.85, 0.048, (4.0 + RZ) / 2, 0, -Math.PI / 2);
+  plane(g, 3.5, RZ - 4.0 + 0.2, offM(ctx.in443.floor('loungeDark').clone()), LX - 1.85, 0.048, (4.0 + RZ) / 2, 0, -Math.PI / 2);
   { // 비상구(계단실) 문: 짙은 우드 · 도어클로저 · 레버 손잡이 + 옆 안내판
     const dz0 = 5.4, dw = 0.95, dh = 2.15, wx = LX - 0.1;
     bx(g, 0.05, dh + 0.06, dw + 0.12, mat('doorFrameDk', { color: '#2b2019', roughness: 0.5 }), wx - 0.02, (dh + 0.06) / 2, dz0, { cast: false });
@@ -13210,11 +13174,9 @@ B[12] = (ctx) => { // 스카이라운지 (SKY LOUNGE | 아이야홀) — 실제 
     cyl(g, 0.04, 0.045, 0.17, mat('diffuser', { color: '#1e2a1e', roughness: 0.15, transparent: true, opacity: 0.9 }), tx + 0.3, 1.42, tz + td / 2 + 0.1, 12);
     for (let k = 0; k < 4; k++) { const st2 = cyl(g, 0.003, 0.003, 0.34, MAT.black, tx + 0.3 + (k - 1.5) * 0.015, 1.65, tz + td / 2 + 0.1, 4); st2.rotation.z = (k - 1.5) * 0.12; }
     ctx.colBox(tx, tz, tl + 0.1, td + 0.1); }
-  inst(g, chairFrame, walnut, chairs);
-  inst(g, cushGeo, mat('cushion', { color: '#1f2023', roughness: 0.6 }), chairs);
-  inst(g, CG(0.065, 0.05, 0.12, 0, 0, 0, 14), mat('potWhite', { color: '#f1efe9', roughness: 0.5 }), pots);
-  inst(g, new THREE.TorusGeometry(0.066, 0.008, 4, 16).rotateX(Math.PI / 2), mat('ribbon', { color: '#f4b8cc', roughness: 0.6 }), pots.map(p => ({ ...p, y: p.y + 0.02 })), { cast: false });
-  inst(g, new THREE.OctahedronGeometry(1, 0).scale(1, 0.35, 0.6), MAT.leaf, reds, { cast: false });
+  inst(g, chairFrame, ctx.in443.floor('chair'), chairs);
+  inst(g, cushGeo, mat('cushion12', { color: '#1f2023', roughness: 0.6 }), chairs);
+  ctx.set445 = { t: tables, r: rounds, f: flowers };
 
   /* ── 외부음식 반입 금지 안내판 · 스테인드글라스 모빌 ── */
   { const sx = 1.9, sz = -3.0, ry = 1.9;

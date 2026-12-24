@@ -1,10 +1,11 @@
-// v444: 모리아홀 내부 그래픽 — 창에서 들어온 빛과 구석 그늘 · 실제 크기의 재질 무늬와 요철 · 층마다 몰딩, 설비, 가구, 소품.
+// v444 (v445: 카페와 12층): 모리아홀 내부 그래픽 — 창에서 들어온 빛과 구석 그늘 · 실제 크기의 재질 무늬와 요철 · 층마다 몰딩, 설비, 가구, 소품.
 // 한 층에 덧붙이는 물건은 재질 하나짜리 메시로 합쳐서 그리기 횟수를 늘리지 않아요. 층별 물건은 interior444-floors.js에 있어요.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Builder436, LAYER, cell436 } from './interior436.js?v=436';
-import { FLOORS443, PLANT443, SHELF443 } from './interior444-floors.js?v=444';
+import { FLOORS443, PLANT443, SHELF443 } from './interior444-floors.js?v=445';
+import { CAFE445 } from './interior445-cafe.js?v=445';
 
 /* ---------- 실내 빛: 모든 표준 재질에 붙는 조각 ----------
    하늘빛은 창에서 멀어질수록 약해지고, 천장은 바닥에서 되비친 빛만 받아요. (예전엔 방 안쪽도 바깥과 똑같은 하늘빛을 받아 하얗게 떴음) */
@@ -66,12 +67,14 @@ export class Interior443 {
   /** 단색이던 공용 재질을 무늬 있는 재질로. 세로로 긴 나무는 결도 세로로 */
   floor(k) { const T = { oak: [{ color: '#c69c6c', roughness: .46 }, { layer: 'oak', k: .95, bump: .7 }], ash: [{ color: '#cfb08a', roughness: .5 }, { layer: 'oak', k: .9, bump: .6 }], walnut: [{ color: '#a27a55', roughness: .42 }, { layer: 'oak', k: .95, bump: .7 }],
       carpet: [{ color: '#85868b', roughness: 1 }, { layer: 'fabric', s: .32, k: 1, bump: 1.6, seam: .5, alt: .16 }], stone: [{ color: '#cfc5b4', roughness: .3 }, { layer: 'concrete', s: 3.1, k: .4, bump: 0, seam: 1.2, alt: .07 }], flute: [{ color: '#d3b48c', roughness: .6 }, { layer: 'veneer', s: 1.6, k: .8, bump: .3, turn: 1, ribs: [.12, 1] }], louver: [{ color: '#6a4631', roughness: .5 }, { layer: 'wood', s: 1.2, k: .9, bump: .5, turn: 1, ribs: [.16, 2] }],
-      hall: [{ color: '#96928b', roughness: 1 }, { layer: 'fabric', s: .34, k: 1, bump: 1.8, seam: .5, alt: .1 }], teal: [{ color: '#3f9a8c', roughness: .5 }, { layer: 'plaster', s: 2.7, k: .6, bump: .25 }] };
+      hall: [{ color: '#96928b', roughness: 1 }, { layer: 'fabric', s: .34, k: 1, bump: 1.8, seam: .5, alt: .1 }], cafe: [{ color: '#c9a67c', roughness: .44 }, { layer: 'oak', s: 1.7, k: .8, bump: .6 }], tier: [{ color: '#cfae85', roughness: .5 }, { layer: 'oak', s: 1.9, k: .9, bump: .5 }], lounge: [{ color: '#b3aca1', roughness: 1 }, { layer: 'fabric', s: .5, k: .5, bump: 1.1, seam: .5, alt: .09 }], loungeDark: [{ color: '#4c4f55', roughness: 1 }, { layer: 'fabric', s: .5, k: .6, bump: 1.1 }],
+      steel: [{ color: '#b9b6af', roughness: .36, metalness: .45 }, { layer: 'steel', k: .5, bump: .1 }], chair: [{ color: '#6b4329', roughness: .4 }, { layer: 'veneer', s: .9, k: .85, bump: .25 }], drape: [{ color: '#efeae0', roughness: 1 }, { layer: 'fabric', s: .5, k: .7, bump: .8, turn: 1 }], teal: [{ color: '#3f9a8c', roughness: .5 }, { layer: 'plaster', s: 2.7, k: .6, bump: .25 }] };
     return this.floors[k] ||= this.surf(...T[k]); }
   /** 그림이 있는 바닥에 재질감만 더함 */
   over(m, o) { return this.surf(null, { src: m, ...o }); }
   plant(ctx, x, z, s) { PLANT443(ctx.kit, x, z, s); } shelf(ctx, ...a) { SHELF443(ctx.kit, ...a); }
   init(MAT) {
+    this.MAT = MAT;
     const T = { wood: ['wood', { s: 1.1, bump: .7 }], woodLight: ['veneer', { s: 1.3, bump: .5 }], woodDark: ['wood', { s: 1.1, bump: .8 }], wall: ['plaster', { k: 1, bump: 1.2 }], white: ['plaster', { k: 1, bump: .5 }],
       concrete: ['concrete', { bump: 1 }], fabric: ['fabric', { s: .3, k: .8, bump: 1 }], carpet: ['fabric', { s: .4, k: 1, bump: 1.5 }], stone: ['floorTile', { s: 2.4, k: .7 }], black: ['plaster', { k: .6, bump: .8 }], metalDark: ['steel', { k: .5, bump: .2 }], stoneFloor: null };
     for (const [key, v] of Object.entries(T)) { const m = MAT[key]; if (!m || !v || m.map) continue; const o = { layer: v[0], ...v[1], src: m }; this.swaps.set(m, [this.surf(null, o), v[0] === 'wood' || v[0] === 'veneer' ? this.surf(null, { ...o, turn: 1 }) : null]); }
@@ -101,7 +104,7 @@ export class Interior443 {
   begin(ctx) { ctx.kit = new Kit443(ctx); ctx.in443 = this; }
   finish(ctx, lv) {
     const k = ctx.kit; if (!k) return;
-    FLOORS443(k, ctx, lv, this); this.swap(ctx.g);
+    FLOORS443(k, ctx, lv, this); CAFE445(k, ctx, lv, this.MAT); this.swap(ctx.g);
     const g = k.mesh(this); for (const m of g) ctx.g.add(m); ctx.kit = null;
   }
   live(cur, night, outside) {   // 매 프레임: 지금 층의 자리
@@ -131,19 +134,20 @@ export class Kit443 extends Builder436 {
     if (!this.P.length) return []; const g = this.geometry(); g.boundingSphere = null; g.computeBoundingSphere();
     const t = new THREE.CanvasTexture(this.sign); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = E.lite ? 2 : 8;
     const mat = E.kitM(t), m = new THREE.Mesh(g, mat); m.name = 'kit443'; m.castShadow = !E.lite; m.receiveShadow = true; m.userData.noCam = true; mat.addEventListener('dispose', () => t.dispose());
-    const out = [m], sh = this.floorShade(E); if (sh) out.push(sh); return out;
+    const out = [m], S = this.ctx.shade445, sh = this.floorShade(E); if (sh) out.push(sh); if (S?.up) out.push(this.floorShade(E, S.up)); return out;
   }
   /* 가구와 벽 밑 그늘: 위에서 본 자리를 흐리게 찍은 그림 한 장을 바닥 바로 위에 깖 */
-  floorShade(E) {
-    const { ctx } = this; if (!ctx.shade443) return null; const N = 256, a = new Float32Array(N * N), W = 28, D = 30, put = (x, z, w, d, k, R = .5) => { const i0 = Math.max(0, (x - w / 2 - R + 14) / W * N | 0), i1 = Math.min(N - 1, (x + w / 2 + R + 14) / W * N | 0), j0 = Math.max(0, (z - d / 2 - R + 20) / D * N | 0), j1 = Math.min(N - 1, (z + d / 2 + R + 20) / D * N | 0);
+  floorShade(E, S = { y: this.ctx.shade443, ...this.ctx.shade445 }) {   // S: 높이 · 그늘을 그릴 자리(ok) · 그늘을 만드는 충돌 상자(box). 통층 카페는 1층과 2층에 따로 깖
+    const { ctx } = this, box = S.box || (c => c.y1 === undefined); if (!S.y) return null; const N = 256, a = new Float32Array(N * N), W = 28, D = 30, put = (x, z, w, d, k, R = .5) => { const i0 = Math.max(0, (x - w / 2 - R + 14) / W * N | 0), i1 = Math.min(N - 1, (x + w / 2 + R + 14) / W * N | 0), j0 = Math.max(0, (z - d / 2 - R + 20) / D * N | 0), j1 = Math.min(N - 1, (z + d / 2 + R + 20) / D * N | 0);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = Math.max(0, Math.abs((i + .5) / N * W - 14 - x) - w / 2), dz = Math.max(0, Math.abs((j + .5) / N * D - 20 - z) - d / 2), q = Math.hypot(dx, dz); if (q < R) { const v = k * (1 - q / R) ** 2, p = j * N + i; a[p] = 1 - (1 - a[p]) * (1 - v); } } };
-    for (const c of ctx.colliders) if (c.x2 - c.x1 < 28 && c.y1 === undefined) put((c.x1 + c.x2) / 2, (c.z1 + c.z2) / 2, c.x2 - c.x1 - .1, c.z2 - c.z1 - .1, ctx.walls.includes(c) ? .5 : .55, .55);
-    for (const [x, z, w, d, k] of this.feet) if (w < 6 && d < 6) put(x, z, w * .9, d * .9, k * .45, .3);
+    for (const c of ctx.colliders) if (c.x2 - c.x1 < 28 && box(c)) put((c.x1 + c.x2) / 2, (c.z1 + c.z2) / 2, c.x2 - c.x1 - .1, c.z2 - c.z1 - .1, ctx.walls.includes(c) ? .5 : .55, .55);
+    if (S.y < 1) for (const [x, z, w, d, k] of this.feet) if (w < 6 && d < 6) put(x, z, w * .9, d * .9, k * .45, .3);
+    if (S.ok) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!S.ok((i + .5) / N * W - 14, (j + .5) / N * D - 20)) a[j * N + i] = 0;
     const px = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) px[i * 4 + 3] = 255 * Math.min(.62, a[i]);
     const t = new THREE.DataTexture(px, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1 })); m.geometry.type = 'BufferGeometry';   // decalize가 앞으로 당기면 러그 위로 비쳐서 대상에서 뺌
     const uv = m.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setY(i, 1 - uv.getY(i));
-    m.position.set(0, ctx.shade443, -5); m.userData.noCam = m.userData.noAO = true; m.renderOrder = 1; return m;
+    m.position.set(0, S.y, -5); m.userData.noCam = m.userData.noAO = true; m.renderOrder = 1; return m;
   }
 }
 
