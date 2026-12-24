@@ -24354,10 +24354,10 @@ addEventListener('keydown', e => REC.key(e), true);   // 다른 E 상호작용(�
 /* YouTube IFrame API (한 번만 불러와요) */
 function recYT() { if (window.YT?.Player) return Promise.resolve(window.YT); return recYT.p ||= new Promise((res, rej) => { const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { try { prev?.(); } catch (_) {} res(window.YT); };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = () => { recYT.p = null; rej(Error('yt')); }; document.head.appendChild(s); setTimeout(() => { if (!window.YT?.Player) { recYT.p = null; rej(Error('yt timeout')); } }, 15000); }); }
-/* ── 🎧 휴대용 CD플레이어 (화면 왼쪽 아래) — 자켓이 돌아가는 디스크 · 유튜브 화면 · ⏮ ⏯ ⏭ ⏏ · 📀 CD장 ── */
-const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false,
+/* ── 🎧 휴대용 CD플레이어 (PC: 오른쪽 아래 · 터치: 왼쪽 위 안내판 아래에 접어 둠) — 자켓이 돌아가는 디스크 · 유튜브 화면 · ⏮ ⏯ ⏭ ⏏ · 📀 CD장 ── */
+const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false, folded: IS_TOUCH && (() => { try { return localStorage.getItem('moriahCdFold') !== '0'; } catch (_) { return true; } })(),
   playing() { return this.st === 1 || this.st === 3; },
-  mount() { const P = document.createElement('div'); P.id = 'recPl'; document.body.appendChild(P); P.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
+  mount() { const P = document.createElement('div'); P.id = 'recPl'; document.body.appendChild(P); P.onclick = e => { const b = e.target.closest('button'); if (!b) { if (IS_TOUCH && e.target.closest('.rpR')) this.fold(!this.folded); return; } const k = b.dataset.k; if (k === 'fd') return this.fold(!this.folded);
       if (k === 'shelf') return REC.shopOpen('shelf'); if (k === 'pp') return this.playing() ? this.pause() : this.resume(); if (k === 'nx') return this.step(1); if (k === 'pv') return this.step(-1); if (k === 'ej') return this.eject(); if (k === 'ls') { this.ls = !this.ls; P.classList.toggle('lst', this.ls); return; } if (k === 'go') { try { this.yt?.playVideoAt(+b.dataset.i); } catch (_) {} } };
     this.ui(); },
   async insert(id) { const A = REC.album(id); if (!A) return; if (this.al === id && this.yt) { this.resume(); return; } this.stopYt(); this.al = id; this.i = 0; this.st = -1; this.ui(true);
@@ -24373,12 +24373,18 @@ const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false,
   step(n) { try { n > 0 ? this.yt?.nextVideo() : this.yt?.previousVideo(); } catch (_) {} },
   stopYt() { try { this.yt?.destroy(); } catch (_) {} this.yt = null; this.st = -1; },
   eject() { const A = REC.album(this.al); this.stopYt(); this.al = null; this.ui(); if (this.bgmWas) { this.bgmWas = false; try { bgmStart(); } catch (_) {} } if (A) ui.toast(`⏏ 「${A.t}」를 꺼내 CD장에 다시 꽂았어요`); },
-  tick() { const P = $('recPl'); if (!P) return; P.classList.toggle('hid', app.state === 'lobby' || app.state === 'loading' || !$('hud')?.classList.contains('on')); },
+  tick() { const P = $('recPl'); if (!P) return; P.classList.toggle('hid', app.state === 'lobby' || app.state === 'loading' || !$('hud')?.classList.contains('on')); if (IS_TOUCH) this.place(); },
+  // v442: 터치 화면은 아래쪽에 활동 메뉴 · 점프 · 조이스틱 · 채팅이 모여 있어서, 왼쪽 위 안내판 바로 밑에 붙여요 (안내판이 숨는 운전 · 알바 중엔 화면 위쪽 1/3)
+  place() { const P = $('recPl'), h = P.offsetHeight; if (!h) return; const L = $('leftCol')?.getBoundingClientRect(), on = L && L.height, side = on && innerHeight < 480;   // 가로로 든 휴대폰은 세로가 짧아 안내판 오른쪽에
+    const y = side ? 56 : on ? L.bottom + 8 : innerHeight * 0.3, top = Math.round(clamp(y, 8, Math.max(8, innerHeight - h - 8))) + 'px', left = side ? Math.round(L.right + 8) + 'px' : '';
+    if (P.style.top !== top) P.style.top = top; if (P.style.left !== left) P.style.left = left; },
+  fold(on) { this.folded = on; try { localStorage.setItem('moriahCdFold', on ? '1' : '0'); } catch (_) {} this.foldUi(); },
+  foldUi() { const P = $('recPl'); P.classList.toggle('fold', this.folded); const b = P.querySelector('.rpFd'); if (b) { b.textContent = this.folded ? '›' : '‹'; b.setAttribute('aria-label', this.folded ? 'CD 플레이어 펼치기' : 'CD 플레이어 접기'); } if (IS_TOUCH) this.place(); },
   ui(force) { const P = $('recPl'); if (!P) return; const d = REC.d(); P.classList.toggle('show', !!d.pl); if (!d.pl) return; const A = REC.album(this.al);
     if (!A) { if (P.dataset.m !== 'idle') { P.dataset.m = 'idle'; P.innerHTML = `<button class="rpIdle" data-k="shelf">📀 <b>내 CD장</b><small>CD를 골라 넣어요</small></button>`; } return; }
     // 오른쪽 아래 작은 플레이어: 유튜브 화면은 숨김(소리만) · 한 줄 정보 · 버튼 · ☰ 누르면 곡 목록
     if (P.dataset.m !== 'cd:' + A.id || force) { P.dataset.m = 'cd:' + A.id; P.innerHTML = `<ol class="rpList">${A.tr.map((t, i) => `<li><button data-k="go" data-i="${i}">${i + 1}. ${esc(t[1])}</button></li>`).join('')}</ol><div class="rpV" id="recPlV"></div><div class="rpR"><div class="rpDisc"><span style="background-image:url(${A.jkUrl})"></span></div>
-      <div class="rpT"><b class="rpAl">${esc(A.t)}</b><span class="rpTr"></span></div></div><div class="rpC"><button data-k="pv">⏮</button><button data-k="pp" class="rpPP">▶</button><button data-k="nx">⏭</button><button data-k="ls" title="곡 목록">☰</button><button data-k="ej" title="꺼내기">⏏</button><button data-k="shelf" title="내 CD장">📀</button></div>`; P.classList.toggle('lst', !!this.ls); }
+      <div class="rpT"><b class="rpAl">${esc(A.t)}</b><span class="rpTr"></span></div></div>${IS_TOUCH ? '<button class="rpFd" data-k="fd"></button>' : ''}<div class="rpC"><button data-k="pv">⏮</button><button data-k="pp" class="rpPP">▶</button><button data-k="nx">⏭</button><button data-k="ls" title="곡 목록">☰</button><button data-k="ej" title="꺼내기">⏏</button><button data-k="shelf" title="내 CD장">📀</button></div>`; P.classList.toggle('lst', !!this.ls); this.foldUi(); }
     const t = A.tr[this.i] || A.tr[0]; P.querySelector('.rpTr').textContent = `${this.i + 1}/${A.tr.length} · ${t[1]}`; P.querySelectorAll('.rpList li').forEach((li, i) => li.classList.toggle('on', i === this.i)); P.querySelector('.rpPP').textContent = this.playing() ? '⏸' : '▶'; P.classList.toggle('spin', this.playing()); } };
 const REC_CSS = `.rcHc{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#232a3a;border:1px solid #39425a;border-radius:14px;padding:9px 12px;margin-bottom:10px}.rcHc>span b{color:#ffd76a;margin-left:4px}.rcHc>div{display:flex;gap:7px;flex-wrap:wrap}.rcHc button{width:28px;height:28px;border-radius:50%;padding:0;cursor:pointer;border:2px solid rgba(255,255,255,.28);background:radial-gradient(circle,var(--a) 0 17%,var(--s) 19% 60%,var(--p) 62%)}.rcHc button.on{outline:3px solid #ffd76a;outline-offset:2px}
 
@@ -24461,7 +24467,14 @@ body.touch .dk{flex-direction:column;gap:10px}
 .raEd{margin:0;padding-left:20px}.raEd li{padding:2px 0}.raEd li span{display:inline-block;width:calc(100% - 92px);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.raEd button{border:0;border-radius:6px;background:#2f3a52;color:#dfe8ff;width:26px;height:22px;margin-left:3px;padding:0;font-size:11px;vertical-align:middle}.raEd button[data-ex]{background:#5a2a32;color:#ffd8dc}.raEd button:disabled{opacity:.3}.raI .raEdB{background:#2f3a52;color:#dfe8ff;margin-right:4px}
 #recPl.lst .rpList{display:block}.rpList button{display:block;width:100%;text-align:left;border:0;background:none;color:#cfd6e4;padding:4px 7px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rpList li.on button{color:#ffd665;font-weight:800}.rpList button:hover{background:#232a3a}
 body.recShopOn #recPl{display:none!important}
-body.touch #recPl{right:8px;bottom:118px}
+body.touch #recPl{left:max(10px,env(safe-area-inset-left));right:auto;top:120px;bottom:auto;width:212px}
+body.touch #recPl:has(.rpIdle){width:auto}body.touch .rpIdle{min-height:32px}body.touch .rpIdle small{display:none}
+body.touch .rpR{padding-right:38px}body.touch .rpC button{width:31px;height:32px}
+.rpFd{position:absolute;right:6px;top:6px;width:32px;height:34px;border:0;border-radius:8px;padding:0;background:none;color:#fff;font-size:24px!important;line-height:1}
+body.touch #recPl.fold:not(:has(.rpIdle)){flex-direction:row;align-items:center;width:auto}
+#recPl.fold .rpT,#recPl.fold .rpList,#recPl.fold .rpC button:not(.rpPP){display:none!important}
+body.touch #recPl.fold .rpR{padding-right:0}#recPl.fold .rpFd{position:static;order:3;width:26px}body.touch #recPl.fold .rpC .rpPP{width:36px;height:34px}
+body.touch .rpList{left:0;right:auto;top:calc(100% + 6px);bottom:auto;width:212px;max-height:min(240px,38vh)}body.touch .rpList button{padding:8px 9px;font-size:12px}
 body.touch #recShop{width:98vw;max-height:94vh;padding:12px}body.touch .rcL,body.touch .rcBig,body.touch #recPvBox,body.touch #recPvBox iframe{width:200px}body.touch .rcBig,body.touch #recPvBox,body.touch #recPvBox iframe{height:200px}
 `;
 
