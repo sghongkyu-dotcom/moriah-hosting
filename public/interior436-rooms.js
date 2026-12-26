@@ -303,7 +303,7 @@ const gsOpen = () => {   // GS25 인헌길점 (음료 벽 쪽이 왼쪽으로 �
   for (const x of [105.65, 107.72, 110.48, 112.56]) { const X = x - 109.07; b.foot(X, -6.1, .8, 4.7, 1); b.box(X, 1.66, -6.1, .03, .03, 4.5, steel); b.at(X, 0, -3.74, 0, () => { b.box(0, .36, .16, .66, .72, .3, { c: '#d3a879', l: 13 }); for (let j = 0; j < 2; j++) goods(-.31, .31, .73 + j * .2, .1, .2, { goods: [16, 17, 18, 19], gw: .13, gh: .17 }); }); }
   b.foot(-.4, -11.4, W + 1, .7, 1); b.foot(3.4, -1.58, 2.3, .8, 1);
   cigarettes(W / 2 - .03, -.95, -Math.PI / 2, 1.5); for (let i = 0; i < 6; i++) b.box(2.42 + i * .13, 1.29, -1.3, .1, .09, .13, { uv: K(pick([16, 17, 18, 19])), c: '#d8a13a' }); b.lathe(4.25, 1.24, -1.55, [[.13, 0], [.14, .05], [.14, .3], [.05, .38], [0, .38]], { c: '#e9eef0', r: .12 }, 16); for (let i = 0; i < 5; i++) b.ball(4.25 + Math.sin(i * 1.257) * .07, 1.34 + i % 2 * .1, -1.55 + Math.cos(i * 1.257) * .07, .05, .035, .05, { c: '#fbf6ea' });
-  person(3.5, -.95, Math.PI, { top: '#0b66a8', apron: '#123f66', work: 1 });
+  // v452: 계산대에는 편의점 알바의 점장님(움직이는 캐릭터)이 서요
   cupBar(-W / 2 + .34, -4.35, Math.PI / 2, 1.7); freezer(-W / 2 + .4, -2.55, Math.PI / 2, 1.6);
   b.box(-3, 1, -.42, 2.6, .045, .42, { c: '#c79f70', l: 13, r: .35 }); for (const x of [-4.2, -1.8]) b.box(x, .5, -.42, .05, 1, .36, dark); for (let i = 0; i < 3; i++) hBar(-3.8 + i * .8, -.92, .68, '#3b4a54'); b.lathe(-3.4, 1.02, -.42, [[.05, 0], [.062, .11]], { c: '#d8372a', r: .5, top: K(50) }, 14); b.box(-3.1, 1.05, -.42, .07, .06, .1, { uv: K(18), c: '#d9a13a' });
   poster(W / 2 - .02, 1.8, -4.2, -Math.PI / 2, '1 + 1', '#e0632a', '이달의 행사', .62, .86); poster(W / 2 - .02, 1.8, -6, -Math.PI / 2, '도시락', '#1f7a63', '든든한 한 끼', .62, .86); poster(W / 2 - .02, 1.8, -7.8, -Math.PI / 2, '신상품', '#7a3b8c', '새로 나왔어요', .62, .86); extinguisher(-W / 2 + .15, -5.7);
@@ -319,4 +319,4 @@ const gsSmall = () => {   // GS25 모리아홀점
 };
 
 const KINDS = { pharmOpen, gsOpen, gsSmall, korean, snack, steam, lounge, bakery, cafe, burger, sushi, pharmacy, mart, variety, grain, beauty, gold, clinic, study, tailor, laundry, realty, news, lotto, ice, hair, books, mobile, appliance };
-export function roomKinds436(builder, o) { b = builder; L = o.LAYER; K = o.cell; ({ w: W, H, D, R } = b); return { power: 1, ...KINDS[o.kind]({ items: ['메뉴'], title: '', ...o }) }; }
+export function roomKinds436(builder, o) { b = builder; L = o.LAYER; K = o.cell; ({ w: W, H, D, R } = b); return { power: 1, ...KINDS[o.kind]({ title: '', ...o, items: o.items || [o.title || '메뉴'] }) }; }

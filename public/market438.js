@@ -58,7 +58,7 @@ function tint(geo, m4, color) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal' && n !== 'color') g.deleteAttribute(n);
   g.morphAttributes = {}; g.applyMatrix4(m4); const n = g.attributes.position.count, a = new Float32Array(n * 3), v = g.attributes.color?.array; for (let i = 0; i < n * 3; i += 3) { a[i] = color.r * (v ? v[i] : 1); a[i + 1] = color.g * (v ? v[i + 1] : 1); a[i + 2] = color.b * (v ? v[i + 2] : 1); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
 }
-class Kit {
+export class Kit {
   constructor() { this.b = {}; this.o = new THREE.Object3D(); this.M = null; }
   add(geo, col, x = 0, y = 0, z = 0, { r = [0, 0, 0], s = 1, k = 'm' } = {}) { const o = this.o; o.position.set(x, y, z); o.rotation.set(...r); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.updateMatrix(); if (this.M) o.matrix.premultiply(this.M); (this.b[k] ||= []).push(tint(geo, o.matrix, new THREE.Color(col))); return this; }
   box(w, h, d, col, x, y, z, o) { return this.add(new THREE.BoxGeometry(w, h, d), col, x, y, z, o); }
@@ -73,7 +73,7 @@ function fuse(root, stop = []) {
   const gs = list.map(o => { const c = o.material.color.clone(); if (o.material.transparent) c.lerp(skin, .35); return tint(o.geometry, m4.multiplyMatrices(inv, o.matrixWorld), c); });
   for (const o of list) o.parent.remove(o); const m = new THREE.Mesh(mergeGeometries(gs), vmat('m')); m.castShadow = true; m.receiveShadow = true; m.userData.cln = 1; root.add(m); for (const g of gs) g.dispose();
 }
-function fuseChibi(m) { const c = m.userData.chibi, L = [c.head, ...c.arms, ...c.legs]; for (const p of L) fuse(p); fuse(c.bodyG, L); c.eyes = []; return m; }
+export function fuseChibi(m) { const c = m.userData.chibi, L = [c.head, ...c.arms, ...c.legs]; for (const p of L) fuse(p); fuse(c.bodyG, L); c.eyes = []; return m; }
 
 /* ---------- 음식 모양 ---------- */
 /* 위에서부터 베어 먹은 모양: top보다 위를 잘라 내고 잘린 자리를 이빨 자국처럼 물결로 */
