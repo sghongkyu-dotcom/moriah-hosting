@@ -96,7 +96,7 @@ function make(kind, ci = 0, ears = false) { MAT ||= Object.assign(new THREE.Mesh
 const _b = new THREE.Vector3(), _m = new THREE.Matrix4();
 function tuck(c, H) { const S = SHAPE[H.kind], eq = new Set(Object.entries(c._eq || {}).filter(([id]) => id !== 'gls').map(e => e[1])), skip = new Set([...(c.faceM || []), ...(c.spark || []), H.mesh]);
   c.head.updateWorldMatrix(true, true); const inv = c.head.matrixWorld.clone().invert();
-  for (const k of c.head.children) { if (skip.has(k)) continue; let out = 0, top = -9, low = 9, cz = 0, n = 0;
+  for (const k of c.head.children) { if (skip.has(k) || k.userData.hurt) continue; let out = 0, top = -9, low = 9, cz = 0, n = 0;
     k.traverse(o => { const P = o.geometry?.attributes?.position; if (!P) return; _m.multiplyMatrices(inv, o.matrixWorld);
       for (let i = 0; i < P.count; i++) { _b.fromBufferAttribute(P, i).applyMatrix4(_m); top = Math.max(top, _b.y); low = Math.min(low, _b.y); cz += _b.z; n++; if (_b.y > 0.3 && Math.hypot((_b.x - S.c[0]) / S.r[0], (_b.y - S.c[1]) / S.r[1], (_b.z - S.c[2]) / S.r[2]) > 0.985) out++; } });
     if (!n) continue;

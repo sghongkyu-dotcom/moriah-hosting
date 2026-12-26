@@ -22,7 +22,8 @@ import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수
 import { store464, small464, drink464 } from './goods464.js?v=464';   // v464: 편의점 실제 상품
 import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=466';   // v452: 배달 · 편의점 알바
-import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
+import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
+import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* =========================================================
@@ -2940,11 +2941,11 @@ const RIDE = {
     { const n = app.atmo ? app.atmo.night : (this.night || 0); if (this.head) this.head.intensity = n > 0.15 ? 5 * n : 0; }   // 밤엔 앞 라이트 켜기 · v427: 스포트라이트는 조명 종류가 늘어 빌리는 순간 셰이더를 전부 다시 만들며 몇 초 멈췄음 → 개수가 고정된 점광원 자리를 하나 씀
     this.poseCore(S, dt); },
   remote(R, dt, full) { const code = R.rd || '', k = { k: 'kick', b: 'bike', s: 'scoot', c: 'car', v: 'van' }[code] || null;
-    if (R.rideK !== k) { if (R.rideM) { R.rideM.parent?.remove(R.rideM); R.rideM = null; } if (R.model && R.rideK && !this.K[R.rideK].top) { this.resetPose({ rig: R.model, chibi: R.chibi }); R.model.position.y = 0; } if (R.model) R.model.visible = true; R.rideK = k; R.rs = {};
+    if (R.rideK !== k) { if (R._f466) { R._f466 = null; FALL466.stop(R.chibi, null); } if (R.rideM) { R.rideM.parent?.remove(R.rideM); R.rideM = null; } if (R.model && R.rideK && !this.K[R.rideK].top) { this.resetPose({ rig: R.model, chibi: R.chibi }); R.model.position.y = 0; } if (R.model) R.model.visible = true; R.rideK = k; R.rs = {};
       if (k) { if (this.K[k].top) { R.rideM = this.mkCar(k === 'car' ? 'sedan' : 'mpv', k === 'car' ? '#2f7de1' : '#f4f4f0'); R.root.add(R.rideM); if (R.model) this.seat(R.rideM, R.model, k === 'car' ? 'sedan' : 'mpv'); } else if (R.model) { R.rideM = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); R.model.add(R.rideM); } } }
     if (!k || !R.rideM) return; const p = R.root.position, lp = R.lp || p.clone(), d = Math.hypot(p.x - lp.x, p.z - lp.z), v = d / Math.max(dt, 1e-3); R.lp = p.clone(); R.rsp = (R.rsp || 0) + (v - (R.rsp || 0)) * Math.min(1, dt * 4); R.rvx = (R.rvx || 0) + ((p.x - lp.x) / Math.max(dt, 1e-3) - (R.rvx || 0)) * Math.min(1, dt * 4);
     if (this.K[k].top) { if (R.model && !R.rideM.userData.drv) this.seat(R.rideM, R.model, k === 'car' ? 'sedan' : 'mpv'); if (R.model) R.model.visible = false; R.rideM.position.y = -0.2; for (const w of R.rideM.userData.veh?.wheels || []) w.rotation.x += R.rsp * dt / 0.34; return; }
-    if (!full || !R.model || !R.chibi) return; const S = R.rs; Object.assign(S, { k, V: R.rideM, c: R.chibi, hc: HELMET442.color(R.id), pop: true, rig: R.model, rigS: R.model.scale.y, root: R.root, sp: R.rsp, vx: R.rvx, yaw: R.root.rotation.y, push: R.rsp > 0.5 }); this.poseCore(S, dt); },
+    if (!full || !R.model || !R.chibi) return; const S = R.rs; Object.assign(S, { k, V: R.rideM, c: R.chibi, hc: HELMET442.color(R.id), pop: true, rig: R.model, rigS: R.model.scale.y, root: R.root, sp: R.rsp, vx: R.rvx, yaw: R.root.rotation.y, push: R.rsp > 0.5 }); this.poseCore(S, dt); FALL466.remote(R, VNET416.rem[R.id], dt); },   // v466: 넘어지는 장면도 똑같이
   /* v234: 타는 자세 공통 (나 · 다른 사람 모두) — S: { k, V, c, rig, rigS, root, sp, push, vx, yaw, 상태값 } */
   poseCore(S, dt) { const c = S.c, V = S.V; if (c) { c.rideV = V; c.rideK = S.k; } const U = V.userData, K = this.K[S.k], sp = S.sp, push = S.push, e = (r) => 1 - Math.exp(-r * dt);
     const yaw = S.yaw; let dyw = yaw - (S.lyaw ?? yaw); dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); S.lyaw = yaw; const yr = dyw / Math.max(dt, 1e-3);
@@ -29111,7 +29112,7 @@ const VNET416 = {
     if (C && (k === 'car' || k === 'van')) { const D = C.d373 || {}, H = C.health || {}, night = (app.atmo?.night || 0) > 0.15, I = RC373.I || {};
       return { k: k === 'car' ? 'c' : 'v', col: k === 'car' ? this.col() : '#f4f4f0', b: ((I.brk > 0.1 && Math.abs(C.v) > 0.3) || I.hb) ? 1 : 0, l: night ? 1 : 0, n: D.nOn ? 1 : 0, bh: D.brokeH || 0, bt: D.brokeT || 0, d: Math.round((D.dmg ?? H.dmg) || 0), hn: this.horn,
         h: JSON.stringify((H.hits || []).slice(-24).map(h => h.map(v => Math.round(v * 100) / 100))) }; }
-    return { k: k[0], f: RIDE416.F ? RIDE416.F.side : 0, x: THR427.code, xs: (THR427.dr ? THR427.dr.s : THR427.scrS) || 1, cn: THR427.cn }; },
+    return { k: k[0], f: RIDE416.F ? RIDE416.F.side : 0, fs: RIDE416.F?.m.i || 0, fa: RIDE416.F ? Math.round(RIDE416.F.m.a * 100) / 100 : 0, x: THR427.code, xs: (THR427.dr ? THR427.dr.s : THR427.scrS) || 1, cn: THR427.cn }; },
   send() { if (!net.joined || !net.conn || !net.uid) return; const now = performance.now(), st = this.state(), L = this.lastO;
     if (!st) { if (L) { this.lastO = null; net.D.remove(this.ref(net.uid)).catch(() => {}); } return; }
     if (L && now - this.lastT < 300) return; const up = {}; let n = 0; for (const k in st) if (!L || L[k] !== st[k]) { up[k] = st[k]; n++; } if (!n) return;
@@ -29132,7 +29133,7 @@ const VNET416 = {
       if (R._hn416 !== undefined && st.hn !== R._hn416) snd416.horn(wp.x, wp.z, R.rideK === 'van' ? 1 : 0); R._hn416 = st.hn;
       const d = Math.hypot(P.x - wp.x, P.z - wp.z); if (d < nd) { nd = d; near = R; } }
     this.engine(near, nd); },
-  fallPose(R, st, dt) { THR427.remote(R, st, dt); if (!R.model) return; const f = st?.f || 0; R._f416 = (R._f416 || 0) + ((f ? f * 1.25 : 0) - (R._f416 || 0)) * (1 - Math.exp(-7 * dt)); if (Math.abs(R._f416) > 0.01) R.model.rotation.z = R._f416; },
+  fallPose(R, st, dt) { THR427.remote(R, st, dt); },
   /* 가장 가까운 다른 사람 차의 엔진 소리 */
   engine(R, d) { const ac = snd416.ac(); if (!ac) return; let E = this.E; const want = R && !RIDE.C ? clamp(1 - d / 40, 0, 1) : 0;
     if (!E) { if (!want) return; const t = ac.currentTime, o1 = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0; o1.connect(f); o2.connect(f); f.connect(g); g.connect(ac.destination); o1.start(t); o2.start(t); E = this.E = { o1, o2, f, g }; }
@@ -29247,14 +29248,13 @@ const RIDE416 = {
     const fx = Math.sin(this.h), fz = Math.cos(this.h), lx = fz, lz = -fx; pl.vel.x = fx * this.v + lx * this.lat; pl.vel.z = fz * this.v + lz * this.lat; this.pre = { x: pl.pos.x, z: pl.pos.z, vx: pl.vel.x, vz: pl.vel.z }; return true; },
   /* 몸 방향 = 바퀴 방향 */
   head(pl, dt) { if (!RIDE.foot() || this.k !== RIDE.k) return false; let d = this.h - pl.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); pl.root.rotation.y += d * (1 - Math.exp(-18 * dt)); return true; },
-  fall(side, msg, slide) { if (this.F) return; this.F = { t: 2.0, side: side || 1, slide }; this.v *= slide ? 0.85 : 0.2; if (slide) { THR427.zoom = 0.6; THR427.shake = 0.4; } ui.toast(msg || '💥 꽈당! 부딪혀서 넘어졌어요'); try { RA.thud(); } catch (_) {} try { navigator.vibrate && navigator.vibrate([50, 30, 80]); } catch (_) {} },
+  fall(side, msg, slide, a) { if (this.F) return; const m = FALL466.start(side || 1, slide ? 'slip' : 'hit', a); this.F = { t: m.S.T, side: side || 1, slide, m }; this.v *= slide ? 0.85 : 0.2; if (slide) { THR427.zoom = 0.6; THR427.shake = 0.4; } ui.toast(msg || '💥 꽈당! 부딪혀서 넘어졌어요'); try { RA.thud(); } catch (_) {} try { navigator.vibrate && navigator.vibrate([50, 30, 80]); } catch (_) {} },
   /* 매 프레임 (플레이어 이동 뒤): 벽에 세게 부딪혔는지 · 넘어진 자세 */
   tick(dt) { const pl = app.player; if (!pl || !RIDE.foot()) { this.k = null; this.F = null; THR427.tick(dt); return; }
     const Q = this.pre; if (Q && dt > 0) { const ex = Q.vx * dt, ez = Q.vz * dt, ax = pl.pos.x - Q.x, az = pl.pos.z - Q.z, el = Math.hypot(ex, ez); if (el > 1e-4) { const along = (ax * ex + az * ez) / el, lost = (el - along) / dt; this.imp = (this.imp || 0) * 0.5 + Math.max(0, lost); const T = THR427, qx = ex - ax, qz = ez - az, ql = Math.hypot(qx, qz) || 1, dn = ql / dt, nx = -qx / ql, nz = -qz / ql;   // n = 벽에서 나오는 방향
         if (lost > 1.5) this.v = Math.max(0, along / dt) * 0.6;
-        if (this.imp > 3.6 && dn < 60 && (!this.F || (this.F.slide && !this.F.hit))) { const s = Math.max(lost, this.imp); this.fall((Math.random() < 0.5 ? -1 : 1), '💥 꽈당! 부딪혀서 넘어졌어요'); this.F.hit = 1; this.F.slide = false; if (qx * Q.vx + qz * Q.vz > 0) this.v = -Math.min(3, s * 0.28); T.crash(pl, nx, nz, s); }
+        if (this.imp > 3.6 && dn < 60 && (!this.F || (this.F.slide && !this.F.hit))) { const s = Math.max(lost, this.imp); this.fall((Math.random() < 0.5 ? -1 : 1), '💥 꽈당! 부딪혀서 넘어졌어요', false, Math.atan2(Math.sin(Math.atan2(qx, qz) - this.h), Math.cos(Math.atan2(qx, qz) - this.h))); this.F.hit = 1; this.F.slide = false; if (qx * Q.vx + qz * Q.vz > 0) this.v = -Math.min(3, s * 0.28) * (this.F.m.S.stick ? 0.1 : 1); T.crash(pl, nx, nz, s); }
         else if (!this.F && dn > 0.7 && dn < 60 && el / dt > 3.5) { T.scr = 1; T.scrT = app.t; T.scrS = Math.sign(qx * Math.cos(this.h) - qz * Math.sin(this.h)) || 1; T.shake = Math.max(T.shake, 0.12); } } } this.pre = null;
-    const tgt = this.F ? this.F.side * 1.25 : 0; this.fz = (this.fz || 0) + (tgt - (this.fz || 0)) * (1 - Math.exp(-(this.F ? 9 : 5) * dt)); if (Math.abs(this.fz) > 0.005) pl.rig.rotation.z += this.fz;
     if (this.F && Math.random() < 0.3) try { this.F.t > 1.6 && FX373.smoke?.(pl.pos.x + (Math.random() - 0.5) * 0.6, pl.pos.y + 0.1, pl.pos.z + (Math.random() - 0.5) * 0.6, 0, 0.3, 0, 0.6, 0.8, 0.7, 0.8, 0.3); } catch (_) {} THR427.tick(dt); }
 };
 
@@ -29542,7 +29542,8 @@ body.cr416 #rdOff{opacity:.5}`; document.head.appendChild(s);
   join() { const v = this.inv; if (!v) return; if (!RIDE.C || RIDE.k !== 'car') return ui.toast('🚗 카셰어 차를 먼저 타고 참가해요 (모리아홀 앞 길가 주차칸)'); $('cr416I').classList.remove('on'); this.inv = null; this.enter(v.id, v.go); }
 };
 { const of = RIDE.off; RIDE.off = function (forceQuit) { if (CR416.st === 'run' && this.C && !forceQuit && Math.abs(this.C.v) <= 0.8) CR416.end('quit'); return of.call(this, forceQuit); }; }
-TICKS.push(['traf416', () => TRAF416.tick()], ['cr416', dt => CR416.tick(dt)], ['veh416', dt => VNET416.tick(dt)], ['ride416', dt => RIDE416.tick(dt)], ['park416', () => PARK416.tick()]);
+const FALL466 = createFall466({ THREE, app, camera, RIDE, THR427, RA, CLN, chibiM, cGeo, R: () => RIDE416 });
+TICKS.push(['traf416', () => TRAF416.tick()], ['cr416', dt => CR416.tick(dt)], ['veh416', dt => VNET416.tick(dt)], ['ride416', dt => RIDE416.tick(dt)], ['fall466', dt => FALL466.tick(dt)], ['park416', () => PARK416.tick()]);
 { const rd = CARE.road; CARE.road = function (C, dt) { if (CR416.st !== 'idle') { this.roadText = '🏁 레이스 중 · 교통 통제 구간'; this.prev = null; this.fast = this.wrong = 0; return; } return rd.call(this, C, dt); }; }   // 레이스 중엔 도로 안전 점수 쉬기
 
 /* =========================================================
