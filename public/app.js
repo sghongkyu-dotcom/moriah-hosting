@@ -11,12 +11,13 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=439';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { createMarket438, MK_CAP } from './market438.js?v=450';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
 import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
+import { createJob450 } from './job450.js?v=450';   // v450: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -3020,8 +3021,8 @@ const RIDE = {
     if (hit) { if (hit > 2 && (this.hitT || 0) <= 0) { this.hitT = 1.5; ui.toast(hit > 6 ? '💥 쾅! 천천히 · 조심히 운전해요' : '앗, 부딪혔어요'); } C.v *= -0.25; } this.hitT = (this.hitT || 0) - dt;
     this.place(C, dt); },
   /* 타기 · 내리기 */
-  rentFoot(k) { const K = this.K[k]; if (!WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · ${K.em} ${K.n} ${K.fee} 달란트`); this.closePanel(); this.k = k; const pl = app.player;
-    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); (pl.chibi && pl.model ? pl.model : pl.rig).add(this.mesh); { const P = this.mesh.userData.lp, sp = this.hl427 ||= new THREE.PointLight('#fff4dc', 0, 12, 1.4); sp.userData.lbKeep = 1; sp.position.set(P.x, P.y + 0.2, P.z + 1.5); P.par.add(sp); this.head = sp; if (!this.nfn) { this.nfn = 1; nightFns.push(n => { this.night = n; }); } } this.lyaw = undefined;   /* v224: 캐릭터 모형 안에 넣어 크기(1.35배)를 함께 */ this.ca = 0; this.kt = 0; if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (−${K.fee}) · 🪖 안전 헬멧도 썼어요! · ${IS_TOUCH ? '🛑 급브레이크 · 🔥 부스터 버튼을 써 보세요' : '스페이스 급브레이크 · Shift 부스터 · H 벨'}`); this.ui(); },
+  rentFoot(k, free) { const K = this.K[k]; if (!free && !WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · ${K.em} ${K.n} ${K.fee} 달란트`); this.closePanel(); this.k = k; const pl = app.player;
+    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(); (pl.chibi && pl.model ? pl.model : pl.rig).add(this.mesh); { const P = this.mesh.userData.lp, sp = this.hl427 ||= new THREE.PointLight('#fff4dc', 0, 12, 1.4); sp.userData.lbKeep = 1; sp.position.set(P.x, P.y + 0.2, P.z + 1.5); P.par.add(sp); this.head = sp; if (!this.nfn) { this.nfn = 1; nightFns.push(n => { this.night = n; }); } } this.lyaw = undefined;   /* v224: 캐릭터 모형 안에 넣어 크기(1.35배)를 함께 */ this.ca = 0; this.kt = 0; if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (${free ? '배달 알바 무료' : `−${K.fee}`}) · 🪖 안전 헬멧도 썼어요! · ${IS_TOUCH ? '🛑 급브레이크 · 🔥 부스터 버튼을 써 보세요' : '스페이스 급브레이크 · Shift 부스터 · H 벨'}`); this.ui(); },
   wkend() { const d = new Date(Date.now() + (net.skew || 0) + 9 * 3600e3).getUTCDay(); return d === 0 || d === 6 || /[?&]shuttle=1/.test(location.search); },   // v225: 셔틀 알바는 토 · 일 (한국 시간)
   /* v238: 🚗 운전석에 운전자(내 캐릭터 복제)가 앉아 보이고 · 차 위에 'OOO 운전중' 이름표 */
   seat(car, src, vk) { this.unseat(car); if (!src) return; const K = VEH.K[vk] || VEH.K.sedan, d = src.clone(true); d.visible = true; d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.updateMatrixWorld(true);
@@ -13568,7 +13569,7 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
   show() { $('talBal').textContent = fmtT(this.d.bal); },
   add(n, why) { if (!n) return; this.d.bal += n; if (n > 0) TAL.earn(n); this.save(); this.show(); talFx(`+${fmtT(n)}`, why); },
   spend(n) { if (this.d.bal < n) return false; this.d.bal -= n; this.save(); this.show(); talFx(`−${fmtT(n)}`, '', true); return true; },
-  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
+  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk', 'dl', 'cv'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
   stamped() { return this.d.last === dayKey(); },
   reward(st) { return 100 + (st % 7 === 0 ? 350 : 0) + (st % 30 === 0 ? 1500 : 0); },
   nextStreak() { return this.d.last === dayKey(-1) ? this.d.streak + 1 : 1; },
@@ -13646,6 +13647,7 @@ function poseRentalUmbrella(c, m, obj, open, seated) {
 function poseHand(c, m, h, obj, t, seated, buzz, eat = null) {   // 매 프레임 손 · 소품 위치
   if (!h || !obj) return; const A0 = c.arms[0], A1 = c.arms[1];
   if (h.t === 'prop' && /^mk/.test(h.id)) return MKT438.pose(c, m, h, obj, t, seated);   // v438
+  if (h.t === 'prop' && /^(dl|cv)/.test(h.id)) return JOB450.pose(c, m, h, obj);   // v450
   if (h.t === 'prop' && /^cl\d$/.test(h.id)) return poseCleanKit(c, m, obj, t);   // v266
   if (h.t === 'prop' && h.id === 'vc') { const mv = c.ph !== obj.userData.lp; obj.userData.lp = c.ph; return poseVacuum(c, m, obj, t, mv); }   // v267
   if (h.t === 'prop' && h.id === 'mp') return poseMop(c, m, obj, t);   // v268
@@ -15255,7 +15257,7 @@ const GW = { on: false, st: 'idle', q: [], t: 0,
   render() { VW.render(); },
 };
 /* ── v191: 📰 활동 소식 · 🏆 달란트 순위 ── */
-const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스', cl: '🧹 청소 · 플로깅 알바', mk: '🧺 인헌시장 장보기 심부름' };
+const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스', cl: '🧹 청소 · 플로깅 알바', mk: '🧺 인헌시장 장보기 심부름', dl: '🛵 배달 알바', cv: '🏪 편의점 알바' };
 /* ── v266: 🧹 청소 알바 1단계 — 교회 · 모리아홀 주변 쓰레기 줍기 → 모리아홀 앞 분리수거장에서 종류별로 넣기 ──
    집게(오른손) + 봉투(왼손 · 담을수록 불룩) · 줍는 동작(허리 숙이기 · 집게 오므리기) · 먼지 풀풀 · 봉투로 휙 · 통 뚜껑 덜컥 · 반짝 */
 const CLN_BINS = [{ n: '플라스틱', c: '#2f7fd8', em: '🧴' }, { n: '캔 · 고철', c: '#d84a3a', em: '🥫' }, { n: '종이', c: '#3f9a4f', em: '📦' }, { n: '비닐', c: '#e6b81e', em: '🛍', ic: '♻' }, { n: '일반쓰레기', c: '#6f747a', em: '🗑', ic: '✕' }];
@@ -15673,7 +15675,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
-      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '강감찬 조형물 · 인헌시장 입구', e: '⭐', x: 185.1, z: -26.6, c: '#c99a00' }, { n: '인헌2길 골목', e: '🏘', x: 130, z: -39.7, c: '#4a7a9a' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n:'GS25 인헌길점',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
+      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '강감찬 조형물 · 인헌시장 입구', e: '⭐', x: 185.1, z: -26.6, c: '#c99a00' }, { n: '인헌2길 골목', e: '🏘', x: 130, z: -39.7, c: '#4a7a9a' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n: '배달 알바 · 카페 픽업대', e: '🛵', x: 1.6, z: 14.4, c: '#1c5fa8' }, { n: '배달 알바 · 시장 픽업대', e: '🛵', x: 171.6, z: -26, c: '#1c5fa8' }, { n:'GS25 인헌길점 · 편의점 알바',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
       { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 47.5, z: 11.6, c: '#c99a00' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '인헌중고 정류장 · 사당 방면', e: '🚌', x: 126, z: BW0 - 1.5, c: '#2f6fb0' }, { n: '모리아홀 건너편 정류장 · 낙성대 방면', e: '🚌', x: 49, z: BW1 + 2, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
@@ -15756,7 +15758,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
     const n = this.el.querySelector('.mmN'), sc = this.el.clientWidth / 280; n.style.transform = `translate(${Math.sin(head) * 116 * sc}px, ${-Math.cos(head) * 116 * sc}px)`;
     const dd = this.el.querySelector('.mmD');
     const shT = !this.tgt && RIDE.job ? RIDE.jobTarget() : null;
-    if (this.tgt) { const m = Math.hypot(this.tgt.x - p.x, this.tgt.z - p.z); dd.textContent = m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`; dd.style.display = ''; if (m < 4 && out) { ui.toast(`🎉 ${this.tgt.e} ${this.tgt.n} 에 도착했어요!`); this.tgt = null; } }
+    if (this.tgt) { const m = Math.hypot(this.tgt.x - p.x, this.tgt.z - p.z); dd.textContent = m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`; dd.style.display = ''; if (m < 4 && out) { if (!this.tgt.jb) ui.toast(`🎉 ${this.tgt.e} ${this.tgt.n} 에 도착했어요!`); this.tgt = null; } }
     else if (shT) { const m = Math.hypot(shT.x - p.x, shT.z - p.z); dd.textContent = `${shT.home ? '🏛' : '🏠'} ${Math.round(m)} m`; dd.style.display = ''; }
     else dd.style.display = 'none';
     const f = this.el.querySelector('.mmF'); f.textContent = out ? '' : (lv === 1 ? '1층' : lv < 0 ? `B${-lv}` : `${lv}층`); f.style.display = out ? 'none' : '';
@@ -18283,8 +18285,8 @@ const GAMES = {
   init() { $('gameBtn').onclick = () => this.open(); },
   async load() {
     if (this.loaded) return this.loaded;
-    if (!this.pending) this.pending = import('./games.js?v=446').then(({ createGames }) => {
-      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446 });
+    if (!this.pending) this.pending = import('./games.js?v=450').then(({ createGames }) => {
+      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446, JOB450 });
       games.init(); this.loaded = games; return games;
     }).catch(e => { this.pending = null; console.error(e); ui.toast('목록을 불러오지 못했어요. 다시 눌러 주세요.'); throw e; });
     return this.pending;
@@ -19724,6 +19726,7 @@ const GD364 = {
     INV.add(id, 1, INV.slotOf(id) ? '아래 [지금 착용하기]로 바로 써 볼 수 있어요' : '가방에서 손에 들 수 있어요'); this.sel = id; this.render(); const P = $('shop'); P.classList.remove('gdOk'); void P.offsetWidth; P.classList.add('gdOk'); }
 };
 const BADGES = [
+  { id: 'rider', em: '🛵', name: '믿음직한 라이더', d: '배달 알바로 음식을 5번 전해 드렸어요' }, { id: 'cvs', em: '🏪', name: '든든한 점원', d: '편의점 알바로 손님 5명을 계산해 드렸어요' },
   { id: 'kkachi', em: '🏃', name: '까치고개 완주', d: '사당역에서 모리아홀까지 장애물 달리기를 완주했어요' },
   { id: 'basket', em: '🧺', name: '장보기 달인', d: '인헌시장 심부름을 5번 완벽하게 마쳤어요' }, { id: 'gourmet', em: '😋', name: '시장 미식가', d: '인헌시장 간식 4가지를 모두 먹어 봤어요' },
   { id: 'nbmz', em: '🚪', name: '마중지기', d: '교회를 찾아온 이웃을 마중했어요' }, { id: 'nbpin', em: '🙏', name: '마음에 품은 사람', d: '거리의 이웃을 태신자로 품었어요' },
@@ -19904,6 +19907,7 @@ function applyEquip(c, list) {
 }
 /* ── 손에 드는 소품 ── */
 function makeProp(id) {
+  if (/^(dl|cv)/.test(id)) return JOB450.prop(id);   // v450: 배달 가방 · 편의점 조끼와 스캐너
   if (/^mk/.test(id)) return MKT438.prop(id);   // v438: 장바구니 · 길거리 음식
   if (/^cl\d$/.test(id)) return makeCleanKit(+id.slice(2));   // v266: 청소 집게 + 봉투
   if (id === 'vc') return makeVacuum();   // v267: 진공청소기
@@ -29664,15 +29668,21 @@ TICKS.push(['in436', dt => { if (app.ext && app.bld?.current === 1) IN436.tick(d
 
 /* v438: 인헌시장 — 장보기 심부름 · 분식 노점 · 먹방 */
 const MKT438 = createMarket438({ app, scene, $, ui, WAL, INV, VIT, CLN, FEED, net, dayKey, makeChibi, animChibi, custLook, makeBubble, holdAt, handLocal, addSteam, canvasTex, nightGlow, CSS2DObject,
-  winter: () => VIT.winter(), busy: () => !!(RACE.on || RIDE.k || BUS349.riding || METRO390.active || HS.lockActive() || EV.on || CLN.on) });
+  winter: () => VIT.winter(), busy: () => !!(RACE.on || RIDE.k || BUS349.riding || METRO390.active || HS.lockActive() || EV.on || CLN.on || JOB450.on || JOB450.store.on) });
 TICKS.push(['mkt438', dt => MKT438.tick(dt)]);
 
 /* v446: 까치고개 장애물 달리기 — 달리는 동안에는 걷기 · 카메라 · 다른 주자의 위치를 이쪽에서 정해요 */
 const RUN446 = createRun446({ app, scene, $, ui, net, WAL, INV, GAMES, RA, Remote, makeChibi, animChibi, CHIBI_BY_ID, CHIBI_SET, canvasTex, nightGlow, CSS2DObject, ask, esc, dayKey, IS_TOUCH,
-  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 달릴 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 달릴 수 있어요' : RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er ? '지금 하는 활동을 마친 뒤에 달릴 수 있어요' : '' });
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 달릴 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 달릴 수 있어요' : RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || JOB450.on || JOB450.store.on ? '지금 하는 활동을 마친 뒤에 달릴 수 있어요' : '' });
 { const up = Player.prototype.update; Player.prototype.update = function (dt, input, ...a) { if (this === app.player && RUN446.st !== 'idle' && app.bld.current === 1) return RUN446.drive(this, dt, input); return up.call(this, dt, input, ...a); }; }
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, ...a) { if (RUN446.st !== 'idle' && app.state === 'play' && app.bld.current === 1) return RUN446.cam(this, dt); return up.call(this, dt, ...a); }; }
 { const up = Remote.prototype.update; Remote.prototype.update = function (dt, show, ...a) { const o = RUN446.st !== 'idle' ? RUN446.others.get(this.id) : null; if (o) { RUN446.place(o, this, dt); a[0] = RUN446.lod.get(this.id) ?? a[0]; } up.call(this, dt, show, ...a); if (o && show) { RUN446.place(o, this, 0); RUN446.pose(this); } }; }
 TICKS.push(['run446', dt => RUN446.tick(dt)]);
+
+/* v450: 배달 알바(카페 · 시장 → 동네 곳곳) · 편의점 알바(GS25 인헌길점) · 알바 등급 */
+const JOB450 = createJob450({ app, scene, $, ui, WAL, INV, CLN, RA, RIDE, RIDE416, THR427, MMAP, dayKey, makeChibi, animChibi, custLook, makeBubble, canvasTex, nightGlow, CSS2DObject, IS_TOUCH,
+  groundY: (x, z, y) => app.world.groundAt(x, z, y ?? SITE_Y + dyX(x) + 2),
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || RIDE.job ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
+TICKS.push(['job450', dt => JOB450.tick(dt)]);
 
 boot();
