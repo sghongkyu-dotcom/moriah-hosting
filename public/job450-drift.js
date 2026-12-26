@@ -1,4 +1,4 @@
-// v461: 배달 코너 드리프트 — 코너 앞에서 알려 주고, 깔끔하게 돌면 음식도 안전하고 보너스 · 너무 길게 미끄러지면 음식이 쏠려요.
+// v462: 배달 코너 드리프트 — 코너 앞에서 알려 주고, 깔끔하게 돌면 음식도 안전하고 보너스 · 너무 길게 미끄러지면 음식이 쏠려요.
 export function createDrift450(D, J) {
   const { RIDE, RIDE416, THR427, IS_TOUCH, app } = D, $ = D.$, SV = f => `<svg viewBox="0 0 24 24" width="66%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"${f}><path d="M18 20v-6a5 5 0 0 0-5-5H5M10 4 5 9l5 5"/></svg>`, ARR = { L: SV(''), R: SV(' style="transform:scaleX(-1)"') }, MAX = 8;
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

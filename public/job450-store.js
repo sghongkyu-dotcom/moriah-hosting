@@ -1,6 +1,6 @@
 // v452: 편의점 알바 — GS25 인헌길점에서 바코드 찍기 · 거스름돈 맞추기 · 빈 진열대 채우기.
 import * as THREE from 'three';
-import { Kit } from './market438.js?v=461';
+import { Kit } from './market438.js?v=462';
 
 // 상품 그림은 매장 진열대와 같은 그림을 씀: s = 과자 그림(2×2칸), d = 음료 그림(4×4칸), e = 그림문자
 const G = (n, won, k, i) => ({ n, won, k, i });

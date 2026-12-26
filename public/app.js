@@ -11,7 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=461';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { createMarket438, MK_CAP } from './market438.js?v=462';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
@@ -19,8 +19,8 @@ import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
 import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
-import { scooter450 } from './job450-art.js?v=461';   // v456: 스쿠터 모형
-import { createJob450 } from './job450.js?v=461';   // v452: 배달 · 편의점 알바
+import { scooter450 } from './job450-art.js?v=462';   // v456: 스쿠터 모형
+import { createJob450 } from './job450.js?v=462';   // v452: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -29272,7 +29272,7 @@ const RIDE416 = {
     // 코너에서 타이어 한계를 넘으면 바깥으로 미끄러짐 (젖은 길은 더 쉽게)
     const need = this.v * w, over = Math.abs(need) - aMax; if (over > 0) this.lat -= Math.sign(need) * over * dt * 0.9; if (wet > 0.2 && Math.abs(need) > aMax * 0.6) this.lat -= Math.sign(need) * wet * 0.6 * dt;
     this.lat *= Math.exp(-(over > 0 ? 1.5 : 5 + grip * 4) * dt); this.lat = clamp(this.lat, -4, 4);
-    T.gr = Math.max(0, (T.gr || 0) - dt); if (T.dr || T.gr) this.lat = clamp(this.lat, -2.2, 2.2);   // v461: 드리프트를 놓는 순간에 넘어지던 것 고침
+    T.gr = Math.max(0, (T.gr || 0) - dt); if (T.dr || T.gr) this.lat = clamp(this.lat, -2.2, 2.2);   // v462: 드리프트를 놓는 순간에 넘어지던 것 고침
     if (!this.F && !T.dr && Math.abs(this.lat) > 2.4 && this.v > 5.5) this.fall(-Math.sign(this.lat), wet > 0.2 ? '💦 젖은 길에서 미끄러졌어요! 꽈당' : '💥 너무 빨리 꺾어서 미끄러졌어요! 꽈당', true);
     const fx = Math.sin(this.h), fz = Math.cos(this.h), lx = fz, lz = -fx; pl.vel.x = fx * this.v + lx * this.lat; pl.vel.z = fz * this.v + lz * this.lat; this.pre = { x: pl.pos.x, z: pl.pos.z, vx: pl.vel.x, vz: pl.vel.z }; return true; },
   /* 몸 방향 = 바퀴 방향 */
