@@ -1,14 +1,14 @@
 // v456: 배달 알바 · 편의점 알바 — 등급과 급여, 배달 부분. 집 문과 사진은 job450-home.js, 휴대폰과 길 안내는 job450-phone.js, 경고등은 job450-warn.js, 편의점은 job450-store.js.
 import * as THREE from 'three';
-import { Kit, fuseChibi } from './market438.js?v=463';
-import { HOMES, createHome450 } from './job450-home.js?v=463';
-import { createPhone450 } from './job450-phone.js?v=463';
-import { bag450, pack450, packOf, wood, awning, plant, TEAL, INK } from './job450-art.js?v=463';
-import { createWarn450 } from './job450-warn.js?v=463';
-import { fit450, vest450, straps450, cover450 } from './job450-wear.js?v=463';
-import { createDrift450 } from './job450-drift.js?v=463';
-import { BOX, boxMesh } from './job450-mart.js?v=463';
-import { createStore450 } from './job450-store.js?v=463';
+import { Kit, fuseChibi } from './market438.js?v=464';
+import { HOMES, createHome450 } from './job450-home.js?v=464';
+import { createPhone450 } from './job450-phone.js?v=464';
+import { bag450, pack450, packOf, wood, awning, plant, TEAL, INK } from './job450-art.js?v=464';
+import { createWarn450 } from './job450-warn.js?v=464';
+import { fit450, vest450, straps450, cover450 } from './job450-wear.js?v=464';
+import { createDrift450 } from './job450-drift.js?v=464';
+import { BOX, boxMesh } from './job450-mart.js?v=464';
+import { createStore450 } from './job450-store.js?v=464';
 
 /* ---------- 등급: 일을 할수록 급여 배율과 하루 한도가 올라감 ---------- */
 export const RANKS = [

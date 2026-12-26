@@ -1,5 +1,5 @@
 // v463: 편의점 계산대 — 상품을 돌려 바코드 찍기 · 봉투와 할인 여쭙기 · 카드, 휴대폰 결제, 현금 · 영수증 · 시재 점검.
-import { bgOf, sizeOf } from './job450-mart.js?v=463';
+import { bgOf, picOf, sizeOf } from './job450-mart.js?v=464';
 
 const won = n => n.toLocaleString() + '원', COIN = [5000, 1000, 500, 100];
 /* 바코드가 붙은 면 (b 뒤 · l 왼쪽 · r 오른쪽 · u 바닥 · t 위) */
@@ -10,7 +10,7 @@ export const PAYS = { ic: { n: '신용카드', key: 'card', say: '카드로 할�
 
 export function createPos450(D, J, S) {
   const { app, ui, IS_TOUCH } = D, { pick, clamp } = J;
-  const pic = g => `<span class="pc" style="${bgOf(g)}"></span>`;
+  const pic = picOf;
   const P = {
     CSS: `
 .ps{display:flex;gap:12px;margin-top:6px}.ps>.a{flex:1.05;min-width:0;display:flex;flex-direction:column}.ps>.b{flex:1;min-width:0;background:#10263c;color:#eaf4ff;border-radius:14px;padding:9px;display:flex;flex-direction:column;box-shadow:inset 0 0 0 2px #2b4a68}

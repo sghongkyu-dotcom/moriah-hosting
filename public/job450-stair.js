@@ -2,8 +2,8 @@
 // 계단실은 한 벌만 만들어 두고, 들어간 빌라 자리의 땅속 깊은 곳(DEEP)에 놓아 씁니다. 안에 있는 동안 바깥 동네는 그리지 않아요.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit } from './market438.js?v=463';
-import { plant } from './job450-art.js?v=463';
+import { Kit } from './market438.js?v=464';
+import { plant } from './job450-art.js?v=464';
 
 /* 안쪽 좌표: 현관문 가운데가 원점, +z가 바깥, 바닥 0. 층계참 z -2.9~0, 계단 -5.3~-2.9, 중간참 -6.7~-5.3 */
 const H = 2.9, RISE = H / 16, RUN = .3, DEEP = 60, W = 2.7, C = 1.65, Z1 = -2.9, Z2 = -5.3, Z3 = -6.7, DZ = -1.45, PI = Math.PI, TOPF = 4;
