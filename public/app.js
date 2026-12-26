@@ -4919,7 +4919,7 @@ class Exterior {
     const H = top - 0.02;
     // 남쪽 (1층은 출입구 · 주차 입구가 따로)
     addGlass(TW, top - FH, 0, FH + (top - FH) / 2, HZ + 0.12, 0);
-    // v457: 지하주차장 입구(차가 드나드는 자리)는 유리를 비움 — 낮에 유리가 진해지면(v318) 입구 전체가 초록 막에 덮여 보이던 문제
+    // v460: 지하주차장 입구(차가 드나드는 자리)는 유리를 비움 — 낮에 유리가 진해지면(v318) 입구 전체가 초록 막에 덮여 보이던 문제
     { const gx2 = DOOR_X - DOOR_HALF, py = 2.45;   // py: 입구 천장 높이 (rampCeil 과 같음)
       addGlass(RMP.x1 + HX, FH, (-HX + RMP.x1) / 2, FH / 2, HZ + 0.12, 0);
       addGlass(gx2 - RMP.x2, FH, (RMP.x2 + gx2) / 2, FH / 2, HZ + 0.12, 0);
@@ -22735,7 +22735,7 @@ async function boot() {
     $('loader').style.opacity = 0; setTimeout(() => $('loader').remove(), 650);
     if(!early404)showTitle(); METRO390.init();
     // v422: 로딩 중에 틀어 둔 드론 영상이 보여 주던 바로 그 지점부터 실제 3D가 이어서 움직이게
-    { const v = $('clip428'); if (v?.classList.contains('on')) { TT.t = v.currentTime; TT.envT = 9; } setTimeout(() => { if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } }, 1200); }
+    { const v = $('clip457'); if (v?.classList.contains('on')) { TT.t = v.currentTime; TT.envT = 9; } setTimeout(() => { if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } }, 1200); }
     $('tTour').disabled=false;document.body.classList.remove('preparing404');ready404();
     window.__moriahReady = true;
     $('quality').value = visual415.mode;
