@@ -11,7 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=464';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=464';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { createMarket438, MK_CAP } from './market438.js?v=466';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
@@ -20,8 +20,8 @@ import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애
 import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
 import { store464, small464, drink464 } from './goods464.js?v=464';   // v464: 편의점 실제 상품
-import { scooter450 } from './job450-art.js?v=464';   // v456: 스쿠터 모형
-import { createJob450 } from './job450.js?v=464';   // v452: 배달 · 편의점 알바
+import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
+import { createJob450 } from './job450.js?v=466';   // v452: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -13532,7 +13532,7 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
   show() { $('talBal').textContent = fmtT(this.d.bal); },
   add(n, why) { if (!n) return; this.d.bal += n; if (n > 0) TAL.earn(n); this.save(); this.show(); talFx(`+${fmtT(n)}`, why); },
   spend(n) { if (this.d.bal < n) return false; this.d.bal -= n; this.save(); this.show(); talFx(`−${fmtT(n)}`, '', true); return true; },
-  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk', 'dl', 'cv'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
+  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk', 'dl', 'dlf', 'cv'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
   stamped() { return this.d.last === dayKey(); },
   reward(st) { return 100 + (st % 7 === 0 ? 350 : 0) + (st % 30 === 0 ? 1500 : 0); },
   nextStreak() { return this.d.last === dayKey(-1) ? this.d.streak + 1 : 1; },
@@ -17471,7 +17471,7 @@ const TAL = { tab: 'w', all: null, king: null, kingN: '', pubT: 0,
     $('tlList').innerHTML = (L.length ? L.slice(0, 30).map(row).join('') : '<p class="fdNo">아직 기록이 없어요 · 첫 주인공이 되어 보세요!</p>') + (myI >= 30 ? `<div class="tlSep">⋯</div>${row(me, myI)}` : '');
     const E = this.er(); $('tlMe').innerHTML = `나 · ${me ? `<b>${myI + 1}위</b> · ` : ''}${Math.round(this.val({ ...E, s: INV.d.serve || 0, wk: E.wk, dk: E.dk }, t)).toLocaleString()}${this.unit(t)}${t === 'p' && !FEED.cfg.pray ? ' <small>(기도 공유를 켜면 순위에 올라요)</small>' : ''}`;
     $('tlKing').innerHTML = this.king ? `🏆 지난주 1등 <b>${FEED.esc(this.kingN)}</b> · ${this.kingV} 달란트` : '🏆 월요일마다 새 주간 순위가 시작돼요'; },
-  init() { $('tlX').onclick = () => this.close(); $('tlTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { this.tab = b.dataset.t; this.render(); } }; $('tlRace').onclick = () => { this.close(); RK.open(); }; $('tlHs').onclick = () => { this.close(); HSRK.open(); }; $('tlFeed').onclick = () => { this.close(); FEED.open(); }; },
+  init() { $('tlX').onclick = () => this.close(); $('tlTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { this.tab = b.dataset.t; this.render(); } }; $('tlRace').onclick = () => { this.close(); RK.open(); }; $('tlHs').onclick = () => { this.close(); HSRK.open(); }; $('tlDl').onclick = () => { this.close(); JOB450.place.open(); }; $('tlFeed').onclick = () => { this.close(); FEED.open(); }; },
   start() { if (this.started || !net.joined) return; this.started = true; this.pub(); this.load(); setInterval(() => this.load(), 600000); },
 };
 /* ── v291: 🏆 숨바꼭질 순위 경쟁 (혼자하기 + 멀티플레이 합산 · 숨기 승 / 술래 승 / 종합 승) ── */
@@ -29689,7 +29689,7 @@ const RUN446 = createRun446({ app, scene, $, ui, net, WAL, INV, GAMES, RA, Remot
 TICKS.push(['run446', dt => RUN446.tick(dt)]);
 
 /* v452: 배달 알바(카페 · 시장 → 동네 곳곳) · 편의점 알바(GS25 인헌길점) · 알바 등급 */
-const JOB450 = createJob450({ app, scene, camera, renderer, $, ui, WAL, INV, CLN, RA, RIDE, RIDE416, THR427, MMAP, dayKey, makeChibi, animChibi, custLook, makeBubble, canvasTex, nightGlow, CSS2DObject, IS_TOUCH,
+const JOB450 = createJob450({ net, weekKey, esc, app, scene, camera, renderer, $, ui, WAL, INV, CLN, RA, RIDE, RIDE416, THR427, MMAP, dayKey, makeChibi, animChibi, custLook, makeBubble, canvasTex, nightGlow, CSS2DObject, IS_TOUCH,
   groundY: (x, z, y) => app.world.groundAt(x, z, y ?? SITE_Y + dyX(x) + 2),
   busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || SPY450.on || RIDE.job ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
 TICKS.push(['job450', dt => JOB450.tick(dt)]);

@@ -1,8 +1,8 @@
 /* v463: 편의점 그래픽 — 상품 그림 · 계산대 기기(포스 · 카드 단말기 · 스캐너 · 영수증) · 삼각김밥 냉장고 · 가격표 · 물류차 · 상자 */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit } from './market438.js?v=464';
-import './job450-art.js?v=464';
+import { Kit } from './market438.js?v=466';
+import './job450-art.js?v=466';
 import { GOODS464, bg464, size464, packs464, mat464, goodsMesh464, id464 } from './goods464.js?v=464';
 
 const F = (w, p) => `${w} ${p}px "Noto Sans KR","Malgun Gothic",sans-serif`, NAVY = '#17324d', BLUE = '#0b66a8', CYAN = '#22b8cf';

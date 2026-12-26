@@ -1,5 +1,5 @@
 // v463: 편의점 계산대 — 상품을 돌려 바코드 찍기 · 봉투와 할인 여쭙기 · 카드, 휴대폰 결제, 현금 · 영수증 · 시재 점검.
-import { bgOf, picOf, sizeOf } from './job450-mart.js?v=464';
+import { bgOf, picOf, sizeOf } from './job450-mart.js?v=466';
 
 const won = n => n.toLocaleString() + '원', COIN = [5000, 1000, 500, 100];
 /* 바코드가 붙은 면 (b 뒤 · l 왼쪽 · r 오른쪽 · u 바닥 · t 위) */

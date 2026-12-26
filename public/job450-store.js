@@ -1,9 +1,9 @@
 // v463: 편의점 알바 — GS25 인헌길점: 계산(job450-pos.js) · 물류차 하차 · 검수 · 진열 · 시재 점검. 모형은 job450-mart.js.
 import * as THREE from 'three';
-import { Kit } from './market438.js?v=464';
-import { buildMart, buildTruck, boxMesh, itemMesh, sizeOf, picOf, packArt, BOX } from './job450-mart.js?v=464';
+import { Kit } from './market438.js?v=466';
+import { buildMart, buildTruck, boxMesh, itemMesh, sizeOf, picOf, packArt, BOX } from './job450-mart.js?v=466';
 import { GOODS464 } from './goods464.js?v=464';
-import { createPos450, PAYS } from './job450-pos.js?v=464';
+import { createPos450, PAYS } from './job450-pos.js?v=466';
 
 /* 상품: k s 과자 그림 · d 음료 그림 · p 직접 그린 그림 / a 놓이는 곳(BOX 키) / col 옆면 색 / bar 바코드가 붙은 면 */
 const G = (n, won, k, i, a, col, bar) => ({ n, won, k, i, a, col, bar });
