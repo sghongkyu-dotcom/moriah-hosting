@@ -2169,14 +2169,6 @@ function street338(g,ext){
     if(x===191)for(let i=0;i<3;i++)block(x,3.66+i*.115,z-.13,w,.115,.12,[0x228150,0xf58821,0xc23b25][i]);
   }
   inst(g,new THREE.BoxGeometry(),nightGlow(new THREE.MeshStandardMaterial({emissive:0xffdb9c}),.24,1.45),glow406,{cast:false});
-  front406(65,2.6,62.76,9.7,1.55,'해오름교회','#143857','#f3de9c');
-  front406(65,1.38,62.77,7.2,.59,'주일예배    ·    교육관   →','#f3ead5','#2d4050');
-  for(let i=0;i<4;i++){
-    const x=51+i*2.27;
-    block(x,2,62.91,2.15,2.88,.16,dark406);
-    front406(x,2.61,62.81,1.94,.62,['예배 안내','다음세대','새가족','청년부'][i],'#315c68');
-    for(let j=0;j<5;j++)block(x,2.12-j*.2,62.79,1.57-(j%3)*.21,.065,.05,0xcacfcb)
-  }
   front406(238,2.79,61.49,8.93,.61,'②  낙성대  Nakseongdae   ❽','#046340');
   for(const d of [-1,1]){
     plane(g,2.85,.68,label('② 낙성대  ❽','#07623f'),238+d*5.06,2.79,59.9,d*Math.PI/2);
