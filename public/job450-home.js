@@ -1,8 +1,8 @@
 // v457: 배달 알바 — 동네 집 문과 빌라 현관 15곳, 벨 누르기 · 문 앞에 두기 · 완료 사진 찍기.
 import * as THREE from 'three';
-import { Kit } from './market438.js?v=462';
-import { createStair450 } from './job450-stair.js?v=462';
-import { pack450, packOf, awning, plant, tube, INK, TEAL } from './job450-art.js?v=462';
+import { Kit } from './market438.js?v=463';
+import { createStair450 } from './job450-stair.js?v=463';
+import { pack450, packOf, awning, plant, tube, INK, TEAL } from './job450-art.js?v=463';
 
 /* 배달지: 동네의 주택과 빌라. (wx,wz: 벽 위의 점 · nx,nz: 벽이 바라보는 쪽 · v: 빌라 층수, 없으면 1층 주택 · st: 벽에서 떨어져 서는 거리). x,z는 문 앞에 서는 자리 */
 const MC = Math.cos(Math.atan2(26, 68)), MS = Math.sin(Math.atan2(26, 68)), mk = (u, v) => [96 + u * MC - v * MS, -52.7 + u * MS + v * MC];

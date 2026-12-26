@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit } from './market438.js?v=462';
+import { Kit } from './market438.js?v=463';
 
 const PI = Math.PI, TEAL = '#1fa3b5', DEEP = '#0f6f80', INK = '#1d232b', CREAM = '#fbf6ea';
 const rb = (w, h, d, r = .02, n = r > .024 ? 2 : 1) => new RoundedBoxGeometry(w, h, d, n, Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001));

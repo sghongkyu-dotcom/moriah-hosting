@@ -1,13 +1,14 @@
 // v456: 배달 알바 · 편의점 알바 — 등급과 급여, 배달 부분. 집 문과 사진은 job450-home.js, 휴대폰과 길 안내는 job450-phone.js, 경고등은 job450-warn.js, 편의점은 job450-store.js.
 import * as THREE from 'three';
-import { Kit, fuseChibi } from './market438.js?v=462';
-import { HOMES, createHome450 } from './job450-home.js?v=462';
-import { createPhone450 } from './job450-phone.js?v=462';
-import { bag450, pack450, packOf, wood, awning, plant, TEAL, INK } from './job450-art.js?v=462';
-import { createWarn450 } from './job450-warn.js?v=462';
-import { fit450, vest450, straps450, cover450 } from './job450-wear.js?v=462';
-import { createDrift450 } from './job450-drift.js?v=462';
-import { createStore450 } from './job450-store.js?v=462';
+import { Kit, fuseChibi } from './market438.js?v=463';
+import { HOMES, createHome450 } from './job450-home.js?v=463';
+import { createPhone450 } from './job450-phone.js?v=463';
+import { bag450, pack450, packOf, wood, awning, plant, TEAL, INK } from './job450-art.js?v=463';
+import { createWarn450 } from './job450-warn.js?v=463';
+import { fit450, vest450, straps450, cover450 } from './job450-wear.js?v=463';
+import { createDrift450 } from './job450-drift.js?v=463';
+import { BOX, boxMesh } from './job450-mart.js?v=463';
+import { createStore450 } from './job450-store.js?v=463';
 
 /* ---------- 등급: 일을 할수록 급여 배율과 하루 한도가 올라감 ---------- */
 export const RANKS = [
@@ -114,7 +115,7 @@ export function createJob450(D) {
 
     /* ---------- 소리 ---------- */
     snd(k) { try { const ac = RA.ac(); if (!ac) return; const t = ac.currentTime, T = (f, o, d, y = 'triangle', v = .07) => RA.tone(f, t + o, d, y, v);
-      if (k === 'beep') T(1480, 0, .09, 'square', .035); else if (k === 'no') { T(210, 0, .16, 'sawtooth', .05); T(165, .13, .2, 'sawtooth', .05); } else if (k === 'coin') { T(990, 0, .1); T(1480, .07, .25); } else if (k === 'call') { T(784, 0, .12); T(1046, .13, .2); } else if (k === 'bell') { T(659, 0, .25, 'sine', .14); T(523, .24, .4, 'sine', .14); } else if (k === 'warn1') { T(880, 0, .1, 'triangle', .08); T(880, .16, .1, 'triangle', .08); } else if (k === 'warn2') T(1175, 0, .14, 'square', .03); else if (k === 'put') T(520, 0, .07); else if (k === 'snap') { T(2100, 0, .03, 'square', .05); T(1300, .06, .04, 'square', .05); } else if (k === 'win') [523, 659, 784, 1046].forEach((f, i) => T(f, i * .11, .35)); else if (k === 'spill') { T(300, 0, .1, 'sine', .1); T(190, .09, .22, 'sine', .1); } } catch (_) {} },
+      if (k === 'beep') T(1480, 0, .09, 'square', .035); else if (k === 'no') { T(210, 0, .16, 'sawtooth', .05); T(165, .13, .2, 'sawtooth', .05); } else if (k === 'coin') { T(990, 0, .1); T(1480, .07, .25); } else if (k === 'call') { T(784, 0, .12); T(1046, .13, .2); } else if (k === 'bell') { T(659, 0, .25, 'sine', .14); T(523, .24, .4, 'sine', .14); } else if (k === 'warn1') { T(880, 0, .1, 'triangle', .08); T(880, .16, .1, 'triangle', .08); } else if (k === 'warn2') T(1175, 0, .14, 'square', .03); else if (k === 'back') T(1050, 0, .32, 'square', .02); else if (k === 'put') T(520, 0, .07); else if (k === 'snap') { T(2100, 0, .03, 'square', .05); T(1300, .06, .04, 'square', .05); } else if (k === 'win') [523, 659, 784, 1046].forEach((f, i) => T(f, i * .11, .35)); else if (k === 'spill') { T(300, 0, .1, 'sine', .1); T(190, .09, .22, 'sine', .1); } } catch (_) {} },
 
     /* ---------- 사람 · 물건 ---------- */
     gy(x, z, y) { return this.home?.st.on ? this.home.st.gy(x, z, y) : groundY(x, z, y); },
@@ -163,14 +164,15 @@ export function createJob450(D) {
     clerk(k) { const a = this.ck; if (a) { this.npc.splice(this.npc.indexOf(a), 1); this.st[a.k] = null; this.gone(a); this.ck = null; } const F = FROM[k]; if (!F?.sm) return; const n = this.person(3 + Object.keys(FROM).indexOf(k), F.x, F.z, F.ry, { apron: F.c, dress: false, tie: null }); n.k = k; this.g.add(n.m); this.tag(n.m, 1.62, `${F.em} ${F.s}`); this.npc.push(n); this.st[k] = this.ck = n; },
 
     /* ---------- 손에 드는 것(다른 사람에게도 보임): dlb 음식 든 가방 · dle 빈 가방 · cvs 스캐너와 조끼 ---------- */
-    code() { return this.on ? this.order?.got && !this.home.put && !this.home.given ? 'dlb' : 'dle' : this.store.on ? 'cvs' : ''; },
+    code() { return this.on ? this.order?.got && !this.home.put && !this.home.given ? 'dlb' : 'dle' : this.store.on ? this.store.held.length ? 'cvb' + this.store.held.map(b => b.k).join('') : 'cvs' : ''; },
     prop(id) { const g = new THREE.Group(); this.geo ||= {}; const mk = (k, f) => { const c = this.geo[k] ||= f().bake(new THREE.Group()); return c.clone(); };
       if (id === 'cvs') { g.userData.gun = mk('gun', () => new Kit().box(.05, .045, .1, '#2b3138', 0, .05, .02).box(.034, .09, .035, '#3a424b', 0, 0, -.01, { r: [.25, 0, 0] }).box(.044, .03, .006, '#ff3b30', 0, .05, .072)); g.add(g.userData.gun); }
+      else if (id.startsWith('cvb')) { const B = g.userData.box = new THREE.Group(); let y = 0; for (const k of id.slice(3, 5)) if (BOX[k]) { const b = boxMesh(D, k); b.position.y = y; y += b.userData.h; B.add(b); } g.add(B); }   // v463: 물류 상자를 안고 걷기
       else g.add(g.userData.bag = bag450(D, id === 'dlb'));
       if (id === 'dlb') g.userData.lamp = this.warn.lamp(g.userData.bag);
       return g; },
     pose(c, m, h, obj) { const U = obj.userData; if (U.lamp && h === app.player.hand) this.warn.glow(U.lamp); const V = U.bag && c.rideV?.parent && c.rideK !== 'kick' ? c.rideV : null, to = V || c.bodyG; if (obj.parent !== to) to.add(obj);
-      if (U.bag) { if (V) { if (U.strap) U.strap.visible = false; } else { const f = this.wear(c, obj, 'strap'); cover450(obj, c, 'bag'); U.bag.position.set(0, .335, -f.R * f.sz - .152 - (c._eq?.scape ? .05 : 0)); } if (!V) ; else if (c.rideK === 'scoot') U.bag.position.set(0, .525, -.47); else { U.bag.scale.setScalar(.82); U.bag.position.set(0, .36, -.38); } if (!V) U.bag.scale.setScalar(.92); else if (c.rideK === 'scoot') U.bag.scale.setScalar(1); } if (U.gun) { const A = c.arms[0]; A.rotation.x = -.9; this.wear(c, obj, 'vest'); cover450(obj, c, 'vest'); A.updateMatrix(); U.gun.position.set(0, -.23, .035).applyMatrix4(A.matrix); U.gun.rotation.set(-.2, 0, 0); } },
+      if (U.bag) { if (V) { if (U.strap) U.strap.visible = false; } else { const f = this.wear(c, obj, 'strap'); cover450(obj, c, 'bag'); U.bag.position.set(0, .335, -f.R * f.sz - .152 - (c._eq?.scape ? .05 : 0)); } if (!V) ; else if (c.rideK === 'scoot') U.bag.position.set(0, .525, -.47); else { U.bag.scale.setScalar(.82); U.bag.position.set(0, .36, -.38); } if (!V) U.bag.scale.setScalar(.92); else if (c.rideK === 'scoot') U.bag.scale.setScalar(1); } if (U.gun) { const A = c.arms[0]; A.rotation.x = -.9; this.wear(c, obj, 'vest'); cover450(obj, c, 'vest'); A.updateMatrix(); U.gun.position.set(0, -.23, .035).applyMatrix4(A.matrix); U.gun.rotation.set(-.2, 0, 0); } if (U.box) { const f = this.wear(c, obj, 'vest'); cover450(obj, c, 'vest'); c.arms[0].rotation.x = c.arms[1].rotation.x = -1.15; U.box.scale.setScalar(.78); U.box.position.set(0, .2, f.R * f.sz + .19); } },
     /* 몸 모양이나 잠바가 바뀌면 조끼 · 어깨끈을 그 몸에 맞는 것으로 바꿔 입기 */
     wear(c, obj, k) { const U = obj.userData, f = fit450(c); if (U[k]?.userData.k !== f.k) { U[k]?.removeFromParent(); obj.add(U[k] = k === 'vest' ? vest450(D, c) : straps450(c)); } U[k].visible = true; return f; },
     hand() { const pl = app.player, h = pl.hand, mine = h && h.t === 'prop' && /^(dl|cv)/.test(h.id), id = this.code(); if (!id) { if (mine) pl.setHand(null); return; } if (mine ? h.id !== id : !h || h.auto) pl.setHand({ t: 'prop', id }); },

@@ -11,7 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=462';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { createMarket438, MK_CAP } from './market438.js?v=463';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
@@ -19,8 +19,8 @@ import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
 import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
-import { scooter450 } from './job450-art.js?v=462';   // v456: 스쿠터 모형
-import { createJob450 } from './job450.js?v=462';   // v452: 배달 · 편의점 알바
+import { scooter450 } from './job450-art.js?v=463';   // v456: 스쿠터 모형
+import { createJob450 } from './job450.js?v=463';   // v452: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -7223,7 +7223,7 @@ class Exterior {
         tag(x-cx,1.4,-2.66,.76,.25,x<109?'과자':'라면');
       }
       shelf(112.45,.68,14.82,2.22,1,.74,M(0xd3a879));shelf(112.45,1.21,14.82,2.32,.06,.82,ice);
-      shelf(112.4,1.45,14.85,.52,.39,.08,ink);tag(112.4-cx,1.45,-4.9,.47,.29,'GS25');
+      // v463: 계산대 위 포스 · 단말기 · 온장고는 job450-mart.js
       tag(112.45-cx,.78,-5.21,1.32,.35,'계산대');block(111.29,113.61,14.4,15.24);
 
       for(let i=0;i<4;i++){

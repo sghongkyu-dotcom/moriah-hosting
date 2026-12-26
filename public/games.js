@@ -64,7 +64,7 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
     // v452: 🛵 배달 · 🏪 편의점
     { const S = JOB450.save(), box = k => `<br><b>${JOB450.rank(k).em} ${JOB450.rank(k).n}</b> · 급여 ×${JOB450.rank(k).k}<br>오늘 받은 달란트 <b>${JOB450.used(k)}</b>/${JOB450.cap(k)}${this.bar(JOB450.used(k), JOB450.cap(k))}`;
       JB.unshift(this.card({ em: '🛵', gc: '#dcebfa', n: '배달 알바', live: JOB450.on ? '하는 중' : '', w: '카페 모리아 앞 · 인헌시장 옆 픽업대', s: `음식을 받아 킥보드, 자전거, 스쿠터로 제시간에 갖다줘요 · 부딪히면 음식이 쏟아져요 · 받는 분의 부탁도 기억해 주세요${S.dl ? ` · ${S.dl}건 배달` : ''}${box('dl')}`, a: [['dlv', '🛵 바로 하기', 1]] }),
-        this.card({ em: '🏪', gc: '#d9f1f6', n: '편의점 알바', live: JOB450.store.on ? '하는 중' : '', w: 'GS25 인헌길점 계산대', s: `바코드를 찍고, 거스름돈을 맞추고, 빈 진열대를 채워요${S.cv ? ` · 손님 ${S.cv}명 계산` : ''}${box('cv')}`, a: [['cvs', '🏪 바로 하기', 1]] })); }
+        this.card({ em: '🏪', gc: '#d9f1f6', n: '편의점 알바', live: JOB450.store.on ? '하는 중' : '', w: 'GS25 인헌길점 계산대', s: `상품을 돌려 바코드를 찍고 카드, 휴대폰, 현금으로 계산해요 · 물류차에서 상자를 내려 검수하고 진열해요${S.cv ? ` · 손님 ${S.cv}명 계산` : ''}${box('cv')}`, a: [['cvs', '🏪 바로 하기', 1]] })); }
     // v267: 🚶 쓰레기 플로깅 · 🧹 카페 청소 (청소 알바 · 같은 급여 한도 400)
     { const A = (WAL.d && WAL.d.act) || {}, used = A.day === dayKey() ? A.cl || 0 : 0, tail = `<br>오늘 받은 달란트 <b>${used}</b>/400${this.bar(used, 400)}`;
       JB.push(this.card({ em: '🚶', gc: '#e3f2e6', n: '쓰레기 플로깅', live: CLN.on && !CLN.vc() ? '하는 중' : '', w: '모리아홀 앞 분리수거장 → 교회 · 모리아홀 주변 길', s: `알바를 시작하면 교회 뒷길 · 서쪽 오르막 · 인헌1가길 · 모리아홀 앞에 쓰레기가 생겨요 · 집게로 줍고 봉투(8개)가 차면 분리수거장에서 플라스틱 · 캔 · 종이 · 비닐 · 일반으로 나눠 넣기 · 한 번도 안 틀리면 보너스${tail}`, a: [['plog', '🚶 바로 하기', 1, used >= 400]] }));
