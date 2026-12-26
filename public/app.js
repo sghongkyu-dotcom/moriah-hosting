@@ -4942,7 +4942,7 @@ class Exterior {
     addGlass(HX - NDX2, NDH, (NDX2 + HX) / 2, NDH / 2, -HZN - 0.12, 0);
     // 동쪽: 남쪽 1/4은 유리가 감싸 돎 · 나머지는 바닥~꼭대기 테라코타 + 세로 유리창 두 줄
     const EG = HZ - DF / 4;                                   // 유리/테라코타 경계 z
-    addGlass(HZ - EG, H, HX + 0.12, H / 2, (EG + HZ) / 2, Math.PI / 2);
+    addGlass(HZ - EG, H, HX + 0.12, H / 2, (EG + HZ) / 2, Math.PI / 2).name = 'elvGlass448';
     const ESL = [[-1.6, 1.3], [-7.4, 0.8]];                   // 세로 유리창 [z 중심, 폭]
     { let z0 = -HZN - 0.17; const cuts = ESL.map(([zc, w]) => [zc - w / 2, zc + w / 2]).sort((a, b) => a[0] - b[0]);
       for (const [a, b] of [...cuts, [EG, EG]]) { if (a - z0 > 0.01) bx(g, 0.35, top, a - z0, terraM, HX + 0.05, top / 2, (z0 + a) / 2); z0 = b; }
@@ -6722,7 +6722,7 @@ class Exterior {
       // 앞쪽: 낮은 철판 담 + 파란 공사 펜스 + 입구 (가운데)
       for (const [a, b2] of [[x0, 18.4], [21.9, x1]]) { bx(g, b2 - a, 1.6, 0.06, corr, (a + b2) / 2, 0.8, FZ - 0.2); }
       bx(g, 2.2, 1.8, 0.05, mat('ebBlueFence', { color: '#2d62b8', roughness: 0.6 }), 16.9, 0.9, FZ - 0.12); front(new THREE.PlaneGeometry(1.6, 0.5), sign('안전제일', '#2d62b8', '#ffffff', 1.6, 0.5), 16.9, 1.2, FZ - 0.08);
-      bx(g, 0.06, 1.8, 15.5, corr, x0 + 0.03, 0.9, 2.2); bx(g, 0.08, 1.8, 15.5, rust, x1 - 0.04, 0.9, 2.2);
+      bx(g, 0.06, 1.8, 15.5, corr, x0 + 0.03, 0.9, 2.2).name = 'elvFence448'; bx(g, 0.08, 1.8, 15.5, rust, x1 - 0.04, 0.9, 2.2);
       front(new THREE.PlaneGeometry(4.2, 0.7), sign('고물 · 고철 · 폐지 삽니다', '#f4e04a', '#1d3f8f', 6, 1), 20.2, 2.1, FZ - 0.14); for (const px of [18.0, 22.4]) bx(g, 0.08, 2.5, 0.08, rust, px, 1.25, FZ - 0.18);
       // 고철 선반 · 더미 · 폐지 묶음 · 저울 · 마대
       const box = mat('ebBox', { color: '#b08a5a', roughness: 0.95 }), paper = mat('ebPaper', { color: '#d8d2c2', roughness: 0.95 }), scrap = [mat('ebS1', { color: '#6f7378', roughness: 0.5, metalness: 0.7 }), rust, zinc], sack = mat('ebSack', { color: '#e8e2d0', roughness: 1 });
@@ -17792,7 +17792,7 @@ const NB_ACT = {
   fam: [{ m: 'wave', say: '서윤: 엄마, 저기 봐! 🎄', d: [3, 4] }, { m: 'idle', face: 'bld', say: '(카페 안을 들여다봐요)', d: [2, 4] }],
   no: [],
   gwang: [{ m: 'serve', face: 'bld', say: '(가게 앞을 쓸어요 🧹)', d: [4, 7] }, { m: 'idle', face: 'road', say: '오늘도 손님이 없네…', d: [3, 5] }] };
-/* v449: 💝 전도 결실 — 이웃이 교회에 오면, 그동안 관심을 준 사람 모두에게 특별 달란트 (이웃마다 한 번) */
+/* v450: 💝 전도 결실 — 이웃이 교회에 오면, 그동안 관심을 준 사람 모두에게 특별 달란트 (이웃마다 한 번) */
 const NB_GIFT = 200;
 const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, told: {},
   P(id) { return EV_PPL.find(p => p.id === id); },
@@ -17826,7 +17826,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
   L() { try { const v = JSON.parse(localStorage.getItem('moriahNB') || '{}'); if (v.day === dayKey()) return v; } catch (_) {} return { day: dayKey(), a: {} }; },
   used(id, k) { return !!(this.L().a[id] || {})[k]; },
   mark(id, k) { const v = this.L(); (v.a[id] ||= {})[k] = 1; try { localStorage.setItem('moriahNB', JSON.stringify(v)); } catch (_) {} },
-  /* v449: 인사 · 섬김 · 복음 · 초대 · 기도 · 대화 · 태신자 중 하나라도 했으면 관심을 준 사람 */
+  /* v450: 인사 · 섬김 · 복음 · 초대 · 기도 · 대화 · 태신자 중 하나라도 했으면 관심을 준 사람 */
   cared(u) { return !!(u && (u.h || u.s || u.g || u.i || u.p || u.c || u.pin)); },
   came(id) { return this.gone(id) || this.here(id); },
   /* 교회에 온 뒤에 처음 관심을 준 사람은 빼요 (f0 = 처음 관심을 준 때 · 예전 기록에는 없어요) */
@@ -23853,7 +23853,8 @@ const PRE = window.__PRE = { order: [-1, 3, -2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tgt: null, q: new Set(), ph: 'idle', door: 0, t: 0, hid: [],
   X1: 14.32, X2: 16.02, ZC: 5.3, W: 1.84, H: 2.62, VMAX: 4.4, ACC: 2.6,
   tl: l => l === 2 ? 1 : l,
-  w: { get bld() { return app.bld; }, groundAt() { return ELV.y + 0.02; },   // v158: 카 안을 걸어 다니기 — 바닥 = 카 바닥 · 벽 = 카 벽 (문이 열려 있으면 서쪽으로 걸어 나가 내릴 수 있음)
+  w: { get bld() { return app.bld; }, groundAt() { return ELV.y + 0.02; }, sweep418() {}, tight418() { return false; },   // v449: 걷기 코드(v418)가 부르는 함수가 카 안에는 없어 타는 순간 화면이 멈추던 것 — 카 벽은 아래 resolve가 막음
+      // v158: 카 안을 걸어 다니기 — 바닥 = 카 바닥 · 벽 = 카 벽 (문이 열려 있으면 서쪽으로 걸어 나가 내릴 수 있음)
     resolve(p, r) { const E = ELV, m = 0.3, z1 = E.ZC - E.W / 2 + m, z2 = E.ZC + E.W / 2 - m, out = E.door > 0.85 && Math.abs(p.z - E.ZC) < 0.42;
       p.z = clamp(p.z, out && p.x < E.X1 + m ? E.ZC - 0.42 : z1, out && p.x < E.X1 + m ? E.ZC + 0.42 : z2); p.x = clamp(p.x, out ? E.X1 - 0.6 : E.X1 + m, E.X2 - m - 0.08); } },
   build() {
@@ -23900,6 +23901,10 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
     const gy = SITE_Y + dyX(X2) - 0.15; bx(sh, 0.2, gy - yb, W + 2, mat('shaftConc', { color: '#6d6c68', roughness: 0.95 }), X2 + 0.25, (yb + gy) / 2, ZC, E);
     for (const z of [z1 - 0.3, z2 + 0.3]) bx(sh, D + 0.6, gy - yb, 0.1, mat('shaftConc'), cx, (yb + gy) / 2, z, E);
   },
+  // v449: 카가 외벽 바로 밖에 있어서 걸려 보이던 것(고물상 골판 담 · 문 앞 외벽 유리와 세로 창틀)을 타는 동안만 숨김
+  fence(v) { if (!this.fen) { const gl = scene.getObjectByName('elvGlass448'), M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), K = new THREE.Vector3(); this.fen = [scene.getObjectByName('elvFence448'), gl].filter(Boolean); this.mul = [];
+      for (const o of gl?.parent.children || []) if (o.isInstancedMesh && o.material === mat('mullion')) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(P, Q, K); if (Math.abs(P.x - HX - 0.16) < 0.1 && Math.abs(P.z - this.ZC) < 0.6 && K.z < 2) this.mul.push([o, i, M.clone()]); } }
+    for (const f of this.fen) f.visible = v; const Z = new THREE.Matrix4().makeScale(0, 0, 0); for (const [o, i, m] of this.mul) { o.setMatrixAt(i, v ? m : Z); o.instanceMatrix.needsUpdate = true; } },
   hideBlock(on) { for (const m of this.hid) m.visible = true; this.hid = [];
     if (!on || !app.bld.ctx) return; const { X1, ZC, W } = this, b = new THREE.Box3(), y0 = levelY(this.lv) - levelY(this.tl(this.lv));
     app.bld.group.traverse(o => { if (!o.isMesh || !o.visible || o === app.bld.group) return; b.setFromObject(o);   // 문 앞 시야를 가리는 코어 벽 · 엘리베이터 문만 잠깐 숨김
@@ -23927,7 +23932,7 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
     closeElevator(); app.state = 'elev'; app.input.enabled = false; app.input.keys.clear(); app.player.vel.set(0, 0, 0);
     $('fade').classList.add('on'); await wait(300);
     if (!this.car) this.build(); this.ui(); this.on = true; this.lv = lv; this.y = levelY(lv); this.v = 0; this.dir = 0; this.q.clear(); this.ph = 'open'; this.door = 1; this.t = 0;
-    this.car.visible = true; this.shaft.visible = false; this.hideBlock(true);
+    this.car.visible = true; this.shaft.visible = false; this.hideBlock(true); this.fence(false);
     app.camCtl.yaw = -Math.PI / 2; app.camCtl.pitch = 0.32; app.camCtl.dist = 2.2; app.camCtl.want = 2.2; this.place(); app.player.root.rotation.y = Math.PI / 2; app.player.root.scale.setScalar(innerHeight > innerWidth ? 0.33 : 0.42); app.input.enabled = true;   // v162→v174: 카 안에서는 캐릭터를 작게 (바닥 별 · 창밖이 잘 보이게)
     document.body.classList.add('riding'); $('elvP').classList.add('show'); this.paint();
     try { renderer.compile(scene, camera); } catch (_) {} await nextFrame(); $('fade').classList.remove('on'); ui.toast('엘리베이터 — 층 버튼을 눌러 보세요 · 안에서 걸어 다닐 수 있고, 문이 열리면 걸어 나가 내려요'); },
@@ -23935,7 +23940,7 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
     app.player.vel.set(0, 0, 0); },
   async exit(outside = false) {
     if (!this.on || this.busy) return; this.busy = true; $('fade').classList.add('on'); await wait(300);
-    const lv = this.lv, tlv = this.tl(lv); this.hideBlock(false); this.car.visible = false; this.shaft.visible = false; this.on = false; this.q.clear();
+    const lv = this.lv, tlv = this.tl(lv); this.hideBlock(false); this.car.visible = false; this.shaft.visible = false; this.on = false; this.q.clear(); this.fence(true);
     if (app.bld.current !== tlv) app.bld.load(tlv); app.bld.group.visible = true;
     document.body.classList.remove('riding'); $('elvP').classList.remove('show'); app.player.rig.visible = true; app.player.root.scale.setScalar(1);
     const p = app.player.pos, sp = app.bld.ctx && app.bld.ctx.spawn;
@@ -23951,7 +23956,10 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
         this.dir = Math.sign(LV_SEQ.indexOf(this.tgt) - LV_SEQ.indexOf(this.lv)); this.hideBlock(false); app.bld.group.visible = false; this.shaft.visible = true; this.ph = 'move';
         const t = this.tl(this.tgt); if (!app.bld.cache.has(t) && app.bld.current !== t) app.bld.prefetch(t, true); } } }
     else if (this.ph === 'shut') { if (this.q.size) { this.ph = 'closing'; } }
-    else if (this.ph === 'move') { const ty = levelY(this.tgt), d = ty - this.y, ad = Math.abs(d);
+    else if (this.ph === 'move') {
+      { const br = this.v * this.v / (2 * this.ACC) + 0.3; let bd = Math.abs(levelY(this.tgt) - this.y);   // v449: 가는 길에 새로 누른 층이 있으면 (멈출 거리가 남았을 때) 그 층에 먼저 섬
+        for (const l of this.q) { const e = (levelY(l) - this.y) * this.dir; if (e >= br && e < bd) { bd = e; this.tgt = l; const t = this.tl(l); if (!app.bld.cache.has(t) && app.bld.current !== t) app.bld.prefetch(t, true); } } }
+      const ty = levelY(this.tgt), d = ty - this.y, ad = Math.abs(d);
       this.v = Math.min(this.VMAX, this.v + this.ACC * dt, Math.sqrt(2 * this.ACC * ad) + 0.05); const st = Math.min(ad, this.v * dt); this.y += Math.sign(d) * st;
       let best = this.lv, bd = 1e9; for (const l of LV_SEQ) { const e = Math.abs(levelY(l) - this.y); if (e < bd) { bd = e; best = l; } } if (best !== this.lv) { this.lv = best; this.paint(); }
       if (ad - st < 0.002) { this.y = ty; this.v = 0; this.lv = this.tgt; this.q.delete(this.tgt); const t = this.tl(this.tgt);
@@ -23962,7 +23970,9 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
     if (p.x < this.X1 - 0.1 && this.door > 0.85 && !this.busy) { this.exit(); return; }   // 열린 문으로 걸어 나가면 내림
     const c = camera.position, m = 0.12;   // 3인칭 시점은 카 안에 가둠
     c.x = clamp(c.x, this.X1 + m, this.X2 - m - 0.06); c.z = clamp(c.z, this.ZC - this.W / 2 + m, this.ZC + this.W / 2 - m); c.y = clamp(c.y, this.y + 0.5, this.y + this.H - 0.12);
-    camera.lookAt(p.x, p.y + 0.45, p.z); camera.updateMatrixWorld();
+    // v449: 캐릭터가 카메라 바로 앞이면(문 쪽을 볼 때) 정수리를 내려다보지 않고 보는 방향 그대로 · 떨어져 있으면 캐릭터를 봄
+    const tg = app.camCtl.target, a = this.va ??= new THREE.Vector3(), b = this.vb ??= new THREE.Vector3(), k = smooth(0.5, 0.95, Math.hypot(p.x - c.x, p.z - c.z));
+    a.copy(tg).sub(c).normalize(); b.set(p.x, p.y + 0.45, p.z).sub(c).normalize(); a.lerp(b, k).add(c); camera.lookAt(a); camera.updateMatrixWorld();
   } };
 function rampTick() {
   { const p = app.player.pos; const inT = app.bld.current === 1 && TUN.in(p.x, p.z) && p.y < -2; if (inT && !app.bld.cache.get(-1)) app.bld.prefetch(-1, true);
