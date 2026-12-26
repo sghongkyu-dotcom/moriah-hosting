@@ -16,8 +16,8 @@ export function createWarn450(D, J) {
 @media (prefers-reduced-motion:reduce){#jbW,#jbWe{transition:none}#jbW.on i{animation:none;box-shadow:0 0 0 3px #3a424c,0 0 24px 7px var(--c)}}`,
     init() { for (const id of ['jbWe', 'jbW']) { const e = document.createElement('div'); e.id = id; document.body.appendChild(e); } $('jbW').innerHTML = '<i>!</i><div><b></b><small></small></div>'; },
     /* 배달 가방 위의 등 */
-    lamp(g) { this.gl ||= new THREE.SphereGeometry(1, 14, 10); const m = new THREE.Mesh(this.gl, new THREE.MeshBasicMaterial({ color: '#6d5a30' })), a = new THREE.Mesh(this.gl, new THREE.MeshBasicMaterial({ transparent: true, opacity: .38, depthWrite: false, blending: THREE.AdditiveBlending })); m.scale.set(.05, .055, .05); a.scale.setScalar(.13); m.position.y = a.position.y = .215; a.visible = false; a.userData.noAO = true; g.add(m, a); return { m, a }; },
-    glow(L) { const s = this.lv, on = s && (THR427.calm || J.t % (s > 1 ? .55 : 1) < (s > 1 ? .3 : .55)); L.m.material.color.set(!s ? '#6d5a30' : s > 1 ? on ? '#ff3020' : '#7a1a12' : on ? '#ffc02e' : '#8a641c'); L.a.visible = !!on; if (on) L.a.material.color.set(s > 1 ? '#ff2a18' : '#ffa51e'); },
+    lamp(g) { this.gl ||= new THREE.SphereGeometry(1, 14, 10); const m = new THREE.Mesh(this.gl, new THREE.MeshBasicMaterial({ color: '#d08a2a' })), a = new THREE.Mesh(this.gl, new THREE.MeshBasicMaterial({ transparent: true, opacity: .38, depthWrite: false, blending: THREE.AdditiveBlending })); m.scale.set(.044, .05, .044); a.scale.setScalar(.13); m.position.y = a.position.y = .215; a.visible = false; a.userData.noAO = true; g.add(m, a); return { m, a }; },
+    glow(L) { const s = this.lv, on = s && (THR427.calm || J.t % (s > 1 ? .55 : 1) < (s > 1 ? .3 : .55)); L.m.material.color.set(!s ? '#d08a2a' : s > 1 ? on ? '#ff3020' : '#7a1a12' : on ? '#ffc02e' : '#8a641c'); L.a.visible = !!on; if (on) L.a.material.color.set(s > 1 ? '#ff2a18' : '#ffa51e'); },
     /* 넘어지거나 크게 쏟았을 때는 바로 빨간 등 */
     hit(t) { this.g = 1; this.hold = 1.3; this.why = t; },
     off() { this.g = this.hold = this.n = this.G = 0; this.h = null; this.set(0); },
