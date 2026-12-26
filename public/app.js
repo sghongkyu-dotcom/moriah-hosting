@@ -23834,7 +23834,8 @@ const PRE = window.__PRE = { order: [-1, 3, -2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tgt: null, q: new Set(), ph: 'idle', door: 0, t: 0, hid: [],
   X1: 14.32, X2: 16.02, ZC: 5.3, W: 1.84, H: 2.62, VMAX: 4.4, ACC: 2.6,
   tl: l => l === 2 ? 1 : l,
-  w: { get bld() { return app.bld; }, groundAt() { return ELV.y + 0.02; },   // v158: 카 안을 걸어 다니기 — 바닥 = 카 바닥 · 벽 = 카 벽 (문이 열려 있으면 서쪽으로 걸어 나가 내릴 수 있음)
+  w: { get bld() { return app.bld; }, groundAt() { return ELV.y + 0.02; }, sweep418() {}, tight418() { return false; },   // v448: 걷기 코드(v418)가 부르는 함수가 카 안에는 없어 타는 순간 화면이 멈추던 것 — 카 벽은 아래 resolve가 막음
+      // v158: 카 안을 걸어 다니기 — 바닥 = 카 바닥 · 벽 = 카 벽 (문이 열려 있으면 서쪽으로 걸어 나가 내릴 수 있음)
     resolve(p, r) { const E = ELV, m = 0.3, z1 = E.ZC - E.W / 2 + m, z2 = E.ZC + E.W / 2 - m, out = E.door > 0.85 && Math.abs(p.z - E.ZC) < 0.42;
       p.z = clamp(p.z, out && p.x < E.X1 + m ? E.ZC - 0.42 : z1, out && p.x < E.X1 + m ? E.ZC + 0.42 : z2); p.x = clamp(p.x, out ? E.X1 - 0.6 : E.X1 + m, E.X2 - m - 0.08); } },
   build() {
