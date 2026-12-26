@@ -23,7 +23,10 @@ const FLAX = [[34, 13], [71, 14.2], [-16, 15.6], [-43, 12.8], [52, 16], [87, 4]]
 // 가상 캐릭터의 솜씨 (난이도는 여기서 조절)
 const BOT = { spyRun: 6.5, spyCarry: 5.9, spyWalk: 5.2, know: 0.15, look: [3.5, 4], guardRun: 6.2, guardWalk: 3.8, sight: 14, low: 6, tired: 6, rest: 3.2, resc: [6000, 9000], brave: 12000, orbit: [13, 13], ease: { know: 0.21, sight: 12, tired: 5, rest: 4, resc: [4000, 7000] }, hard: { know: 0.18 } };   // ease: 사람이 정탐꾼 쪽에만 있을 때 · hard: 사람이 파수꾼 쪽에 있을 때
 
-export function createSpy450({ app, scene, $, ui, net, WAL, INV, FEED, GAMES, RA, HS, HSS, PED, Remote, makeChibi, animChibi, makeBubble, CHIBI_BY_ID, CHIBI_SET, canvasTex, nightGlow, CSS2DObject, ask, esc, dayKey, IS_TOUCH, busy }) {
+/* 단축키 문지기: 이 파일은 app.js 본문보다 먼저 실행되므로, 경기 중 누른 글쇠를 다른 기능보다 늘 먼저 받아요 */
+const GATE = { key: null }; addEventListener('keydown', e => GATE.key?.(e), true);
+
+export function createSpy450({ quiet = () => { }, app, scene, $, ui, net, WAL, INV, FEED, GAMES, RA, HS, HSS, PED, Remote, makeChibi, animChibi, makeBubble, CHIBI_BY_ID, CHIBI_SET, canvasTex, nightGlow, CSS2DObject, ask, esc, dayKey, IS_TOUCH, busy }) {
   const gy = (x, z, y) => { const b = app.world.groundAt(x, z, -1e4); return app.world.groundAt(x, z, y ?? b + 0.7); }, Lk = createLook({ canvasTex, nightGlow, gy });
   const myId = () => net.uid || 'me', tone = (f, d, v = 0.12, w = 'sine', at = 0) => { const a = RA.ac(); if (a) RA.tone(f, a.currentTime + at, d, w, v); };
   const G = {}, KEY = { hold: false };
@@ -46,7 +49,7 @@ export function createSpy450({ app, scene, $, ui, net, WAL, INV, FEED, GAMES, RA
   /* ══ 화면 ══ */
   function dom() {
     if ($('sp450')) return; const s = document.createElement('style'); s.textContent = `
-body.spy450 #hud>*:not(#touch),body.spy450 #bUse,body.spy450 #recPl,body.spy450 #cr416I,body.spy450 #raceInv,body.spy450 #k446I,body.spy450 #hsBtn,body.spy450 #hsWatch,body.spy450 #hsLive,body.spy450 #hsHud,body.spy450 #hsAct,body.spy450 #rideBtn,body.spy450 #drvBtn,body.spy450 #csBtn,body.spy450 #evp356,body.spy450 #att,body.spy450 #nbNear,body.spy450 #clnBtn,body.spy450 #vitBar{display:none!important}
+body.spy450 #hud>*:not(#touch),body.spy450 #bUse,body.spy450 #recPl,body.spy450 #cr416I,body.spy450 #raceInv,body.spy450 #k446I,body.spy450 #hsBtn,body.spy450 #hsWatch,body.spy450 #hsLive,body.spy450 #hsHud,body.spy450 #hsAct,body.spy450 #rideBtn,body.spy450 #drvBtn,body.spy450 #csBtn,body.spy450 #evp356,body.spy450 #att,body.spy450 #nbNear,body.spy450 #clnBtn,body.spy450 #vitBar,body.spy450>button:not([id^=sp450]){display:none!important}body.spy450 .nbTag{pointer-events:none!important}
 .sp450{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#fff;--card:rgba(24,20,14,.82);--gold:#ffd873}
 #sp450{position:fixed;inset:0;z-index:27;pointer-events:none;display:none}#sp450.on{display:block}#sp450 button{pointer-events:auto;font-family:inherit;cursor:pointer}
 #sp450 .top{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:7px 14px;white-space:nowrap}
@@ -87,11 +90,11 @@ body.touch.spy450 #hsRadar{bottom:calc(196px + env(safe-area-inset-bottom))}body
 
   /* ══ 글쇠: 게임 중에는 다른 기능의 단축키가 눌리지 않게 먼저 받음 (걷기 · 점프 · 달리기 · 채팅 · 지도는 그대로) ══ */
   const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || ''), PASS = /^(Key[WASDM]|Arrow|Space|Shift|Enter|Tab|F\d|Minus|Equal)/;
-  addEventListener('keydown', e => {
+  GATE.key = e => {
     if (!SPY.on) { if (e.code === 'Escape' && $('sp450P')?.classList.contains('on')) SPY.closeP(); return; } if (typing(e) || e.ctrlKey || e.metaKey || e.altKey || $('askD')?.classList.contains('show')) return;
     if (e.code === 'Escape') { if (app.menuOpen) return; e.stopImmediatePropagation(); if (!e.repeat) SPY.quit(); return; } if (PASS.test(e.code)) return; e.stopImmediatePropagation(); if (e.repeat || app.menuOpen) return;
     if (e.code === 'KeyE') { KEY.hold = true; SPY.act(); } else if (e.code === 'KeyC') SPY.crouch(); else if (e.code === 'KeyQ') SPY.signal(); else if (e.code === 'KeyF' && SPY.guard()) HS.toggleFlash(); else if (e.code === 'KeyR' && SPY.guard()) HS.radarScan();
-  }, true);
+  };
   addEventListener('keyup', e => { if (e.code === 'KeyE') KEY.hold = false; }, true); addEventListener('blur', () => { KEY.hold = false; });
 
   const SPY = {
@@ -123,8 +126,9 @@ body.touch.spy450 #hsRadar{bottom:calc(196px + env(safe-area-inset-bottom))}body
     char() { return net.char || (() => { try { return JSON.parse(localStorage.getItem('moriahProfile') || '{}').char; } catch (_) { } })() || CHIBI_SET[0][0]; },
     /* 게임 화면으로 들어감: 구역을 꾸미고 숨바꼭질 도구를 잠시 빌려 옴 */
     enterGame(mode) {
+      quiet();
       this.mode = mode; this.on = true; this.st = 'wait'; this.S = null; this.J.clear(); this.last = 0; this.rip = []; this.eye = null; this.sent = 0; this.mySeq = Math.floor(Math.random() * 1000) * 1000; this.myQ = []; this.paid = false; this.bBase = this.base; this.base = Date.now() + (net.skew || 0) - performance.now(); this.boss0 = null; this.seen = new Map(); this.askAt = -1e9; this.stat = { near: 99 }; this.dirty = 0; this.hidAt = 0;
-      this.box0 = HS.BOX; HS.BOX = { x1: ZONE.x1, x2: ZONE.x2, z1: ZONE.z1, z2: ZONE.z2 }; HS.cr = false; HS.spot = null; HS.flOn = true; HS.radCd = 0; HS.build(); this.build(); document.body.classList.add('spy450'); G.H.H.classList.add('on'); $('sp450R').classList.remove('on'); clearInterval(this.iv); this.iv = setInterval(() => this.watchdog(), 500); this.hud(true);
+      this.box0 = HS.BOX; HS.BOX = { x1: ZONE.x1, x2: ZONE.x2, z1: ZONE.z1, z2: ZONE.z2 }; HS.cr = false; HS.spot = null; HS.flOn = true; HS.radCd = 0; HS.build(); this.build(); document.body.classList.add('spy450'); G.H.H.classList.add('on'); $('sp450R').classList.remove('on'); G.H.msg.classList.remove('on'); clearInterval(this.iv); this.iv = setInterval(() => this.watchdog(), 500); this.hud(true);
     },
     build() {
       const g = G.g = new THREE.Group(); g.name = 'spy450'; scene.add(g); G.fort = Lk.fort(); G.camp = Lk.camp(); g.add(G.fort.g, G.camp.g); app.ext.colliders.push(...G.fort.col); G.gem = GEMS.map((_, i) => { const o = Lk.gem(i); o.g.visible = false; g.add(o.g); return o; });

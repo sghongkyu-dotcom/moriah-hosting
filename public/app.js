@@ -29700,7 +29700,9 @@ TICKS.push(['run446', dt => RUN446.tick(dt)]);
 
 /* v450: 정탐꾼과 파수꾼 — 여호수아 2장 술래잡기 (걷기 · 숨기 · 레이더는 숨바꼭질 것을 빌려 써요) */
 const SPY450 = createSpy450({ app, scene, $, ui, net, WAL, INV, FEED, GAMES, RA, HS, HSS, PED, Remote, makeChibi, animChibi, makeBubble, CHIBI_BY_ID, CHIBI_SET, canvasTex, nightGlow, CSS2DObject, ask, esc, dayKey, IS_TOUCH,
-  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 할 수 있어요' : RUN446.st !== 'idle' || RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 할 수 있어요' : RUN446.st !== 'idle' || RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '',
+  quiet() { if (NB.talk) NB.talkEnd(); if (NB.open) NB.close(); if (CAFE358.tk) CAFE358.tkEnd(); if (CAFE358.open) CAFE358.closeCard(); if (PHARM.open) PHARM.close(); } });
+for (const [o, k] of [[NB, 'card'], [NB, 'tap'], [CAFE358, 'pickAt'], [CAFE358, 'tkStart']]) { const f = o[k]; o[k] = function (...a) { return SPY450.on ? false : f.apply(this, a); }; }   // 경기 중에는 이웃을 건드려도 정보 창 · 대화가 열리지 않게
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, p, ...a) { return up.call(this, dt, SPY450.eyePos() || p, ...a); }; }
 TICKS.push(['spy450', dt => SPY450.tick(dt)]);
 
