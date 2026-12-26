@@ -1,17 +1,20 @@
 // v457: 배달 알바 — 동네 집 문과 빌라 현관 15곳, 벨 누르기 · 문 앞에 두기 · 완료 사진 찍기.
 import * as THREE from 'three';
-import { Kit } from './market438.js?v=463';
-import { createStair450 } from './job450-stair.js?v=463';
-import { pack450, packOf, awning, plant, tube, INK, TEAL } from './job450-art.js?v=463';
+import { Kit } from './market438.js?v=466';
+import { SHOPS, OUTS, EM, homey, dst } from './job450-place.js?v=466';
+import { createStair450 } from './job450-stair.js?v=466';
+import { pack450, packOf, awning, plant, tube, INK, TEAL } from './job450-art.js?v=466';
 
-/* 배달지: 동네의 주택과 빌라. (wx,wz: 벽 위의 점 · nx,nz: 벽이 바라보는 쪽 · v: 빌라 층수, 없으면 1층 주택 · st: 벽에서 떨어져 서는 거리). x,z는 문 앞에 서는 자리 */
+/* 배달지: 동네의 주택과 빌라, 가게(SHOPS)와 바깥(OUTS). k: h 주택 v 빌라 o 사무실 건물 s 가게 p 바깥. (wx,wz: 벽 위의 점 · nx,nz: 벽이 바라보는 쪽 · v: 빌라 층수, 없으면 1층 주택 · st: 벽에서 떨어져 서는 거리). x,z는 문 앞에 서는 자리 */
 const MC = Math.cos(Math.atan2(26, 68)), MS = Math.sin(Math.atan2(26, 68)), mk = (u, v) => [96 + u * MC - v * MS, -52.7 + u * MS + v * MC];
 const FW = { 1: .3, 2: .3, 4: .3, 5: .42, 6: .42, 7: .42, 8: .5, 10: .12 };   // 창턱과 창 차양이 문을 가리지 않게 앞으로 낸 길이
 export const HOMES = [
   ['햇살빌라', '인헌길 31', 67.5, -48.12, 0, -1, 4], ['흰돌빌라', '인헌길 27', 46.9, -48.12, 0, -1, 4, 1.98], ['은빛빌라', '인헌길 29', 58.7, -48.12, 0, -1, 3, 1.98], ['청솔빌라', '인헌길 24', 32.5, -57.28, 0, 1, 4], ['새봄빌라', '인헌길 30', 64.7, -57.28, 0, 1, 3, 1.98],
   ['한마음빌라', '인헌길 16', -31.9, -58.47, 0, 1, 4], ['솔샘빌라', '인헌길 20', -12.5, -58.47, 0, 1, 3], ['뒷길 단독주택', '인헌길 14', -37.2, -58.47, 0, 1], ['나동빌라', '인헌1가길 12', -54.9, -58.53, 0, 1, 4], ['대원맨션', '인헌1가길 20', -80.1, -59.37, 0, 1, 3],
-  ['언덕빌라', '인헌1가길 27', -81.28, -28, 1, 0, 4], ['언덕 단독주택', '인헌1가길 33', -81.28, -12.2, 1, 0], ['영일오피스텔', '남부순환로 1820', -83.9, 15.57, 0, 1, 4], ['시장길 상가주택', '인헌2길 15', ...mk(43.3, -2.99), -MS, MC, 3], ['시장길 담장집', '인헌2길 12', ...mk(30.8, 3.13), MS, -MC]
-].map(([n, ad, wx, wz, nx, nz, v = 0, st = 1.3], i) => { const fw = FW[i] || 0; wx += nx * fw; wz += nz * fw; if (st > 1.3) st -= fw; return { n, ad, wx, wz, nx, nz, v, fw, i, x: wx + nx * st, z: wz + nz * st }; });
+  ['언덕빌라', '인헌1가길 27', -81.28, -28, 1, 0, 4], ['언덕 단독주택', '인헌1가길 33', -81.28, -12.2, 1, 0], ['영일오피스텔', '남부순환로 1820', -83.9, 15.57, 0, 1, 4], ['시장길 상가주택', '인헌2길 15', ...mk(43.3, -2.99), -MS, MC, 3], ['시장길 담장집', '인헌2길 12', ...mk(30.8, 3.13), MS, -MC], ['훈훈하우스', '남부순환로 1866', 157.5, 16.42, 0, 1, 4], ['가정의학과 건물', '남부순환로 1868', 162.4, 16.42, 0, 1, 4]
+].map(([n, ad, wx, wz, nx, nz, v = 0, st = 1.3], i) => { const fw = FW[i] || 0; wx += nx * fw; wz += nz * fw; if (st > 1.3) st -= fw; return { n, ad, wx, wz, nx, nz, v, fw, i, k: n === '영일오피스텔' || n === '가정의학과 건물' ? 'o' : v ? 'v' : 'h', x: wx + nx * st, z: wz + nz * st }; });
+const DOORS = HOMES.length;
+for (const [L, k] of [[SHOPS, 's'], [OUTS, 'p']]) for (const [n, ad, wx, wz, nx, nz, w, look, em] of L) HOMES.push({ n, ad, wx, wz, nx, nz, v: 0, fw: 0, i: HOMES.length, k, w: [w, look], em, x: wx + nx * 1.3, z: wz + nz * 1.3 });
 
 const LEAF = ['#7a3f2a', '#2f5a46', '#35506e', '#6b4a2c', '#4a4f57', '#8a5a34'];
 
@@ -33,11 +36,12 @@ body.jbIn #elevBtn,body.jbIn #prompt{display:none!important}
 .jbPic{display:block;margin:8px auto 2px;height:min(190px,30vh);border-radius:10px;box-shadow:0 3px 12px rgba(0,0,0,.28);border:4px solid #fff}`,
 
     /* ---------- 문 12개: 처음부터 동네에 있는 집 ---------- */
-    build(G) { this.root = new THREE.Group(); G.add(this.root); const n = HOMES.length;
-      const tx = D.canvasTex(256, 64 * n, (c, w) => { HOMES.forEach((o, i) => { const y = i * 64; c.fillStyle = '#1f4f9c'; c.fillRect(0, y, w, 64); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(5, y + 5, w - 10, 54); c.fillStyle = '#fff'; c.font = '800 30px "Noto Sans KR","Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.v ? o.n : o.ad, w / 2, y + 34, w - 26); }); }), pm = D.nightGlow(new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, roughness: .5 }), .05, .55);
+    build(G) { this.root = new THREE.Group(); G.add(this.root); const n = DOORS;
+      const tx = D.canvasTex(256, 64 * n, (c, w) => { HOMES.slice(0, n).forEach((o, i) => { const y = i * 64; c.fillStyle = '#1f4f9c'; c.fillRect(0, y, w, 64); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(5, y + 5, w - 10, 54); c.fillStyle = '#fff'; c.font = '800 30px "Noto Sans KR","Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.v ? o.n : o.ad, w / 2, y + 34, w - 26); }); }), pm = D.nightGlow(new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, roughness: .5 }), .05, .55);
       const lm = D.nightGlow(new THREE.MeshStandardMaterial({ color: '#ffe9c0', emissive: '#ffcf8a', roughness: .6 }), .1, 1.6), rm = D.nightGlow(new THREE.MeshStandardMaterial({ color: '#c9a16a', emissive: '#ffbe73', roughness: .9 }), .18, .8);
       const gm = D.nightGlow(new THREE.MeshStandardMaterial({ color: '#ffe2ae', emissive: '#ffc877', roughness: .25 }), .12, 1.1), mt = D.canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#6b4a30'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { c.fillStyle = Math.random() < .5 ? 'rgba(30,16,6,.22)' : 'rgba(255,225,180,.13)'; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 5); } c.strokeStyle = '#e9d3a8'; c.lineWidth = 5; c.strokeRect(14, 14, w - 28, h - 28); c.fillStyle = '#f4e2bd'; c.font = '900 40px "Noto Sans KR","Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('어서 오세요', w / 2, h / 2 + 2); }), mm = new THREE.MeshStandardMaterial({ map: mt, roughness: .95 });
       for (const o of HOMES) { const g = new THREE.Group(), y = J.gy(o.x, o.z), K = new Kit(), leaf = new THREE.Group(), L = new Kit(), c = LEAF[o.i % 6], fr = o.i % 2 ? '#e8e4da' : '#3a3f46'; g.position.set(o.wx, y, o.wz); g.rotation.y = Math.atan2(o.nx, o.nz); o.y = y;
+        if (o.i >= n) { if (o.k === 's') { const m = new THREE.Mesh(new THREE.BoxGeometry(.86, .022, .43), mm); m.position.set(0, .012, .62); m.receiveShadow = true; g.add(m); } this.root.add(g); this.doors[o.i] = { g, leaf, o, a: 0, k: 0 }; continue; }   // 가게와 바깥은 원래 있는 문과 길을 그대로 씀
         const v = o.i % 3, S = { k: 's' }, G = { k: 'g' }, dk = new THREE.Color(c).multiplyScalar(.72), lt = new THREE.Color(c).multiplyScalar(1.18), dl = [];
         // 빌라 공동현관: 돌 벽 · 유리문 · 차양 · 이름판 · 우편함
         if (o.v) { const st = ['#d6cfc2', '#a9a59c', '#c9b9a2', '#8f9498'][o.i % 4], dk = '#2b3238'; K.rb(2.5, 3.02, .12 + o.fw, st, 0, 1.4, -o.fw / 2, { q: .02 }).rb(2.62, .1, .2, '#efece4', 0, 2.93, .04, { q: .02 }).rb(1.9, .24, .84, '#aaa69d', 0, -.06, .42, { q: .02 }).rb(1.96, .05, .9, '#c9c5bb', 0, .066, .44, { q: .016 });
@@ -77,7 +81,7 @@ body.jbIn #elevBtn,body.jbIn #prompt{display:none!important}
     door(o) { return o.D?.inn ? this.st.unit : this.doors[o.to.i]; },
 
     /* ---------- 음식을 받으면: 받는 분 준비 ---------- */
-    ready(o) { this.reset(); { const k = packOf(o.f[1]); for (const q in this.packs) this.packs[q].visible = false; const m = this.packs[k] ||= pack450(k); m.visible = true; this.box.add(m); } const T = o.D = o.fl ? this.st.place(o) : o.to, hand = o.note === 'hand', [x, z] = at(T, hand ? .62 : .3, hand ? -1.05 : 0); this.cust = J.person(o.w[1], x, z, Math.atan2(T.nx, T.nz), {}, T.y + (hand || T.inn ? 0 : .08)); J.g.add(this.cust.m); this.cust.m.visible = hand && !T.inn; J.tag(this.cust.m, 1.62, o.w[0]); this.cust.out = hand; const d = this.door(o); this.tagEl = J.tag(d.g, T.inn ? 2.32 : 2.95, `🏠 ${o.w[0]} 댁`); if (T.inn) this.tagIn = J.tag(this.doors[o.to.i].g, 3.2, `🏢 ${o.to.n} · ${o.fl}층 ${o.ho}호`); },
+    ready(o) { this.reset(); { const k = packOf(o.f[1]); for (const q in this.packs) this.packs[q].visible = false; const m = this.packs[k] ||= pack450(k); m.visible = true; this.box.add(m); } const T = o.D = o.fl ? this.st.place(o) : o.to, hand = o.note === 'hand', shop = o.to.k === 's', out = o.to.k === 'p', [x, z] = at(T, out ? .3 : hand ? .62 : shop ? -.35 : .3, hand && !out ? -1.05 : 0); this.cust = J.person(o.w[1], x, z, Math.atan2(T.nx, T.nz), {}, T.y + (hand || T.inn || shop ? 0 : .08)); J.g.add(this.cust.m); this.cust.m.visible = hand && !T.inn; if (!out) J.tag(this.cust.m, 1.62, o.w[0]); this.cust.out = hand; const d = this.door(o); this.tagEl = J.tag(d.g, T.inn ? 2.32 : out ? 2 : 2.95, `${o.to.em || EM[o.to.k]} ${shop ? o.to.n : dst(o)}`); if (T.inn) this.tagIn = J.tag(this.doors[o.to.i].g, 3.2, `🏢 ${o.to.n} · ${o.fl}층 ${o.ho}호`); },
     /* 계단실에 들어왔을 때: 문 앞에 나와 기다리는 분 보이기 */
     shown() { if (this.cust?.out) this.cust.m.visible = true; },
     untag() { for (const k of ['tagEl', 'tagIn']) if (this[k]) { this[k].element.remove(); this[k].removeFromParent(); this[k] = null; } },
@@ -88,15 +92,15 @@ body.jbIn #elevBtn,body.jbIn #prompt{display:none!important}
     unpark() { this.pk?.removeFromParent(); this.pk = null; },
 
     /* ---------- 문 앞 미션 ---------- */
-    begin(o) { if (this.on) return; if (!o.D.inn) this.parkRide(o.to); this.on = true; this.o = o; o.at = 1; this.rung = this.put = this.given = false; this.seq = null; const T = o.D, p = app.player; const [x, z] = at(T, 1.3, .85); this.px = x; this.pz = z; p.pos.set(x, J.gy(x, z) + .02, z); p.vel.set(0, 0, 0); p.root.rotation.y = Math.atan2(-T.nx, -T.nz); app.camCtl.yaw = Math.atan2(T.nx, T.nz) - .35; app.camCtl.pitch = .2; app.camCtl.want = 3.4; document.body.classList.add('jbDoor'); J.snd('put'); this.msg(`${o.w[0]} 댁 문 앞이에요`); },
-    acts() { const A = [], c = this.cust; if (!this.rung) A.push(['bell', '🔔', '벨 누르기']); if (!this.put && !this.given) { A.push(['put', '📦', '문 앞에 두기']); if (c?.out) A.push(['hand', '🤝', '직접 드리기']); } else A.push(['cam', '📷', '사진 찍기']); return A; },
+    begin(o) { if (this.on) return; if (!o.D.inn) this.parkRide(o.to); this.on = true; this.o = o; o.at = 1; this.rung = o.to.k === 'p'; this.put = this.given = false; this.seq = null; const T = o.D, p = app.player; const [x, z] = at(T, 1.3, .85); this.px = x; this.pz = z; p.pos.set(x, J.gy(x, z) + .02, z); p.vel.set(0, 0, 0); p.root.rotation.y = Math.atan2(-T.nx, -T.nz); app.camCtl.yaw = Math.atan2(T.nx, T.nz) - .35; app.camCtl.pitch = .2; app.camCtl.want = 3.4; document.body.classList.add('jbDoor'); J.snd('put'); this.msg(o.to.k === 'p' ? `${o.w[0]}을 만났어요. 음식을 직접 드려요` : o.to.k === 's' ? `${o.to.n} 문 앞이에요` : `${dst(o)} 문 앞이에요`); },
+    acts() { const A = [], c = this.cust, k = this.o.to.k; if (!this.rung) A.push(k === 's' ? ['bell', '✊', '문 두드리기'] : ['bell', '🔔', '벨 누르기']); if (!this.put && !this.given) { if (k !== 'p') A.push(['put', '📦', k === 's' ? '문 옆에 두기' : '문 앞에 두기']); if (c?.out) A.push(['hand', '🤝', '직접 드리기']); } else A.push(['cam', '📷', '사진 찍기']); return A; },
     msg(t) { this.tx = t; this.ui(); },
-    ui() { const E = $('jbD'), show = this.on && !this.cam && !this.seq; E.classList.toggle('show', !!show); if (!show) return; E.innerHTML = `<div class="m">${this.tx}<small>💬 부탁: ${J.NOTE[this.o.note].t}</small></div><div class="b">${this.acts().map(([k, e, n], i) => `<button data-a="${k}"${k === 'cam' ? ' class="pri"' : ''}><i>${e}</i>${n}<kbd>${i + 1}</kbd></button>`).join('')}</div>`; },
+    ui() { const E = $('jbD'), show = this.on && !this.cam && !this.seq; E.classList.toggle('show', !!show); if (!show) return; E.innerHTML = `<div class="m">${this.tx}<small>💬 부탁: ${J.place.note(this.o).t}</small></div><div class="b">${this.acts().map(([k, e, n], i) => `<button data-a="${k}"${k === 'cam' ? ' class="pri"' : ''}><i>${e}</i>${n}<kbd>${i + 1}</kbd></button>`).join('')}</div>`; },
     act(k) { if (!this.on || this.seq || this.cam) return; const o = this.o, c = this.cust, d = this.door(o);
-      if (k === 'bell' && !this.rung) { this.rung = true; J.snd('bell'); app.player.playGesture?.('wave'); this.msg('딩동~ 🔔'); this.later = { t: 1, f: () => {
+      if (k === 'bell' && !this.rung) { const sh = o.to.k === 's'; this.rung = true; J.snd(sh ? 'knock' : 'bell'); app.player.playGesture?.('wave'); this.msg(sh ? '똑똑똑 ✊' : '딩동~ 🔔'); this.later = { t: 1, f: () => {
         if (o.note === 'hand') { c.bub.say('네~ 나가요! 기다리고 있었어요.'); this.come(); this.msg('받는 분이 나오셨어요. 직접 드려 볼까요?'); }
-        else if (o.note === 'quiet') { this.come(); c.bub.say('쉿… 아기가 막 깼어요.'); J.snd('no'); this.msg('앗, 벨을 누르지 말아 달라고 하셨어요'); }
-        else { this.voice('네~ 문 앞에 두고 가 주세요!'); this.msg(this.put ? '벨 소리를 들으셨어요. 이제 사진을 찍어요' : '인터폰에서 대답이 들려요. 음식을 문 앞에 두세요'); } } }; }
+        else if (o.note === 'quiet') { this.come(); c.bub.say(sh ? '쉿… 손님이 계세요.' : o.to.k === 'o' ? '쉿… 회의 중이에요.' : '쉿… 아기가 막 깼어요.'); J.snd('no'); this.msg(sh ? '앗, 두드리지 말아 달라고 하셨어요' : '앗, 벨을 누르지 말아 달라고 하셨어요'); }
+        else { this.voice(sh ? '네~ 문 옆에 두고 가 주세요!' : '네~ 문 앞에 두고 가 주세요!'); this.msg(this.put ? '소리를 들으셨어요. 이제 사진을 찍어요' : sh ? '안에서 대답이 들려요. 음식을 문 옆에 두세요' : '인터폰에서 대답이 들려요. 음식을 문 앞에 두세요'); } } }; }
       else if (k === 'put' && !this.put) { this.put = true; const [x, z] = at(o.D, .92, -.12); this.box.position.set(x, J.gy(x, z), z); this.box.rotation.y = Math.atan2(o.D.nx, o.D.nz) + .15; this.box.visible = true; J.snd('put'); J.hand(); this.msg('음식을 문 앞에 두었어요. 배달 완료 사진을 찍어 주세요'); }
       else if (k === 'hand' && c?.out) { this.given = true; this.hold(); J.snd('put'); J.hand(); c.bub.say('고맙습니다! 사진도 같이 찍을까요?'); this.msg('음식을 받으셨어요. 배달 완료 사진을 찍어 주세요'); }
       else if (k === 'cam') this.startCam(); },
@@ -137,7 +141,7 @@ body.jbIn #elevBtn,body.jbIn #prompt{display:none!important}
       const c = this.cust; if (c?.m.visible) { D.animChibi(c.c, dt, 'idle'); const T = J.order?.D || this.o?.D; if (c.sl < 1 && T) { c.sl = Math.min(1, c.sl + dt * 1.6); const [x, z] = at(T, .56, -.08), u = c.sl; c.x = c.fr[0] + (x - c.fr[0]) * u; c.z = c.fr[1] + (z - c.fr[1]) * u; c.m.position.x = c.x; c.m.position.z = c.z; } const q = Math.hypot(p.pos.x - c.x, p.pos.z - c.z); if (q < 16) J.turn(c, Math.atan2(p.pos.x - c.x, p.pos.z - c.z), dt); if (this.held) { c.c.arms[0].rotation.x = c.c.arms[1].rotation.x = -1.15; this.hold(); } else if (q < 16) c.c.arms[1].rotation.z = 2.5 + Math.sin(J.t * 9) * .3; }
       if (!this.on) return; if (this.later && (this.later.t -= dt) < 0) { const f = this.later.f; this.later = null; if (!this.seq) f(); }
       p.pos.x = this.px; p.pos.z = this.pz; p.vel.set(0, 0, 0); app.input.keys?.clear?.(); p.root.rotation.y = Math.atan2(-this.o.D.nx, -this.o.D.nz);
-      if (this.cam) { const k = this.keys, s = dt * 190; if (k.size && !this.seq) this.turn((k.has('ArrowRight') || k.has('KeyD') ? s : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? s : 0), (k.has('ArrowDown') || k.has('KeyS') ? s : 0) - (k.has('ArrowUp') || k.has('KeyW') ? s : 0)); this.view(); const q = this.inFrame(); $('jbC').classList.toggle('ok', q > 1); if ((this.hint = (this.hint || 0) - dt) < 0) $('jbC').querySelector('.t').textContent = q > 1 ? '좋아요! 지금 찍어 주세요' : q ? '문도 함께 나오게 조금만 위로 돌려 주세요' : '화면을 끌어서 음식과 문을 네모 안에 넣어 주세요'; } else this.keys.clear();
+      if (this.cam) { const k = this.keys, s = dt * 190; if (k.size && !this.seq) this.turn((k.has('ArrowRight') || k.has('KeyD') ? s : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? s : 0), (k.has('ArrowDown') || k.has('KeyS') ? s : 0) - (k.has('ArrowUp') || k.has('KeyW') ? s : 0)); this.view(); const q = this.inFrame(); $('jbC').classList.toggle('ok', q > 1); if ((this.hint = (this.hint || 0) - dt) < 0) $('jbC').querySelector('.t').textContent = q > 1 ? '좋아요! 지금 찍어 주세요' : q ? this.o.to.k === 'p' ? '받는 분도 함께 나오게 조금만 위로 돌려 주세요' : '문도 함께 나오게 조금만 위로 돌려 주세요' : this.o.to.k === 'p' ? '화면을 끌어서 음식과 받는 분을 네모 안에 넣어 주세요' : '화면을 끌어서 음식과 문을 네모 안에 넣어 주세요'; } else this.keys.clear();
       if (this.seq) this.finish(dt); }
   };
   H.st = createStair450(D, J); return H;

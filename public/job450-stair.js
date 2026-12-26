@@ -2,8 +2,8 @@
 // 계단실은 한 벌만 만들어 두고, 들어간 빌라 자리의 땅속 깊은 곳(DEEP)에 놓아 씁니다. 안에 있는 동안 바깥 동네는 그리지 않아요.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit } from './market438.js?v=463';
-import { plant } from './job450-art.js?v=463';
+import { Kit } from './market438.js?v=466';
+import { plant } from './job450-art.js?v=466';
 
 /* 안쪽 좌표: 현관문 가운데가 원점, +z가 바깥, 바닥 0. 층계참 z -2.9~0, 계단 -5.3~-2.9, 중간참 -6.7~-5.3 */
 const H = 2.9, RISE = H / 16, RUN = .3, DEEP = 60, W = 2.7, C = 1.65, Z1 = -2.9, Z2 = -5.3, Z3 = -6.7, DZ = -1.45, PI = Math.PI, TOPF = 4;
@@ -98,7 +98,7 @@ export function createStair450(D, J) {
 
     /* ---------- 들어가기 · 나가기 ---------- */
     fade(f) { if (this.busy) return; this.busy = .28; this.job = f; $('fade').classList.add('on'); app.player.vel.set(0, 0, 0); },
-    enter() { const o = J.order; if (!o?.got || this.on) return; J.home.parkRide(o.to); J.phone.off(); J.snd('put'); this.fade(() => { if (J.order !== o) return; this.place(o); const [x, z] = this.toW(0, -1.9), t = this.to, p = app.player; this.set(true); p.pos.set(x, this.Y + .02, z); p.vel.set(0, 0, 0); p.root.rotation.y = Math.atan2(-t.nx, -t.nz); const c = app.camCtl; c.yaw = Math.atan2(t.nx, t.nz) - .35; c.pitch = .16; this.dist = 1.2; J.home.shown(); J.aim(); J.uiT = 0; D.ui.toast(`🏢 ${t.n}에 들어왔어요 · 계단으로 ${o.fl}층 ${o.ho}호까지 가 주세요`); }); },
+    enter() { const o = J.order; if (!o?.got || this.on) return; J.home.parkRide(o.to); J.phone.off(); J.snd('put'); this.fade(() => { if (J.order !== o) return; this.place(o); const [x, z] = this.toW(0, -1.9), t = this.to, p = app.player; this.set(true); p.pos.set(x, this.Y + .02, z); p.vel.set(0, 0, 0); p.root.rotation.y = Math.atan2(-t.nx, -t.nz); const c = app.camCtl; c.yaw = Math.atan2(t.nx, t.nz) - .35; c.pitch = .16; this.dist = 1.2; J.home.shown(); J.aim(); J.uiT = 0; D.ui.toast(`🏢 ${t.n}에 들어왔어요 · ${o.fl > 1 ? `계단으로 ${o.fl}층 ` : '1층 '}${o.ho}호까지 가 주세요`); }); },
     /* 현관 밖으로. f: 나간 뒤에 할 일 */
     exit(f) { if (!this.on) return f?.(); this.fade(() => { this.leave(); f?.(); }); },
     leave() { if (!this.on) return; const t = this.to, p = app.player; this.set(false); p.pos.set(t.x, J.gy(t.x, t.z), t.z); p.vel.set(0, 0, 0); p.root.rotation.y = Math.atan2(t.nx, t.nz); app.camCtl.yaw = Math.atan2(-t.nx, -t.nz) + 1.75; app.camCtl.pitch = .22; app.camCtl.dist = 2; J.snd('put'); J.aim(); J.uiT = 0; },
