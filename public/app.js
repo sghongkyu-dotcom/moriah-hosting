@@ -11,14 +11,14 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=452';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { createMarket438, MK_CAP } from './market438.js?v=454';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
 import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
-import { createJob450 } from './job450.js?v=452';   // v452: 배달 · 편의점 알바
+import { createJob450 } from './job450.js?v=454';   // v452: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -29703,9 +29703,9 @@ const RUN446 = createRun446({ app, scene, $, ui, net, WAL, INV, GAMES, RA, Remot
 TICKS.push(['run446', dt => RUN446.tick(dt)]);
 
 /* v452: 배달 알바(카페 · 시장 → 동네 곳곳) · 편의점 알바(GS25 인헌길점) · 알바 등급 */
-const JOB450 = createJob450({ app, scene, $, ui, WAL, INV, CLN, RA, RIDE, RIDE416, THR427, MMAP, dayKey, makeChibi, animChibi, custLook, makeBubble, canvasTex, nightGlow, CSS2DObject, IS_TOUCH,
+const JOB450 = createJob450({ app, scene, camera, renderer, $, ui, WAL, INV, CLN, RA, RIDE, RIDE416, THR427, MMAP, dayKey, makeChibi, animChibi, custLook, makeBubble, canvasTex, nightGlow, CSS2DObject, IS_TOUCH,
   groundY: (x, z, y) => app.world.groundAt(x, z, y ?? SITE_Y + dyX(x) + 2),
-  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || RIDE.job ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || SPY450.on || RIDE.job ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
 TICKS.push(['job450', dt => JOB450.tick(dt)]);
 
 /* v450: 정탐꾼과 파수꾼 — 여호수아 2장 술래잡기 (걷기 · 숨기 · 레이더는 숨바꼭질 것을 빌려 써요) */
