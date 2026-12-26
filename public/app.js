@@ -16,7 +16,8 @@ import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 �
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
 import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
-import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
+import { createRun446 } from './run446.js?v=447';
+import { createSpy450 } from './spy450.js?v=450';   // v446: 까치고개 장애물 달리기
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -18283,8 +18284,8 @@ const GAMES = {
   init() { $('gameBtn').onclick = () => this.open(); },
   async load() {
     if (this.loaded) return this.loaded;
-    if (!this.pending) this.pending = import('./games.js?v=446').then(({ createGames }) => {
-      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446 });
+    if (!this.pending) this.pending = import('./games.js?v=450').then(({ createGames }) => {
+      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446, SPY450 });
       games.init(); this.loaded = games; return games;
     }).catch(e => { this.pending = null; console.error(e); ui.toast('목록을 불러오지 못했어요. 다시 눌러 주세요.'); throw e; });
     return this.pending;
@@ -19724,6 +19725,7 @@ const GD364 = {
     INV.add(id, 1, INV.slotOf(id) ? '아래 [지금 착용하기]로 바로 써 볼 수 있어요' : '가방에서 손에 들 수 있어요'); this.sel = id; this.render(); const P = $('shop'); P.classList.remove('gdOk'); void P.offsetWidth; P.classList.add('gdOk'); }
 };
 const BADGES = [
+  { id: 'spy450', em: '🧭', name: '붉은 줄의 약속', d: '정탐꾼과 파수꾼에서 우리 편이 승리했어요' },
   { id: 'kkachi', em: '🏃', name: '까치고개 완주', d: '사당역에서 모리아홀까지 장애물 달리기를 완주했어요' },
   { id: 'basket', em: '🧺', name: '장보기 달인', d: '인헌시장 심부름을 5번 완벽하게 마쳤어요' }, { id: 'gourmet', em: '😋', name: '시장 미식가', d: '인헌시장 간식 4가지를 모두 먹어 봤어요' },
   { id: 'nbmz', em: '🚪', name: '마중지기', d: '교회를 찾아온 이웃을 마중했어요' }, { id: 'nbpin', em: '🙏', name: '마음에 품은 사람', d: '거리의 이웃을 태신자로 품었어요' },
@@ -29684,5 +29686,11 @@ const RUN446 = createRun446({ app, scene, $, ui, net, WAL, INV, GAMES, RA, Remot
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, ...a) { if (RUN446.st !== 'idle' && app.state === 'play' && app.bld.current === 1) return RUN446.cam(this, dt); return up.call(this, dt, ...a); }; }
 { const up = Remote.prototype.update; Remote.prototype.update = function (dt, show, ...a) { const o = RUN446.st !== 'idle' ? RUN446.others.get(this.id) : null; if (o) { RUN446.place(o, this, dt); a[0] = RUN446.lod.get(this.id) ?? a[0]; } up.call(this, dt, show, ...a); if (o && show) { RUN446.place(o, this, 0); RUN446.pose(this); } }; }
 TICKS.push(['run446', dt => RUN446.tick(dt)]);
+
+/* v450: 정탐꾼과 파수꾼 — 여호수아 2장 술래잡기 (걷기 · 숨기 · 레이더는 숨바꼭질 것을 빌려 써요) */
+const SPY450 = createSpy450({ app, scene, $, ui, net, WAL, INV, FEED, GAMES, RA, HS, HSS, PED, Remote, makeChibi, animChibi, makeBubble, CHIBI_BY_ID, CHIBI_SET, canvasTex, nightGlow, CSS2DObject, ask, esc, dayKey, IS_TOUCH,
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 할 수 있어요' : RUN446.st !== 'idle' || RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
+{ const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, p, ...a) { return up.call(this, dt, SPY450.eyePos() || p, ...a); }; }
+TICKS.push(['spy450', dt => SPY450.tick(dt)]);
 
 boot();
