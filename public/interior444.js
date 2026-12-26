@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Builder436, LAYER, cell436 } from './interior436.js?v=436';
+import { Builder436, LAYER, cell436 } from './interior436.js?v=464';
 import { FLOORS443, PLANT443, SHELF443 } from './interior444-floors.js?v=445';
 import { CAFE445 } from './interior445-cafe.js?v=445';
 

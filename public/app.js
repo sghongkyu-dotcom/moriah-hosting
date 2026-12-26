@@ -10,8 +10,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
-import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=463';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { shop436, Interiors436 } from './interior436.js?v=464';   // v436: 가게들의 실제 입체 내부
+import { createMarket438, MK_CAP } from './market438.js?v=466';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
@@ -19,10 +19,11 @@ import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
 import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
-import { scooter450 } from './job450-art.js?v=463';   // v456: 스쿠터 모형
-import { createJob450 } from './job450.js?v=463';   // v452: 배달 · 편의점 알바
-import { HELMET442 } from './helmet442.js?v=466';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
-import { createFall466 } from './fall466.js?v=466';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
+import { store464, small464, drink464 } from './goods464.js?v=464';   // v464: 편의점 실제 상품
+import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
+import { createJob450 } from './job450.js?v=466';   // v452: 배달 · 편의점 알바
+import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
+import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* =========================================================
@@ -7139,8 +7140,7 @@ class Exterior {
         plane(g,a,b,new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.83}),cx+x,y,FZ-d,ry);
       }
       tag(0,4.5,-.07,1.85,.48,'2F   분식','#ba3826');   // v351: 약국 옆 GS25 칸은 약국으로 · 2층 분식 간판만 약국 간판 위로
-      const atlas=new THREE.TextureLoader().load('assets/snacks328.png',()=>window.refreshGS328?.());atlas.colorSpace=THREE.SRGBColorSpace;
-      const items=[[],[],[],[]],labels=[],bottles=[],tops=[];
+      const labels=[],bottles=[],tops=[];
       // 확장 매장 · 약국 쪽과 대로 쪽 출입구를 모두 유지
       const shelf=(x,y,z,w,h,d,m)=>bx(g,w,h,d,m,x,y,z,E);
       const block=(x1,x2,z1,z2)=>this.colliders.push({x1,x2,z1,z2});
@@ -7189,11 +7189,12 @@ class Exterior {
           const y=.36+j*.394;
           shelf(x,y,5.22,1.14,.033,.31,ice);
           for(let k=0;k<8;k++){
-            const i=[[0,1,9,3],[8,9,1,0],[2,12,13,10],[4,11,3,7],[5,6,14,15],[10,2,4,11],[12,13,7,3],[14,6,5,1],[11,4,10,9],[0,8,2,5]][bay][(Math.floor(k/4)+j)%4];
+            const N464=drink464(bay,j,k>3?1:0);if(typeof N464!=='number'){if(k%4===1)tickets.push({x:x+(k-3.5)*.132,y,z:5.389});continue}
+            const i=N464;/* [[0,1,9,3],[8,9,1,0],[2,12,13,10],[4,11,3,7],[5,6,14,15],[10,2,4,11],[12,13,7,3],[14,6,5,1],[11,4,10,9],[0,8,2,5]][bay][(Math.floor(k/4)+j)%4]; */
             const h=[.251,.251,.24,.287,.262,.25,.296,.216,.242,.231,.3,.27,.323,.323,.221,.292][i];
             const u=x+(k-3.5)*.132;
             cans[i].push({x:u,y:y+.021+h/2,z:5.245,sx:.108,sy:h,sz:.108});
-            rims.push({x:u,y:y+.023+h,z:5.245,sx:.102,sy:.009,sz:.102});
+            if(i!==12&&i!==13)rims.push({x:u,y:y+.023+h,z:5.245,sx:.102,sy:.009,sz:.102});
             if(k%4===1)tickets.push({x:u,y,z:5.389});
           }
         }
@@ -7217,7 +7218,6 @@ class Exterior {
           shelf(x,y,10.3,.78,.045,4.6,ice);
           for(const side of [-1,1]){
             shelf(x+side*.39,y,10.3,.018,.054,4.6,blue);
-            for(let k=0;k<23;k++)items[(j+Math.floor(k/6))%4].push({x:x+side*.252,y:y+.149,z:8.12+k*.197,sx:.18,sy:.236,sz:.16,ry:side*Math.PI/2});
           }
         }
         shelf(x,.91,12.62,.79,1.44,.05,ice);
@@ -7227,11 +7227,7 @@ class Exterior {
       // v463: 계산대 위 포스 · 단말기 · 온장고는 job450-mart.js
       tag(112.45-cx,.78,-5.21,1.32,.35,'계산대');block(111.29,113.61,14.4,15.24);
 
-      for(let i=0;i<4;i++){
-        const geom=new THREE.BoxGeometry(),uv=geom.attributes.uv;
-        for(let k=0;k<uv.count;k++)uv.setXY(k,(i%2+.01+uv.getX(k)*.98)/2,(1-Math.floor(i/2)+.01+uv.getY(k)*.98)/2);
-        inst(g,geom,new THREE.MeshStandardMaterial({map:atlas,emissiveMap:atlas,emissive:0xffffff,emissiveIntensity:.68}),items[i]);
-      }
+      store464(g);
       if(labels.length)inst(g,new THREE.BoxGeometry(),M(0xffe896),labels);
 
 
@@ -8699,8 +8695,7 @@ class Exterior {
         panel(s*4.02,1.87,-.044,.69,.84,print(s<0?'1+1':'2+1',s<0?'#ee6332':'#0079a8','white',1));
       }
       box(0,.009,.49,1.95,.016,.86,navy);
-      const drinks=[],caps=[],wraps=Array.from({length:8},()=>[]),price=print('1,500 원','#fffbdc','#152939',4);
-      for(let k=0;k<8;k++){
+            for(let k=0;k<8;k++){
         const x=(k-3.5)*1.1;
         box(x,1.25,4.17,1.09,2.5,.55,black);
         panel(x,2.35,3.87,1.03,.21,print(['우유','커피','주스','탄산','음료','생수','차','디저트'][k],'#00649d','white'));
@@ -8709,43 +8704,18 @@ class Exterior {
         box(x+.51,1.15,3.71,.022,2,.047,lamp);
         for(let j=0;j<5;j++){
           const y=.23+j*.385;box(x,y,3.73,1.04,.04,.38,white);
-          for(let n=0;n<8;n++){
-            const u=x+(n-3.5)*.123;
-            drinks.push({x:u,y:y+.155,z:3.72,sx:.092,sy:.255,sz:.092,color:[0xe8f6ff,0x855137,0xffb431,0xd3282f,0x3a8ccf,0x88ddff,0x8bbd51,0xefabb4][(k+Math.floor(n/4)+j)%8]});
-            wraps[(k+Math.floor(n/4)+j)%8].push({x:u,y:y+.153,z:3.72});caps.push({x:u,y:y+.3,z:3.72,sx:.062,sy:.04,sz:.062});
-          }
         }
       }
-      inst(shop,new THREE.CylinderGeometry(.5,.5,1,12),solid(0xffffff),drinks);
-      inst(shop,new THREE.CylinderGeometry(.5,.5,1,10),white,caps);
-      for(let i=0;i<8;i++){
-        const m=print(['우유','카페','오렌지','Cola','SPORT','생수','녹차','딸기'][i],['#256ad3','#492619','#f47313','#ce1712','#0a4594','#04acca','#187145','#dd4466'][i],'white',2);
-        const geo=new THREE.CylinderGeometry(.047,.047,.105,20,1,true);
-        const uv=geo.attributes.uv;
-        for(let k=0;k<uv.count;k++)uv.setX(k,uv.getX(k)*2+.5);
-        m.map.wrapS=THREE.RepeatWrapping;
-        inst(shop,geo,m,wraps[i]);
-      }
-      const food=[[],[],[],[]];
       for(const x of [-2.02,2.02]){
         box(x,.72,1.85,1.96,1.44,.075,white);
         for(let j=0;j<4;j++){
           let y=.15+.34*j;box(x,y,1.85,2,.038,.72,white);
           for(let side of [-1,1]){
             box(x,y,1.85+side*.36,2,.055,.02,blue);
-            for(let n=0;n<10;n++)food[(j+Math.floor(n/5)+(x>0?2:0))%4].push({x:x+(n-4.5)*.194,y:y+.146,z:1.85+side*.205,sx:.175,sy:.246,sz:.116,ry:side<0?Math.PI:0});
-            if(side<0)for(let u of [-.58,.58])panel(x+u,y,1.47,.2,.053,price);
           }
         }
         panel(x,1.47,1.8,1.95,.21,print(x>0?'라면  ·  간편식':'스낵  ·  디저트','#12486a','white',8));
       }
-      const atlas=new THREE.TextureLoader().load('assets/snacks328.png',()=>{if(typeof window.refreshGS328==='function')window.refreshGS328()});
-      atlas.colorSpace=THREE.SRGBColorSpace;
-      food.forEach((items,i)=>{
-        const geom=new THREE.BoxGeometry(),uv=geom.attributes.uv;
-        for(let n=0;n<uv.count;n++)uv.setXY(n,(i%2+.01+uv.getX(n)*.98)/2,(1-Math.floor(i/2)+.01+uv.getY(n)*.98)/2);
-        inst(shop,geom,new THREE.MeshStandardMaterial({map:atlas,emissiveMap:atlas,emissive:0xffffff,emissiveIntensity:.53}),items);
-      });
       box(3.9,.49,1.48,.78,.98,2.38,wood);box(3.9,1,1.48,.88,.06,2.48,white);
       box(3.98,1.22,1.37,.1,.41,.59,black);box(3.92,1.23,1.37,.021,.32,.5,blue);
       box(3.67,1.08,1.08,.21,.1,.25,navy);panel(3.9,1.87,.14,1.11,.26,print('계산대','#0069a6','white'));
@@ -8763,7 +8733,7 @@ class Exterior {
       box(3.35,1.065,1.18,.155,.13,.24,black);box(3.35,1.14,1.18,.129,.021,.18,blue);
       for(let j=0;j<3;j++)box(3.35,1.153,1.16+.023*j,.06,.003,.012,white);
       for(let j=0;j<4;j++)box(3.1,.009,.8+j*.22,.42,.009,.048,mint);
-      mergeRack404(shop);
+      mergeRack404(shop);small464(shop);
       shop436({g:shop,x:0,y:.03,z:.06,rot:Math.PI,w:9.26,h:3.05,d:4.42,open:1,kind:'gsSmall',title:'GS25',seed:328});
       this.colliders.push(...[[-4.8,-1.02,0,.1],[1.02,4.8,0,.1],[-4.8,4.8,3.5,44],[-3.02,-1.02,1.48,2.22],[1.02,3.02,1.48,2.22],[3.46,4.8,.24,2.72],[-4.8,-3.9,.28,3.5]].map(([a,b,c,d])=>({x1:10+a,x2:10+b,z1:ZS+c,z2:ZS+d})));
       { const post=solid(0x3c4247,.1);box(-5.9,1.9,-1.9,.16,3.8,.16,post);const pl=print('GS25','#0062a2','white',.62);box(-5.9,3.25,-1.9,.95,1.5,.14,white);for(const s of [-1,1])plane(shop,.86,1.38,pl,-5.9,3.25,-1.9+s*.075,s<0?Math.PI:0); }   // 상가 앞 기둥 간판
@@ -13563,7 +13533,7 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
   show() { $('talBal').textContent = fmtT(this.d.bal); },
   add(n, why) { if (!n) return; this.d.bal += n; if (n > 0) TAL.earn(n); this.save(); this.show(); talFx(`+${fmtT(n)}`, why); },
   spend(n) { if (this.d.bal < n) return false; this.d.bal -= n; this.save(); this.show(); talFx(`−${fmtT(n)}`, '', true); return true; },
-  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk', 'dl', 'cv'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
+  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk', 'dl', 'dlf', 'cv'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
   stamped() { return this.d.last === dayKey(); },
   reward(st) { return 100 + (st % 7 === 0 ? 350 : 0) + (st % 30 === 0 ? 1500 : 0); },
   nextStreak() { return this.d.last === dayKey(-1) ? this.d.streak + 1 : 1; },
@@ -17502,7 +17472,7 @@ const TAL = { tab: 'w', all: null, king: null, kingN: '', pubT: 0,
     $('tlList').innerHTML = (L.length ? L.slice(0, 30).map(row).join('') : '<p class="fdNo">아직 기록이 없어요 · 첫 주인공이 되어 보세요!</p>') + (myI >= 30 ? `<div class="tlSep">⋯</div>${row(me, myI)}` : '');
     const E = this.er(); $('tlMe').innerHTML = `나 · ${me ? `<b>${myI + 1}위</b> · ` : ''}${Math.round(this.val({ ...E, s: INV.d.serve || 0, wk: E.wk, dk: E.dk }, t)).toLocaleString()}${this.unit(t)}${t === 'p' && !FEED.cfg.pray ? ' <small>(기도 공유를 켜면 순위에 올라요)</small>' : ''}`;
     $('tlKing').innerHTML = this.king ? `🏆 지난주 1등 <b>${FEED.esc(this.kingN)}</b> · ${this.kingV} 달란트` : '🏆 월요일마다 새 주간 순위가 시작돼요'; },
-  init() { $('tlX').onclick = () => this.close(); $('tlTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { this.tab = b.dataset.t; this.render(); } }; $('tlRace').onclick = () => { this.close(); RK.open(); }; $('tlHs').onclick = () => { this.close(); HSRK.open(); }; $('tlFeed').onclick = () => { this.close(); FEED.open(); }; },
+  init() { $('tlX').onclick = () => this.close(); $('tlTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { this.tab = b.dataset.t; this.render(); } }; $('tlRace').onclick = () => { this.close(); RK.open(); }; $('tlHs').onclick = () => { this.close(); HSRK.open(); }; $('tlDl').onclick = () => { this.close(); JOB450.place.open(); }; $('tlFeed').onclick = () => { this.close(); FEED.open(); }; },
   start() { if (this.started || !net.joined) return; this.started = true; this.pub(); this.load(); setInterval(() => this.load(), 600000); },
 };
 /* ── v291: 🏆 숨바꼭질 순위 경쟁 (혼자하기 + 멀티플레이 합산 · 숨기 승 / 술래 승 / 종합 승) ── */
@@ -20367,7 +20337,7 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
     const ce = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, FZ - z1), M('#f7f8f6', 0.8)); ce.rotation.x = Math.PI / 2; ce.position.set(cx, PY - 0.02, (FZ + z1) / 2); g.add(ce);
     const lit = nightGlow(M('#ffffff', 0.3, { emissive: '#ffffff', emissiveIntensity: 1 }), 0.8, 1.6); for (const z of [6, 8.6]) bx(g, 2.6, 0.03, 0.5, lit, cx, PY - 0.04, z, E);
     const wall = M('#eef4ef', 0.8), band = M('#2f8a55', 0.6);
-    plane(g, FZ - z1, PY, wall, x1 + 0.01, PY / 2, (FZ + z1) / 2, Math.PI / 2); plane(g, FZ - z1, PY, wall, x2 - 0.03, PY / 2, (FZ + z1) / 2, -Math.PI / 2); plane(g, x2 - x1, PY, wall, cx, PY / 2, z1 + 0.02, 0);
+    plane(g, FZ - z1, PY, wall, x1 + 0.01, PY / 2, (FZ + z1) / 2, Math.PI / 2); plane(g, FZ - z1, PY, wall, x2 - 0.012, PY / 2, (FZ + z1) / 2, -Math.PI / 2); plane(g, x2 - x1, PY, wall, cx, PY / 2, z1 + 0.02, 0);
     bx(g, 0.02, 0.12, FZ - z1, band, x1 + 0.03, 1.15, (FZ + z1) / 2, E); bx(g, 0.02, 0.12, FZ - z1, band, x2 - 0.05, 1.15, (FZ + z1) / 2, E);
     // 유리 가게 앞 · 문 · 초록 간판 · 십자 돌출 간판 · 차양
     const gl = M('#cfe6ee', 0.05, { metalness: 0.3, transparent: true, opacity: 0.28 }), D = [97.75, 99.05];
@@ -20443,7 +20413,7 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
       const dk = M('#15181a', 0.5), sm = nightGlow(new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.8, roughness: 0.4 }), 0.8, 1.3), b = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.32, 0.06), [dk, dk, dk, dk, sm, dk]); b.position.set(98.3, 2.55, 6.62); g.add(b);
       for (const s of [-1, 1]) bx(g, 0.015, PY - 2.71, 0.015, frame, 98.3 + s * 0.35, (PY + 2.71) / 2, 6.62, E); this.drawCall(this.Q.no); }
     { const poster = (l1, l2, em, bg, z) => { const t = canvasTex(256, 340, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(12, 12, w - 24, h - 24); c.textAlign = 'center'; c.font = '120px sans-serif'; c.fillText(em, w / 2, 150); c.fillStyle = bg; c.font = '900 34px "Noto Sans KR",sans-serif'; c.fillText(l1, w / 2, 230); c.fillStyle = '#34443c'; c.font = '700 24px "Noto Sans KR",sans-serif'; c.fillText(l2, w / 2, 280); });
-        back(0.5, 0.66, M('#ffffff', 0.7, { map: t }), x1 + 0.03, 1.75, z, Math.PI / 2); };
+        back(0.5, 0.66, M('#ffffff', 0.7, { map: t }), x1 + 0.045, 1.75, z, Math.PI / 2); };   // v465: 새 벽(x1 + 0.03)과 같은 자리에 겹쳐 번쩍이던 것 — 벽보다 1.5cm 앞에
       poster('독감 주의!', '손 씻기 30초 · 비누로', '🤧', '#d0505a', 8.9); poster('기침할 땐', '옷소매로 가려요 😷', '🙋', '#3a6ea8', 5.4); }
     // 부딪힘
     const P = (a, b, c, d) => ext.colliders.push({ x1: a, x2: b, z1: c, z2: d });
@@ -29720,7 +29690,7 @@ const RUN446 = createRun446({ app, scene, $, ui, net, WAL, INV, GAMES, RA, Remot
 TICKS.push(['run446', dt => RUN446.tick(dt)]);
 
 /* v452: 배달 알바(카페 · 시장 → 동네 곳곳) · 편의점 알바(GS25 인헌길점) · 알바 등급 */
-const JOB450 = createJob450({ app, scene, camera, renderer, $, ui, WAL, INV, CLN, RA, RIDE, RIDE416, THR427, MMAP, dayKey, makeChibi, animChibi, custLook, makeBubble, canvasTex, nightGlow, CSS2DObject, IS_TOUCH,
+const JOB450 = createJob450({ net, weekKey, esc, app, scene, camera, renderer, $, ui, WAL, INV, CLN, RA, RIDE, RIDE416, THR427, MMAP, dayKey, makeChibi, animChibi, custLook, makeBubble, canvasTex, nightGlow, CSS2DObject, IS_TOUCH,
   groundY: (x, z, y) => app.world.groundAt(x, z, y ?? SITE_Y + dyX(x) + 2),
   busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || SPY450.on || RIDE.job ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
 TICKS.push(['job450', dt => JOB450.tick(dt)]);

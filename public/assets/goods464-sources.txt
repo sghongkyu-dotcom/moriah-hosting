@@ -1,0 +1,134 @@
+편의점 상품 사진 (goods464.webp) — Open Food Facts 이용자들이 찍은 사진을 오려서 편 것
+사진 이용 허락: Creative Commons Attribution-ShareAlike 3.0 (https://creativecommons.org/licenses/by-sa/3.0/deed.ko) · 이 그림 파일도 같은 조건
+사진 모음: https://registry.opendata.aws/openfoodfacts-images · 2026-12-26 받음
+바꾼 점: 배경을 지우고 정면으로 펴고 밝기를 고침. 상표와 포장 디자인의 권리는 각 회사에 있음.
+
+양파링: https://world.openfoodfacts.org/product/8801043054881
+감자깡: https://world.openfoodfacts.org/product/8801043036139
+바나나킥: https://world.openfoodfacts.org/product/8801043036634
+먹태깡: https://world.openfoodfacts.org/product/8801043068314
+닭다리: https://world.openfoodfacts.org/product/8801043036535
+잔치마요: https://world.openfoodfacts.org/product/8801043040150
+새우깡: https://world.openfoodfacts.org/product/8801043216128
+꼬깔콘 단짠: https://world.openfoodfacts.org/product/8801062893355
+꼬깔콘 고소한맛: https://world.openfoodfacts.org/product/8801062893409
+도리토스: https://world.openfoodfacts.org/product/8801062875375
+스윙칩: https://world.openfoodfacts.org/product/8801117775001
+무뚝뚝 감자칩: https://world.openfoodfacts.org/product/8801117780203
+썬: https://world.openfoodfacts.org/product/8801117144500
+오감자: https://world.openfoodfacts.org/product/8801117982508
+꼬북칩 초코: https://world.openfoodfacts.org/product/8801117986902
+꼬북칩 카라멜: https://world.openfoodfacts.org/product/8801117585600
+고구마칩: https://world.openfoodfacts.org/product/8801117773809
+허니버터칩: https://world.openfoodfacts.org/product/8801019609671
+오사쯔: https://world.openfoodfacts.org/product/8801019606328
+신당동떡볶이: https://world.openfoodfacts.org/product/8801019607189
+맛동산: https://world.openfoodfacts.org/product/8801019609015
+콘칩: https://world.openfoodfacts.org/product/8801111955454
+콘초: https://world.openfoodfacts.org/product/8801111180993
+못말리는 신짱: https://world.openfoodfacts.org/product/8801111942492
+메이플콘: https://world.openfoodfacts.org/product/8801111939317
+꽃게랑 와사비: https://world.openfoodfacts.org/product/8801104306133
+츄러스: https://world.openfoodfacts.org/product/8801111916479
+사또밥: https://world.openfoodfacts.org/product/8801073310834
+짜파게티: https://world.openfoodfacts.org/product/8801043151528
+너구리: https://world.openfoodfacts.org/product/8801043014984
+신라면: https://world.openfoodfacts.org/product/8801043150620
+안성탕면: https://world.openfoodfacts.org/product/8801043952958
+육개장 사발면: https://world.openfoodfacts.org/product/8801043057752
+김치 큰사발: https://world.openfoodfacts.org/product/8801043028158
+신라면 볶음면: https://world.openfoodfacts.org/product/8801043061674
+신라면 툼바: https://world.openfoodfacts.org/product/8801043018470
+콕콕콕 치즈볶이: https://world.openfoodfacts.org/product/8801045571027
+보들보들 치즈라면: https://world.openfoodfacts.org/product/8801045525365
+진라면 매운맛 컵: https://world.openfoodfacts.org/product/8801045575599
+스낵면 컵: https://world.openfoodfacts.org/product/8801045572666
+컵누들: https://world.openfoodfacts.org/product/8801045684192
+참깨라면: https://world.openfoodfacts.org/product/8801045570419
+까르보 불닭볶음면: https://world.openfoodfacts.org/product/8801073344488
+불닭볶음면: https://world.openfoodfacts.org/product/8801073142961
+삼양라면 컵: https://world.openfoodfacts.org/product/8801073112278
+까르보 불닭 큰컵: https://world.openfoodfacts.org/product/8801073211506
+불닭짬뽕: https://world.openfoodfacts.org/product/8801073310735
+꼬꼬면: https://world.openfoodfacts.org/product/8801128509787
+팔도 비빔면: https://world.openfoodfacts.org/product/8801128503037
+짜짜로니: https://world.openfoodfacts.org/product/8801073115422
+죠스바 젤리: https://world.openfoodfacts.org/product/8801062002542
+아몬드 빼빼로: https://world.openfoodfacts.org/product/8801062878161
+크런키 빼빼로: https://world.openfoodfacts.org/product/8801062881741
+쿠키 빼빼로: https://world.openfoodfacts.org/product/8801062638222
+마가렛트: https://world.openfoodfacts.org/product/8801062873418
+코알라마치: https://world.openfoodfacts.org/product/8801062892433
+초코파이 오렌지: https://world.openfoodfacts.org/product/8801062483488
+애니타임: https://world.openfoodfacts.org/product/8801062239078
+초코송이: https://world.openfoodfacts.org/product/8801117956509
+고래밥: https://world.openfoodfacts.org/product/8801117124519
+카스타드: https://world.openfoodfacts.org/product/8801117551612
+마이구미: https://world.openfoodfacts.org/product/8801117360603
+오젤리: https://world.openfoodfacts.org/product/8801117666804
+고소미: https://world.openfoodfacts.org/product/8801117979614
+아이비: https://world.openfoodfacts.org/product/8801019300950
+블루베리 포키: https://world.openfoodfacts.org/product/8801019311345
+딸기 포키: https://world.openfoodfacts.org/product/8801019310928
+초코픽: https://world.openfoodfacts.org/product/8801019308246
+크라운산도: https://world.openfoodfacts.org/product/8801111917469
+치즈샌드: https://world.openfoodfacts.org/product/8801111614382
+쿠크다스: https://world.openfoodfacts.org/product/8801111186094
+초코하임: https://world.openfoodfacts.org/product/8801111186216
+자일리톨 껌: https://world.openfoodfacts.org/product/8801062214792
+단백질바: https://world.openfoodfacts.org/product/8801037094701
+요구르트 아몬드: https://world.openfoodfacts.org/product/8801062886821
+꼬마약과: https://world.openfoodfacts.org/product/8801062866045
+펩시: https://world.openfoodfacts.org/product/8801056610012
+밀키스 체리: https://world.openfoodfacts.org/product/8801056080297
+밀키스 메론: https://world.openfoodfacts.org/product/8801056005672
+밀키스: https://world.openfoodfacts.org/product/8801056237684
+잔치집 식혜: https://world.openfoodfacts.org/product/8801056063245
+알로에: https://world.openfoodfacts.org/product/8801056024642
+쌕쌕: https://world.openfoodfacts.org/product/8801056037741
+환타 파인애플: https://world.openfoodfacts.org/product/8801094133207
+환타 포도: https://world.openfoodfacts.org/product/8801094253042
+환타 복숭아: https://world.openfoodfacts.org/product/8801094000363
+닥터페퍼 제로: https://world.openfoodfacts.org/product/8801094000455
+미닛메이드 오렌지: https://world.openfoodfacts.org/product/8801094263911
+밀크소다: https://world.openfoodfacts.org/product/8801094253004
+티오피 블랙: https://world.openfoodfacts.org/product/8801037042863
+티오피 스위트: https://world.openfoodfacts.org/product/8801037039993
+스타벅스 더블샷: https://world.openfoodfacts.org/product/8801037055726
+오란씨: https://world.openfoodfacts.org/product/8801097134812
+포카리스웨트: https://world.openfoodfacts.org/product/8801097150010
+데미소다: https://world.openfoodfacts.org/product/8801097171015
+핫식스: https://world.openfoodfacts.org/product/8801056038861
+츄파춥스 사워: https://world.openfoodfacts.org/product/8801069417905
+칠성사이다: https://world.openfoodfacts.org/product/8801094204501
+솔의눈: https://world.openfoodfacts.org/product/8801056831011
+비타500: https://world.openfoodfacts.org/product/8806002001845
+옥수수수염차: https://world.openfoodfacts.org/product/8806002006437
+헛개차: https://world.openfoodfacts.org/product/8806002009957
+알로에 병: https://world.openfoodfacts.org/product/8801056091712
+식후비법: https://world.openfoodfacts.org/product/8801094612603
+밀키스 병: https://world.openfoodfacts.org/product/8801056755010
+칠성사이다 병: https://world.openfoodfacts.org/product/8801056190019
+칸타타 파우치: https://world.openfoodfacts.org/product/8801056083588
+칸타타 아메리카노: https://world.openfoodfacts.org/product/8801056083557
+딸기맛우유: https://world.openfoodfacts.org/product/8801104940023
+서울우유 딸기: https://world.openfoodfacts.org/product/8801115383208
+서울우유 커피: https://world.openfoodfacts.org/product/8801115383185
+서울우유 바나나: https://world.openfoodfacts.org/product/8801115383192
+매일우유 저지방: https://world.openfoodfacts.org/product/8801121764572
+매일우유 초콜릿: https://world.openfoodfacts.org/product/8801121112069
+비요뜨 링크: https://world.openfoodfacts.org/product/8801115213543
+딸기 요거트: https://world.openfoodfacts.org/product/8801115212515
+셀렉스 프로핏: https://world.openfoodfacts.org/product/8801121031025
+닥터유 단백질: https://world.openfoodfacts.org/product/8801117366803
+아침에주스: https://world.openfoodfacts.org/product/8801115336143
+사과 드링크: https://world.openfoodfacts.org/product/8801056020415
+옥동자: https://world.openfoodfacts.org/product/8801062417414
+메로나: https://world.openfoodfacts.org/product/8801104941143
+메로나 망고: https://world.openfoodfacts.org/product/8801104943635
+메로나 타로: https://world.openfoodfacts.org/product/8801104946384
+싸만코 녹차: https://world.openfoodfacts.org/product/8801104306416
+붕어싸만코: https://world.openfoodfacts.org/product/8801104302081
+아이스 요구르트: https://world.openfoodfacts.org/product/8801062443468
+아이스 모찌: https://world.openfoodfacts.org/product/8801062890767
+빵또아: https://world.openfoodfacts.org/product/8801104900508
