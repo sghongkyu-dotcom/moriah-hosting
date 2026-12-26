@@ -11,14 +11,14 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=454';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { createMarket438, MK_CAP } from './market438.js?v=455';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
 import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
-import { createJob450 } from './job450.js?v=454';   // v452: 배달 · 편의점 알바
+import { createJob450 } from './job450.js?v=455';   // v452: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 

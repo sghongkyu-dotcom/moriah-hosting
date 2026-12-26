@@ -1,6 +1,6 @@
 // v454: 배달 알바 — 동네 집 문 12곳, 벨 누르기 · 문 앞에 두기 · 완료 사진 찍기.
 import * as THREE from 'three';
-import { Kit } from './market438.js?v=454';
+import { Kit } from './market438.js?v=455';
 
 /* 문이 달린 벽 (wx,wz: 벽 위의 점 · nx,nz: 벽이 바라보는 쪽). x,z는 문 앞에 서는 자리 */
 export const HOMES = [

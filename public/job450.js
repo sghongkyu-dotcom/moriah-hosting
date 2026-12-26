@@ -1,9 +1,10 @@
-// v454: 배달 알바 · 편의점 알바 — 등급과 급여, 배달 부분. 집 문과 사진은 job450-home.js, 휴대폰과 길 안내는 job450-phone.js, 편의점은 job450-store.js.
+// v455: 배달 알바 · 편의점 알바 — 등급과 급여, 배달 부분. 집 문과 사진은 job450-home.js, 휴대폰과 길 안내는 job450-phone.js, 경고등은 job450-warn.js, 편의점은 job450-store.js.
 import * as THREE from 'three';
-import { Kit, fuseChibi } from './market438.js?v=454';
-import { HOMES, createHome450 } from './job450-home.js?v=454';
-import { createPhone450 } from './job450-phone.js?v=454';
-import { createStore450 } from './job450-store.js?v=454';
+import { Kit, fuseChibi } from './market438.js?v=455';
+import { HOMES, createHome450 } from './job450-home.js?v=455';
+import { createPhone450 } from './job450-phone.js?v=455';
+import { createWarn450 } from './job450-warn.js?v=455';
+import { createStore450 } from './job450-store.js?v=455';
 
 /* ---------- 등급: 일을 할수록 급여 배율과 하루 한도가 올라감 ---------- */
 export const RANKS = [
@@ -17,12 +18,31 @@ export const capOf = n => 200 + 20 * rankI(n);
 // sp: 흔들렸을 때 얼마나 잘 쏟아지는지
 const FOOD = {
   cafe: [['☕', '아메리카노 두 잔', 1.25], ['🍰', '생크림 케이크', 1.4], ['🥐', '크루아상 세트', .7], ['🧋', '딸기라떼와 스콘', 1.15], ['🥪', '샌드위치 도시락', .75]],
-  mk: [['🍲', '뜨끈한 순두부찌개', 1.45], ['🥟', '손만두 한 판', .8], ['🌶️', '떡볶이와 어묵', 1.2], ['🍱', '반찬 도시락', .85], ['🍗', '시장 통닭', .7]]
+  mk: [['🍲', '뜨끈한 순두부찌개', 1.45], ['🥟', '손만두 한 판', .8], ['🌶️', '떡볶이와 어묵', 1.2], ['🍱', '반찬 도시락', .85], ['🍗', '시장 통닭', .7]],
+  sam: [['🐔', '삼계탕 한 그릇', 1.4], ['🍜', '설렁탕', 1.45], ['🥩', '수육 한 접시', .75]],
+  cho: [['🍲', '순대국밥', 1.45], ['🥩', '모둠 수육', .75], ['🌭', '찹쌀순대', .7]],
+  dak: [['🍗', '매운 닭발', 1.1], ['🍙', '주먹밥 세트', .7], ['🥚', '계란찜', 1.35]],
+  sushi: [['🍣', '모둠초밥', 1.1], ['🐟', '모둠회', 1], ['🍜', '우동과 초밥', 1.4]],
+  bun: [['🌶️', '국물떡볶이', 1.35], ['🍙', '김밥 세 줄', .65], ['🍢', '어묵탕', 1.4]],
+  ice: [['🍦', '아이스크림 한 통', .9], ['🍨', '과일 빙수', 1.4], ['🎂', '아이스크림 케이크', 1.3]],
+  but: [['🧈', '버터케이크', 1.35], ['🥐', '소금빵 한 봉지', .65], ['🧁', '컵케이크 세트', 1.25]],
+  caf: [['☕', '카페라떼 네 잔', 1.35], ['🧋', '바닐라라떼 두 잔', 1.25]],
+  tab: [['🍚', '제육덮밥', .9], ['🍲', '된장찌개 정식', 1.4], ['🍛', '카레 도시락', 1.1]],
+  bur: [['🍔', '치즈버거 세트', .95], ['🍟', '감자튀김과 콜라', 1.15]],
+  man: [['🥟', '왕만두 두 판', .75], ['🍲', '만두전골', 1.45]],
+  bak: [['🍞', '갓 구운 식빵', .6], ['🎂', '생크림 케이크', 1.4], ['🥖', '빵 모둠', .65]]
 };
 const FROM = {
   cafe: { n: '카페 모리아 픽업대', s: '카페 모리아', em: '☕', x: 1.6, z: 13.2, ry: 0, c: '#2f5a46' },
   mk: { n: '인헌시장 픽업대', s: '인헌시장', em: '🧺', x: 171.6, z: -27.4, ry: 0, c: '#b4501f' }
 };
+/* 동네 가게 앞의 작은 픽업대는 가게 끝쪽에 (착한손만두는 모퉁이 길을 막지 않게 반대쪽) (wx,wz: 가게 앞면의 가운데 · nx,nz: 가게가 바라보는 쪽 · w: 가게 폭) */
+for (const [k, s, em, wx, wz, nx, nz, w, c] of [
+  ['sam', '삼계탕집', '🐔', 29.7, 10.1, 0, 1, 5, '#8a4b2a'], ['cho', '초원옥', '🍲', 84.1, -47.1, 1, 0, 3.3, '#7a5a34'], ['dak', '두리닭발', '🍗', 84.1, -35.9, 1, 0, 2.5, '#a3302a'], ['sushi', '김창일스시', '🍣', 84.1, -30, 1, 0, 3.3, '#2f4a6b'],
+  ['bun', '분식집', '🍢', 96, -30.1, -1, 0, 4.3, '#c2452d'], ['ice', '아이스크림 가게', '🍦', 96, -39.3, -1, 0, 4.3, '#3a86a8'], ['but', '버터드베이크샵', '🧈', 109.4, -44.2, .36, -.933, 1.9, '#a8782a'], ['caf', '카페인중독', '☕', 119.2, -47.2, -.36, .933, 3.8, '#3a3230'],
+  ['tab', '작은식탁', '🍚', 151.4, -28.1, .36, -.933, 3.2, '#4f6b3a'], ['bur', 'BURGERRY', '🍔', 173.1, 1, 1, 0, 5, '#b3541e'], ['man', '착한손만두', '🥟', 173.1, -19, 1, 0, 5, '#8c6a1e'], ['bak', '수제 빵집', '🍞', 177.9, -12.4, -1, 0, 5, '#7a4b2a']
+]) { const t = (w / 2 - .45) * (k === 'man' ? -1 : 1); FROM[k] = { n: s, s, em, x: wx + nx * .5, z: wz + nz * .5, ry: Math.atan2(nx, nz), c, sm: 1, px: wx + nx * .42 + nz * t, pz: wz + nz * .42 - nx * t }; }
+const spot = F => [F.x + Math.sin(F.ry) * 1.3, F.z + Math.cos(F.ry) * 1.3];   // 음식을 받으러 서는 자리
 const TO = HOMES;
 const WHO = [['김 집사님', 1], ['박 권사님', 5], ['이 청년', 8], ['최 선생님', 3], ['정 장로님', 2], ['윤 자매님', 6], ['한 형제님', 11], ['오 할머니', 13], ['서 사장님', 0], ['하늘이네', 9]];
 const NOTE = {
@@ -32,8 +52,8 @@ const NOTE = {
 };
 
 /* ---------- 길: 큰길 · 골목의 갈림점을 이은 그림 (안내 화살표와 거리 계산) ---------- */
-const NODE = { w: [-117, 20.6], a: [-77.9, 20.6], b: [-36, 20.6], c: [0, 20.6], d: [50, 20.6], e: [88, 20.6], f: [126, 20.6], g: [174.6, 20.6], a4: [-77.9, 6], a2: [-79.3, -20], a3: [-79.3, -55], b2: [-36, 3], b3: [-34.8, -16], b6: [-35.4, -30], b5: [-39, -41], b4: [-39, -55], k1: [-20, -54.5], k0: [-6, -53.6], k5: [8, -52.2], k2: [30, -52.2], k3: [62, -52.2], k4: [87.5, -52.5], e2: [88, -20], m1: [130, -40], m2: [152, -31.5], m3: [174.6, -25], h: [174.6, -5], s: [186, -24.5] };
-const EDGE = 'w-a a-b b-c c-d d-e e-f f-g g-h h-m3 a-a4 a4-a2 a2-a3 a3-b4 b-b2 b2-b3 b3-b6 b6-b5 b5-b4 b4-k1 k1-k0 k0-k5 k5-k2 k2-k3 k3-k4 k4-e2 e2-e k4-m1 m1-m2 m2-m3 m3-s'.split(' ').map(s => s.split('-'));
+const NODE = { w: [-117, 20.6], a: [-77.9, 20.6], b: [-36, 20.6], c: [0, 20.6], d: [50, 20.6], e: [88, 20.6], f: [126, 20.6], g: [174.6, 20.6], a4: [-77.9, 6], a2: [-79.3, -20], a3: [-79.3, -55], a5: [-99, -54.5], b2: [-36, 3], b3: [-34.8, -16], b6: [-35.4, -30], b5: [-39, -41], b4: [-39, -55], k1: [-20, -54.5], k0: [-6, -53.6], k5: [8, -52.2], k2: [30, -52.2], k3: [62, -52.2], k4: [87.5, -52.5], e2: [88, -20], m1: [130, -40], m2: [152, -31.5], m3: [174.6, -25], h: [174.6, -5], s: [186, -24.5] };
+const EDGE = 'w-a a-b b-c c-d d-e e-f f-g g-h h-m3 a-a4 a4-a2 a2-a3 a3-a5 a3-b4 b-b2 b2-b3 b3-b6 b6-b5 b5-b4 b4-k1 k1-k0 k0-k5 k5-k2 k2-k3 k3-k4 k4-e2 e2-e k4-m1 m1-m2 m2-m3 m3-s'.split(' ').map(s => s.split('-'));
 const hyp = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /* 점에서 가장 가까운 길 위의 점 */
 function onRoad(p) { let best = null; for (const [i, j] of EDGE) { const a = NODE[i], b = NODE[j], dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz))), q = [a[0] + dx * u, a[1] + dz * u], d = hyp(p, q); if (!best || d < best.d) best = { d, q, i, j }; } return best; }
@@ -89,7 +109,7 @@ export function createJob450(D) {
 
     /* ---------- 소리 ---------- */
     snd(k) { try { const ac = RA.ac(); if (!ac) return; const t = ac.currentTime, T = (f, o, d, y = 'triangle', v = .07) => RA.tone(f, t + o, d, y, v);
-      if (k === 'beep') T(1480, 0, .09, 'square', .035); else if (k === 'no') { T(210, 0, .16, 'sawtooth', .05); T(165, .13, .2, 'sawtooth', .05); } else if (k === 'coin') { T(990, 0, .1); T(1480, .07, .25); } else if (k === 'call') { T(784, 0, .12); T(1046, .13, .2); } else if (k === 'bell') { T(659, 0, .25, 'sine', .14); T(523, .24, .4, 'sine', .14); } else if (k === 'put') T(520, 0, .07); else if (k === 'snap') { T(2100, 0, .03, 'square', .05); T(1300, .06, .04, 'square', .05); } else if (k === 'win') [523, 659, 784, 1046].forEach((f, i) => T(f, i * .11, .35)); else if (k === 'spill') { T(300, 0, .1, 'sine', .1); T(190, .09, .22, 'sine', .1); } } catch (_) {} },
+      if (k === 'beep') T(1480, 0, .09, 'square', .035); else if (k === 'no') { T(210, 0, .16, 'sawtooth', .05); T(165, .13, .2, 'sawtooth', .05); } else if (k === 'coin') { T(990, 0, .1); T(1480, .07, .25); } else if (k === 'call') { T(784, 0, .12); T(1046, .13, .2); } else if (k === 'bell') { T(659, 0, .25, 'sine', .14); T(523, .24, .4, 'sine', .14); } else if (k === 'warn1') { T(880, 0, .1, 'triangle', .08); T(880, .16, .1, 'triangle', .08); } else if (k === 'warn2') T(1175, 0, .14, 'square', .03); else if (k === 'put') T(520, 0, .07); else if (k === 'snap') { T(2100, 0, .03, 'square', .05); T(1300, .06, .04, 'square', .05); } else if (k === 'win') [523, 659, 784, 1046].forEach((f, i) => T(f, i * .11, .35)); else if (k === 'spill') { T(300, 0, .1, 'sine', .1); T(190, .09, .22, 'sine', .1); } } catch (_) {} },
 
     /* ---------- 사람 · 물건 ---------- */
     gy(x, z, y) { return groundY(x, z, y); },
@@ -100,7 +120,8 @@ export function createJob450(D) {
 
     /* 픽업대: 선반 · 보온 가방 · 차양 · 안내원 */
     build() { if (this.built || !app.ext?.zonesDone || !app.world) return; this.built = true; const G = this.g = new THREE.Group(); G.name = 'job450'; scene.add(G); this.st = {};
-      for (const k in FROM) { const F = FROM[k], g = new THREE.Group(), y = this.gy(F.x, F.z); g.position.set(F.x, y, F.z); g.rotation.y = F.ry; G.add(g); const K = new Kit(), st = { k: 's' };
+      this.stands(G);
+      for (const k of ['cafe', 'mk']) { const F = FROM[k], g = new THREE.Group(), y = this.gy(F.x, F.z); g.position.set(F.x, y, F.z); g.rotation.y = F.ry; G.add(g); const K = new Kit(), st = { k: 's' };
         K.box(1.7, .06, .55, '#c79f70', 0, .82, 0).box(1.6, 1.1, .46, F.c, 0, .25, 0).box(1.64, .05, .5, '#f3f6f8', 0, .62, 0);
         for (const x of [-.82, .82]) K.box(.05, 2.5, .05, '#d5dade', x, 1.0, -.2, st); K.box(1.9, .07, .95, F.c, 0, 2.2, .1, { r: [.14, 0, 0] }); for (let i = 0; i < 6; i++) K.box(.316, .15, .02, i % 2 ? '#fff6e6' : F.c, -.79 + i * .316, 2.07, .57);
         for (let i = 0; i < 3; i++) { const x = -.5 + i * .5, c = ['#2aa5b8', '#e8623a', '#2aa5b8'][i]; K.box(.36, .3, .3, c, x, 1.0, 0).box(.37, .03, .31, '#f4f6f8', x, 1.11, 0).box(.16, .02, .03, '#23303c', x, 1.17, 0); }
@@ -114,19 +135,31 @@ export function createJob450(D) {
       this.col = col; ring.userData.noAO = col.userData.noAO = true; this.home.build(G); this.phone.build(G);
       this.store.build(G); },
 
+    /* 동네 가게 앞 작은 픽업대: 보온 가방을 올린 받침 + 가게 이름 (모두 합쳐 두 번에 그림) */
+    stands(G) { const L = Object.values(FROM).filter(F => F.sm), K = new Kit(), n = L.length, P = [], U = [], I = [], M = new THREE.Matrix4(), v = new THREE.Vector3();
+      L.forEach((F, i) => { const y = this.gy(F.px, F.pz); K.M = M.makeRotationY(F.ry).setPosition(F.px, y, F.pz).clone(); K.box(.66, .95, .38, F.c, 0, .4, 0).box(.72, .04, .44, '#f3e6cf', 0, .89, 0).box(.4, .3, .3, '#2aa5b8', 0, 1.06, 0).box(.41, .03, .31, '#f4f6f8', 0, 1.16, 0).box(.17, .02, .03, '#23303c', 0, 1.22, 0);
+        for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { v.set(a * .3, .3 + b * .54, .196).applyMatrix4(K.M); P.push(v.x, v.y, v.z); U.push((a + 1) / 2, 1 - (i + 1 - b) / n); } const o = i * 4; I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+        const c = Math.abs(Math.cos(F.ry)), s = Math.abs(Math.sin(F.ry)), hx = c * .33 + s * .2, hz = s * .33 + c * .2; app.ext.colliders.push({ x1: F.px - hx, x2: F.px + hx, z1: F.pz - hz, z2: F.pz + hz }); });
+      K.M = null; K.bake(G); const t = D.canvasTex(320, 288 * n, (c, w) => L.forEach((F, i) => { const y = i * 288; c.fillStyle = '#fffaf0'; c.fillRect(0, y, w, 288); c.fillStyle = F.c; c.fillRect(0, y, w, 88); c.textAlign = 'center'; c.textBaseline = 'middle'; const f = p => `900 ${p}px "Noto Sans KR","Malgun Gothic",sans-serif`; c.fillStyle = '#fff'; c.font = f(50); c.fillText('배달 픽업', w / 2, y + 47); c.font = '96px sans-serif'; c.fillStyle = '#000'; c.fillText(F.em, w / 2, y + 152); c.fillStyle = F.c; c.font = f(44); c.fillText(F.s, w / 2, y + 246, w - 24); }));
+      t.anisotropy = 4; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); G.add(new THREE.Mesh(g, D.nightGlow(new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, roughness: .7 }), .1, .7))); },
+    /* 콜을 받으면 그 가게 직원이 가게 앞에 나와서 기다림 (한 번에 한 사람) */
+    clerk(k) { const a = this.ck; if (a) { this.npc.splice(this.npc.indexOf(a), 1); this.st[a.k] = null; this.gone(a); this.ck = null; } const F = FROM[k]; if (!F?.sm) return; const n = this.person(3 + Object.keys(FROM).indexOf(k), F.x, F.z, F.ry, { apron: F.c, dress: false, tie: null }); n.k = k; this.g.add(n.m); this.tag(n.m, 1.62, `${F.em} ${F.s}`); this.npc.push(n); this.st[k] = this.ck = n; },
+
     /* ---------- 손에 드는 것(다른 사람에게도 보임): dlb 음식 든 가방 · dle 빈 가방 · cvs 스캐너와 조끼 ---------- */
     code() { return this.on ? this.order?.got && !this.home.put && !this.home.given ? 'dlb' : 'dle' : this.store.on ? 'cvs' : ''; },
     prop(id) { const g = new THREE.Group(); this.geo ||= {}; const mk = (k, f) => { const c = this.geo[k] ||= f().bake(new THREE.Group()); return c.clone(); };
       if (id === 'cvs') { g.userData.vest = mk('vest', () => { const K = new Kit(); K.add(new THREE.CapsuleGeometry(.158, .1, 6, 20), '#0b66a8', 0, 0, 0, { s: [1.03, 1, 1.03] }).box(.12, .035, .01, '#f4f8fb', 0, .06, .158, { r: [-.12, 0, 0] }).box(.012, .19, .01, '#29c3dd', 0, -.03, .163); return K; }); g.userData.gun = mk('gun', () => new Kit().box(.05, .045, .1, '#2b3138', 0, .05, .02).box(.034, .09, .035, '#3a424b', 0, 0, -.01, { r: [.25, 0, 0] }).box(.044, .03, .006, '#ff3b30', 0, .05, .072)); g.add(g.userData.vest, g.userData.gun); }
-      else g.add(g.userData.bag = mk(id, () => { const K = new Kit(), full = id === 'dlb', c = '#2aa5b8'; K.box(.34, full ? .34 : .3, .24, c, 0, 0, 0).box(.345, .035, .245, '#f4f8fa', 0, .06, 0).box(.345, .02, .245, '#157d8f', 0, full ? .165 : .145, 0).box(.18, .07, .006, '#ffffff', 0, -.04, -.123).box(.12, .02, .008, c, 0, -.04, -.125); for (const s of [-1, 1]) K.box(.035, .27, .02, '#23303c', s * .1, .0, .13); if (full) K.box(.1, .05, .1, '#ffd23a', .08, .2, 0); return K; }));
+      else g.add(g.userData.bag = mk(id, () => { const K = new Kit(), full = id === 'dlb', c = '#2aa5b8'; K.box(.34, full ? .34 : .3, .24, c, 0, 0, 0).box(.345, .035, .245, '#f4f8fa', 0, .06, 0).box(.345, .02, .245, '#157d8f', 0, full ? .165 : .145, 0).box(.18, .07, .006, '#ffffff', 0, -.04, -.123).box(.12, .02, .008, c, 0, -.04, -.125); for (const s of [-1, 1]) K.box(.035, .27, .02, '#23303c', s * .1, .0, .13); if (full) K.cyl(.065, .075, .03, '#23303c', 0, .185, 0); return K; }));
+      if (id === 'dlb') g.userData.lamp = this.warn.lamp(g.userData.bag);
       return g; },
-    pose(c, m, h, obj) { const U = obj.userData; if (obj.parent !== c.bodyG) c.bodyG.add(obj); if (U.bag) U.bag.position.set(0, .08, -.3); if (U.gun) { const A = c.arms[0]; A.rotation.x = -.9; U.vest.position.set(0, .0, 0); A.updateMatrix(); U.gun.position.set(0, -.23, .035).applyMatrix4(A.matrix); U.gun.rotation.set(-.2, 0, 0); } },
+    pose(c, m, h, obj) { const U = obj.userData; if (U.lamp && h === app.player.hand) this.warn.glow(U.lamp); if (obj.parent !== c.bodyG) c.bodyG.add(obj); if (U.bag) U.bag.position.set(0, .08, -.3); if (U.gun) { const A = c.arms[0]; A.rotation.x = -.9; U.vest.position.set(0, .0, 0); A.updateMatrix(); U.gun.position.set(0, -.23, .035).applyMatrix4(A.matrix); U.gun.rotation.set(-.2, 0, 0); } },
     hand() { const pl = app.player, h = pl.hand, mine = h && h.t === 'prop' && /^(dl|cv)/.test(h.id), id = this.code(); if (!id) { if (mine) pl.setHand(null); return; } if (mine ? h.id !== id : !h || h.auto) pl.setHand({ t: 'prop', id }); },
     free() { const h = app.player.hand; if (h && !h.auto && !(h.t === 'prop' && /^(dl|cv)/.test(h.id))) { ui.toast('손에 든 것을 먼저 정리해 주세요'); return false; } return true; },
 
     /* ---------- 배달 ---------- */
-    /* 콜 하나: 가까운 가게에서 올 때가 많음 */
-    roll(k) { k ||= Math.random() < .68 ? this.atK : this.atK === 'mk' ? 'cafe' : 'mk'; const F = FROM[k], L = TO.filter(t => t.n !== this.lastTo && t.n !== this.lastNo).map(t => ({ t, d: route450([F.x, F.z], [t.x, t.z]).len })).filter(o => o.d > 25).sort((a, b) => a.d - b.d), T = pick(this.save().dl < 2 ? L.slice(0, 4) : L), f = pick(FOOD[k]), w = pick(WHO), base = 12 + T.d / 14;
+    /* 콜 하나: 동네 가게 가운데 한 곳 (가까울수록 자주, 방금 다녀온 가게는 빼고) */
+    shop() { const p = app.player.pos, L = Object.keys(FROM).filter(k => k !== this.lastK && k !== this.lastNk).map(k => ({ k, w: 1 / (25 + route450([p.x, p.z], spot(FROM[k])).len) })); let r = Math.random() * L.reduce((a, o) => a + o.w, 0); return (L.find(o => (r -= o.w) <= 0) || L[0]).k; },
+    roll(k) { k ||= this.shop(); const F = FROM[k], S = spot(F), p = app.player.pos, d0 = route450([p.x, p.z], S).len, L = TO.filter(t => t.n !== this.lastTo && t.n !== this.lastNo).map(t => ({ t, d: route450(S, [t.x, t.z]).len })).filter(o => o.d > 25).sort((a, b) => a.d - b.d), T = pick(this.save().dl < 2 ? L.slice(0, 4) : L), f = pick(FOOD[k]), w = pick(WHO), base = 12 + T.d / 14 + d0 / 30;
       return { k, F, to: T.t, d: T.d, f, w, note: pick(['bell', 'bell', 'hand', 'hand', 'quiet']), T: Math.round((T.d / 5.4 + 28) / 5) * 5, base: Math.round(base) }; },
     start(k) { const b = busy(); if (b) return ui.toast(b); if (this.store.on) return ui.toast('편의점 근무를 먼저 마쳐 주세요'); if (!this.free()) return; this.on = true; this.streak = 0; this.earn = 0; this.offer = null; this.ready = false; this.atK = k; document.body.classList.add('jbOn'); this.snd('call'); this.show('list'); },
     ride(v) { if (v === (RIDE.k || '')) return; if (RIDE.k) { if (RIDE.C) return ui.toast('차에서 내린 뒤에 골라 주세요'); RIDE.off(true); } if (v) { if (app.world.inside(app.player.pos.x, app.player.pos.z)) return ui.toast('건물 밖에서 탈 수 있어요'); RIDE.rentFoot(v, true); } this.veh = v; this.show(this.open); },
@@ -134,42 +167,42 @@ export function createJob450(D) {
     wait(t) { this.ready = true; this.ct = t; this.close(); this.uiT = 0; },
     ringing(dt) { if (!this.ready || this.order || this.home.on) return; if (this.open === 'call') { const a = Math.floor(this.ct); this.ct -= dt; this.phone.ring(this.ct); if (this.ct > 9 && Math.floor(this.ct) !== a && a % 2) this.snd('call'); if (this.ct <= 0) this.skip('콜이 지나갔어요 · 다음 콜을 기다려요'); return; }
       if (this.open || app.menuOpen || (this.ct -= dt) > 0) return; this.offer = this.roll(); this.ct = 15; this.snd('call'); try { navigator.vibrate?.([200, 100, 200]); } catch (_) {} this.show('call'); },
-    skip(t) { this.lastNo = this.offer?.to.n; this.offer = null; this.wait(2 + Math.random() * 2); ui.toast(t); },
-    take() { const o = this.offer; if (!o || this.order) return; this.offer = null; this.order = Object.assign(o, { got: 0, cond: 100, t: 0, hits: 0, at: 0 }); this.close(); this.snd('beep'); this.aim(); this.uiT = 0; ui.toast(`📱 콜을 받았어요 · ${o.F.n}에서 ${o.f[0]} ${josa(o.f[1], '을', '를')} 받아 주세요`); },
+    skip(t) { this.lastNo = this.offer?.to.n; this.lastNk = this.offer?.k; this.offer = null; this.wait(2 + Math.random() * 2); ui.toast(t); },
+    take() { const o = this.offer; if (!o || this.order) return; this.offer = null; this.order = Object.assign(o, { got: 0, cond: 100, t: 0, hits: 0, at: 0 }); this.lastNk = ''; this.clerk(o.k); this.close(); this.snd('beep'); this.aim(); this.uiT = 0; ui.toast(`📱 콜을 받았어요 · ${o.F.n}에서 ${o.f[0]} ${josa(o.f[1], '을', '를')} 받아 주세요`); },
     /* 다음 목적지 (픽업대 또는 받는 곳) */
-    goal() { const o = this.order; return !o ? null : o.got ? { x: o.to.x, z: o.to.z, n: `${o.w[0]} 댁`, e: '🏠' } : { x: o.F.x + Math.sin(o.F.ry) * 1.3, z: o.F.z + Math.cos(o.F.ry) * 1.3, n: o.F.n, e: o.F.em }; },
+    goal() { const o = this.order; return !o ? null : o.got ? { x: o.to.x, z: o.to.z, n: `${o.w[0]} 댁`, e: '🏠' } : { x: spot(o.F)[0], z: spot(o.F)[1], n: o.F.n, e: o.F.em }; },
     aim() { const G = this.goal(); if (MMAP.tgt?.jb) MMAP.tgt = null; this.phone.rt = 0; if (G) MMAP.tgt = { ...G, c: '#1c5fa8', jb: 1 }; this.beacon.visible = !!G; if (G) this.beacon.position.set(G.x, this.gy(G.x, G.z), G.z); if (!G) this.phone.off(); },
-    get() { const o = this.order; if (!o || o.got) return; o.got = 1; o.t = o.T; this.cn = THR427.cn; this.snd('put'); const n = this.st[o.k]; n.giveT = 1; n.bub.say(pick(['조심히 다녀오세요~ 쏟아지지 않게!', '맛있게 만들었어요. 잘 부탁해요!']));
+    get() { const o = this.order; if (!o || o.got) return; o.got = 1; o.t = o.T; this.cn = THR427.cn; this.snd('put'); this.lastK = o.k; this.warn.off(); const n = this.st[o.k]; n.giveT = 1; n.bub.say(pick(['조심히 다녀오세요~ 쏟아지지 않게!', '맛있게 만들었어요. 잘 부탁해요!']));
       this.home.ready(o); this.aim(); this.uiT = 0; this.show(''); ui.toast(`${o.f[0]} 받았어요 · 받는 분: "${NOTE[o.note].t}"`); },
     /* 음식이 흔들림 */
-    shake(n, why) { const o = this.order; if (!o?.got) return; n *= o.f[2]; const a = o.cond; o.cond = Math.max(0, o.cond - n); if (n < 5) return; o.hits++; this.snd('spill'); const H = $('jbH'); H.classList.remove('hit'); void H.offsetWidth; H.classList.add('hit'); const p = app.player.pos; try { CLN.puff(p.clone().setY(p.y + .9), 9, '#e8b04a', .5, .16, .9); } catch (_) {} app.player.bubble?.say(o.cond <= 0 ? '아이고, 다 쏟아졌네…' : o.cond < 50 ? '으악, 음식이 쏟아졌어!' : '앗, 음식이 흔들렸어!'); if (why) ui.toast(`${o.f[0]} ${why} · 음식 상태 ${Math.round(a)} → ${Math.round(o.cond)}`); },
+    shake(n, why) { const o = this.order; if (!o?.got) return; n *= o.f[2]; const a = o.cond; o.cond = Math.max(0, o.cond - n); if (n < 5) return; o.hits++; this.warn.hit(why ? why.split('!')[0] : '크게 흔들렸어요'); this.snd('spill'); const H = $('jbH'); H.classList.remove('hit'); void H.offsetWidth; H.classList.add('hit'); const p = app.player.pos; try { CLN.puff(p.clone().setY(p.y + .9), 9, '#e8b04a', .5, .16, .9); } catch (_) {} app.player.bubble?.say(o.cond <= 0 ? '아이고, 다 쏟아졌네…' : o.cond < 50 ? '으악, 음식이 쏟아졌어!' : '앗, 음식이 흔들렸어!'); if (why) ui.toast(`${o.f[0]} ${why} · 음식 상태 ${Math.round(a)} → ${Math.round(o.cond)}`); },
     watch(dt) { const o = this.order; if (!o?.got || o.at || !RIDE.foot()) { this.wasF = 0; return; } const F = RIDE416.F, T = THR427;
       if (F && !this.wasF) this.shake(24, '꽈당! 음식이 쏟아졌어요'); else if (T.cn !== this.cn && F && this.wasF) this.shake(10, '또 부딪혔어요'); this.wasF = F ? 1 : 0; this.cn = T.cn;
       if (T.scr > .3) this.shake(7 * dt); if (T.dr) this.shake(3 * dt); if (T.bump > .45 && !this.bmp) { this.bmp = 1; this.shake(1.5); } else if (!(T.bump > .45)) this.bmp = 0; },
     line(o, right) { const late = o.t <= 0; return o.cond < 40 ? '어머, 많이 쏟아졌네요… 다음엔 천천히 와 주세요.' : !right ? { hand: '직접 받고 싶었는데… 그래도 고마워요.', quiet: '아기가 깼어요… 다음엔 부탁을 한 번만 봐 주세요.', bell: '벨이 안 울려서 이제 봤어요. 그래도 고마워요!' }[o.note] : late ? '조금 늦었지만 잘 왔네요. 고마워요!' : pick(NOTE[o.note].ok); },
     give(right, line, shot) { const o = this.order, S = this.save(); if (!o?.got) return; const late = o.t <= 0, R = this.rank('dl'), cond = o.cond / 100, base = Math.round(o.base * Math.max(.3, cond)), tip = late ? 0 : Math.round(3 + 9 * clamp(o.t / o.T, 0, 1)), good = right ? 4 : 0, neat = o.cond >= 95 ? 4 : 0, pic = shot?.q > 1 ? 3 : 1, cut = late ? Math.round(base * .2) : 0;
       const sum = Math.round((base - cut + tip + good + neat + pic) * R.k), star = 1 + (o.cond >= 70 ? 1 : 0) + (!late && right && o.cond >= 90 ? 1 : 0), got = this.pay('dl', sum, `🛵 ${o.w[0]} 댁 배달`), up = o.cond >= 30 ? this.work('dl') : null; if (star === 3) { S.perf = (S.perf || 0) + 1; INV.save(); this.streak++; } else this.streak = 0; this.earn += got;
-      this.snd(star === 3 ? 'win' : 'coin'); this.lastTo = o.to.n; this.atK = Math.hypot(o.to.x - FROM.mk.x, o.to.z - FROM.mk.z) < Math.hypot(o.to.x - FROM.cafe.x, o.to.z - FROM.cafe.z) ? 'mk' : 'cafe';
+      this.snd(star === 3 ? 'win' : 'coin'); this.lastTo = o.to.n;
       this.home.leave(); this.res = { o, line, base, cut, tip, good, neat, pic, k: R.k, sum, got, star, up, late, right, shot }; this.order = null; this.aim(); this.show('res'); if (star === 3) try { CLN.puff(app.player.pos.clone().setY(app.player.pos.y + 1.6), 14, '#fff3a8', .5, .2, 1, true); } catch (_) {} },
     /* 결과 창을 닫으면 세워 둔 탈것에 다시 타고 다음 콜을 기다림 */
     next() { if (!this.on) return; this.wait(2.2); if (this.veh && !RIDE.k) { const v = this.veh; this.veh = ''; this.ride(v); } },
     hideGuide(h) { this.hid = h; this.beacon.visible = !h && !!this.goal(); if (h) { this.phone.rib.visible = this.phone.sign.visible = false; } },
-    clear() { this.home.reset(); },
+    clear() { this.home.reset(); this.warn.off(); this.clerk(); },
     stop(msg) { if (!this.on) return; const v = this.veh; this.on = this.ready = false; this.order = this.offer = null; this.clear(); this.aim(); this.close(); this.veh = ''; if (v && RIDE.k === v) RIDE.off(true); document.body.classList.remove('jbOn'); this.hand(); $('jbH').classList.remove('show'); ui.toast(msg || `🛵 배달을 마쳤어요 · 이번에 번 급여 ${this.earn} 달란트`); },
 
     /* 길 안내 화살표 */
     guide(dt) { const G = this.goal(), p = app.player.pos; if (!G) return; const at = this.home.on, d = Math.hypot(p.x - G.x, p.z - G.z); this.beacon.visible = !at && !this.hid; if (at) return this.phone.off(); this.beacon.rotation.y += dt; const s = 1 + Math.sin(this.t * 4) * .08; this.ring.scale.set(s, 1, s); this.col.visible = d > 9; this.phone.guide(dt, G); },
 
     /* ---------- 창 ---------- */
-    init() { const s = document.createElement('style'); s.textContent = CSS + this.store.CSS + this.home.CSS + this.phone.CSS; document.head.appendChild(s); const mk = (t, id) => { const e = document.createElement(t); e.id = id; document.body.appendChild(e); return e; }; mk('button', 'jbBtn').onclick = () => this.tap(); const P = mk('div', 'jbP'), H = mk('div', 'jbH');
+    init() { const s = document.createElement('style'); s.textContent = CSS + this.warn.CSS + this.store.CSS + this.home.CSS + this.phone.CSS; document.head.appendChild(s); const mk = (t, id) => { const e = document.createElement(t); e.id = id; document.body.appendChild(e); return e; }; mk('button', 'jbBtn').onclick = () => this.tap(); const P = mk('div', 'jbP'), H = mk('div', 'jbH');
       P.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset; if (d.ok) return this.take(); if (d.no) return this.skip('콜을 넘겼어요 · 다음 콜을 기다려요'); if (d.on) return this.wait(2.5); if (d.next) { this.close(); return; } if (d.x) return this.open === 'list' && !this.ready ? this.stop() : this.close(); if (d.go) return this.start(d.go); if (d.v != null) return this.ride(d.v); if (d.end) return this.stop(); this.store.click(d, b); };
       H.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.q) { if (this.q > performance.now()) { this.q = 0; this.store.on ? this.store.finish(true) : this.stop(); } else { this.q = performance.now() + 3500; ui.toast('알바를 그만두려면 ✕를 한 번 더 눌러 주세요'); } } };
-      this.home.init(); addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return; const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); }; if (this.home.key(e)) return stop(); if (this.open && this.store.key(e)) return stop(); if (e.repeat) return; if (this.open === 'call' && /^(KeyE|Enter|Escape)$/.test(e.code)) { stop(); return e.code === 'Escape' ? this.skip('콜을 넘겼어요 · 다음 콜을 기다려요') : this.take(); } if (e.code === 'Escape' && this.open) { stop(); return this.close(); } if (e.code !== 'KeyE' || app.menuOpen) return; if (this.open) { stop(); return this.close(); } if (this.near) { stop(); this.tap(); } }, true); },
+      this.home.init(); this.warn.init(); addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || app.state !== 'play') return; const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); }; if (this.home.key(e)) return stop(); if (this.open && this.store.key(e)) return stop(); if (e.repeat) return; if (this.open === 'call' && /^(KeyE|Enter|Escape)$/.test(e.code)) { stop(); return e.code === 'Escape' ? this.skip('콜을 넘겼어요 · 다음 콜을 기다려요') : this.take(); } if (e.code === 'Escape' && this.open) { stop(); return this.close(); } if (e.code !== 'KeyE' || app.menuOpen) return; if (this.open) { stop(); return this.close(); } if (this.near) { stop(); this.tap(); } }, true); },
     close() { const was = this.open; if (was) this.store.closed(was); document.body.classList.remove('jbOpen'); this.open = ''; this.res = null; $('jbP').classList.remove('show', 'wide', 'call'); if (was === 'res') this.next(); },
     tap() { const n = this.near; if (!n || this.open) return; if (n.t === 'pick') return this.order && !this.order.got && this.order.k === n.k ? this.get() : this.on ? this.show(this.order || this.ready ? 'wait' : 'list') : (this.atK = n.k, this.show('hi')); if (n.t === 'drop') { this.home.begin(this.order); this.phone.off(); this.uiT = 0; return; } this.store.tap(n); },
     show(m) { this.open = m; document.body.classList.add('jbOpen'); const P = $('jbP'), X = '<button class="x" data-x="1" aria-label="닫기">✕</button>', o = this.order; let h = ''; const VEH = [['', '🚶', '걸어서'], ['kick', '🛴', '킥보드'], ['bike', '🚲', '자전거'], ['scoot', '🛵', '스쿠터']], veh = () => `<div class="jbV">${VEH.map(([k, e, n]) => `<button data-v="${k}" class="${(RIDE.k || '') === k ? 'on' : ''}"><i>${e}</i>${n}</button>`).join('')}</div>`;
-      if (m === 'hi') h = `<h3>🛵 배달 알바</h3><div class="say">“음식을 받아서 제시간에 가져다주시면 돼요. 급하게 몰다 부딪히면 음식이 쏟아져서 급여가 깎여요!”</div>${this.rankBox('dl')}<div class="sub" style="margin-top:9px">배달하는 동안 킥보드, 자전거, 스쿠터를 무료로 빌려 드려요.<br>${this.capNote('dl')}</div><div class="row"><button data-x="1">다음에요</button><button class="pri" data-go="${this.atK}">시작하기</button></div>`;
-      else if (m === 'list') h = `<h3>📱 배달 준비</h3><div class="sub">무엇을 타고 갈까요? (무료)</div>${veh()}<div class="say" style="margin-top:10px">휴대폰이 울리면 <b>콜을 받고</b>, 내비게이션을 따라가요. 집 문 앞에서 <b>벨 누르기, 음식 두기, 사진 찍기</b>까지 하면 배달 끝!</div><div class="sub">${this.capNote('dl')}</div><div class="row"><button data-end="1">알바 끝내기</button><button class="pri" data-on="1">📱 콜 켜기</button></div>`;
+      if (m === 'hi') h = `<h3>🛵 배달 알바</h3><div class="say">“음식을 받아서 제시간에 가져다주시면 돼요. 동네 가게 열네 곳에서 콜이 와요. 거칠게 몰면 <b>경고등</b>이 켜지니 천천히 가 주세요!”</div>${this.rankBox('dl')}<div class="sub" style="margin-top:9px">배달하는 동안 킥보드, 자전거, 스쿠터를 무료로 빌려 드려요.<br>${this.capNote('dl')}</div><div class="row"><button data-x="1">다음에요</button><button class="pri" data-go="${this.atK}">시작하기</button></div>`;
+      else if (m === 'list') h = `<h3>📱 배달 준비</h3><div class="sub">무엇을 타고 갈까요? (무료)</div>${veh()}<div class="say" style="margin-top:10px">휴대폰이 울리면 <b>콜을 받고</b>, 내비게이션을 따라가요. 집 문 앞에서 <b>벨 누르기, 음식 두기, 사진 찍기</b>까지 하면 배달 끝!</div><div class="sub" style="margin-bottom:6px">🟡 노란 경고등: 음식이 흔들려요, 천천히 가세요<br>🔴 빨간 경고등: 음식이 쏟아지고 있어요</div><div class="sub">${this.capNote('dl')}</div><div class="row"><button data-end="1">알바 끝내기</button><button class="pri" data-on="1">📱 콜 켜기</button></div>`;
       else if (m === 'call' && this.offer) h = this.phone.call(this.offer);
       else if (m === 'wait') h = `<h3>🛵 배달하는 중</h3><div class="say">${!o ? '휴대폰이 울리면 콜을 받아 주세요.' : o.got ? `${josa(o.f[1], '을', '를')} ${o.w[0]} 댁(${o.to.n})에 가져다주세요.` : `이번 음식은 ${o.F.n}에서 받아요.`}</div>${veh()}<div class="row"><button class="pri" data-x="1">다녀올게요</button></div>`;
       else if (m === 'res' && this.res) { const r = this.res, L = (a, b) => b ? `<tr><td>${a}</td><td>${b > 0 ? '+' : ''}${b}</td></tr>` : ''; h = `<h3>${r.o.f[0]} ${r.o.w[0]} 댁 배달 완료</h3>${r.shot?.url ? `<img class="jbPic" src="${r.shot.url}" alt="배달 완료 사진">` : ''}<div class="star">${[1, 2, 3].map(i => i <= r.star ? '⭐' : '<i>⭐</i>').join('')}</div><div class="sum">🪙 ${r.got} 달란트</div><div class="say">“${r.line}”</div><table class="jbT">${L(`배달비 (음식 상태 ${Math.round(r.o.cond)})`, r.base)}${L('늦음', -r.cut)}${L('빠른 배달', r.tip)}${L('부탁을 잘 지킴', r.good)}${L('흔들림 없이', r.neat)}${L(r.pic > 1 ? '잘 나온 완료 사진' : '완료 사진', r.pic)}${r.k > 1 ? `<tr><td>${this.rank('dl').em} 등급 급여</td><td>×${r.k}</td></tr>` : ''}</table>${r.up ? `<div class="say">🎉 <b>${r.up.em} ${r.up.n}</b> 등급이 됐어요! 급여가 ×${r.up.k}로 올랐어요.</div>` : ''}${this.rankBox('dl')}${r.got < r.sum ? '<div class="sub" style="margin-top:8px">오늘 받을 수 있는 배달 급여를 다 받았어요. 내일 또 만나요!</div>' : ''}<div class="row"><button data-end="1">그만하기</button><button class="pri" data-next="1">다음 콜 받기</button></div>`; }
@@ -179,8 +212,8 @@ export function createJob450(D) {
     /* ---------- 매 프레임 ---------- */
     tick(dt) { const pl = app.player; if (!pl) return; this.t += dt; const p = pl.pos, out = app.bld.current === 1, play = app.state === 'play'; if (out && !this.built) this.build(); if (!this.built) return; this.g.visible = out;
       this.near = null; const b = busy(); if (b && (this.on || this.store.on) && !this.why) { this.why = 1; if (this.store.on) this.store.finish(true); else this.stop('다른 활동을 시작해서 배달 알바를 마쳤어요'); } if (!b) this.why = 0;
-      const o = this.order; if (o && play) { if (o.got && !o.at) { const a = o.t; o.t -= dt; if (a > 0 && o.t <= 0) ui.toast('⏰ 약속한 시간이 지났어요 · 그래도 끝까지 가져다주세요'); this.watch(dt); } this.guide(dt); } if (this.on && play && out) { this.ringing(dt); this.phone.map(dt); }
-      if (out && play && !b && !pl.seat && !RIDE.C) { for (const k in FROM) { const F = FROM[k]; if (Math.hypot(p.x - F.x, p.z - F.z) < 2.3 && !this.store.on) this.near = { t: 'pick', k }; } if (o?.got && !o.at && Math.hypot(p.x - o.to.x, p.z - o.to.z) < 2.8 && Math.abs(p.y - o.to.y) < 1.6) this.near = { t: 'drop' }; }
+      const o = this.order; if (o && play) { if (o.got && !o.at) { const a = o.t; o.t -= dt; if (a > 0 && o.t <= 0) ui.toast('⏰ 약속한 시간이 지났어요 · 그래도 끝까지 가져다주세요'); this.watch(dt); } this.guide(dt); } this.warn.tick(play ? dt : 0); if (this.on && play && out) { this.ringing(dt); this.phone.map(dt); }
+      if (out && play && !b && !pl.seat && !RIDE.C) { for (const k in FROM) { const F = FROM[k]; if (Math.hypot(p.x - F.x, p.z - F.z) < 2.3 && !this.store.on && (!F.sm || !this.on || !o || (!o.got && o.k === k))) this.near = { t: 'pick', k }; } if (o?.got && !o.at && Math.hypot(p.x - o.to.x, p.z - o.to.z) < 2.8 && Math.abs(p.y - o.to.y) < 1.6) this.near = { t: 'drop' }; }
       if (out) for (const n of this.npc) { const q = Math.hypot(p.x - n.x, p.z - n.z); n.m.visible = q < 45; if (!n.m.visible) continue; animChibi(n.c, dt, 'idle'); this.turn(n, q < 4 ? Math.atan2(p.x - n.x, p.z - n.z) : n.ry, dt); if (n.giveT > 0) { n.giveT -= dt; n.c.arms[0].rotation.x = n.c.arms[1].rotation.x = -1.3; } }
       this.home.tick(dt);
       this.store.tick(dt, p, out && play && !b);
@@ -189,5 +222,5 @@ export function createJob450(D) {
       const n = !this.open && !app.menuOpen && this.near, lab = !n ? '' : n.t === 'pick' ? o && !o.got && o.k === n.k ? `${o.f[0]} 음식 받기` : this.on ? o || this.ready ? '🛵 탈것 바꾸기' : '📱 배달 준비' : '🛵 배달 알바 하기' : n.t === 'drop' ? `🏠 ${o.w[0]} 댁 문 앞에 서기` : this.store.label(n); if (lab !== this._lab) { this._lab = lab; const B = $('jbBtn'); B.classList.toggle('show', !!lab); if (lab) B.innerHTML = `${lab} <kbd>E</kbd>`; }
       if ((this.uiT -= dt) < 0) { this.uiT = .25; if (this.on || this.store.on) this.hud(); } }
   };
-  J.home = createHome450(D, J); J.phone = createPhone450(D, J, { NODE, EDGE, FROM, route450 }); J.store = createStore450(D, J); J.init(); return J;
+  J.home = createHome450(D, J); J.warn = createWarn450(D, J); J.phone = createPhone450(D, J, { NODE, EDGE, FROM, route450 }); J.store = createStore450(D, J); J.init(); return J;
 }
