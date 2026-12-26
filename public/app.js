@@ -11,7 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=458';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { createMarket438, MK_CAP } from './market438.js?v=463';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
@@ -19,8 +19,8 @@ import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
 import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
-import { scooter450 } from './job450-art.js?v=458';   // v456: 스쿠터 모형
-import { createJob450 } from './job450.js?v=458';   // v452: 배달 · 편의점 알바
+import { scooter450 } from './job450-art.js?v=463';   // v456: 스쿠터 모형
+import { createJob450 } from './job450.js?v=463';   // v452: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -7223,7 +7223,7 @@ class Exterior {
         tag(x-cx,1.4,-2.66,.76,.25,x<109?'과자':'라면');
       }
       shelf(112.45,.68,14.82,2.22,1,.74,M(0xd3a879));shelf(112.45,1.21,14.82,2.32,.06,.82,ice);
-      shelf(112.4,1.45,14.85,.52,.39,.08,ink);tag(112.4-cx,1.45,-4.9,.47,.29,'GS25');
+      // v463: 계산대 위 포스 · 단말기 · 온장고는 job450-mart.js
       tag(112.45-cx,.78,-5.21,1.32,.35,'계산대');block(111.29,113.61,14.4,15.24);
 
       for(let i=0;i<4;i++){
@@ -29272,7 +29272,7 @@ const RIDE416 = {
     // 코너에서 타이어 한계를 넘으면 바깥으로 미끄러짐 (젖은 길은 더 쉽게)
     const need = this.v * w, over = Math.abs(need) - aMax; if (over > 0) this.lat -= Math.sign(need) * over * dt * 0.9; if (wet > 0.2 && Math.abs(need) > aMax * 0.6) this.lat -= Math.sign(need) * wet * 0.6 * dt;
     this.lat *= Math.exp(-(over > 0 ? 1.5 : 5 + grip * 4) * dt); this.lat = clamp(this.lat, -4, 4);
-    if (T.dr) this.lat = clamp(this.lat, -2.2, 2.2);
+    T.gr = Math.max(0, (T.gr || 0) - dt); if (T.dr || T.gr) this.lat = clamp(this.lat, -2.2, 2.2);   // v462: 드리프트를 놓는 순간에 넘어지던 것 고침
     if (!this.F && !T.dr && Math.abs(this.lat) > 2.4 && this.v > 5.5) this.fall(-Math.sign(this.lat), wet > 0.2 ? '💦 젖은 길에서 미끄러졌어요! 꽈당' : '💥 너무 빨리 꺾어서 미끄러졌어요! 꽈당', true);
     const fx = Math.sin(this.h), fz = Math.cos(this.h), lx = fz, lz = -fx; pl.vel.x = fx * this.v + lx * this.lat; pl.vel.z = fz * this.v + lz * this.lat; this.pre = { x: pl.pos.x, z: pl.pos.z, vx: pl.vel.x, vz: pl.vel.z }; return true; },
   /* 몸 방향 = 바퀴 방향 */
@@ -29354,7 +29354,7 @@ const THR427 = {
   /* 드리프트 시작 · 진행 · 끝 (놓는 순간 모은 만큼 부스터) */
   driftGo(d) { this.dr = { s: Math.sign(d) || 1, t: 0, g: 0.45, tier: 0 }; this.pop('드리프트!', '#ffd27a'); },
   driftTick(dt, w) { const D = this.dr; if (Math.abs(w) > 0.35) { D.g = 0.45; D.t += dt; D.s = Math.sign(w); } else D.g -= dt; const t = D.t > 0.85 ? 2 : D.t > 0.4 ? 1 : 0; if (t > D.tier) { D.tier = t; snd416.beep(t === 2 ? 1180 : 880, 0.12, 0.05, 'triangle'); } this.n = Math.min(1, this.n + dt * 0.1); return D.g > 0; },
-  driftEnd(held) { const D = this.dr; this.dr = null; this.lock = held; if (D && D.tier && !HS.lockActive()) this.bt = D.tier === 2 ? 1.3 : 0.7; },
+  driftEnd(held) { const D = this.dr; this.dr = null; this.gr = 0.6; this.lock = held; if (D && D.tier && !HS.lockActive()) this.bt = D.tier === 2 ? 1.3 : 0.7; },
   crash(pl, nx, nz, s) { const p = pl.pos, k = Math.min(1, s / 12); this.cn = (this.cn + 1) % 1000; this.burst(p.x - nx * 0.38, p.y + 0.45, p.z - nz * 0.38, p.y, nx, nz, s); RC373.snd.crash(3 + s * 0.9); this.shake = Math.max(this.shake, 0.5 + k); this.zoom = Math.max(this.zoom, 0.55 + 0.45 * k); this.pv += 5 + 5 * k; this.hopV = 1.6 + 1.6 * k; this.dr = null; this.bt = 0; this.combo = 0; this.fl = 16 + 14 * k; this.pop('💥 쾅!', '#ff8a5a');
     if (this.calm) return; RC373.dom(); RC373.flash('#ff9a4a', 0.2 + 0.2 * k); if (s > 6 && RC373.slowT <= 0 && !HS.lockActive()) { RC373.slowT = 0.4 + 0.25 * k; RC373.ts = 0.3; } },
   /* 기둥 · 차 옆을 아슬아슬하게 스치면 부스터가 차요 */

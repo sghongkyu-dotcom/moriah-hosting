@@ -23,7 +23,7 @@ export function createWarn450(D, J) {
     off() { this.g = this.hold = this.n = this.G = 0; this.h = null; this.set(0); },
     /* 지금 얼마나 거친지: 0 얌전함 ~ 1 아주 거침 */
     rough(dt) { const R = RIDE416, T = THR427, v = Math.abs(R.v); let d = this.h === null ? 0 : R.h - this.h; d = Math.atan2(Math.sin(d), Math.cos(d)); this.h = R.h; this.G += (v * Math.abs(d) / Math.max(dt, 1e-3) / 9.8 - this.G) * Math.min(1, dt * 9);
-      if (R.F) return [1, '넘어졌어요']; if (T.scr > .3) return [1, '벽에 긁히고 있어요']; if (T.dr) return [1, '드리프트로 음식이 쏠려요']; const turn = clamp((this.G - .4) / .5, 0, 1) * .8, bo = T.on ? .5 : 0, br = T.brk && v > 3 ? .75 : 0, bu = T.bump > .38 ? .9 : 0, r = Math.min(1, turn + bo + br + bu);
+      if (R.F) return [1, '넘어졌어요']; if (T.scr > .3) return [1, '벽에 긁히고 있어요']; if (T.dr) { this.G = 0; return J.drift.safe ? [0, ''] : [1, '너무 오래 미끄러졌어요']; } if (J.drift.easy) { this.G = 0; return [0, '']; } const turn = clamp((this.G - .4) / .5, 0, 1) * .8, bo = T.on ? .5 : 0, br = T.brk && v > 3 ? .75 : 0, bu = T.bump > .38 ? .9 : 0, r = Math.min(1, turn + bo + br + bu);
       return [r, bu ? '덜컹! 턱을 넘었어요' : br ? '너무 급하게 멈췄어요' : turn > bo ? '너무 급하게 꺾었어요' : '너무 빨리 달려요']; },
     tick(dt) { const o = J.order; if (!o?.got || o.at || J.home.on || !RIDE.foot() || app.state !== 'play') { if (this.lv || this.g) { if (this.hold > 0 && o?.got) this.hold -= dt; else this.off(); } this.h = null; return; }
       const [r, y] = this.rough(dt); if (this.hold > 0) this.hold -= dt; else this.g += (r - this.g) * Math.min(1, dt * (r > this.g ? 4 : 1.7)); if (r > .3 && this.hold <= 0) this.why = y;
