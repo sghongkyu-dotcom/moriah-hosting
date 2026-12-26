@@ -23834,7 +23834,7 @@ const PRE = window.__PRE = { order: [-1, 3, -2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tgt: null, q: new Set(), ph: 'idle', door: 0, t: 0, hid: [],
   X1: 14.32, X2: 16.02, ZC: 5.3, W: 1.84, H: 2.62, VMAX: 4.4, ACC: 2.6,
   tl: l => l === 2 ? 1 : l,
-  w: { get bld() { return app.bld; }, groundAt() { return ELV.y + 0.02; }, sweep418() {}, tight418() { return false; },   // v448: 걷기 코드(v418)가 부르는 함수가 카 안에는 없어 타는 순간 화면이 멈추던 것 — 카 벽은 아래 resolve가 막음
+  w: { get bld() { return app.bld; }, groundAt() { return ELV.y + 0.02; }, sweep418() {}, tight418() { return false; },   // v449: 걷기 코드(v418)가 부르는 함수가 카 안에는 없어 타는 순간 화면이 멈추던 것 — 카 벽은 아래 resolve가 막음
       // v158: 카 안을 걸어 다니기 — 바닥 = 카 바닥 · 벽 = 카 벽 (문이 열려 있으면 서쪽으로 걸어 나가 내릴 수 있음)
     resolve(p, r) { const E = ELV, m = 0.3, z1 = E.ZC - E.W / 2 + m, z2 = E.ZC + E.W / 2 - m, out = E.door > 0.85 && Math.abs(p.z - E.ZC) < 0.42;
       p.z = clamp(p.z, out && p.x < E.X1 + m ? E.ZC - 0.42 : z1, out && p.x < E.X1 + m ? E.ZC + 0.42 : z2); p.x = clamp(p.x, out ? E.X1 - 0.6 : E.X1 + m, E.X2 - m - 0.08); } },
@@ -23882,7 +23882,7 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
     const gy = SITE_Y + dyX(X2) - 0.15; bx(sh, 0.2, gy - yb, W + 2, mat('shaftConc', { color: '#6d6c68', roughness: 0.95 }), X2 + 0.25, (yb + gy) / 2, ZC, E);
     for (const z of [z1 - 0.3, z2 + 0.3]) bx(sh, D + 0.6, gy - yb, 0.1, mat('shaftConc'), cx, (yb + gy) / 2, z, E);
   },
-  // v448: 카가 외벽 바로 밖에 있어서 걸려 보이던 것(고물상 골판 담 · 문 앞 외벽 유리와 세로 창틀)을 타는 동안만 숨김
+  // v449: 카가 외벽 바로 밖에 있어서 걸려 보이던 것(고물상 골판 담 · 문 앞 외벽 유리와 세로 창틀)을 타는 동안만 숨김
   fence(v) { if (!this.fen) { const gl = scene.getObjectByName('elvGlass448'), M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), K = new THREE.Vector3(); this.fen = [scene.getObjectByName('elvFence448'), gl].filter(Boolean); this.mul = [];
       for (const o of gl?.parent.children || []) if (o.isInstancedMesh && o.material === mat('mullion')) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(P, Q, K); if (Math.abs(P.x - HX - 0.16) < 0.1 && Math.abs(P.z - this.ZC) < 0.6 && K.z < 2) this.mul.push([o, i, M.clone()]); } }
     for (const f of this.fen) f.visible = v; const Z = new THREE.Matrix4().makeScale(0, 0, 0); for (const [o, i, m] of this.mul) { o.setMatrixAt(i, v ? m : Z); o.instanceMatrix.needsUpdate = true; } },
@@ -23938,7 +23938,7 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
         const t = this.tl(this.tgt); if (!app.bld.cache.has(t) && app.bld.current !== t) app.bld.prefetch(t, true); } } }
     else if (this.ph === 'shut') { if (this.q.size) { this.ph = 'closing'; } }
     else if (this.ph === 'move') {
-      { const br = this.v * this.v / (2 * this.ACC) + 0.3; let bd = Math.abs(levelY(this.tgt) - this.y);   // v448: 가는 길에 새로 누른 층이 있으면 (멈출 거리가 남았을 때) 그 층에 먼저 섬
+      { const br = this.v * this.v / (2 * this.ACC) + 0.3; let bd = Math.abs(levelY(this.tgt) - this.y);   // v449: 가는 길에 새로 누른 층이 있으면 (멈출 거리가 남았을 때) 그 층에 먼저 섬
         for (const l of this.q) { const e = (levelY(l) - this.y) * this.dir; if (e >= br && e < bd) { bd = e; this.tgt = l; const t = this.tl(l); if (!app.bld.cache.has(t) && app.bld.current !== t) app.bld.prefetch(t, true); } } }
       const ty = levelY(this.tgt), d = ty - this.y, ad = Math.abs(d);
       this.v = Math.min(this.VMAX, this.v + this.ACC * dt, Math.sqrt(2 * this.ACC * ad) + 0.05); const st = Math.min(ad, this.v * dt); this.y += Math.sign(d) * st;
@@ -23951,7 +23951,7 @@ const ELV = window.__ELV = { on: false, car: null, y: 0, v: 0, lv: 1, dir: 0, tg
     if (p.x < this.X1 - 0.1 && this.door > 0.85 && !this.busy) { this.exit(); return; }   // 열린 문으로 걸어 나가면 내림
     const c = camera.position, m = 0.12;   // 3인칭 시점은 카 안에 가둠
     c.x = clamp(c.x, this.X1 + m, this.X2 - m - 0.06); c.z = clamp(c.z, this.ZC - this.W / 2 + m, this.ZC + this.W / 2 - m); c.y = clamp(c.y, this.y + 0.5, this.y + this.H - 0.12);
-    // v448: 캐릭터가 카메라 바로 앞이면(문 쪽을 볼 때) 정수리를 내려다보지 않고 보는 방향 그대로 · 떨어져 있으면 캐릭터를 봄
+    // v449: 캐릭터가 카메라 바로 앞이면(문 쪽을 볼 때) 정수리를 내려다보지 않고 보는 방향 그대로 · 떨어져 있으면 캐릭터를 봄
     const tg = app.camCtl.target, a = this.va ??= new THREE.Vector3(), b = this.vb ??= new THREE.Vector3(), k = smooth(0.5, 0.95, Math.hypot(p.x - c.x, p.z - c.z));
     a.copy(tg).sub(c).normalize(); b.set(p.x, p.y + 0.45, p.z).sub(c).normalize(); a.lerp(b, k).add(c); camera.lookAt(a); camera.updateMatrixWorld();
   } };
