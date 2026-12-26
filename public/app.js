@@ -16,7 +16,7 @@ import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 �
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
 import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
-import { createRun446 } from './run446.js?v=446';   // v446: 까치고개 장애물 달리기
+import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -29672,7 +29672,7 @@ const RUN446 = createRun446({ app, scene, $, ui, net, WAL, INV, GAMES, RA, Remot
   busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 달릴 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 달릴 수 있어요' : RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er ? '지금 하는 활동을 마친 뒤에 달릴 수 있어요' : '' });
 { const up = Player.prototype.update; Player.prototype.update = function (dt, input, ...a) { if (this === app.player && RUN446.st !== 'idle' && app.bld.current === 1) return RUN446.drive(this, dt, input); return up.call(this, dt, input, ...a); }; }
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, ...a) { if (RUN446.st !== 'idle' && app.state === 'play' && app.bld.current === 1) return RUN446.cam(this, dt); return up.call(this, dt, ...a); }; }
-{ const up = Remote.prototype.update; Remote.prototype.update = function (dt, show, ...a) { const o = RUN446.st !== 'idle' ? RUN446.others.get(this.id) : null; if (o) RUN446.place(o, this, dt); up.call(this, dt, show, ...a); if (o && show) { RUN446.place(o, this, 0); RUN446.pose(this); } }; }
+{ const up = Remote.prototype.update; Remote.prototype.update = function (dt, show, ...a) { const o = RUN446.st !== 'idle' ? RUN446.others.get(this.id) : null; if (o) { RUN446.place(o, this, dt); a[0] = RUN446.lod.get(this.id) ?? a[0]; } up.call(this, dt, show, ...a); if (o && show) { RUN446.place(o, this, 0); RUN446.pose(this); } }; }
 TICKS.push(['run446', dt => RUN446.tick(dt)]);
 
 boot();
