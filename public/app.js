@@ -16,8 +16,8 @@ import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 �
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
 import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
-import { createRun446 } from './run446.js?v=447';
-import { createSpy450 } from './spy450.js?v=450';   // v446: 까치고개 장애물 달리기
+import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
+import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -2170,14 +2170,6 @@ function street338(g,ext){
     if(x===191)for(let i=0;i<3;i++)block(x,3.66+i*.115,z-.13,w,.115,.12,[0x228150,0xf58821,0xc23b25][i]);
   }
   inst(g,new THREE.BoxGeometry(),nightGlow(new THREE.MeshStandardMaterial({emissive:0xffdb9c}),.24,1.45),glow406,{cast:false});
-  front406(65,2.6,62.76,9.7,1.55,'해오름교회','#143857','#f3de9c');
-  front406(65,1.38,62.77,7.2,.59,'주일예배    ·    교육관   →','#f3ead5','#2d4050');
-  for(let i=0;i<4;i++){
-    const x=51+i*2.27;
-    block(x,2,62.91,2.15,2.88,.16,dark406);
-    front406(x,2.61,62.81,1.94,.62,['예배 안내','다음세대','새가족','청년부'][i],'#315c68');
-    for(let j=0;j<5;j++)block(x,2.12-j*.2,62.79,1.57-(j%3)*.21,.065,.05,0xcacfcb)
-  }
   front406(238,2.79,61.49,8.93,.61,'②  낙성대  Nakseongdae   ❽','#046340');
   for(const d of [-1,1]){
     plane(g,2.85,.68,label('② 낙성대  ❽','#07623f'),238+d*5.06,2.79,59.9,d*Math.PI/2);
@@ -13562,7 +13554,7 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
     net.ready.then(ok => { if (!ok || !net.uid) return; net.D.get(net.D.ref(net.db, 'wallet/' + net.uid)).then(s => {
       const v = s.val(), cloudLoanRev = v?.umbRev || 0, localLoanRev = this.d.umbRev || 0;
       if (v && (cloudLoanRev > localLoanRev || (cloudLoanRev === localLoanRev && (v.days || 0) >= (this.d.days || 0)))) { if (!v.umbLoan) delete this.d.umbLoan; Object.assign(this.d, v); this.d.fl ??= {}; this.d.act ??= {}; this.show(); this.saveLocal(); } else this.save();
-      this.maybeStamp(); }).catch(e => console.warn('지갑 불러오기 실패', e)); });
+      this.synced = true; this.maybeStamp(); }).catch(e => console.warn('지갑 불러오기 실패', e)); });
   },
   saveLocal() { try { localStorage.setItem('moriahWallet', JSON.stringify(this.d)); } catch (_) {} },
   save() { this.saveLocal(); if (net.ok === true && net.uid) net.D.set(net.D.ref(net.db, 'wallet/' + net.uid), this.d).catch(e => console.warn('지갑 저장 실패', e)); },
@@ -17793,6 +17785,8 @@ const NB_ACT = {
   fam: [{ m: 'wave', say: '서윤: 엄마, 저기 봐! 🎄', d: [3, 4] }, { m: 'idle', face: 'bld', say: '(카페 안을 들여다봐요)', d: [2, 4] }],
   no: [],
   gwang: [{ m: 'serve', face: 'bld', say: '(가게 앞을 쓸어요 🧹)', d: [4, 7] }, { m: 'idle', face: 'road', say: '오늘도 손님이 없네…', d: [3, 5] }] };
+/* v450: 💝 전도 결실 — 이웃이 교회에 오면, 그동안 관심을 준 사람 모두에게 특별 달란트 (이웃마다 한 번) */
+const NB_GIFT = 200;
 const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, told: {},
   P(id) { return EV_PPL.find(p => p.id === id); },
   rec(id) { return this.d[id] || {}; },
@@ -17825,20 +17819,36 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
   L() { try { const v = JSON.parse(localStorage.getItem('moriahNB') || '{}'); if (v.day === dayKey()) return v; } catch (_) {} return { day: dayKey(), a: {} }; },
   used(id, k) { return !!(this.L().a[id] || {})[k]; },
   mark(id, k) { const v = this.L(); (v.a[id] ||= {})[k] = 1; try { localStorage.setItem('moriahNB', JSON.stringify(v)); } catch (_) {} },
-  sub() { if (this.unsub || !net.db) return; this.bind(); this.unsub = net.D.onValue(net.D.ref(net.db, 'nb'), s => { this.d = s.val() || {}; this.check(); if (this.open) this.card(this.open, true); this.pinRender(); for (const w of this.W) this.tagUp(w); if (this.near) this.setNear(this.near, true); }, () => {}); },
+  /* v450: 인사 · 섬김 · 복음 · 초대 · 기도 · 대화 · 태신자 중 하나라도 했으면 관심을 준 사람 */
+  cared(u) { return !!(u && (u.h || u.s || u.g || u.i || u.p || u.c || u.pin)); },
+  came(id) { return this.gone(id) || this.here(id); },
+  /* 교회에 온 뒤에 처음 관심을 준 사람은 빼요 (f0 = 처음 관심을 준 때 · 예전 기록에는 없어요) */
+  giftFor(r, u) { return this.cared(u) && !(r.arr && u.f0 > r.arr); },
+  givers(id) { const r = this.rec(id); return Object.values(r.u || {}).filter(u => this.giftFor(r, u)).length; },
+  /* 받았다는 표시(rw)를 서버에 먼저 남긴 기기만 지급 → 여러 기기 · 새로고침에도 한 번만. 접속하지 않은 사람은 다음에 들어올 때 받아요 */
+  async payCare() { if (this.paying || !WAL.synced || !net.joined || !net.db || app.state !== 'play') return; this.paying = true;
+    try { for (const p of EV_PPL) { const r = this.rec(p.id); if (!this.came(p.id) || !this.giftFor(r, this.me(p.id)) || this.me(p.id).rw) continue;
+        const res = await net.D.runTransaction(net.D.ref(net.db, `nb/${p.id}/u/${net.uid}`), u => { if (!this.giftFor(r, u) || u.rw) return; u.rw = Date.now(); return u; });
+        if (!res.committed) continue;
+        WAL.add(NB_GIFT, `💝 ${p.n}님이 교회에 왔어요`); ui.toast(`💝 ${p.n}님이 교회에 왔어요! 그동안 관심을 준 마음에 특별 달란트 ${NB_GIFT}을 드려요`);
+        if (this.open === p.id) this.card(p.id, true); await new Promise(f => setTimeout(f, 2800)); } }
+    catch (e) { console.warn('전도 결실 달란트', e); } finally { this.paying = false; } },
+  /* 말만 나누고 축복하며 보내 드린 것도 관심으로 남겨요 */
+  chatted(id) { if (!net.joined || !net.db || this.came(id)) return; const now = this.now(); net.D.runTransaction(net.D.ref(net.db, `nb/${id}/u/${net.uid}`), u => { u = u || {}; if (!this.cared(u)) u.f0 = now; u.n = (net.name || '이웃').slice(0, 12); u.c = (u.c || 0) + 1; u.t = Date.now(); return u; }).catch(() => {}); },
+  sub() { if (this.unsub || !net.db) return; this.bind(); setInterval(() => this.check(), 10000); this.unsub = net.D.onValue(net.D.ref(net.db, 'nb'), s => { this.d = s.val() || {}; this.check(); if (this.open) this.card(this.open, true); this.pinRender(); for (const w of this.W) this.tagUp(w); if (this.near) this.setNear(this.near, true); }, () => {}); },
   /* 새가족이 된 이웃 → 함께 품은 사람 모두에게 열매 · 찾아온 이웃 알림 */
   check() { let fr = []; try { fr = JSON.parse(localStorage.getItem('moriahNBfr') || '[]'); } catch (_) {}
     for (const p of EV_PPL) { const r = this.rec(p.id);
       if (r.done && !fr.includes(p.id)) { fr.push(p.id); const mine = r.u && r.u[net.uid]; if (mine) { INV.badge('newfam'); ui.toast(`🌾 함께 품은 ${p.n}님이 새가족이 되었어요! 3층 모리아홀 예배에서 만나요`); } }
       if (this.here(p.id) && !this.told[p.id]) { this.told[p.id] = 1; ui.toast(`🚪 ${p.n}님이 모리아홀 앞에 왔어요! 정문으로 마중 나가 주세요`); } }
-    try { localStorage.setItem('moriahNBfr', JSON.stringify(fr)); } catch (_) {} },
+    try { localStorage.setItem('moriahNBfr', JSON.stringify(fr)); } catch (_) {} this.payCare(); },
   arrAt() { const d = new Date(this.now()); if (d.getMonth() === 11 && d.getDate() < 24) return new Date(d.getFullYear(), 11, 25, 10, 30).getTime(); d.setDate(d.getDate() + 1 + (Math.random() * 3 | 0)); d.setHours(10, 30, 0, 0); return d.getTime(); },
   /* 마음 온도 올리기 (모두 함께) */
   async add(id, k, deg) { const p = this.P(id), D = net.D, base = 'nb/' + id; let nt;
     try { const r = await D.runTransaction(D.ref(net.db, base + '/temp'), v => Math.min(100, (v == null ? p.t0 || 0 : v) + deg)); nt = r && r.snapshot ? r.snapshot.val() : this.temp(id) + deg; }
     catch (_) { ui.toast('기록하지 못했어요 · 잠시 후 다시 해 주세요'); return null; }
     const f = { gs: 'g', sv: 's', pr: 'p', iv: 'i', gr: 'h' }[k];
-    D.runTransaction(D.ref(net.db, `${base}/u/${net.uid}`), u => { u = u || {}; u.n = (net.name || '이웃').slice(0, 12); if (f) u[f] = (u[f] || 0) + 1; u.t = Date.now(); return u; }).catch(() => {});
+    D.runTransaction(D.ref(net.db, `${base}/u/${net.uid}`), u => { u = u || {}; if (!this.cared(u)) u.f0 = this.now(); u.n = (net.name || '이웃').slice(0, 12); if (f) u[f] = (u[f] || 0) + 1; u.t = Date.now(); return u; }).catch(() => {});
     D.set(D.ref(net.db, `${base}/h/${dayKey()}`), nt).catch(() => {});
     D.push(D.ref(net.db, 'nbLog/' + id), { n: (net.name || '이웃').slice(0, 12), k, d: deg, t: D.serverTimestamp() }).catch(() => {});
     if (nt >= 100 && !this.rec(id).arr) { const at = this.arrAt(); D.runTransaction(D.ref(net.db, base + '/arr'), v => v || at).catch(() => {}); }
@@ -17865,14 +17875,14 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
     let deg = NB_K[k][2] + (p.pf === k ? 2 : 0) + this.hdBonus(k); if (k === 'gs' && t0 < 40) deg = 1; if (k === 'iv' && t0 < 60) deg = 1; if (t0 >= 100) deg = 0; this.mark(id, k);
     this.add(id, k, deg).then(nt => { if (nt == null) return; if (EV.on) { (EV.ses.nb ||= {})[id] = (EV.ses.nb[id] || 0) + deg; this.evTag(EV.W.find(x => x.p === p)); } setTimeout(() => ui.toast(`💗 ${p.n} · 모두의 마음 온도 +${deg}° → ${nt}°`), 1400); }); },
   pin(id) { const on = !this.pinned(id), n = EV_PPL.filter(p => this.pinned(p.id)).length; if (on && n >= 5) return ui.toast('태신자는 5명까지 품을 수 있어요');
-    net.D.update(net.D.ref(net.db, `nb/${id}/u/${net.uid}`), { n: (net.name || '이웃').slice(0, 12), pin: on, t: Date.now() }).then(() => {
+    net.D.update(net.D.ref(net.db, `nb/${id}/u/${net.uid}`), { n: (net.name || '이웃').slice(0, 12), pin: on, t: Date.now(), ...(this.cared(this.me(id)) ? {} : { f0: this.now() }) }).then(() => {
       if (on) { ui.toast(`🙏 ${this.P(id).n}님을 태신자로 마음에 품었어요 · 내 정보에서 매일 기도할 수 있어요`); INV.badge('nbpin'); net.D.push(net.D.ref(net.db, 'nbLog/' + id), { n: (net.name || '이웃').slice(0, 12), k: 'pin', d: 0, t: net.D.serverTimestamp() }).catch(() => {}); }
       else ui.toast('태신자 칸에서 내렸어요'); }).catch(() => ui.toast('저장하지 못했어요')); },
   /* 찾아온 날: 정문 앞에서 마중 */
   async meetDoor(id) { const p = this.P(id); if (!p || !this.here(id)) return;
     try { const r = await net.D.runTransaction(net.D.ref(net.db, `nb/${id}/done`), v => v || { by: net.uid, bn: (net.name || '이웃').slice(0, 12), t: Date.now() }); const v = r && r.snapshot && r.snapshot.val();
       if (v && v.by === net.uid) { INV.badge('nbmz'); net.D.push(net.D.ref(net.db, 'nbLog/' + id), { n: (net.name || '이웃').slice(0, 12), k: 'mz', d: 0, t: net.D.serverTimestamp() }).catch(() => {});
-        FEED.post('ev', `거리에서 모두가 함께 품은 <b>${p.n}</b>님이 모리아홀을 찾아왔어요! 🕊 새가족이 되었어요`); ui.toast(`🤝 ${p.n}님을 마중했어요! 함께 예배당으로 가요 🕊`); WAL.add(30, '새가족 마중'); }
+        FEED.post('ev', `모두가 함께 품은 <b>${p.n}</b>님이 새가족이 되었어요 🕊 관심을 준 ${this.givers(id)}명 모두에게 특별 달란트 ${NB_GIFT}`); ui.toast(`🤝 ${p.n}님을 마중했어요! 함께 예배당으로 가요 🕊`); WAL.add(30, '새가족 마중'); }
       else ui.toast(`${v && v.bn ? v.bn + '님이' : '누군가'} 먼저 마중했어요 · 3층 예배에서 만나요`); } catch (_) { ui.toast('마중하지 못했어요 · 다시 눌러 주세요'); } },
   /* v202: 💬 1인칭 대화 — 얼굴 가까이 · 대사 한 글자씩 · 선택지 = 인사 · 섬김 · 복음 · 초대 */
   ME_L(p, k, b) { const sv = { soonja: '할머니, 장바구니 무거워 보여요. 제가 들어 드릴게요.', gwang: '사장님, 가게 앞 같이 쓸어 드릴게요!', sujin: '출근길에 따뜻한 커피 한 잔 드세요!', minho: '기사님, 추운데 따뜻한 음료 하나 드세요.', daeun: '서윤아, 사탕 하나 줄까? (엄마에게 눈인사)', doyoon: '날이 차요. 핫팩 하나 가져가세요.', jihoon: '뭐 찾으세요? 제가 안내해 드릴게요.', sehun: '(말없이 눈인사하고 문을 잡아 드려요)', jaewon: '순찰 수고 많으세요! 따뜻한 커피 한 잔 드세요.', eunji: '밤새 고생하셨어요. 따뜻한 차 드시고 푹 주무세요.', taesik: '반장님, 시원한 음료 하나 드세요!', mira: '사장님, 꽃 옮기는 거 도와드릴게요!', junho: '휴가 잘 보내세요! 초코파이 하나 드세요 ㅎㅎ', sungmin: '셰프님, 오늘은 제가 대접할게요. 커피 한 잔 드세요!', hyesook: '여사님, 같이 주울게요! 핫팩도 하나 받으세요.', dongha: '늘 지켜 주셔서 감사해요. 따뜻한 음료 드세요.', yuna: '그림 정말 멋져요! 이거 드시면서 그리세요.', sangchul: '기사님, 상자 같이 들어 드릴게요!' };
@@ -17905,7 +17915,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
     const C = [['gr', '👋 인사'], ['sv', '🤲 섬김'], ['gs', '✝️ 복음'], ['iv', '💌 초대']].map(([k, n]) => { const u = this.used(id, k), lock = k === 'iv' && t < 60; return `<button data-k="${k}" ${u || lock ? 'disabled' : ''}>${u ? '✓ ' : ''}${n}${lock ? ' · 60°부터' : ''}${p.pf === k && !u && !lock ? ' 💡' : ''}</button>`; });
     $('ntCh').innerHTML = C.join('') + '<button data-k="bye" class="bye">🙏 축복하며 보내 드리기</button>'; },
   async talkPick(k) { const T = this.talk; if (!T || T.wait) return; const p = T.p, id = T.id, b0 = this.band(this.temp(id)); $('ntCh').innerHTML = '';
-    if (k === 'bye') { T.q.push({ who: '나', me: 1, t: this.ME_L(p, 'bye', b0) }, { who: p.n, t: b0 < 2 ? '네, 그럼… 안녕히 가세요.' : '오늘 고마웠어요. 또 봐요!' }); T.end = true; return this.talkNext(); }
+    if (k === 'bye') { this.chatted(id); T.q.push({ who: '나', me: 1, t: this.ME_L(p, 'bye', b0) }, { who: p.n, t: b0 < 2 ? '네, 그럼… 안녕히 가세요.' : '오늘 고마웠어요. 또 봐요!' }); T.end = true; return this.talkNext(); }
     T.q.push({ who: '나', me: 1, t: this.ME_L(p, k, b0) }); this.talkNext(); T.wait = true;
     const r = await this.act(id, k, { quiet: true }); T.wait = false; if (!this.talk) return;
     const R = (this.NPC_R[p.t] || this.NPC_R.cur)[k]; if (!r) { T.q.push({ who: p.n, t: R[0] }); return; }
@@ -18091,6 +18101,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
       <div class="nbG" title="지난 2주 마음 온도">${bars.map(v => `<i style="height:${Math.max(4, v)}%"></i>`).join('')}<span>2주 전</span><span>오늘</span></div>
       <div class="nbSum"><span>✝️ 복음 전한 사람 <b>${who('g')}</b>명 · 모두 <b>${sum('g')}</b>번</span><span>🙏 품고 기도하는 사람 <b>${U.filter(u => u.pin).length}</b>명</span><span>🤲 섬김 <b>${sum('s')}</b>번 · 💌 초대 <b>${sum('i')}</b>번</span></div>
       <div class="nbMe">나는 복음 <b>${me.g || 0}</b>번 · 섬김 ${me.s || 0}번 · 기도 ${me.p || 0}번${me.pin ? ' · 🙏 태신자' : ''}</div>
+      <div class="nbNote">💝 ${!this.came(id) ? `${esc(p.n)}님이 교회에 오면, 그동안 관심을 준 모두가 특별 달란트 ${NB_GIFT}을 받아요` : `관심을 준 ${this.givers(id)}명 모두에게 특별 달란트 ${NB_GIFT}${me.rw ? ' · 나도 받았어요 ✓' : ''}`}</div>
       ${acts}
       <div class="nbLog"><b>함께 남긴 흔적</b>${logs.length ? logs.slice(0, 8).map(x => `<div>${x.k === 'pin' ? '📌' : (NB_K[x.k] || ['💗'])[0]} <b>${esc(x.n)}</b>님이 ${x.k === 'pin' ? '태신자로 품었어요' : (NB_K[x.k] || ['', '마음을 전했어요'])[1]}${x.d ? ` <em>+${x.d}°</em>` : ''} <small>${fmtD(x.t)}</small></div>`).join('') : '<div class="muted2">아직 흔적이 없어요 · 첫 인사를 건네 보세요</div>'}</div></div>`;
     $('nbCard').classList.add('show'); },
@@ -18284,7 +18295,7 @@ const GAMES = {
   init() { $('gameBtn').onclick = () => this.open(); },
   async load() {
     if (this.loaded) return this.loaded;
-    if (!this.pending) this.pending = import('./games.js?v=450').then(({ createGames }) => {
+    if (!this.pending) this.pending = import('./games.js?v=453').then(({ createGames }) => {
       const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446, SPY450 });
       games.init(); this.loaded = games; return games;
     }).catch(e => { this.pending = null; console.error(e); ui.toast('목록을 불러오지 못했어요. 다시 눌러 주세요.'); throw e; });

@@ -1,7 +1,7 @@
 // v450: 정탐꾼과 파수꾼의 생김새 — 진영 · 여리고 성 · 보석 · 삼대 더미 · 경찰 복장 · 두건과 망토
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CAMP, FORT, GEMS, rand } from './spy450-core.js?v=450';
+import { CAMP, FORT, GEMS, rand } from './spy450-core.js?v=453';
 
 const PI = Math.PI, FONT = '"Noto Sans KR","Malgun Gothic",sans-serif', C3 = new THREE.Color();
 

@@ -2,8 +2,8 @@
 // 함께 하기: race/r/spy450/<연 사람> 에 모집 글, race/r/<판>/<uid> 에 참가자. 한 사람(심판)이 판정해서 s 에 올리고, 나머지는 부탁(q)만 보내요.
 //   심판이 나가면 남은 사람 가운데 한 명이 이어받고, 나간 사람 자리는 가상 캐릭터가 대신해요.
 import * as THREE from 'three';
-import * as K from './spy450-core.js?v=450';
-import { createLook } from './spy450-look.js?v=450';
+import * as K from './spy450-core.js?v=453';
+import { createLook } from './spy450-look.js?v=453';
 
 const { CFG, ZONE, CAMP, FORT, START, GEMS, PLACES } = K, KEEP = 'moriahSpy450', PI = Math.PI;
 const NAMES = ['도윤', '하린', '은호', '지안', '준서', '소윤', '시우', '예린', '민재', '하율', '서준', '나은', '유찬', '채원', '로운', '다은'];
