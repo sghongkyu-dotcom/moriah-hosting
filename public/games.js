@@ -1,4 +1,4 @@
-export function createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446, JOB450 }) {
+export function createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446, SPY450, JOB450 }) {
 /* v183: 🎮 게임 모음 — 계단 레이스 · 바이블 올림피아드 · 잃어버린 양 · 바리스타 알바 · 성탄 포토존 */
 const GAMES = { open_: false, uT: 0, tab: 'game',
   init() { $('gameBtn').onclick = () => this.open_ ? this.close() : this.open(); $('gmX').onclick = () => this.close();
@@ -9,7 +9,7 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
     this.open_ = true; app.menuOpen = true; this.render(); $('gamesP').classList.add('show'); },
   close() { this.open_ = false; $('gamesP').classList.remove('show'); app.menuOpen = false; },
   tick(dt) { this.uT -= dt; if (this.uT > 0) return; this.uT = 1; const live = this.liveCount(); $('gDot').classList.toggle('on', live > 0); if (this.open_) this.render(); },
-  liveCount() { let n = 0; try { if (RUN446.lobby()) n++; } catch (_) {} try { const v = RACE.cur; if (v && v.st === 'lobby' && v.go > Date.now() + (net.skew || 0)) n++; } catch (_) {} try { const ph = OLY.phase().ph; if (ph === 'lobby' || ph === 'soon' || ph === 'q' || ph === 'grade' || ph === 'final') n++; } catch (_) {} try { const p = HS.ph(); if (p === 'lobby' && HS.members().length) n++; } catch (_) {} return n; },
+  liveCount() { let n = 0; try { if (RUN446.lobby()) n++; } catch (_) {} try { if (SPY450.lobby()) n++; } catch (_) {} try { const v = RACE.cur; if (v && v.st === 'lobby' && v.go > Date.now() + (net.skew || 0)) n++; } catch (_) {} try { const ph = OLY.phase().ph; if (ph === 'lobby' || ph === 'soon' || ph === 'q' || ph === 'grade' || ph === 'final') n++; } catch (_) {} try { const p = HS.ph(); if (p === 'lobby' && HS.members().length) n++; } catch (_) {} return n; },
   today() { const a = (WAL.d && WAL.d.act) || {}; return a.day === dayKey() ? (a.job || 0) + (a.lost || 0) + (a.rcoin || 0) + (a.pt || 0) + (a.vl || 0) + (a.gd || 0) + (a.cl || 0) + MKT438.used() + JOB450.used('dl') + JOB450.used('cv') : 0; },
   sum() { const bd = INV.d.bd || {}, a = (WAL.d && WAL.d.act) || {}, td = a.day === dayKey(), job = this.tab === 'job';
     if (this.tab === 'ev') { const G = [['hoday', '🎅', '호데이 찬양대'], ['hp100', '🥟', '호빵 100개'], ['invite', '💌', '초대장 전달자'], ['polite', '🤝', '정중한 이웃'], ['newfam', '🕊', '새가족의 친구']]; return `<span class="gT">오늘 전도로 🪙 ${td ? a.ev || 0 : 0} / 160</span><span class="gB">${G.map(([id, em, n]) => bd[id] ? `<span title="${n}">${em}</span>` : `<i title="${n} (아직)">${em}</i>`).join('')}</span><span>${G.filter(g => bd[g[0]]).length}/${G.length}</span>`; }
@@ -27,6 +27,8 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
       C.push(this.card({ em: '🪜', gc: '#e4efe6', n: '계단 레이스', w: '1층 카페 북쪽 현관 출발대', s, live, a: A })); }
     // v446: 까치고개 장애물 달리기
     { const L = RUN446.lobby(), B = RUN446.best(); C.unshift(this.card({ em: '🏃', gc: '#fbe6d6', n: '까치고개 장애물 달리기', live: L ? `모집 중 ${Math.ceil((L.go - RUN446.clock()) / 1000)}초` : '', w: '사당역 앞 출발선 → 모리아홀 앞 · 어디서든 참여', s: `허들과 굴러오는 눈덩이, 빙판을 피해 740m를 함께 달려요 · 체력을 아끼는 사람이 이겨요${B.t ? `<br>내 최고 기록 <b>${fmtSec(B.t)}</b>` : '<br>아직 기록이 없어요 · 첫 완주에 도전!'}`, a: L ? [['kkJoin', '🏃 참가하기', 1], ['kk', '자세히']] : [['kk', '🏃 달리러 가기', 1]] })); }
+    // v450: 정탐꾼과 파수꾼
+    { const L = SPY450.lobby(), B = SPY450.best(); C.unshift(this.card({ em: '🧭', gc: '#e3efdc', n: '정탐꾼과 파수꾼', live: L ? `모집 중 ${Math.ceil((L.go - SPY450.clock()) / 1000)}초` : '', w: '모리아홀 앞 동네 · 어디서든 참여', s: `단서를 풀어 숨은 보석을 진영으로 나르고, 경찰 복장 파수꾼은 정탐꾼을 잡아 여리고 성에 가둬요 · 혼자서도 가상 캐릭터와 할 수 있어요${B.g ? `<br>내 기록 <b>${B.w || 0}승 / ${B.g}판</b>` : ''}`, a: L ? [['spJoin', '참가하기', 1], ['sp', '자세히']] : [['sp', '게임 하러 가기', 1]] })); }
     // 바이블 올림피아드
     { let ph = 'none', L = null; try { ph = OLY.phase().ph; L = OLY.live; } catch (_) {} let live = '', s = '', A = [];
       const at = L && L.lobbyAt ? new Date(L.lobbyAt) : null, tm = at ? `${at.getMonth() + 1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}` : '';
@@ -84,6 +86,7 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
     if (k === 'hsWatch') { if (app.bld.current !== 1) await goFloor(1); HS.watch(); HS.watchLive(); return; }
     if (k === 'hsSoloS' || k === 'hsSoloH') { await HS.soloStart(k === 'hsSoloS' ? 'seek' : 'hide'); return; }
     if (k === 'hs' || k === 'hsJoin' || k === 'hsNew') { if (app.bld.current !== 1) await goFloor(1); HS.watch(); HS.open = true; if (k === 'hsNew') await HS.create(); else if (k === 'hsJoin' && !HS.members().includes(net.uid)) await HS.join(); HS.ui(); return; }
+    if (k === 'sp') { SPY450.panel(); return; } if (k === 'spJoin') { SPY450.join(); return; }
     if (k === 'kk') { RUN446.panel(); return; } if (k === 'kkJoin') { RUN446.join(); return; }
     if (k === 'race') RACE.prep('solo'); else if (k === 'raceJoin') RACE.join(); else if (k === 'rank') RK.open();
     else if (k === 'olyJoin' || k === 'oly') { if (app.bld.current !== 3) await goFloor(3); if (k === 'olyJoin') OLY.join(); else ui.toast('🔔 모리아홀로 들어가 보세요'); }
