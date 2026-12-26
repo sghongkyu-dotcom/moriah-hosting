@@ -4921,7 +4921,11 @@ class Exterior {
     const H = top - 0.02;
     // 남쪽 (1층은 출입구 · 주차 입구가 따로)
     addGlass(TW, top - FH, 0, FH + (top - FH) / 2, HZ + 0.12, 0);
-    addGlass(HX + DOOR_X - DOOR_HALF, FH, (-HX + DOOR_X - DOOR_HALF) / 2, FH / 2, HZ + 0.12, 0);
+    // v460: 지하주차장 입구(차가 드나드는 자리)는 유리를 비움 — 낮에 유리가 진해지면(v318) 입구 전체가 초록 막에 덮여 보이던 문제
+    { const gx2 = DOOR_X - DOOR_HALF, py = 2.45;   // py: 입구 천장 높이 (rampCeil 과 같음)
+      addGlass(RMP.x1 + HX, FH, (-HX + RMP.x1) / 2, FH / 2, HZ + 0.12, 0);
+      addGlass(gx2 - RMP.x2, FH, (RMP.x2 + gx2) / 2, FH / 2, HZ + 0.12, 0);
+      addGlass(RMP.x2 - RMP.x1, FH - py, (RMP.x1 + RMP.x2) / 2, (py + FH) / 2, HZ + 0.12, 0); }
     addGlass(HX - DOOR_X - DOOR_HALF, FH, (DOOR_X + DOOR_HALF + HX) / 2, FH / 2, HZ + 0.12, 0);
     // 서쪽 유리 (3~10층은 테라코타가 덮음)
     addGlass(DF, H, -HX - 0.12, H / 2, ZC, Math.PI / 2);
