@@ -11,15 +11,16 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=436';   // v436: 가게들의 실제 입체 내부
-import { createMarket438, MK_CAP } from './market438.js?v=456';   // v438: 인헌시장 장보기 심부름 · 먹방
+import { createMarket438, MK_CAP } from './market438.js?v=458';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
 import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
+import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
-import { scooter450 } from './job450-art.js?v=456';   // v456: 스쿠터 모형
-import { createJob450 } from './job450.js?v=456';   // v452: 배달 · 편의점 알바
+import { scooter450 } from './job450-art.js?v=458';   // v456: 스쿠터 모형
+import { createJob450 } from './job450.js?v=458';   // v452: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -2571,6 +2572,7 @@ const labelRenderer = new CSS2DRenderer();
 labelRenderer.setSize(innerWidth, innerHeight);
 labelRenderer.domElement.id = 'labels';
 document.body.appendChild(labelRenderer.domElement);
+const BUB458 = createBubbles458({ THREE, CSS2DObject, scene, camera, renderer, labels: labelRenderer.domElement });
 
 const cityLight=new URLSearchParams(location.search).get('light')!=='0';
 class Atmosphere {
@@ -19258,7 +19260,7 @@ const WX = { on: true, kind: 'clear', em: '☀️', label: '', temp: null, cloud
     this.t -= dt; if (this.t <= 0) { this.t = 30; this.apply(); }
     if (this.on) { this.fetchT -= dt; if (this.fetchT <= 0) { this.fetchT = 600; this.fetch(); } }
     // 실내 판정 (건물 안이면 밤에 실내 조명)
-    const inside = RACE.on || ELV.on || app.state !== 'lobby' && p && Math.abs(p.x) < HX - 0.1 && p.z > -HZN + 0.1 && p.z < HZ - 0.1 && p.y > SITE_Y - 20;
+    const inside = RACE.on || ELV.on || app.jbIn || app.state !== 'lobby' && p && Math.abs(p.x) < HX - 0.1 && p.z > -HZN + 0.1 && p.z < HZ - 0.1 && p.y > SITE_Y - 20;
     this.inK = lerp(this.inK, inside ? 1 : 0, 1 - Math.exp(-3 * dt)); app.atmo.inK = this.inK;
     const k = this.on && this.fxOn ? this.kind : 'clear', want = (x, v) => lerp(x, v, 1 - Math.exp(-0.6 * dt));
     this.rainK = want(this.rainK, k === 'rain' ? 0.7 + Math.min(0.3, (this.prec || 0) / 6) : k === 'storm' ? 1 : 0);
@@ -19796,7 +19798,7 @@ const INV = { d: { it: {}, eq: [], bd: {}, cr: {}, st: { gr: [], rt: 0, pr: 0 },
 // 모리아 양심 우산: 보증금은 대여 상태와 함께 저장하고, 카페 반납 때만 환급한다.
 const UMB = { FEE: 100,
   rainy() { return WX.ok === true && (WX.kind === 'rain' || WX.kind === 'storm'); },
-  openAt(p, floor = app.bld?.current) { return !!p && !!app.world && !(ELV.on && p === app.player.pos) && WX.on && WX.ok && ['rain', 'storm', 'snow'].includes(WX.kind) && floor === 1 && !app.world.inside(p.x, p.z) && !TUN.in(p.x, p.z) && !inRampXZ(p.x, p.z); },
+  openAt(p, floor = app.bld?.current) { return !!p && !!app.world && !((ELV.on || app.jbIn) && p === app.player.pos) && WX.on && WX.ok && ['rain', 'storm', 'snow'].includes(WX.kind) && floor === 1 && !app.world.inside(p.x, p.z) && !TUN.in(p.x, p.z) && !inRampXZ(p.x, p.z); },
   loan() { return WAL.d.umbLoan || null; },
   deposit() { return this.loan()?.deposit === this.FEE ? this.FEE : 0; },
   atDesk() { return app.state === 'play' && app.bld.current === 1 && !app.player?.seat && CAFE.desk(app.player.root.position); },
@@ -22817,11 +22819,7 @@ function chatLine(name, text, sys, mine = false) {
   box.appendChild(d); while (box.children.length > (IS_TOUCH ? 30 : 7)) box.firstChild.remove(); box.scrollTop = box.scrollHeight;
   setTimeout(() => d.classList.add('old'), 14000);
 }
-function makeBubble(parent, y, tagY) {   // v194: tagY가 있으면 이름표 바로 위에 붙음 (앉으면 같이 내려감)
-  const el = document.createElement('div'); el.className = 'bubble off';
-  const o = new CSS2DObject(el); o.position.set(0, tagY ? tagY() : y, 0); parent.add(o); if (tagY) { el.classList.add('onTag'); o.onBeforeRender = () => { o.position.y = tagY(); }; }
-  return { el, o, say(t) { el.textContent = t; el.classList.remove('off'); clearTimeout(this.tm); this.tm = setTimeout(() => el.classList.add('off'), 6000); } };
-}
+function makeBubble(parent, y, tagY) { return BUB458.make(parent, y, tagY); }   // v458: bubble458.js — 디자인 · 벽 가림 · 겹침 피하기
 // v75: 원격 접속자 — 가까운 사람만 캐릭터 전체(LOD), 먼 사람은 단순 모양 · 이름표/말풍선도 가까운 사람만
 const LOD_FULL = () => (IS_TOUCH ? 10 : 22), LOD_TAG = () => (IS_TOUCH ? 8 : 16);
 let REM_SIMPLE_G = null;
@@ -22878,7 +22876,7 @@ class Remote {
 }
 async function netJoin(name, char) {
   net.name = name; net.char = char;
-  if (!app.player.bubble) app.player.bubble = makeBubble(app.player.root, 2.6, () => app.player.tag ? app.player.tag.position.y : NAME_TAG_Y.stand);
+  if (!app.player.bubble) app.player.bubble = makeBubble(app.player.root, 2.6, () => app.player.tag ? app.player.tag.position.y : NAME_TAG_Y.stand), app.player.bubble.own = true;
   if (!(await net.ready)) return;
   const D = net.D, db = net.db; net.me = D.ref(db, 'players/' + net.uid); net.on = D.ref(db, 'online/' + net.uid); net.joined = true; net.joinT = Date.now() + net.skew;
   D.onValue(D.ref(db, '.info/connected'), s => {
@@ -28169,7 +28167,7 @@ function loop() {
   if(app.player?.walk310?.root.visible && app.state!=='play'){app.player.walk310.root.visible=false;app.player.rig.visible=true;}
   if (app.state === 'play' || app.state === 'moving' || app.state === 'elev') {
     gsVisit328();
-    if (app.state === 'play') { app.player.update(dt, app.input, app.camCtl.yaw, app.world); RIDE.tick(dt); DRV.tick(dt); try { RC373.tick(dt); } catch (e) { if (!RC373._e) { RC373._e = 1; console.warn('[Moriah] rc373', e); } } } else if (app.state === 'elev') app.player.update(dt, app.input, app.camCtl.yaw, ELV.w);
+    if (app.state === 'play') { app.player.update(dt, app.input, app.camCtl.yaw, app.jbIn ? JOB450.home.st.w : app.world); RIDE.tick(dt); DRV.tick(dt); try { RC373.tick(dt); } catch (e) { if (!RC373._e) { RC373._e = 1; console.warn('[Moriah] rc373', e); } } } else if (app.state === 'elev') app.player.update(dt, app.input, app.camCtl.yaw, ELV.w);
     RACE.tick(dt);
     app.camCtl.update(dt, app.player.pos, app.world, lv);
     try { SPEC.cam(dt); HS_INTRO.cam(dt); HS_REVEAL.cam(dt); } catch (e) { if (!SPEC._e) { SPEC._e = 1; console.warn('[Moriah] spec', e); } }   // v281 · v295 · v297: 관전 · 술래 대기 · 미검거 은신처 공개 카메라
@@ -28187,7 +28185,7 @@ function loop() {
     // 위치 표시 · 엘리베이터 안내
     const p = app.player.pos, inside = app.world.inside(p.x, p.z);
     const F = floorInfo(app.state === 'elev' ? ELV.lv : lv === 1 && p.y > FH - 1.2 ? 2 : lv);
-    if(lv===1&&!inside&&p.z>BW1+.2)ui.where('1F',p.x< -706?'사당역 건너편':p.x< -550?'사당동 상점가 건너편':p.x< -360?'예술인마을 건너편':p.x< -145?'까치고개 건너편':p.x<41?'모리아홀 건너편':p.x<96?'해오름교회 앞':p.x>222?'낙성대역 8번 출구':'남부순환로 상점가',p.x< -250?'낙성대역 방면 오르막':p.x<41?'낙성대역 방면으로 이어져요':'횡단보도로 건너가세요');
+    if(app.jbIn)ui.where(...JOB450.home.st.title());else if(lv===1&&!inside&&p.z>BW1+.2)ui.where('1F',p.x< -706?'사당역 건너편':p.x< -550?'사당동 상점가 건너편':p.x< -360?'예술인마을 건너편':p.x< -145?'까치고개 건너편':p.x<41?'모리아홀 건너편':p.x<96?'해오름교회 앞':p.x>222?'낙성대역 8번 출구':'남부순환로 상점가',p.x< -250?'낙성대역 방면 오르막':p.x<41?'낙성대역 방면으로 이어져요':'횡단보도로 건너가세요');
     else if(lv===1&&!inside&&p.z>23&&crossing406(p.x)!==undefined)ui.where('1F','남부순환로 횡단보도',pedestrian406(crossing406(p.x))?'보행 신호 · 건너세요':'보행 신호를 기다리세요');
     else if (lv === 1 && !inside && app.state !== 'elev') ui.where('1F',p.x< -706?'사당역 앞':p.x< -550?'사당동 상점가':p.x< -360?'예술인마을 방면':p.x< -145?'까치고개':p.x< -115?'남부순환로':'모리아홀 앞 광장',p.x< -706?'낙성대역 방면으로 돌아갈 수 있어요':p.x< -115?(p.x< -260?'사당역 방면 내리막':p.x< -235?'관악까치자연길':'까치고개 오르막'):'정문으로 들어가 보세요');
     else ui.where(F.key, F.name, F.sub);
@@ -28236,7 +28234,7 @@ function loop() {
     if (app.input.consumeUse()) { if (xms) XMAS.open(); else if (xtr) XTREE.show('write'); else if (job) BAR.enter(); else if (lsg) LOST.openLobby(); else if (ptw) PK.lobby(); else if (seated) { if (IS_TOUCH && eatAct) EAT.go(eatAct); else pl.standUp(); } else if (sd) { if (HS.lockActive() && !app.inShaft && !sd.want) HS.blockWarn('⛔ 비상계단은 숨바꼭질 구역 밖이에요! (바깥 · 1층 전용)'); else { sd.want = sd.want ? 0 : 1; sd.fromIn = !!(sd.want && app.inShaft); /* v81: 안에서 연 문만 문 쪽 시점 */ } } else if (pick) CAFE.pickup(); else if (dsk) DESK.go(DESK.opts()[0].k); else if (ret) CAFE.ret(); else if (ord) CAFE.openPos(); else if (brd) CAFE.openBread(); else if (tre) pickTreasure(tre); else if (shp) SHOP.show(); else if (rce) { if (app.bld.current === 1) RACE.spot(); else RACE.prep('solo'); } else if (ptn) AYA.toggle(); else if (seat) pl.sitDown(seat); else if (drink) EAT.go('sip'); else if (near) ELV.board(); }
     app.atmo.follow(p);
     GAMES.tick(dt); EV.tick(dt); NB.tick(dt);
-    if (app.player && app.player.pos.y < levelY(-2) - 30 && !app._fallFix) { app._fallFix = true; ui.toast('앗, 바닥 아래로 빠졌어요 · 안전한 곳으로 옮겨 드릴게요'); goFloor(app.bld.current ?? 1).catch(() => {}).finally(() => { app._fallFix = false; }); }   // v192: 어떤 틈으로 빠져도 끝없이 떨어지지 않게
+    if (app.player && app.player.pos.y < levelY(-2) - 30 && !app._fallFix && !app.jbIn) { app._fallFix = true; ui.toast('앗, 바닥 아래로 빠졌어요 · 안전한 곳으로 옮겨 드릴게요'); goFloor(app.bld.current ?? 1).catch(() => {}).finally(() => { app._fallFix = false; }); }   // v192: 어떤 틈으로 빠져도 끝없이 떨어지지 않게
   } else if (app.state === 'job') (app.jobMod || BAR).tick(dt);   // v178: 바리스타 · v185: 주차타워 1인칭
   else if (app.state === 'lost') LOST.tick(dt);   // v180: 잃어버린 양을 찾아라
   else {
@@ -28283,9 +28281,9 @@ function loop() {
   if(sh404.autoUpdate){app.shadowAt404=performance.now();app.shadowN419=0}
   if (app.state === 'job') { const J = app.jobMod || BAR; if (J.render) J.render(); else renderer.render(J.scene, J.cam); }
   else { const p = app.player?.pos, northParking = app.state === 'play' && p && ((app.bld.current === -1 && p.z < -12 && p.x < -7.5) || (app.bld.current === 1 && TUN.in(p.x, p.z)));
-    if (app.usePost && !WSH.ledOn && !northParking) app.post.composer.render(dt); else renderer.render(scene, camera);   // 북쪽 출구에서는 후처리를 생략해 장면 전환 중 GPU 부담을 낮춤
+    BUB458.before(); if (app.usePost && !WSH.ledOn && !northParking) app.post.composer.render(dt); else renderer.render(scene, camera); BUB458.after();   // 북쪽 출구에서는 후처리를 생략해 장면 전환 중 GPU 부담을 낮춤
   for(const o of culled404)o.layers.mask=1;sh404.autoUpdate=true; if(app.entryFrames404>0&&app.state==='play'&&!--app.entryFrames404)document.body.classList.remove('enter404');
-  if(filming401)vista401.restore();else labelRenderer.render(scene, camera);
+  if(filming401)vista401.restore();else{labelRenderer.render(scene, camera);BUB458.layout()}
   try { SPEC.renderPip(dt); } catch (_) {} }
   // FPS + 자동 품질 조절
   visual415.sample(rawDt);fpsN++; fpsAcc = (performance.now() - fpsT0) / 1000;

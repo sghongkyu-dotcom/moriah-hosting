@@ -1015,8 +1015,6 @@
 
   /* 이름표 */
   /* v58 온라인 · 채팅 */
-  .bubble{max-width:220px;font-size:13px;line-height:1.35;color:#1d232b;background:#fff;padding:6px 11px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:pre-wrap;word-break:break-all;text-align:center;transform:translateY(-6px);position:relative}
-  .bubble:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
   #chatBar{position:absolute;left:16px;bottom:16px;width:340px;padding:6px;display:none;gap:6px}
   #chatBar input{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:var(--text);padding:0 10px;font:inherit;font-size:13px;outline:none}
   #chatBar input:focus{border-color:var(--accent)}
@@ -1029,7 +1027,6 @@
   #chatLog div.old{opacity:0}
   #chatLog div.mine{align-self:flex-end;background:rgba(190,239,218,.94);color:#17372d}
   #chatLog div.mine b{display:none}
-  .bubble.off{visibility:hidden}.bubble.onTag{translate:0 calc(-50% - 17px)}
   #me.off i{background:#9aa3ab;box-shadow:none}
   #chatFold{display:none}
   body.seated:not(.touch) #chatBar,body.seated:not(.touch) #chatLog{display:flex}
