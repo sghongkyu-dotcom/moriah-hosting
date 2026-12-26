@@ -20366,7 +20366,7 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
     const ce = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, FZ - z1), M('#f7f8f6', 0.8)); ce.rotation.x = Math.PI / 2; ce.position.set(cx, PY - 0.02, (FZ + z1) / 2); g.add(ce);
     const lit = nightGlow(M('#ffffff', 0.3, { emissive: '#ffffff', emissiveIntensity: 1 }), 0.8, 1.6); for (const z of [6, 8.6]) bx(g, 2.6, 0.03, 0.5, lit, cx, PY - 0.04, z, E);
     const wall = M('#eef4ef', 0.8), band = M('#2f8a55', 0.6);
-    plane(g, FZ - z1, PY, wall, x1 + 0.01, PY / 2, (FZ + z1) / 2, Math.PI / 2); plane(g, FZ - z1, PY, wall, x2 - 0.03, PY / 2, (FZ + z1) / 2, -Math.PI / 2); plane(g, x2 - x1, PY, wall, cx, PY / 2, z1 + 0.02, 0);
+    plane(g, FZ - z1, PY, wall, x1 + 0.01, PY / 2, (FZ + z1) / 2, Math.PI / 2); plane(g, FZ - z1, PY, wall, x2 - 0.012, PY / 2, (FZ + z1) / 2, -Math.PI / 2); plane(g, x2 - x1, PY, wall, cx, PY / 2, z1 + 0.02, 0);
     bx(g, 0.02, 0.12, FZ - z1, band, x1 + 0.03, 1.15, (FZ + z1) / 2, E); bx(g, 0.02, 0.12, FZ - z1, band, x2 - 0.05, 1.15, (FZ + z1) / 2, E);
     // 유리 가게 앞 · 문 · 초록 간판 · 십자 돌출 간판 · 차양
     const gl = M('#cfe6ee', 0.05, { metalness: 0.3, transparent: true, opacity: 0.28 }), D = [97.75, 99.05];
@@ -20442,7 +20442,7 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
       const dk = M('#15181a', 0.5), sm = nightGlow(new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.8, roughness: 0.4 }), 0.8, 1.3), b = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.32, 0.06), [dk, dk, dk, dk, sm, dk]); b.position.set(98.3, 2.55, 6.62); g.add(b);
       for (const s of [-1, 1]) bx(g, 0.015, PY - 2.71, 0.015, frame, 98.3 + s * 0.35, (PY + 2.71) / 2, 6.62, E); this.drawCall(this.Q.no); }
     { const poster = (l1, l2, em, bg, z) => { const t = canvasTex(256, 340, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(12, 12, w - 24, h - 24); c.textAlign = 'center'; c.font = '120px sans-serif'; c.fillText(em, w / 2, 150); c.fillStyle = bg; c.font = '900 34px "Noto Sans KR",sans-serif'; c.fillText(l1, w / 2, 230); c.fillStyle = '#34443c'; c.font = '700 24px "Noto Sans KR",sans-serif'; c.fillText(l2, w / 2, 280); });
-        back(0.5, 0.66, M('#ffffff', 0.7, { map: t }), x1 + 0.03, 1.75, z, Math.PI / 2); };
+        back(0.5, 0.66, M('#ffffff', 0.7, { map: t }), x1 + 0.045, 1.75, z, Math.PI / 2); };   // v464: 새 벽(x1 + 0.03)과 같은 자리에 겹쳐 번쩍이던 것 — 벽보다 1.5cm 앞에
       poster('독감 주의!', '손 씻기 30초 · 비누로', '🤧', '#d0505a', 8.9); poster('기침할 땐', '옷소매로 가려요 😷', '🙋', '#3a6ea8', 5.4); }
     // 부딪힘
     const P = (a, b, c, d) => ext.colliders.push({ x1: a, x2: b, z1: c, z2: d });
