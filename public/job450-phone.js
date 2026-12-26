@@ -1,6 +1,6 @@
 // v454: 배달 알바 — 배달기사 휴대폰: 콜 받기 · 내비게이션, 바닥 길 안내선과 갈림길 표지판.
 import * as THREE from 'three';
-import { packOf, thumb450 } from './job450-art.js?v=458';
+import { packOf, thumb450 } from './job450-art.js?v=461';
 
 export function createPhone450(D, J, R) {
   const { app, camera, MMAP } = D, $ = D.$, { NODE, EDGE, FROM, route450 } = R, clamp = J.clamp, N = 40;

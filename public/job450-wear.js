@@ -1,6 +1,6 @@
 /* v457: 알바 복장 — 편의점 조끼 · 배달 가방 어깨끈을 몸 모양(보통 · 원피스 · 튜닉 · 곰 · 펭귄 · 잠바)에 맞춰 입히기 */
 import * as THREE from 'three';
-import { INK } from './job450-art.js?v=458';
+import { INK } from './job450-art.js?v=461';
 
 const memo = {}, once = (k, f) => memo[k] ||= f(), PI = Math.PI;
 
