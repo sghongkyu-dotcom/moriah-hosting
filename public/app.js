@@ -20442,7 +20442,7 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
       const dk = M('#15181a', 0.5), sm = nightGlow(new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.8, roughness: 0.4 }), 0.8, 1.3), b = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.32, 0.06), [dk, dk, dk, dk, sm, dk]); b.position.set(98.3, 2.55, 6.62); g.add(b);
       for (const s of [-1, 1]) bx(g, 0.015, PY - 2.71, 0.015, frame, 98.3 + s * 0.35, (PY + 2.71) / 2, 6.62, E); this.drawCall(this.Q.no); }
     { const poster = (l1, l2, em, bg, z) => { const t = canvasTex(256, 340, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(12, 12, w - 24, h - 24); c.textAlign = 'center'; c.font = '120px sans-serif'; c.fillText(em, w / 2, 150); c.fillStyle = bg; c.font = '900 34px "Noto Sans KR",sans-serif'; c.fillText(l1, w / 2, 230); c.fillStyle = '#34443c'; c.font = '700 24px "Noto Sans KR",sans-serif'; c.fillText(l2, w / 2, 280); });
-        back(0.5, 0.66, M('#ffffff', 0.7, { map: t }), x1 + 0.045, 1.75, z, Math.PI / 2); };   // v464: 새 벽(x1 + 0.03)과 같은 자리에 겹쳐 번쩍이던 것 — 벽보다 1.5cm 앞에
+        back(0.5, 0.66, M('#ffffff', 0.7, { map: t }), x1 + 0.045, 1.75, z, Math.PI / 2); };   // v465: 새 벽(x1 + 0.03)과 같은 자리에 겹쳐 번쩍이던 것 — 벽보다 1.5cm 앞에
       poster('독감 주의!', '손 씻기 30초 · 비누로', '🤧', '#d0505a', 8.9); poster('기침할 땐', '옷소매로 가려요 😷', '🙋', '#3a6ea8', 5.4); }
     // 부딪힘
     const P = (a, b, c, d) => ext.colliders.push({ x1: a, x2: b, z1: c, z2: d });
