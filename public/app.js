@@ -17,6 +17,7 @@ import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';  
 import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
 import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
+import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
 import { scooter450 } from './job450-art.js?v=456';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=456';   // v452: 배달 · 편의점 알바
@@ -2571,6 +2572,7 @@ const labelRenderer = new CSS2DRenderer();
 labelRenderer.setSize(innerWidth, innerHeight);
 labelRenderer.domElement.id = 'labels';
 document.body.appendChild(labelRenderer.domElement);
+const BUB458 = createBubbles458({ THREE, CSS2DObject, scene, camera, renderer, labels: labelRenderer.domElement });
 
 const cityLight=new URLSearchParams(location.search).get('light')!=='0';
 class Atmosphere {
@@ -22813,11 +22815,7 @@ function chatLine(name, text, sys, mine = false) {
   box.appendChild(d); while (box.children.length > (IS_TOUCH ? 30 : 7)) box.firstChild.remove(); box.scrollTop = box.scrollHeight;
   setTimeout(() => d.classList.add('old'), 14000);
 }
-function makeBubble(parent, y, tagY) {   // v194: tagY가 있으면 이름표 바로 위에 붙음 (앉으면 같이 내려감)
-  const el = document.createElement('div'); el.className = 'bubble off';
-  const o = new CSS2DObject(el); o.position.set(0, tagY ? tagY() : y, 0); parent.add(o); if (tagY) { el.classList.add('onTag'); o.onBeforeRender = () => { o.position.y = tagY(); }; }
-  return { el, o, say(t) { el.textContent = t; el.classList.remove('off'); clearTimeout(this.tm); this.tm = setTimeout(() => el.classList.add('off'), 6000); } };
-}
+function makeBubble(parent, y, tagY) { return BUB458.make(parent, y, tagY); }   // v458: bubble458.js — 디자인 · 벽 가림 · 겹침 피하기
 // v75: 원격 접속자 — 가까운 사람만 캐릭터 전체(LOD), 먼 사람은 단순 모양 · 이름표/말풍선도 가까운 사람만
 const LOD_FULL = () => (IS_TOUCH ? 10 : 22), LOD_TAG = () => (IS_TOUCH ? 8 : 16);
 let REM_SIMPLE_G = null;
@@ -22874,7 +22872,7 @@ class Remote {
 }
 async function netJoin(name, char) {
   net.name = name; net.char = char;
-  if (!app.player.bubble) app.player.bubble = makeBubble(app.player.root, 2.6, () => app.player.tag ? app.player.tag.position.y : NAME_TAG_Y.stand);
+  if (!app.player.bubble) app.player.bubble = makeBubble(app.player.root, 2.6, () => app.player.tag ? app.player.tag.position.y : NAME_TAG_Y.stand), app.player.bubble.own = true;
   if (!(await net.ready)) return;
   const D = net.D, db = net.db; net.me = D.ref(db, 'players/' + net.uid); net.on = D.ref(db, 'online/' + net.uid); net.joined = true; net.joinT = Date.now() + net.skew;
   D.onValue(D.ref(db, '.info/connected'), s => {
@@ -28279,9 +28277,9 @@ function loop() {
   if(sh404.autoUpdate){app.shadowAt404=performance.now();app.shadowN419=0}
   if (app.state === 'job') { const J = app.jobMod || BAR; if (J.render) J.render(); else renderer.render(J.scene, J.cam); }
   else { const p = app.player?.pos, northParking = app.state === 'play' && p && ((app.bld.current === -1 && p.z < -12 && p.x < -7.5) || (app.bld.current === 1 && TUN.in(p.x, p.z)));
-    if (app.usePost && !WSH.ledOn && !northParking) app.post.composer.render(dt); else renderer.render(scene, camera);   // 북쪽 출구에서는 후처리를 생략해 장면 전환 중 GPU 부담을 낮춤
+    BUB458.before(); if (app.usePost && !WSH.ledOn && !northParking) app.post.composer.render(dt); else renderer.render(scene, camera); BUB458.after();   // 북쪽 출구에서는 후처리를 생략해 장면 전환 중 GPU 부담을 낮춤
   for(const o of culled404)o.layers.mask=1;sh404.autoUpdate=true; if(app.entryFrames404>0&&app.state==='play'&&!--app.entryFrames404)document.body.classList.remove('enter404');
-  if(filming401)vista401.restore();else labelRenderer.render(scene, camera);
+  if(filming401)vista401.restore();else{labelRenderer.render(scene, camera);BUB458.layout()}
   try { SPEC.renderPip(dt); } catch (_) {} }
   // FPS + 자동 품질 조절
   visual415.sample(rawDt);fpsN++; fpsAcc = (performance.now() - fpsT0) / 1000;
