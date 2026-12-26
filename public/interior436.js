@@ -2,7 +2,7 @@
 // 건물은 속이 찬 상자라서, 실제로 보이는 유리창 자리를 스텐실로 표시하고 그 자리의 깊이를 비운 뒤 그 안에 방을 그려요.
 // 방의 각 점은 창을 통해 보일 때만 그려지므로 건물을 뚫거나 방끼리 겹치는 것을 걱정하지 않아도 돼요.
 import * as THREE from 'three';
-import { roomKinds436 } from './interior436-rooms.js?v=452';
+import { roomKinds436 } from './interior436-rooms.js?v=464';
 
 const SHOPS = [];
 /** 가게 등록 — x,y,z: 유리 가운데 · rot: 바깥을 보는 방향 · w,h: 유리 크기 · kind: 업종 */
