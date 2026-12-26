@@ -21,7 +21,7 @@ import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
 import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
 import { scooter450 } from './job450-art.js?v=463';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=463';   // v452: 배달 · 편의점 알바
-import { HELMET442 } from './helmet442.js?v=442';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
+import { HELMET442 } from './helmet442.js?v=466';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=466';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 

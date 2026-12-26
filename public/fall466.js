@@ -76,7 +76,7 @@ export function createFall466(D) {
 
   /* ── 얼굴 ── (머리 기준 좌표, 눈 · 입 자리는 캐릭터마다 다름) */
   function build(C, k) {
-    const g = new THREE.Group(), P = C.faceP || { ey: .25, my: .16, fz: .262, top: .5 }, bear = C.animal === 'bear', fz = P.fz + (bear ? .014 : 0), mz = bear ? fz + .078 : fz, my = bear ? P.my - .012 : P.my, dk = C.animal === 'penguin' ? chibiM('#fff6e6', .6) : chibiM('#2a2420', .6), red = chibiM('#8f2f30', .6), wh = chibiM('#fffaf2', .5), U = g.userData;
+    const g = new THREE.Group(), P = C.faceP || { ey: .25, my: .16, fz: .262, top: .5 }, bear = C.animal === 'bear', fz = P.fz + (bear ? .014 : 0), mz = bear ? fz + .078 : fz, my = bear ? P.my - .012 : P.my, dk = C.animal === 'penguin' ? chibiM('#fff6e6', .6) : chibiM('#2a2420', .6), red = chibiM('#8f2f30', .6), wh = chibiM('#fffaf2', .5), U = g.userData; U.hurt = 1;   // 헬멧이 머리 장식으로 여겨 감추지 않게
     const add = (key, mk, m, x, y, z, s = [1, 1, 1], rz = 0, to = g) => { const o = new THREE.Mesh(cGeo('hf_' + key, mk), m); o.position.set(x, y, z); o.scale.set(...s); o.rotation.z = rz; to.add(o); return o; };
     const ball = (r, m, x, y, z, s, rz, to) => add('s' + r, () => new THREE.SphereGeometry(r, 16, 12), m, x, y, z, s, rz, to), bar = (l, m, x, y, z, rz, t = .009) => add('c' + l + '_' + t, () => new THREE.CapsuleGeometry(t, l, 3, 8), m, x, y, z, [1, 1, 1], rz), arc = (r, a, m, x, y, z, rz, t = .008) => add('t' + r + '_' + a + '_' + t, () => new THREE.TorusGeometry(r, t, 6, 20, a), m, x, y, z, [1, 1, 1], rz);
     const brow = (dy, tilt) => { for (const s of [-1, 1]) bar(.045, dk, s * .092, P.ey + dy, fz - .012, s * (PI / 2 - tilt), .008); };
