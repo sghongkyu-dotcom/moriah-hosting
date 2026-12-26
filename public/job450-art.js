@@ -60,9 +60,8 @@ export function bag450(D, full) {
     K.add(tube([[-.07, .18, 0], [-.055, .215, 0], [.055, .215, 0], [.07, .18, 0]], .009), INK);
     if (full) K.rb(.085, .13, .006, '#fffdf6', .118, -.02, -.165, { q: .002, r: [0, 0, -.05] }).box(.055, .008, .003, '#8d97a1', .118, .02, -.1695).box(.055, .008, .003, '#8d97a1', .118, 0, -.1695).box(.04, .008, .003, '#e0503a', .112, -.03, -.1695);   // 붙여 둔 주문서
     return K.bake(new THREE.Group()); });
-  const straps = once('strap', () => { const K = new Kit(); for (const s of [-1, 1]) K.add(tube([[s * .1, .13, .16], [s * .115, .17, .26], [s * .115, .06, .33], [s * .105, -.08, .27], [s * .1, -.13, .165]], .014), INK); return K.bake(new THREE.Group()); });
   const p = memo.decG ||= new THREE.PlaneGeometry(.22, .11); for (const [x, y, z, r] of [[full ? -.05 : 0, -.028, -.1665, PI], [.1915, -.028, 0, PI / 2], [-.1915, -.028, 0, -PI / 2]]) { const m = new THREE.Mesh(p, decal(D)); m.position.set(x, y, z); m.rotation.y = r; g.add(m); }
-  g.add(straps); g.userData.straps = straps; return g;
+  return g;
 }
 
 /* ---------- 음식 포장: 음식에 맞는 모양 (바닥이 0, 높이 .3 안쪽) ---------- */

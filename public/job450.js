@@ -5,6 +5,7 @@ import { HOMES, createHome450 } from './job450-home.js?v=457';
 import { createPhone450 } from './job450-phone.js?v=457';
 import { bag450, pack450, packOf, wood, awning, plant, TEAL, INK } from './job450-art.js?v=457';
 import { createWarn450 } from './job450-warn.js?v=457';
+import { fit450, vest450, straps450, cover450 } from './job450-wear.js?v=457';
 import { createStore450 } from './job450-store.js?v=457';
 
 /* ---------- 등급: 일을 할수록 급여 배율과 하루 한도가 올라감 ---------- */
@@ -163,12 +164,14 @@ export function createJob450(D) {
     /* ---------- 손에 드는 것(다른 사람에게도 보임): dlb 음식 든 가방 · dle 빈 가방 · cvs 스캐너와 조끼 ---------- */
     code() { return this.on ? this.order?.got && !this.home.put && !this.home.given ? 'dlb' : 'dle' : this.store.on ? 'cvs' : ''; },
     prop(id) { const g = new THREE.Group(); this.geo ||= {}; const mk = (k, f) => { const c = this.geo[k] ||= f().bake(new THREE.Group()); return c.clone(); };
-      if (id === 'cvs') { g.userData.vest = mk('vest', () => { const K = new Kit(); K.add(new THREE.CapsuleGeometry(.158, .1, 6, 20), '#0b66a8', 0, 0, 0, { s: [1.03, 1, 1.03] }).box(.12, .035, .01, '#f4f8fb', 0, .06, .158, { r: [-.12, 0, 0] }).box(.012, .19, .01, '#29c3dd', 0, -.03, .163); return K; }); g.userData.gun = mk('gun', () => new Kit().box(.05, .045, .1, '#2b3138', 0, .05, .02).box(.034, .09, .035, '#3a424b', 0, 0, -.01, { r: [.25, 0, 0] }).box(.044, .03, .006, '#ff3b30', 0, .05, .072)); g.add(g.userData.vest, g.userData.gun); }
+      if (id === 'cvs') { g.userData.gun = mk('gun', () => new Kit().box(.05, .045, .1, '#2b3138', 0, .05, .02).box(.034, .09, .035, '#3a424b', 0, 0, -.01, { r: [.25, 0, 0] }).box(.044, .03, .006, '#ff3b30', 0, .05, .072)); g.add(g.userData.gun); }
       else g.add(g.userData.bag = bag450(D, id === 'dlb'));
       if (id === 'dlb') g.userData.lamp = this.warn.lamp(g.userData.bag);
       return g; },
     pose(c, m, h, obj) { const U = obj.userData; if (U.lamp && h === app.player.hand) this.warn.glow(U.lamp); const V = U.bag && c.rideV?.parent && c.rideK !== 'kick' ? c.rideV : null, to = V || c.bodyG; if (obj.parent !== to) to.add(obj);
-      if (U.bag) { U.bag.userData.straps.visible = !V; if (!V) U.bag.position.set(0, .1, -.335); else if (c.rideK === 'scoot') U.bag.position.set(0, .525, -.47); else { U.bag.scale.setScalar(.82); U.bag.position.set(0, .36, -.38); } if (!V) U.bag.scale.setScalar(.92); else if (c.rideK === 'scoot') U.bag.scale.setScalar(1); } if (U.gun) { const A = c.arms[0]; A.rotation.x = -.9; U.vest.position.set(0, .0, 0); A.updateMatrix(); U.gun.position.set(0, -.23, .035).applyMatrix4(A.matrix); U.gun.rotation.set(-.2, 0, 0); } },
+      if (U.bag) { if (V) { if (U.strap) U.strap.visible = false; } else { const f = this.wear(c, obj, 'strap'); cover450(obj, c, 'bag'); U.bag.position.set(0, .335, -f.R * f.sz - .152 - (c._eq?.scape ? .05 : 0)); } if (!V) ; else if (c.rideK === 'scoot') U.bag.position.set(0, .525, -.47); else { U.bag.scale.setScalar(.82); U.bag.position.set(0, .36, -.38); } if (!V) U.bag.scale.setScalar(.92); else if (c.rideK === 'scoot') U.bag.scale.setScalar(1); } if (U.gun) { const A = c.arms[0]; A.rotation.x = -.9; this.wear(c, obj, 'vest'); cover450(obj, c, 'vest'); A.updateMatrix(); U.gun.position.set(0, -.23, .035).applyMatrix4(A.matrix); U.gun.rotation.set(-.2, 0, 0); } },
+    /* 몸 모양이나 잠바가 바뀌면 조끼 · 어깨끈을 그 몸에 맞는 것으로 바꿔 입기 */
+    wear(c, obj, k) { const U = obj.userData, f = fit450(c); if (U[k]?.userData.k !== f.k) { U[k]?.removeFromParent(); obj.add(U[k] = k === 'vest' ? vest450(D, c) : straps450(c)); } U[k].visible = true; return f; },
     hand() { const pl = app.player, h = pl.hand, mine = h && h.t === 'prop' && /^(dl|cv)/.test(h.id), id = this.code(); if (!id) { if (mine) pl.setHand(null); return; } if (mine ? h.id !== id : !h || h.auto) pl.setHand({ t: 'prop', id }); },
     free() { const h = app.player.hand; if (h && !h.auto && !(h.t === 'prop' && /^(dl|cv)/.test(h.id))) { ui.toast('손에 든 것을 먼저 정리해 주세요'); return false; } return true; },
 
