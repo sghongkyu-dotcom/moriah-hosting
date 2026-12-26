@@ -1,7 +1,7 @@
-// v450: 배달 알바 · 편의점 알바 — 등급과 급여, 배달 부분. 편의점은 job450-store.js.
+// v452: 배달 알바 · 편의점 알바 — 등급과 급여, 배달 부분. 편의점은 job450-store.js.
 import * as THREE from 'three';
-import { Kit, fuseChibi } from './market438.js?v=450';
-import { createStore450 } from './job450-store.js?v=450';
+import { Kit, fuseChibi } from './market438.js?v=452';
+import { createStore450 } from './job450-store.js?v=452';
 
 /* ---------- 등급: 일을 할수록 급여 배율과 하루 한도가 올라감 ---------- */
 export const RANKS = [
@@ -143,7 +143,7 @@ export function createJob450(D) {
     /* 음식이 흔들림 */
     shake(n, why) { const o = this.order; if (!o?.got) return; n *= o.f[2]; const a = o.cond; o.cond = Math.max(0, o.cond - n); if (n < 5) return; o.hits++; this.snd('spill'); const H = $('jbH'); H.classList.remove('hit'); void H.offsetWidth; H.classList.add('hit'); const p = app.player.pos; try { CLN.puff(p.clone().setY(p.y + .9), 9, '#e8b04a', .5, .16, .9); } catch (_) {} app.player.bubble?.say(o.cond <= 0 ? '아이고, 다 쏟아졌네…' : o.cond < 50 ? '으악, 음식이 쏟아졌어!' : '앗, 음식이 흔들렸어!'); if (why) ui.toast(`${o.f[0]} ${why} · 음식 상태 ${Math.round(a)} → ${Math.round(o.cond)}`); },
     watch(dt) { const o = this.order; if (!o?.got || !RIDE.foot()) { this.wasF = 0; return; } const F = RIDE416.F, T = THR427;
-      if (F && !this.wasF) this.shake(32, '꽈당! 음식이 쏟아졌어요'); else if (T.cn !== this.cn && F && this.wasF) this.shake(16, '또 부딪혔어요'); this.wasF = F ? 1 : 0; this.cn = T.cn;
+      if (F && !this.wasF) this.shake(24, '꽈당! 음식이 쏟아졌어요'); else if (T.cn !== this.cn && F && this.wasF) this.shake(10, '또 부딪혔어요'); this.wasF = F ? 1 : 0; this.cn = T.cn;
       if (T.scr > .3) this.shake(7 * dt); if (T.dr) this.shake(3 * dt); if (T.bump > .45 && !this.bmp) { this.bmp = 1; this.shake(1.5); } else if (!(T.bump > .45)) this.bmp = 0; },
     give(how) { const o = this.order, S = this.save(); if (!o?.got) return; const late = o.t <= 0, right = how === o.note, R = this.rank('dl'), cond = o.cond / 100, base = Math.round(o.base * Math.max(.3, cond)), tip = late ? 0 : Math.round(3 + 9 * clamp(o.t / o.T, 0, 1)), good = right ? 4 : 0, neat = o.cond >= 95 ? 4 : 0, cut = late ? Math.round(base * .2) : 0;
       const sum = Math.round((base - cut + tip + good + neat) * R.k), star = 1 + (o.cond >= 70 ? 1 : 0) + (!late && right && o.cond >= 90 ? 1 : 0), got = this.pay('dl', sum, `🛵 ${o.to.n} 배달`), up = o.cond >= 30 ? this.work('dl') : null; if (star === 3) { S.perf = (S.perf || 0) + 1; INV.save(); this.streak++; } else this.streak = 0; this.earn += got;

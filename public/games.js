@@ -59,7 +59,7 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
     // v438: 🧺 인헌시장 장보기 심부름 · 먹방
     { const used = MKT438.used(), S = INV.d.mk || {};
       JB.unshift(this.card({ em: '🧺', gc: '#f7e6d3', n: '장보기 심부름 · 시장 먹방', live: MKT438.er ? '하는 중' : '', w: '인헌시장 입구 정 권사님 · 골목 끝 시장 분식', s: `메모를 보고 좌판 12곳을 돌며 부탁받은 물건을 사다 드려요 · 완벽하게 마치면 간식 쿠폰 · 떡볶이, 어묵, 호떡, 붕어빵을 후후 불어 먹으며 몸을 녹여요${S.n ? `<br>완벽하게 마친 심부름 <b>${S.n}</b>번` : ''}<br>오늘 받은 달란트 <b>${used}</b>/${MK_CAP}${this.bar(used, MK_CAP)}`, a: [['mkt', '🧺 시장으로 가기', 1]] })); }
-    // v450: 🛵 배달 · 🏪 편의점
+    // v452: 🛵 배달 · 🏪 편의점
     { const S = JOB450.save(), box = k => `<br><b>${JOB450.rank(k).em} ${JOB450.rank(k).n}</b> · 급여 ×${JOB450.rank(k).k}<br>오늘 받은 달란트 <b>${JOB450.used(k)}</b>/${JOB450.cap(k)}${this.bar(JOB450.used(k), JOB450.cap(k))}`;
       JB.unshift(this.card({ em: '🛵', gc: '#dcebfa', n: '배달 알바', live: JOB450.on ? '하는 중' : '', w: '카페 모리아 앞 · 인헌시장 옆 픽업대', s: `음식을 받아 킥보드, 자전거, 스쿠터로 제시간에 갖다줘요 · 부딪히면 음식이 쏟아져요 · 받는 분의 부탁도 기억해 주세요${S.dl ? ` · ${S.dl}건 배달` : ''}${box('dl')}`, a: [['dlv', '🛵 바로 하기', 1]] }),
         this.card({ em: '🏪', gc: '#d9f1f6', n: '편의점 알바', live: JOB450.store.on ? '하는 중' : '', w: 'GS25 인헌길점 계산대', s: `바코드를 찍고, 거스름돈을 맞추고, 빈 진열대를 채워요${S.cv ? ` · 손님 ${S.cv}명 계산` : ''}${box('cv')}`, a: [['cvs', '🏪 바로 하기', 1]] })); }
