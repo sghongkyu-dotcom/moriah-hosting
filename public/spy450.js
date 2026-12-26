@@ -118,7 +118,7 @@ body.touch.spy450 #hsRadar{bottom:calc(196px + env(safe-area-inset-bottom))}body
 
     /* ── 시작 ── */
     async warp() { const why = busy(); if (why) { ui.toast(why); return false; } if (app.state !== 'play') return false; dom(); if (app.player.seat) app.player.standUp(); this.warping = true; try { const ok = await GAMES.warpOut(3.5, 15.6, PI); if (!ok) ui.toast('지금은 이동할 수 없어요. 잠시 뒤 다시 해 주세요'); return ok; } catch (_) { return false; } finally { this.warping = false; } },
-    async solo(role) { if (this.on || this.warping || !await this.warp()) return; this.enterGame('solo'); const now = this.clock(), seed = (Math.random() * 1e9) | 0; this.J.set(myId(), { n: this.name(), c: this.char(), g: 0 }); this.found('solo450', seed, now + 600, role); },
+    async solo(role) { if (this.on || this.warping || !await this.warp()) return; this.closeP(); this.enterGame('solo'); const now = this.clock(), seed = (Math.random() * 1e9) | 0; this.J.set(myId(), { n: this.name(), c: this.char(), g: 0 }); this.found('solo450', seed, now + 600, role); },
     name() { return String(net.name || $('meName')?.textContent || '나').slice(0, 14); },
     char() { return net.char || (() => { try { return JSON.parse(localStorage.getItem('moriahProfile') || '{}').char; } catch (_) { } })() || CHIBI_SET[0][0]; },
     /* 게임 화면으로 들어감: 구역을 꾸미고 숨바꼭질 도구를 잠시 빌려 옴 */
@@ -162,7 +162,7 @@ body.touch.spy450 #hsRadar{bottom:calc(196px + env(safe-area-inset-bottom))}body
       try { await D.set(ref, v); D.onDisconnect(ref).remove().catch(() => { }); } catch (_) { return ui.toast('게임을 열지 못했어요. 잠시 뒤 다시 해 주세요'); } this.host = id; ui.toast('게임을 열었어요. 접속한 모두에게 초대가 보여요'); await this.enter({ ...v, host: net.uid }); },
     async join() { const v = this.lobby(); if (!v) return ui.toast('이미 시작했어요. 다음 판을 기다려 주세요'); await this.enter(v); },
     async enter(v) {
-      if (this.on || this.warping || !await this.warp()) return; this.enterGame('net'); this.id = v.id; this.go = v.go; this.seed = v.seed; this.hostId = v.host; const D = net.D, base = D.ref(net.db, 'race/r/' + v.id), mine = this.ref = D.ref(net.db, `race/r/${v.id}/${net.uid}`), my = { n: this.name(), c: this.char(), g: this.best().gd || 0 }; this.J.set(net.uid, my);
+      if (this.on || this.warping || !await this.warp()) return; this.closeP(); this.enterGame('net'); this.id = v.id; this.go = v.go; this.seed = v.seed; this.hostId = v.host; const D = net.D, base = D.ref(net.db, 'race/r/' + v.id), mine = this.ref = D.ref(net.db, `race/r/${v.id}/${net.uid}`), my = { n: this.name(), c: this.char(), g: this.best().gd || 0 }; this.J.set(net.uid, my);
       const up = s => { if (this.id !== v.id || s.key === net.uid) return; const d = s.val() || {}, o = this.J.get(s.key) || {}; Object.assign(o, { n: String(d.n || '여행자').slice(0, 14), c: String(d.c || ''), g: +d.g || 0, q: d.q }); if (d.b && d.b !== o.b) { o.b = d.b; o.bt = performance.now(); if (s.key === this.boss()) this.hear(d.b); } this.J.set(s.key, o); if (d.s && d.s !== o.s) { o.s = d.s; o.bt = performance.now(); try { const S = JSON.parse(d.s); if (S.id === v.id && S.P && Array.isArray(S.G) && (!this.S || S.v > this.S.v)) this.take(S); } catch (e) { console.warn('[Moriah] spy450 s', e); } } };
       this.off = [D.onChildAdded(base, up), D.onChildChanged(base, up), D.onChildRemoved(base, s => { if (this.id === v.id) this.J.delete(s.key); })];
       try { await D.set(mine, my); D.onDisconnect(mine).remove().catch(() => { }); this.setClock(v.id); } catch (_) { this.end(); ui.toast('참가하지 못했어요. 잠시 뒤 다시 해 주세요'); }
