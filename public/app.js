@@ -22626,7 +22626,7 @@ const res419={k:1,min:.7,slow:0,fast:0,cap:1,
    else if(fps>50){this.slow=0;this.fast+=sec;if(this.fast>12&&this.k<1&&this.k*1.12<this.cap)this.set(Math.min(1,this.k*1.12))}
    else this.slow=this.fast=0;
  },
- set(k){this.k=k;this.slow=this.fast=0;applyQuality(app.quality)}
+ set(k){this.k=k;this.slow=this.fast=0;app.qNext461=app.quality}
 };
 let ready404;
 const world404=new Promise(r=>ready404=r);
@@ -22946,6 +22946,28 @@ $('chatIn').addEventListener('keydown', e => { if (e.key === 'Escape') { e.targe
 addEventListener('keydown', e => { if (e.key === 'Enter' && app.state === 'play' && e.target.tagName !== 'INPUT' && app.player?.seat) { e.preventDefault(); $('chatIn').focus(); } });
 addEventListener('pagehide', () => { if (net.joined && net.me) net.D.remove(net.me); });
 
+/* v461: 입장하는 순간 — 첫 장면이 다 그려질 때까지 초록 덮개 대신 보고 있던 화면을 그대로 두고, 준비되면 광장과 메뉴가 함께 나타나게 */
+const HOLD461 = {
+  show() {
+    let h = $('hold461');
+    if (!h) { h = document.createElement('div'); h.id = 'hold461'; h.innerHTML = '<canvas></canvas><span>광장으로 들어가는 중…</span>'; document.body.append(h); }
+    const c = h.firstChild, g = renderer.domElement;
+    try {   // 캔버스는 그린 직후에만 읽을 수 있어서 지금 카메라로 한 장 더 그려 복사 (안 되면 CSS의 시작 화면 그림이 보임)
+      if (app.usePost) app.post.composer.render(0); else renderer.render(scene, camera);
+      c.width = g.width; c.height = g.height; c.getContext('2d').drawImage(g, 0, 0);
+    } catch (e) { c.width = c.height = 0; console.warn('[Moriah] hold461', e); }
+    this.on = true; document.body.classList.add('enter404');
+    clearTimeout(this.t); this.t = setTimeout(() => this.done(), 15000);   // 어떤 이유로든 화면이 가려진 채 남지 않게
+  },
+  done() {
+    if (!this.on) return; this.on = false; clearTimeout(this.t); app.entryFrames404 = 0;
+    document.body.classList.remove('enter404'); app.qGrace357 = performance.now() + 3000;
+    setTimeout(() => { if (!this.on) { const c = $('hold461').firstChild; c.width = c.height = 0; } }, 700);   // 복사한 그림 메모리 비우기
+    ui.toast('정문(앞쪽 유리문)으로 들어가 보세요');
+    setTimeout(() => WAL.maybeStamp(), 3200); EVP356.queue();   // v86: 오늘 첫 접속이면 출석 도장
+    setTimeout(() => INV.badge('first'), 6000);   // v90
+    $('help').classList.remove('hide'); setTimeout(() => $('help').classList.add('hide'), 7000);   // v87: 조작법은 처음 7초만
+  } };
 function enter() {
   try { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA/.test(ae.tagName)) ae.blur(); } catch (_) {}   // 닉네임 칸에 커서가 남아 있으면 Q/R 등 단축키가 안 먹음
   if (app.state !== 'lobby') return;
@@ -22953,6 +22975,7 @@ function enter() {
   if (!CHL.own(CHARACTERS[charIdx][0])) selectChar(Math.max(0, CHARACTERS.findIndex(c => CHL.own(c[0]))));   // v166: 잠긴 캐릭터로는 입장하지 않기
   let name = $('nick').value.trim().slice(0, 12);
   if (!name) name = '여행자' + Math.floor(1000 + Math.random() * 9000);
+  HOLD461.show();   // 카메라 · 캐릭터를 옮기기 전에
   app.preview = false; app.player.root.rotation.y = Math.PI;
   app.player.setName(name); $('meName').textContent = name;
   $('nick').blur(); $('lobby').classList.add('hide'); $('hud').classList.add('on'); $('tMenu').classList.add('hide'); $('title').classList.add('hide'); $('tSound').classList.add('hide'); $('tTourBack').classList.add('hide'); document.body.classList.remove('tour');
@@ -22965,14 +22988,10 @@ function enter() {
   const p404=app.player.pos;
   camera.position.set(p404.x,p404.y+3.4,p404.z+7);
   camera.lookAt(p404.x,p404.y+1,p404.z);
-  document.body.classList.add('enter404');app.entryFrames404=3;
+  app.entryFrames404=3;
   WX.apply(); bgmStop(2.5); app.qGrace357 = performance.now() + 3000;   // v357
   canvas.focus();
-  ui.toast('정문(앞쪽 유리문)으로 들어가 보세요');
   netJoin(name, CHARACTERS[charIdx][0]);
-  setTimeout(() => WAL.maybeStamp(), 3200); EVP356.queue();   // v86: 오늘 첫 접속이면 출석 도장
-  setTimeout(() => INV.badge('first'), 6000);   // v90
-  $('help').classList.remove('hide'); setTimeout(() => $('help').classList.add('hide'), 7000);   // v87: 조작법은 처음 7초만
 }
 $('enter').addEventListener('click', enter);
 let charIdx = 0;
@@ -28159,6 +28178,7 @@ const vista401={
 function loop() {
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05) * RC373.ts /* v373: 큰 사고 슬로모션 */; app.t += dt; if (rawDt > hitch357) hitch357 = rawDt;
   if(METRO390.active){METRO390.tick(Math.min(rawDt,.12));return} METRO390.prompt();if(METRO390.active)return;
+  if(app.qNext461){const q=app.qNext461;app.qNext461=null;applyQuality(q)}   // v461: 그린 뒤에 크기를 바꾸면 캔버스가 지워져 다음 장까지 까맣게 비므로, 그리기 직전에 바꿈
   app.ext.update(dt);
   try { for(const f of lamps403)f(); BUS349.tick(dt); } catch (e) { if (!BUS349._e) { BUS349._e = 1; console.warn('[Moriah] bus349', e); } }   // v349
   app.ext.escalator333?.(dt);app.ext.streetWalk?.(dt,WX.rainK);app.ext.stationWalk?.(dt,WX.rainK);
@@ -28282,7 +28302,7 @@ function loop() {
   if (app.state === 'job') { const J = app.jobMod || BAR; if (J.render) J.render(); else renderer.render(J.scene, J.cam); }
   else { const p = app.player?.pos, northParking = app.state === 'play' && p && ((app.bld.current === -1 && p.z < -12 && p.x < -7.5) || (app.bld.current === 1 && TUN.in(p.x, p.z)));
     BUB458.before(); if (app.usePost && !WSH.ledOn && !northParking) app.post.composer.render(dt); else renderer.render(scene, camera); BUB458.after();   // 북쪽 출구에서는 후처리를 생략해 장면 전환 중 GPU 부담을 낮춤
-  for(const o of culled404)o.layers.mask=1;sh404.autoUpdate=true; if(app.entryFrames404>0&&app.state==='play'&&!--app.entryFrames404)document.body.classList.remove('enter404');
+  for(const o of culled404)o.layers.mask=1;sh404.autoUpdate=true; if(app.entryFrames404>0&&app.state==='play'&&!--app.entryFrames404)HOLD461.done();
   if(filming401)vista401.restore();else{labelRenderer.render(scene, camera);BUB458.layout()}
   try { SPEC.renderPip(dt); } catch (_) {} }
   // FPS + 자동 품질 조절
@@ -28296,7 +28316,7 @@ function loop() {
       else if (!spike && !grace) slowT = fps < 32 ? slowT + fpsAcc : 0;
       if (slowT > 3 && app.quality !== 'low') {
         const nq = app.quality === 'high' ? 'medium' : 'low';
-        if (nq === 'low') lowQ357(); else { applyQuality(nq); } slowT = 0;
+        if (nq === 'low') lowQ357(); else app.qNext461 = nq; slowT = 0;
         if (nq === 'low') app.autoDone = true;
       }
     }
@@ -28311,7 +28331,7 @@ async function lowQ357() {
     app.quality = q0; app.usePost = p0; try { LB.now(); } catch (_) {}
     if (job) await Promise.race([job.catch(() => {}), wait(10000)]);
   } finally { app.quality = q0; app.usePost = p0; lowQ357.busy = false; }
-  if (visual415.mode==='auto'&&app.quality === q0 && app.quality !== 'low') { applyQuality('low'); }
+  if (visual415.mode==='auto'&&app.quality === q0 && app.quality !== 'low') { app.qNext461 = 'low'; }
 }
 
 // Rain darkens porous paving. Thin broken highlights under the street lamps.
