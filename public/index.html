@@ -160,6 +160,7 @@
   #onChip{height:34px;padding:0 13px;display:flex;align-items:center;gap:7px;font:inherit;font-size:13px;color:#e8eef2;cursor:pointer;border:1px solid var(--line);border-radius:999px}
   #onChip i{width:7px;height:7px;border-radius:50%;background:#5be38f;box-shadow:0 0 8px #5be38f}#onChip .sep{width:1px;height:12px;background:rgba(255,255,255,.25)}#onChip b{font-family:"Space Grotesk"}
   #settings{top:68px!important;display:none!important;z-index:12}#settings.open{display:flex!important}
+  #settings .setHd b{font-size:14px;color:var(--text)}#setX{width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:var(--text);font:900 14px/1 inherit;cursor:pointer}
   #admForm{display:none!important;gap:6px}#admForm.open{display:flex!important}#admPw{flex:2;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:12px}.sBtn.on{background:rgba(127,224,194,.2);border-color:rgba(127,224,194,.6)}
   .sBtn{flex:1;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:11.5px;cursor:pointer}
   #help{transition:opacity .6s}#help.hide{opacity:0;pointer-events:none}
@@ -1174,7 +1175,7 @@
 @media (max-width:520px){#shop.gd364 .mHead b small,#shop .gdBal em{display:none}#shop.gd364{padding:14px 12px 12px}.gdGrid{grid-template-columns:1fr 1fr;gap:8px}}
 </style>
 <link rel="preload" as="image" href="/assets/title/title457.webp" type="image/webp" fetchpriority="high">
-<link rel="modulepreload" href="app.js?v=470">
+<link rel="modulepreload" href="app.js?v=471">
 <style>
 #loader.compact404:not(.err){top:auto;bottom:0;height:44px;padding:4px 0;gap:4px;pointer-events:none;background:#102421eb}
 #loader.compact404:not(.err) .brand{display:none}
@@ -1322,6 +1323,7 @@ body.enter404>*:not(#gl):not(#hold461){opacity:0!important;transition:none!impor
     <button id="profBtn" class="panel rb" title="내 정보"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.8-3.6 3.7-5.6 7.2-5.6s6.4 2 7.2 5.6"/></svg></button>
     <button id="gearBtn" class="panel rb" title="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button></div>
   <div id="settings" class="panel">
+    <div class="r setHd"><b>환경설정</b><button id="setX" aria-label="설정 닫기" title="닫기">✕</button></div>
     <div class="r"><span class="lbl">그래픽</span>
       <select id="quality"><option value="auto">자동</option><option value="low">낮음</option><option value="medium">보통</option><option value="high">높음</option><option value="ultra">울트라</option><option value="cinema">시네마틱</option></select></div>
     <div class="r"><span class="lbl">실제 시간 · 날씨</span><label class="sw"><input type="checkbox" id="wxOn" checked><i></i></label></div>
@@ -1531,6 +1533,6 @@ body.enter404>*:not(#gl):not(#hold461){opacity:0!important;transition:none!impor
 
 <script src="install.js?v=300" defer></script>
 <script src="icon464.js?v=464" defer></script>
-<script type="module" src="app.js?v=470"></script>
+<script type="module" src="app.js?v=471"></script>
 </body>
 </html>

@@ -25,6 +25,7 @@ import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=470';   // v452: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
+import { addX, mountClose471 } from './close471.js?v=471';   // v471: 모든 카드 오른쪽 위 X 닫기 버튼
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* =========================================================
@@ -19154,6 +19155,7 @@ function buildSocial() {
   $('onChip').onclick = () => SOC.toggle(); $('rX').onclick = () => SOC.close();
   $('gearBtn').onclick = () => { const o = !$('settings').classList.contains('open'); setPanel(o); if (o) { BOARD.close(); SOC.close(); } };
   $('helpBtn').onclick = () => { $('help').classList.toggle('hide'); setPanel(false); };
+  $('setX').onclick = () => setPanel(false);
   // v88: 운영자 — ⚙️에서 비밀번호 (서버 규칙이 adminKey와 비교 · 비밀번호는 코드에 없음)
   $('admBtn').onclick = async () => { if (SOC.admin) { if (!(await ask('운영자에서 로그아웃할까요?', { ok: '로그아웃' }))) return; net.D.remove(net.D.ref(net.db, 'admins/' + net.uid)).catch(() => {}); SOC.setAdmin(false); ui.toast('운영자에서 로그아웃했어요'); return; }
     $('admForm').classList.toggle('open'); if ($('admForm').classList.contains('open')) setTimeout(() => $('admPw').focus(), 50); };
@@ -27600,6 +27602,7 @@ const METRO390={
    this.until=0;this.keys.clear();this.drag=null;const box=this.machine,p=this.purse,won=n=>n.toLocaleString('ko-KR')+'원';
    box.hidden=false;box.innerHTML='<div class="tmBox"><div style="background:linear-gradient(110deg,#133662,#076490);color:white;padding:16px 22px;font-size:20px">교통카드 발매 · 충전　<span style="font-size:14px">낙성대역 · 게임 전용</span></div><div style="padding:20px"><div style="margin-bottom:18px">가상 현금 '+won(p.cash)+'　│　'+(p.owned?'잔액 '+won(p.balance):'카드 없음')+'</div><h2></h2><p></p><div></div></div></div>';
    const title=box.querySelector('h2'),desc=box.querySelector('p'),buttons=desc.nextElementSibling;
+   addX(box.firstElementChild.firstElementChild,()=>{box.hidden=true;this.keys.clear()},{dk:1,np:1});
    const add=(label,fn,disabled=false)=>{const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=()=>{if(!box.contains(b))return;b.disabled=true;fn()};buttons.append(b)};
    const close=()=>{box.hidden=true;this.keys.clear()};
    if(mode==='home'){
@@ -29643,5 +29646,13 @@ const SPY450 = createSpy450({ app, scene, $, ui, net, WAL, INV, FEED, GAMES, RA,
 for (const [o, k] of [[NB, 'card'], [NB, 'tap'], [CAFE358, 'pickAt'], [CAFE358, 'tkStart']]) { const f = o[k]; o[k] = function (...a) { return SPY450.on ? false : f.apply(this, a); }; }   // 경기 중에는 이웃을 건드려도 정보 창 · 대화가 열리지 않게
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, p, ...a) { return up.call(this, dt, SPY450.eyePos() || p, ...a); }; }
 TICKS.push(['spy450', dt => SPY450.tick(dt)]);
+
+/* ── v471: 모든 카드 오른쪽 위 X ── (글자로 적은 카드 목록은 close471.js · 여기는 게임 상태를 알아야 하는 카드) */
+mountClose471([
+  ['rc373pick', () => RC373.setView('chase'), { dk: 1 }],
+  ['nbTalk', () => CAFE358.tk ? CAFE358.tkEnd() : NB.talkEnd(), { dk: 1 }],
+  ['dvM', async () => { const X = DRV.X; if (X && X.i < X.idx.length && !(await ask('학과 시험을 그만둘까요? 지금까지 고른 답은 사라져요', { ok: '그만두기', no: '계속 풀기' }))) return; DRV.closeM(); if (DRV.on) DRV.ui(); }, { in: '.dvMc' }],
+  ['evP', async () => { if ($('evP').classList.contains('jr')) return EV.act('jr'); if (await ask(EV.mode === 'hd' ? '호데이 나눔을 마칠까요?' : '노방전도를 마칠까요?', { ok: '마치기', no: '계속하기' })) if (EV.on) EV.exit(); }]
+]);
 
 boot();
