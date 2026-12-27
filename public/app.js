@@ -23,7 +23,7 @@ import { createSpy450 } from './spy450.js?v=470';   // v453: 정탐꾼과 파수
 import { store464, small464 } from './goods464.js?v=469';   // v464: 편의점 실제 상품
 import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
-import { createTitleBgm } from './title475.js?v=475';   // v475: 메인화면에서 모리아 레코드 곡 돌아가며 틀기
+import { createTitleBgm } from './title476.js?v=476';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
@@ -22465,7 +22465,7 @@ function bgmStart() {
 }
 function bgmStop(fade = 1.2) { if (!BGM.ctx) return; BGM.on = false; const C = BGM.ctx; BGM.gain.gain.cancelScheduledValues(C.currentTime); BGM.gain.gain.setValueAtTime(BGM.gain.gain.value, C.currentTime); BGM.gain.gain.linearRampToValueAtTime(0, C.currentTime + fade);
   setTimeout(() => { if (!BGM.on && BGM.timer) { clearInterval(BGM.timer); BGM.timer = null; } }, fade * 1000 + 100); $('tSound').textContent = '🔈'; }
-// v475: 메인화면 음악 = 모리아 레코드 곡 (유튜브) · 틀 수 없을 때만 위의 피아노
+// v476: 메인화면 음악 = 모리아 레코드 곡 (유튜브) · 틀 수 없을 때만 위의 피아노
 const TBGM = createTitleBgm({ $, net: { get ready() { return net.ready; }, get D() { return net.D; }, get db() { return net.db; } }, defaults: () => REC_ALBUMS, valid: v => /^[\w-]{11}$/.test(v || ''), sold: A => REC.sold(A), loadYT: () => recYT(),
   piano: { on: () => BGM.on, start: () => bgmStart(), stop: f => bgmStop(f) }, inTour: () => TT.tour });
 $('tSound').addEventListener('click', e => { e.stopPropagation(); if (MED.q) { MED.toggle(); return; } TBGM.on ? TBGM.mute() : TBGM.start(); try { localStorage.setItem('moriahSound', TBGM.on ? '1' : '0'); } catch (_) {} });
