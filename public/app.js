@@ -11,6 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
 import { shop436, Interiors436 } from './interior436.js?v=464';   // v436: 가게들의 실제 입체 내부
+import { createGomtang470 } from './gomtang470.js?v=470';   // v470: 모리아 곰탕 — 들어가서 주문하고 먹는 식당
 import { createMarket438, MK_CAP } from './market438.js?v=466';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
@@ -6734,21 +6735,22 @@ class Exterior {
     // ── 2) 짙은 회색 타일 4층 (x 24~33.5) — 왼쪽 세로 긴 창 줄 · 오른쪽 흰 틀 띠창 · 지휘 학원 검은 간판 · 1층 기와 차양 한식당 · 옥상 접시 안테나 ──
     if(facadeDetail){
       services319(g,26.07,FZ,13.27,[6.67,9.83]);
-      blade319(g,26.42,FZ,'삼계탕','#8c3326');
+      blade319(g,26.42,FZ,'곰탕','#8c3326');
     }
-    { const x0 = 24.1, x1 = 33.5, H = 13.4; bx(g, x1 - x0, H, FZ - BZ, darkTile, (x0 + x1) / 2, H / 2, (FZ + BZ) / 2);
+    { const x0 = 24.1, x1 = 33.5, H = 13.4; const F1 = 3.5;   // v470: 1층은 모리아 곰탕 (안으로 들어가는 방) — 서쪽 계단칸 · 뒤쪽 · 동쪽 벽만 남기고 비움
+      bx(g, x1 - x0, H - F1, FZ - BZ, darkTile, (x0 + x1) / 2, (H + F1) / 2, (FZ + BZ) / 2); bx(g, 1.94, F1, FZ - BZ, darkTile, x0 + 0.97, F1 / 2, (FZ + BZ) / 2); bx(g, x1 - x0 - 1.94, F1 + 0.5, 1.18 - BZ, darkTile, (x0 + 1.94 + x1) / 2, F1 / 2 - 0.25, (1.18 + BZ) / 2); bx(g, 0.14, F1 + 0.5, FZ - 1.18, darkTile, x1 - 0.07, F1 / 2 - 0.25, (FZ + 1.18) / 2);
       for (const wx of [x0 + 0.7, x0 + 1.6]) for (let f = 1; f < 4; f++) { bx(g, 0.6, 2.4, 0.08, winD, wx, f * 3.3 + 1.6, FZ + 0.02, E); bx(g, 0.7, 0.08, 0.14, white, wx, f * 3.3 + 0.4, FZ + 0.05, E); }
       ribbon(x0 + 3.0, x1 - 0.6, 5.0, 1.7, FZ + 0.02, 4); ribbon(x0 + 3.0, x1 - 0.6, 8.4, 1.5, FZ + 0.02, 4); bx(g, 3.2, 1.3, 0.08, winD, x0 + 4.8, 11.6, FZ + 0.02, E);
       front(new THREE.PlaneGeometry(4.4, 0.6), sign('서울 지휘 아카데미', '#1a1a1d', '#f4f4f4', 4.4, 0.6, 'n'), x0 + 6.4, 6.75, FZ + 0.08);
-      bx(g, x1 - x0 - 2.2, 2.6, 0.1, warm, (x0 + x1) / 2 + 0.9, 1.3, FZ + 0.03, E);   // 1층 식당 유리
-      shop436({ g, x: (x0 + x1) / 2 + 0.9, y: 1.36, z: FZ + 0.125, rot: 0, w: x1 - x0 - 2.3, h: 2.44, sill: .14, d: 6.4, kind: 'korean', title: '삼계탕', items: ['삼계탕', '설렁탕', '수육'], food: [49], theme: { lamp: 'pendant', shade: '#3a2a20' }, seed: 28 });
+      GOM470.build();   // 유리문 · 창 · 방 · 사람들
       { const roofT = canvasTex(128, 64, (c, w, h) => { c.fillStyle = '#26272a'; c.fillRect(0, 0, w, h); c.fillStyle = '#3b3d41'; for (let x = 0; x < w; x += 8) c.fillRect(x, 0, 4, h); }, { repeat: true }); roofT.repeat.set(6, 1); const rm = new THREE.MeshStandardMaterial({ map: roofT, roughness: 0.7 });
-        const W = x1 - x0 - 1.6, cx = (x0 + x1) / 2 + 0.8, eave = new THREE.Mesh(new THREE.BoxGeometry(W, 0.12, 1.5), rm); eave.position.set(cx, 3.0, FZ + 0.65); eave.rotation.x = 0.38; eave.castShadow = true; g.add(eave);
-        bx(g, W, 0.16, 0.18, black, cx, 3.27, FZ + 0.05); bx(g, W + 0.1, 0.1, 0.12, mat('ebWood', { color: '#5a3a24', roughness: 0.6 }), cx, 2.72, FZ + 1.3, E);   // 기와 마루 · 서까래 끝
-        front(new THREE.PlaneGeometry(4.8, 0.75), sign('삼계탕 · 설렁탕', '#f6f2ea', '#b3262c', 4.8, 0.75), cx, 3.75, FZ + 0.06); }
+        const W = x1 - x0 - 1.6, cx = (x0 + x1) / 2 + 0.8, eave = new THREE.Mesh(new THREE.BoxGeometry(W, 0.12, 1.5), rm); eave.position.set(cx, 3.3, FZ + 0.65); eave.rotation.x = 0.38; eave.castShadow = true; g.add(eave);
+        bx(g, W, 0.16, 0.18, black, cx, 3.57, FZ + 0.05); bx(g, W + 0.1, 0.1, 0.12, mat('ebWood', { color: '#5a3a24', roughness: 0.6 }), cx, 3.02, FZ + 1.3, E);   // 기와 마루 · 서까래 끝
+        bx(g, 4.5, 0.62, 0.07, mat('ebWood', { color: '#5a3a24', roughness: 0.6 }), cx, 3.4, FZ + 1.4); front(new THREE.PlaneGeometry(4.36, 0.5), sign('모리아 곰탕 · 설렁탕', '#f6f2ea', '#b3262c', 4.36, 0.5), cx, 3.4, FZ + 1.445); }   // 처마 끝 간판
       bx(g, 1.2, 2.4, 0.1, black, x0 + 1.1, 1.2, FZ + 0.03, E);   // 지하 학원 입구
       roofTop(x0, x1, H, { cap: darkTile, dish: true, ac: 2 });
-      this.colliders.push({ x1: x0, x2: x1, z1: BZ, z2: FZ + 0.25 }); this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x0, 0, BZ), new THREE.Vector3(x1, H, FZ + 0.25))); }
+      this.colliders.push({ x1: x0, x2: x0 + 1.94, z1: BZ, z2: FZ + 0.25 }, { x1: x0, x2: x1, z1: BZ, z2: 1.2 }, { x1: x1 - 0.16, x2: x1, z1: 1, z2: FZ + 0.25 }, ...GOM470.cols);
+      for (const [a, b, y, z] of [[x0, x1, F1 + 0.35, 1.2], [x0, x0 + 1.94, 0, 1.2], [x1 - 0.16, x1, 0, 1.2]]) this.camBoxes.push(new THREE.Box3(new THREE.Vector3(a, y - 0.75, z), new THREE.Vector3(b, H, FZ + 0.25))); this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x0, -1, BZ), new THREE.Vector3(x1, H, 1.2))); }
     // ── 3) 갈색 타일 5층 (x 33.5~43.6) — 서쪽 앞 모서리 둥글게 · 짙은 띠창 · 회색 스튜디오 간판 판 · 1층 짙은 타일 + 남색 간판 ──
     { const x0 = 33.6, x1 = 43.6, H = 16.8, r = 2.4, sh = new THREE.Shape(); sh.moveTo(x0, -BZ); sh.lineTo(x1, -BZ); sh.lineTo(x1, -FZ); sh.lineTo(x0 + r, -FZ); sh.absarc(x0 + r, -FZ + r, r, -Math.PI / 2, -Math.PI, true); sh.lineTo(x0, -BZ);
       const geo = new THREE.ExtrudeGeometry(sh, { depth: H-3.18, bevelEnabled: false, curveSegments: 12 }); geo.rotateX(-Math.PI / 2); const me = new THREE.Mesh(geo, brownTile); me.position.y=3.18;me.castShadow = true; me.receiveShadow = true; g.add(me);
@@ -7006,10 +7008,7 @@ class Exterior {
       roofTop(x0, x1, H, { ac: 3 });
       this.colliders.push({ x1: x0, x2: x1, z1: BZ, z2: FZ + 0.25 }); this.camBoxes.push(new THREE.Box3(new THREE.Vector3(x0, 0, BZ), new THREE.Vector3(x1, H, FZ + 0.25))); }
     // Details on the restaurant and studio row next to Moriah Hall.
-    for(const [x,title,sub,i] of [[27.1,'삼계탕','포장 주문',0],[32.27,'설렁탕','식사 메뉴',1],[36.1,'카케어','썬팅 상담',2],[41.9,'스튜디오','댄스 클래스',3]]){
-    if(i<2){      poster343(g,x,1.45,FZ+.236,0,.76,1.19,title,sub,i);
-      bx(g,.83,1.26,.095,mat('studioFrame343',{color:0x382e28}),x,1.45,FZ+.178,E);
-}
+    for(const [x,title,sub,i] of [[36.1,'카케어','썬팅 상담',2],[41.9,'스튜디오','댄스 클래스',3]]){
       for(const y of [4.02,7.41,10.8]){
         bx(g,1.23,.087,.35,granite,x,y,FZ+.14,E);
         bx(g,.046,1.69,.095,black,x,y+.87,FZ+.09,E);
@@ -13421,6 +13420,7 @@ class World {
     if(lv===1&&x< -118&&z>=16&&z<SR1+1.8)return SITE_Y+dyX(x)+edge402(x)+(z>SR1+.1?.17:.005);
     if(lv===1&&x>5.1&&x<14.9&&z>=BW1+1.3&&z<GS_Z345+3.8)return SITE_Y+dyX(10)+GS_Y345;
     if ((lv === 1 || lv === -1) && inRampXZ(x, z) && !(lv === 1 && y > base + FH - 1.2 && z > 0.5)) return Math.max(rampY(z), base + 0.02 - (lv === 1 ? 9 : 0));   // 주차장 경사로 (v194: 2층 중층 위는 제외)
+    if (lv === 1 && (GOM470.inside(x, z) || GOM470.step(x, z))) return GOM470.floor(x, z);   // v470: 곰탕집 바닥은 평평
     if (lv === 1 && TUN.in(x, z) && y < TUN.floor(x, z) + 2.0) return TUN.floor(x, z);   // v143: 북쪽 연결 터널
     let gy = lv === 1 && !this.inside(x, z) ? (LOWN.in(x, z) ? LOWN.y(x, z) : CHR.in(x, z) ? SITE_Y + CHR.y(x) : WLG.in(x, z) ? SITE_Y + WLG.y(x) : WSR.in(x, z) ? SITE_Y + WSR.y(z) : ALY.in(x, z) ? SITE_Y - ALY.dd(x, z) : SITE_Y) + dyX(x) : base + 0.02;
     const shf = this.bld.ctx && this.bld.ctx.shaft; if (shf && inShaftXZ(x, z)) gy = -1e9;   // 계단실: 층계참 · 계단 발판만
@@ -13611,6 +13611,7 @@ function poseRentalUmbrella(c, m, obj, open, seated) {
 function poseHand(c, m, h, obj, t, seated, buzz, eat = null) {   // 매 프레임 손 · 소품 위치
   if (!h || !obj) return; const A0 = c.arms[0], A1 = c.arms[1];
   if (h.t === 'prop' && /^mk/.test(h.id)) return MKT438.pose(c, m, h, obj, t, seated);   // v438
+  if (h.t === 'prop' && /^gk/.test(h.id)) return GOM470.pose(c, m, h, obj, t, seated);   // v470: 앉은 사람 앞의 곰탕 상
   if (h.t === 'prop' && /^(dl|cv)/.test(h.id)) return JOB450.pose(c, m, h, obj);   // v452
   if (h.t === 'prop' && /^cl\d$/.test(h.id)) return poseCleanKit(c, m, obj, t);   // v266
   if (h.t === 'prop' && h.id === 'vc') { const mv = c.ph !== obj.userData.lp; obj.userData.lp = c.ph; return poseVacuum(c, m, obj, t, mv); }   // v267
@@ -15639,7 +15640,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
-      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '강감찬 조형물 · 인헌시장 입구', e: '⭐', x: 185.1, z: -26.6, c: '#c99a00' }, { n: '인헌2길 골목', e: '🏘', x: 130, z: -39.7, c: '#4a7a9a' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n: '배달 알바 · 카페 픽업대', e: '🛵', x: 1.6, z: 14.4, c: '#1c5fa8' }, { n: '배달 알바 · 시장 픽업대', e: '🛵', x: 171.6, z: -26, c: '#1c5fa8' }, { n:'GS25 인헌길점 · 편의점 알바',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
+      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 곰탕', e: '🍲', x: 29.7, z: 11.6, c: '#8c3326' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '강감찬 조형물 · 인헌시장 입구', e: '⭐', x: 185.1, z: -26.6, c: '#c99a00' }, { n: '인헌2길 골목', e: '🏘', x: 130, z: -39.7, c: '#4a7a9a' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n: '배달 알바 · 카페 픽업대', e: '🛵', x: 1.6, z: 14.4, c: '#1c5fa8' }, { n: '배달 알바 · 시장 픽업대', e: '🛵', x: 171.6, z: -26, c: '#1c5fa8' }, { n:'GS25 인헌길점 · 편의점 알바',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
       { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 47.5, z: 11.6, c: '#c99a00' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '인헌중고 정류장 · 사당 방면', e: '🚌', x: 126, z: BW0 - 1.5, c: '#2f6fb0' }, { n: '모리아홀 건너편 정류장 · 낙성대 방면', e: '🚌', x: 49, z: BW1 + 2, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
@@ -17948,7 +17949,7 @@ const NB = { d: {}, W: [], g: null, near: null, open: null, logs: {}, spT: 2, to
     const stop = (x, z, t, say, o = {}) => { go(x - dir * 1.2); L.push({ x, z, lane: 1, task: { t, ry: Math.PI, say, ...o } }); go(x + dir * 1.5); };
     const east = Math.random() < 0.55;   // 할 일이 동쪽(새 거리)인지 서쪽(모리아홀 · 교회)인지
     if (east) {   /* v218: 대부분은 동서로 지나가기만 · 가끔 잠깐 들르기 */
-      if (r < 0.1 && T !== 'dlv') stop(28.8, 11.1, [1.2, 1.8], ['(삼계탕집으로 들어가요 🍲)', '여기 설렁탕 국물 진하대요'], { enter: 1 });
+      if (r < 0.1 && T !== 'dlv') stop(28.8, 11.1, [1.2, 1.8], ['(곰탕집으로 들어가요 🍲)', '여기 설렁탕 국물 진하대요'], { enter: 1 });
       else if (r < 0.22) stop(62 + Math.random() * 14, 11.8, [2.5, 4.5], ['(댄디 쇼윈도를 흘끗 봐요 👞)', '구두 예쁘다…'], { look: 0 });
       else if (r < 0.32 && T !== 'dlv') stop(95.5 + Math.random() * 5, 11.0, [1.2, 1.8], ['(약국에 들러요 💊)', '(분식집에서 떡볶이 포장 🍢)'], { enter: 1 }); }
     else if (r < 0.7) {
@@ -18394,8 +18395,8 @@ const AYA = { want: false, on: false, spots: null,   // v125: 아이야홀 접�
   near(p) { if (app.bld.current !== 12 || !this.spots) return false; return this.spots.some(([x, z, ax, h]) => ax === 'x' ? Math.abs(p.z - z) < 1.3 && Math.abs(p.x - x) < h + 0.3 : Math.abs(p.x - x) < 1.3 && Math.abs(p.z - z) < h + 0.3); },
   toggle() { this.want = !this.want; ui.toast(this.want ? '🪟 파티션을 펼쳐 방을 나눴어요' : '🪟 파티션을 접어 방을 하나로 열었어요'); if (net.joined) net.D.set(net.D.ref(net.db, 'aya/pt'), this.want).catch(() => {}); } };
 function nearSeat(p) {
-  const ctx = app.bld.ctx, xs = app.bld.current === 1 ? BUS349.seats() : []; if (!ctx || (!ctx.seats && !xs.length)) return null; let b = null, bd = 0.8;
-  for (const st of (ctx.seats || []).concat(xs)) { const d = Math.hypot(st.x - p.x, st.z - p.z); if (d < bd && p.y > st.fy - 0.35 && p.y < st.y + 0.35 && !seatTaken(st)) { bd = d; b = st; } }
+  const ctx = app.bld.ctx, xs = app.bld.current === 1 ? BUS349.seats().concat(GOM470.seats()) : []; if (!ctx || (!ctx.seats && !xs.length)) return null; let b = null, bd = 9;
+  for (const st of (ctx.seats || []).concat(xs)) { const d = Math.hypot(st.x - p.x, st.z - p.z); if (d < bd && d < (st.r || 0.8) && p.y > st.fy - 0.35 && p.y < st.y + 0.35 && !seatTaken(st)) { bd = d; b = st; } }
   return b;
 }
 /* ── 진동벨 소리 ── */
@@ -19263,7 +19264,7 @@ class WeatherFX {   // 빗줄기(선) · 눈송이(점) — 카메라 주변 상
     const st = canvasTex(32, 32, (c, w, h) => { const gr = c.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     this.snow = new THREE.Points(sg, new THREE.PointsMaterial({ map: st, size: 0.2, transparent: true, depthWrite: false, opacity: 0.95, color: '#ffffff' })); this.snow.frustumCulled = false; this.snow.visible = false; scene.add(this.snow);
   }
-  hide(x, y, z) { const h=y-SITE_Y-dyX(x); if(h<(x>5.2&&x<14.8&&z>BW1?GS_Y345+5:3.35)&&((x>96&&x<114&&z>4.5&&z<(x<104.2?10:16.4))||(x>5.2&&x<14.8&&z>GS_Z345&&z<GS_Z345+4.6)))return true; if(x>173.45&&x<177.55&&z>-47&&z<-31.4&&h<4.1-.31*Math.abs(x-175.5))return true;return Math.abs(x) < HX + 0.05 && z > -HZN - 0.05 && z < HZ + 0.05 && y < 60; }   // 건물 안 (지붕 아래)
+  hide(x, y, z) { const h=y-SITE_Y-dyX(x); if (h < 3.4 && GOM470.inside(x, z)) return true; if(h<(x>5.2&&x<14.8&&z>BW1?GS_Y345+5:3.35)&&((x>96&&x<114&&z>4.5&&z<(x<104.2?10:16.4))||(x>5.2&&x<14.8&&z>GS_Z345&&z<GS_Z345+4.6)))return true; if(x>173.45&&x<177.55&&z>-47&&z<-31.4&&h<4.1-.31*Math.abs(x-175.5))return true;return Math.abs(x) < HX + 0.05 && z > -HZN - 0.05 && z < HZ + 0.05 && y < 60; }   // 건물 안 (지붕 아래)
   update(dt, cam, rK, sK) {
     if (!cam) return; const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, R = this.R, H = this.H, y0 = cy - 8;
     this.rain.visible = rK > 0.03; this.snow.visible = sK > 0.03;
@@ -19769,7 +19770,7 @@ const INV = { d: { it: {}, eq: [], bd: {}, cr: {}, st: { gr: [], rt: 0, pr: 0 },
 // 모리아 양심 우산: 보증금은 대여 상태와 함께 저장하고, 카페 반납 때만 환급한다.
 const UMB = { FEE: 100,
   rainy() { return WX.ok === true && (WX.kind === 'rain' || WX.kind === 'storm'); },
-  openAt(p, floor = app.bld?.current) { return !!p && !!app.world && !((ELV.on || app.jbIn) && p === app.player.pos) && WX.on && WX.ok && ['rain', 'storm', 'snow'].includes(WX.kind) && floor === 1 && !app.world.inside(p.x, p.z) && !TUN.in(p.x, p.z) && !inRampXZ(p.x, p.z); },
+  openAt(p, floor = app.bld?.current) { return !!p && !!app.world && !((ELV.on || app.jbIn) && p === app.player.pos) && WX.on && WX.ok && ['rain', 'storm', 'snow'].includes(WX.kind) && floor === 1 && !app.world.inside(p.x, p.z) && !TUN.in(p.x, p.z) && !inRampXZ(p.x, p.z) && !GOM470.inside(p.x, p.z); },
   loan() { return WAL.d.umbLoan || null; },
   deposit() { return this.loan()?.deposit === this.FEE ? this.FEE : 0; },
   atDesk() { return app.state === 'play' && app.bld.current === 1 && !app.player?.seat && CAFE.desk(app.player.root.position); },
@@ -19893,6 +19894,7 @@ function applyEquip(c, list) {
 function makeProp(id) {
   if (/^(dl|cv)/.test(id)) return JOB450.prop(id);   // v452: 배달 가방 · 편의점 조끼와 스캐너
   if (/^mk/.test(id)) return MKT438.prop(id);   // v438: 장바구니 · 길거리 음식
+  if (/^gk/.test(id)) return GOM470.prop(id);   // v470: 곰탕 한 상
   if (/^cl\d$/.test(id)) return makeCleanKit(+id.slice(2));   // v266: 청소 집게 + 봉투
   if (id === 'vc') return makeVacuum();   // v267: 진공청소기
   if (id === 'mp') return makeMop();   // v268: 밀대
@@ -20242,7 +20244,7 @@ Object.assign(VIT, {
   wearS() { const W = this.d.wear || {}, O = this.d.own || {}; return (W.m && O.m ? 'm' : '') + (W.u && O.u ? 'u' : ''); },
   setWear(w, on) { (this.d.wear ||= {})[w] = on ? 1 : 0; this.save(); SICK.wear(app.player?.chibi, this.wearS()); ui.toast(w === 'm' ? (on ? `😷 마스크를 썼어요 · 재채기가 옮지도, 옮기지도 않고 입김이 따뜻해서 한기가 덜 쌓여요 (보온 ${this.warmPct()}%)` : '😷 마스크를 벗었어요') : (on ? `🧣 목도리를 둘렀어요 · 바깥 한기가 절반만 쌓여요 (보온 ${this.warmPct()}%)` : '🧣 목도리를 풀었어요')); },
   winter() { const m = new Date().getMonth(); return m === 10 || m === 11 || m === 0 || m === 1; },
-  outside() { const pl = app.player; return !!pl && app.bld.current === 1 && !app.world.inside(pl.pos.x, pl.pos.z) && !PHARM.inside(pl.pos.x, pl.pos.z); },
+  outside() { const pl = app.player; return !!pl && app.bld.current === 1 && !app.world.inside(pl.pos.x, pl.pos.z) && !PHARM.inside(pl.pos.x, pl.pos.z) && !GOM470.inside(pl.pos.x, pl.pos.z); },
   sick(k, why) { if (k !== 'f' && this.on('vit') && Math.random() < 0.7) return; const c = this.cond(); if (c && c.k === k) { c.v = Math.min(1, c.v + 0.4); return; } if (c && c.k === 'f') return; if (c && c.v > 0.5 && k !== 'f') return;
     this.d.cond = { k, v: 1 }; this.d.cT = 0; this.save(); ui.toast(`${SICK_K[k].em} ${why} · 쉬거나 동쪽 거리 끝 💊 모리아 약국(24시)에 들러 봐요`); app.player?.bubble?.say(SICK_K[k].say[1]); this.ui(); },
   heal(k, amt, quiet) { const c = this.cond(); if (!c || (k && c.k !== k)) return false; c.v -= amt; if (c.v <= 0) { this.d.cond = null; this.d.cT = 0; if (!quiet) { ui.toast('😊 몸이 다 나았어요! 개운해요'); try { CLN.puff(app.player.pos.clone().setY(app.player.pos.y + 1.6), 14, '#fff3a8', 0.5, 0.2, 1, true); } catch (_) {} } } this.save(); this.ui(); return true; },
@@ -20529,7 +20531,7 @@ const PHARM = { x1: 96.12, x2: 103.0,   /* v351: 옆 GS25 칸까지 확장 (예�
 const GSROOM = {   // v351: 편의점 실내 — 들어가면 카메라도 매장 안 (벽 · 천장에서 멈춤 · 약국과 같은 방식)
   rooms: null,
   list() { if (this.rooms) return this.rooms; const zs = GS_Z345;
-    return this.rooms = [
+    return this.rooms = [ GOM470.room,
       { n: 'GS25 인헌길점', h: 2.91, sl: 1, fy: x => SITE_Y + dyX(x) + 0.18,
         in: (x, z) => (x > 104.32 && x < 113.88 && z > 4.6 && z < 16.36) || (x > 103.13 && x <= 104.32 && z > 4.6 && z < 9.88),
         clamp: c => { c.x = clamp(c.x, c.z > 9.7 ? 104.56 : 103.36, 113.65); c.z = clamp(c.z, 4.85, 16.12); },
@@ -21619,7 +21621,7 @@ class Player {
   }
   sitDown(st) { if (!this.chibi) return; this.seat = st; this.vel.set(0, 0, 0); this.sitK = 0; EAT.hotSaid = false; this.placeOnTable(); const h = this.hand;
     this.tag.position.y = NAME_TAG_Y.sit; this.setSeatActivity(''); if (this === app.player) seatUiEnter();
-    ui.toast(h && (h.t === 'cup' || (h.t === 'tray' && h.paid)) ? '앉았어요 · 한 모금 ☕ / 한 입 🥐 버튼으로 먹어요' : '앉았어요 · 활동과 대화를 시작해 보세요'); }
+    ui.toast(st.gom ? '차림표에서 골라 주문해 보세요' : h && (h.t === 'cup' || (h.t === 'tray' && h.paid)) ? '앉았어요 · 한 모금 ☕ / 한 입 🥐 버튼으로 먹어요' : '앉았어요 · 활동과 대화를 시작해 보세요'); }
   standUp() { const st = this.seat; if (!st) return; if (st.bus349 && !BUS349.leaving) { BUS349.bell(); return; } this.seat = null; this.tag.position.y = NAME_TAG_Y.stand; if (this === app.player && READ.on) READ.stop(); if (this.hand && this.hand.id === 'bibR') this.setHand({ t: 'prop', id: 'bib' }); this.liftFromTable(); if (this.bite) { this.bite.parent && this.bite.parent.remove(this.bite); this.bite = null; }
     const h = this.hand, left = h && h.t === 'tray' && h.paid ? h.items.filter(i => i.left > 0.25) : h && h.t === 'cup' && h.left > 0.25 ? [h] : [];
     if (left.length) ask(`남은 ${left.map(i => ITEM(i.id).name).join(', ')}을(를) 포장해서 가방에 넣을까요?`, { ok: '🥡 포장하기', no: '그냥 둘게요' }).then(y => { if (!y || this.hand !== h) return; left.forEach(i => { INV.add('f_' + i.id, 1, false); i.left = 0; }); ui.toast('🥡 포장해서 가방에 넣었어요 · 빈 그릇은 퇴식구에 정리해 주세요'); if (this.handObj) { this.handObj.parent && this.handObj.parent.remove(this.handObj); this.handObj = null; } });
@@ -22055,14 +22057,14 @@ class CameraController {
     const onRamp = !up348 && (lv === 1 || lv === -1) && inRampXZ(p.x, p.z) && !(lv === 1 && p.y > levelY(1) + FH - 1.2 && p.z > 0.5);
     const inTun = (lv === 1 || lv === -1) && TUN.in(p.x, p.z) && p.y < TUN.floor(p.x, p.z) + 2.2;
     const inPh = lv === 1 && PHARM.inside(p.x, p.z);
-    const gsR = lv === 1 && !inPh && !app.player?.seat ? GSROOM.at(p.x, p.z, p.y) : null;   // v351: 편의점 안
+    const gsR = lv === 1 && !inPh && (!app.player?.seat || app.player.seat.gom) ? GSROOM.at(p.x, p.z, p.y) : null;   // v351: 편의점 안
     const mkR = lv === 1 && !inPh && !gsR && MKT438.inAisle(p);   // v438: 인헌시장 골목 — 좌판 지붕 위로 넘어가지 않게
     const rampK = !up348 && (lv === 1 || lv === -1) && p.x > RMP.x1 - 1.2 && p.x < RMP.x2 + 1.2 && p.z > RMP.zE - 3 && p.z < RMP.zTop + 2.5
       ? smooth(RMP.x1 - 1.2, RMP.x1 + 0.1, p.x) * smooth(RMP.x2 + 1.2, RMP.x2 - 0.1, p.x) * smooth(RMP.zTop + 2.5, RMP.zTop - 0.2, p.z) * smooth(RMP.zE - 3, RMP.zE + 0.2, p.z) : 0;   // v294: 경사로 진입/이탈 부드러운 전환
     const tunK = (lv === 1 || lv === -1) && p.y < -1.2 && p.x > TUN.bx1 - 1.2 && p.x < TUN.sx2 + 1.2 && p.z > TUN.sz1 - 3 && p.z < TUN.sz2 + 2.5
       ? smooth(TUN.sz1 - 3, TUN.sz1 + 0.2, p.z) * smooth(TUN.sz2 + 2.5, TUN.sz2 - 0.3, p.z) * (p.z > TUN.bz1 && p.z < TUN.bz2 ? smooth(TUN.bx1 - 1.2, TUN.bx1 + 0.1, p.x) : smooth(TUN.sx1 - 1.2, TUN.sx1 + 0.1, p.x)) * smooth(TUN.sx2 + 1.2, TUN.sx2 - 0.1, p.x) : 0;
-    { const off = onRamp || inTun ? 1.05 : pk ? 1.2 : inPh || gsR || mkR ? 1.25 : 1.5; this.tyo = this.tyo == null ? off : lerp(this.tyo, off, 1 - Math.exp(-5 * dt)); }
-    this.target.set(p.x, p.y + this.tyo, p.z); this.frame++;
+    { const off = onRamp || inTun ? 1.05 : pk ? 1.2 : pl?.seat?.gom ? (innerHeight < 480 ? .3 : .55) : inPh || gsR || mkR ? 1.25 : 1.5; this.tyo = this.tyo == null ? off : lerp(this.tyo, off, 1 - Math.exp(-5 * dt)); }
+    this.target.set(p.x, p.y + this.tyo, p.z); if (pl?.seat?.gom) { this.target.x += Math.sin(pl.seat.ry) * .2; this.target.z += Math.cos(pl.seat.ry) * .2; } this.frame++;
     const inside = world.inside(p.x, p.z) || onRamp;
     const shoulder=shoulderMode&&app.state==='play'&&lv===1&&!inside&&!inTun&&!inPh&&!gsR&&!mkR&&!pk&&!app.player.seat;
     this.shoulderK=lerp(this.shoulderK||0,shoulder?1:0,1-Math.exp(-7*dt));
@@ -22132,7 +22134,7 @@ class CameraController {
     }
     if (lv === 1 && !inside) allowed = ALLEY440.cam(this.target, dir, allowed);   // v440: 인헌2길 골목
     if (gsR) {   // v351: 편의점 안 — 매장 벽 · 천장 안쪽에서 멈춤
-      allowed = Math.min(allowed, 2.8, this.castWalls2D(this.target, dir, Math.min(allowed, 2.8), gsR.walls, 0.26, 0.18));
+      const gm = pl?.seat?.gom ? 2.35 : 2.8; allowed = Math.min(allowed, gm, this.castWalls2D(this.target, dir, Math.min(allowed, gm), gsR.walls, 0.26, 0.18));
       const den = dir.y + (gsR.sl ? SLOPE_S * dir.x : 0);
       if (den > 0.02) { const tC = (gsR.fy(this.target.x) + gsR.h - 0.24 - this.target.y) / den; if (tC > 0) allowed = Math.min(allowed, Math.max(0.55, tC)); }
     }
@@ -22836,7 +22838,7 @@ class Remote {
       const hsCnt = hsSk && HS.ph() === 'hide'; HS.setSeekerVest(this.chibi, hsSk, dt); HS.setFlashlight(this.chibi, hsSk && !hsCnt, dt, true); if (hsCnt && this.chibi) { this.chibi.arms[0].rotation.x = this.chibi.arms[1].rotation.x = -2.05; this.chibi.arms[0].rotation.z = 0.22; this.chibi.arms[1].rotation.z = -0.22; this.chibi.head.rotation.x = 0.2; }   // v289 · v296: 멀티 술래 카운트 중엔 눈 가리기(후레시 끔) · 찾기 시작 시 후레시 점등
       HS.tickCaught(this.chibi, dt);   // v285: 잡혔을 때 놀람 → 아쉬움 표정 · 제스처
       if (this.sk === 'c' || this.sk === 'f') { this._sn = (this._sn ?? 8 + Math.random() * 10) - dt; if (this._sn < 0) { this._sn = 12 + Math.random() * 14; SICK.sneeze(this.chibi, this.bubble, this.chibi.head.getWorldPosition(new THREE.Vector3())); } }   // v276: 다른 사람 재채기 (옮을 수 있어요)
-      this._br = (this._br ?? Math.random() * 3) - dt; if (this._br < 0) { this._br = 2.4 + Math.random() * 1.5; const rp = this.root.position; if (VIT.winter() && app.bld.current === 1 && (this.d.floor ?? 1) === 1 && !app.world.inside(rp.x, rp.z) && !PHARM.inside(rp.x, rp.z) && rp.distanceTo(app.player.pos) < 22) SICK.breath(this.chibi, this.root); }
+      this._br = (this._br ?? Math.random() * 3) - dt; if (this._br < 0) { this._br = 2.4 + Math.random() * 1.5; const rp = this.root.position; if (VIT.winter() && app.bld.current === 1 && (this.d.floor ?? 1) === 1 && !app.world.inside(rp.x, rp.z) && !PHARM.inside(rp.x, rp.z) && !GOM470.inside(rp.x, rp.z) && rp.distanceTo(app.player.pos) < 22) SICK.breath(this.chibi, this.root); }
       if ((this.d.anim || '').includes('@') && this.hand?.id !== 'umb') { this.rentalUmb ??= makeProp('umb'); poseRentalUmbrella(this.chibi, this.model, this.rentalUmb, umbrellaOpen, m === 'sit'); }
       else if (this.rentalUmb) { this.rentalUmb.parent?.remove(this.rentalUmb); this.rentalUmb = null; }
       const eq = (SOC.roster[this.id] && SOC.roster[this.id].e) || ''; if (eq !== this._eqS) { this._eqS = eq; applyEquip(this.chibi, eq ? eq.split(',') : []); } }
@@ -28178,6 +28180,7 @@ function loop() {
     const F = floorInfo(app.state === 'elev' ? ELV.lv : lv === 1 && p.y > FH - 1.2 ? 2 : lv);
     if(app.jbIn)ui.where(...JOB450.home.st.title());else if(lv===1&&!inside&&p.z>BW1+.2)ui.where('1F',p.x< -706?'사당역 건너편':p.x< -550?'사당동 상점가 건너편':p.x< -360?'예술인마을 건너편':p.x< -145?'까치고개 건너편':p.x<41?'모리아홀 건너편':p.x<96?'해오름교회 앞':p.x>222?'낙성대역 8번 출구':'남부순환로 상점가',p.x< -250?'낙성대역 방면 오르막':p.x<41?'낙성대역 방면으로 이어져요':'횡단보도로 건너가세요');
     else if(lv===1&&!inside&&p.z>23&&crossing406(p.x)!==undefined)ui.where('1F','남부순환로 횡단보도',pedestrian406(crossing406(p.x))?'보행 신호 · 건너세요':'보행 신호를 기다리세요');
+    else if (lv === 1 && GOM470.was) ui.where('1F', '모리아 곰탕', '빈자리에 앉으면 주문할 수 있어요');
     else if (lv === 1 && !inside && app.state !== 'elev') ui.where('1F',p.x< -706?'사당역 앞':p.x< -550?'사당동 상점가':p.x< -360?'예술인마을 방면':p.x< -145?'까치고개':p.x< -115?'남부순환로':'모리아홀 앞 광장',p.x< -706?'낙성대역 방면으로 돌아갈 수 있어요':p.x< -115?(p.x< -260?'사당역 방면 내리막':p.x< -235?'관악까치자연길':'까치고개 오르막'):'정문으로 들어가 보세요');
     else ui.where(F.key, F.name, F.sub);
     const sd = app.state === 'play' && app.bld.ctx && app.bld.ctx.shaftDoors ? app.bld.ctx.shaftDoors.find(D => Math.abs(p.x - SH.dx) < 0.85 && Math.abs(p.z - SH.z2) < 1.1 && Math.abs(p.y - (levelY(lv) + D.y)) < 1.3) : null;
@@ -28565,46 +28568,6 @@ function eastNightStreet(g,station=false,player322=null){
   const box=new THREE.BoxGeometry(),ball=new THREE.SphereGeometry(1,12,9);
   function part(parent,geo,m,x,y,z,w,h,d){
     const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o);return o;
-  }
-  if(!station)for(const [cx,w,z,h,warm] of [[29.7,7.12,10.11,2.55,true]]){
-    const tex=canvasTex(1536,512,(c,W,H)=>{
-      const R=rng(warm?24:29);
-      function rect(col,x,y,w,h){c.fillStyle=col;c.fillRect(x,y,w,h)}
-      const grad=c.createLinearGradient(0,0,0,H);
-      grad.addColorStop(0,'#291f22');grad.addColorStop(.45,warm?'#bf7a42':'#537996');grad.addColorStop(1,'#141723');
-      rect(grad,0,0,W,H);
-      for(let i=0;i<6;i++){
-        const x=i*256;
-        rect('#211d22',x,110,9,284);
-        for(let j=0;j<3;j++){
-          const y=184+j*55;
-          rect('#352c29',x+10,y,236,9);
-          for(let k=0;k<16;k++){
-            const l=13+R()*24;
-            rect(['#9e5836','#ece0b8','#313735','#58655a'][Math.floor(R()*4)],x+15+k*14,y-l,10,l);
-          }
-        }
-        if(warm){
-          rect('#281b16',x+124,0,4,90);
-          const glow=c.createRadialGradient(x+126,99,2,x+126,99,115);
-          glow.addColorStop(0,'#fff4b6');glow.addColorStop(1,'#ffc16800');rect(glow,x,0,255,225);
-          rect('#fff8bc',x+95,90,62,14);
-          rect('#261b18',x+15,344,228,13);rect('#241916',x+110,357,21,130);
-          for(const dx of [28,180]){rect('#40291e',x+dx,307,52,90);rect('#191618',x+dx,397,8,90)}
-        }else{
-          rect('#daefff',x+25,60,205,8);
-          for(let j=0;j<3;j++){c.beginPath();c.arc(x+120,303+j*42,61,0,Math.PI*2);c.fillStyle='#171921';c.fill();c.strokeStyle='#516777';c.lineWidth=4;c.stroke()}
-        }
-      }
-      for(let i=0;i<45;i++)rect('rgba(201,231,255,.09)',R()*W,0,R()*12,H);
-      rect('#231f22',0,479,W,33);
-    });
-    const pane=nightGlow(new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,roughness:.23,metalness:.18}),.18,1.55);
-    part(g,new THREE.PlaneGeometry(),pane,cx,h/2+.04,z,w,h,1);
-    for(let i=0;i<=6;i++)part(g,box,metal,cx-w/2+w*i/6,h/2+.04,z+.04,.047,h,.075);
-    const strip=nightGlow(new THREE.MeshStandardMaterial({color:0xeeeeee,emissive:warm?0xffbf73:0x8fcaff}),.1,3);
-    part(g,box,strip,cx,h+.05,z+.09,w,.036,.095);
-    for(let i=0;i<6;i++)part(g,box,strip,cx+w*((i+.5)/6-.5),h-.08,z+.11,.14,.04,.08);
   }
   const people=[],skin=new THREE.MeshStandardMaterial({color:0xae8267}),pants=new THREE.MeshStandardMaterial({color:0x242e41});
   for(const [i,x] of (station?[114,132,146,161,180,191,204,215,227,235,242,250]:[13,26,31,36,44,50]).entries()){
@@ -29681,9 +29644,14 @@ const MKT438 = createMarket438({ app, scene, $, ui, WAL, INV, VIT, CLN, FEED, ne
   winter: () => VIT.winter(), busy: () => !!(RACE.on || RIDE.k || BUS349.riding || METRO390.active || HS.lockActive() || EV.on || CLN.on || JOB450.on || JOB450.store.on) });
 TICKS.push(['mkt438', dt => MKT438.tick(dt)]);
 
+/* v470: 모리아 곰탕 — 들어가서 앉고 · 주문하고 · 간 맞춰 먹고 · 계산하기 */
+const GOM470 = createGomtang470({ app, scene, camera, $, ui, WAL, INV, VIT, CLN, net, makeChibi, animChibi, custLook, makeBubble, handLocal, addSteam, canvasTex, shop436, IN436, floorY: SITE_Y + dyX(26.06) + 0.03,
+  groundAt: (x, z) => app.world.groundAt(x, z, SITE_Y + dyX(x)), streetY: x => SITE_Y + dyX(x), busy: () => !!(RACE.on || RIDE.k || HS.lockActive() || EV.on || CLN.on || JOB450.on || JOB450.store.on || SPY450.on) });
+TICKS.push(['gom470', dt => GOM470.tick(dt)]);
+
 /* v446: 까치고개 장애물 달리기 — 달리는 동안에는 걷기 · 카메라 · 다른 주자의 위치를 이쪽에서 정해요 */
 const RUN446 = createRun446({ app, scene, $, ui, net, WAL, INV, GAMES, RA, Remote, makeChibi, animChibi, CHIBI_BY_ID, CHIBI_SET, canvasTex, nightGlow, CSS2DObject, ask, esc, dayKey, IS_TOUCH,
-  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 달릴 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 달릴 수 있어요' : RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || JOB450.on || JOB450.store.on ? '지금 하는 활동을 마친 뒤에 달릴 수 있어요' : '' });
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 달릴 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 달릴 수 있어요' : RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || GOM470.ord || JOB450.on || JOB450.store.on ? '지금 하는 활동을 마친 뒤에 달릴 수 있어요' : '' });
 { const up = Player.prototype.update; Player.prototype.update = function (dt, input, ...a) { if (this === app.player && RUN446.st !== 'idle' && app.bld.current === 1) return RUN446.drive(this, dt, input); return up.call(this, dt, input, ...a); }; }
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, ...a) { if (RUN446.st !== 'idle' && app.state === 'play' && app.bld.current === 1) return RUN446.cam(this, dt); return up.call(this, dt, ...a); }; }
 { const up = Remote.prototype.update; Remote.prototype.update = function (dt, show, ...a) { const o = RUN446.st !== 'idle' ? RUN446.others.get(this.id) : null; if (o) { RUN446.place(o, this, dt); a[0] = RUN446.lod.get(this.id) ?? a[0]; } up.call(this, dt, show, ...a); if (o && show) { RUN446.place(o, this, 0); RUN446.pose(this); } }; }
@@ -29692,12 +29660,12 @@ TICKS.push(['run446', dt => RUN446.tick(dt)]);
 /* v452: 배달 알바(카페 · 시장 → 동네 곳곳) · 편의점 알바(GS25 인헌길점) · 알바 등급 */
 const JOB450 = createJob450({ net, weekKey, esc, app, scene, camera, renderer, $, ui, WAL, INV, CLN, RA, RIDE, RIDE416, THR427, MMAP, dayKey, makeChibi, animChibi, custLook, makeBubble, canvasTex, nightGlow, CSS2DObject, IS_TOUCH,
   groundY: (x, z, y) => app.world.groundAt(x, z, y ?? SITE_Y + dyX(x) + 2),
-  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || SPY450.on || RIDE.job ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || GOM470.ord || SPY450.on || RIDE.job ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
 TICKS.push(['job450', dt => JOB450.tick(dt)]);
 
 /* v450: 정탐꾼과 파수꾼 — 여호수아 2장 술래잡기 (걷기 · 숨기 · 레이더는 숨바꼭질 것을 빌려 써요) */
 const SPY450 = createSpy450({ app, scene, $, ui, net, WAL, INV, FEED, GAMES, RA, HS, HSS, PED, Remote, makeChibi, animChibi, makeBubble, CHIBI_BY_ID, CHIBI_SET, canvasTex, nightGlow, CSS2DObject, ask, esc, dayKey, IS_TOUCH,
-  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 할 수 있어요' : RUN446.st !== 'idle' || RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || JOB450.on || JOB450.store.on ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '',
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 할 수 있어요' : RUN446.st !== 'idle' || RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || GOM470.ord || JOB450.on || JOB450.store.on ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '',
   quiet() { if (NB.talk) NB.talkEnd(); if (NB.open) NB.close(); if (CAFE358.tk) CAFE358.tkEnd(); if (CAFE358.open) CAFE358.closeCard(); if (PHARM.open) PHARM.close(); } });
 for (const [o, k] of [[NB, 'card'], [NB, 'tap'], [CAFE358, 'pickAt'], [CAFE358, 'tkStart']]) { const f = o[k]; o[k] = function (...a) { return SPY450.on ? false : f.apply(this, a); }; }   // 경기 중에는 이웃을 건드려도 정보 창 · 대화가 열리지 않게
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, p, ...a) { return up.call(this, dt, SPY450.eyePos() || p, ...a); }; }
