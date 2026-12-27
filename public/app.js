@@ -23,6 +23,7 @@ import { createSpy450 } from './spy450.js?v=470';   // v453: 정탐꾼과 파수
 import { store464, small464 } from './goods464.js?v=469';   // v464: 편의점 실제 상품
 import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
+import { createTitleBgm } from './title475.js?v=475';   // v475: 메인화면에서 모리아 레코드 곡 돌아가며 틀기
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
@@ -22442,7 +22443,10 @@ function bgmStart() {
 }
 function bgmStop(fade = 1.2) { if (!BGM.ctx) return; BGM.on = false; const C = BGM.ctx; BGM.gain.gain.cancelScheduledValues(C.currentTime); BGM.gain.gain.setValueAtTime(BGM.gain.gain.value, C.currentTime); BGM.gain.gain.linearRampToValueAtTime(0, C.currentTime + fade);
   setTimeout(() => { if (!BGM.on && BGM.timer) { clearInterval(BGM.timer); BGM.timer = null; } }, fade * 1000 + 100); $('tSound').textContent = '🔈'; }
-$('tSound').addEventListener('click', e => { e.stopPropagation(); if (MED.q) { MED.toggle(); return; } BGM.on ? bgmStop(0.6) : bgmStart(); try { localStorage.setItem('moriahSound', BGM.on ? '1' : '0'); } catch (_) {} });
+// v475: 메인화면 음악 = 모리아 레코드 곡 (유튜브) · 틀 수 없을 때만 위의 피아노
+const TBGM = createTitleBgm({ $, net: { get ready() { return net.ready; }, get D() { return net.D; }, get db() { return net.db; } }, defaults: () => REC_ALBUMS, valid: v => /^[\w-]{11}$/.test(v || ''), sold: A => REC.sold(A), loadYT: () => recYT(),
+  piano: { on: () => BGM.on, start: () => bgmStart(), stop: f => bgmStop(f) }, inTour: () => TT.tour });
+$('tSound').addEventListener('click', e => { e.stopPropagation(); if (MED.q) { MED.toggle(); return; } TBGM.on ? TBGM.mute() : TBGM.start(); try { localStorage.setItem('moriahSound', TBGM.on ? '1' : '0'); } catch (_) {} });
 // 저장된 프로필 (재방문 시 바로 입장)
 setTimeout(() => { try { NICK350.init(); } catch (e) { console.warn('[Moriah] nick350', e); } }, 0);   // v350
 const PROF = (() => { try { return JSON.parse(localStorage.getItem('moriahProfile') || 'null'); } catch (_) { return null; } })();
@@ -22459,7 +22463,7 @@ $('tQrBtn').addEventListener('click', e => { e.preventDefault(); e.stopPropagati
 function closeTitleQr() { $('tQrD').classList.remove('show'); $('tQrD').setAttribute('aria-hidden', 'true'); }
 $('tQrX').addEventListener('click', closeTitleQr);
 $('tQrD').addEventListener('click', e => { if (e.target === $('tQrD')) closeTitleQr(); });
-$('title').addEventListener('click', () => { if (!BGM.on) { let pref = '1'; try { pref = localStorage.getItem('moriahSound') ?? '1'; } catch (_) {} if (pref === '1') bgmStart(); } showMenu(); });
+$('title').addEventListener('click', () => { if (!TBGM.on) { let pref = '1'; try { pref = localStorage.getItem('moriahSound') ?? '1'; } catch (_) {} if (pref === '1') TBGM.start(); } showMenu(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('tQrD').classList.contains('show')) { closeTitleQr(); return; } if (!$('title').classList.contains('hide') && !$('tQrD').classList.contains('show') && app.state === 'lobby' && e.target.tagName !== 'INPUT') $('title').click(); });
 $('tEnter').addEventListener('click', () => { if (PROF && PROF.nick) { $('tMenu').classList.add('hide'); enter(); } else { $('tMenu').classList.add('hide'); openCharPick(); } });
 $('tChar').addEventListener('click', () => { $('tMenu').classList.add('hide'); openCharPick(); });
@@ -22955,7 +22959,7 @@ function enter() {
   camera.position.set(p404.x,p404.y+3.4,p404.z+7);
   camera.lookAt(p404.x,p404.y+1,p404.z);
   app.entryFrames404=3;
-  WX.apply(); bgmStop(2.5); app.qGrace357 = performance.now() + 3000;   // v357
+  WX.apply(); TBGM.leave(); app.qGrace357 = performance.now() + 3000;   // v357
   canvas.focus();
   netJoin(name, CHARACTERS[charIdx][0]);
 }
