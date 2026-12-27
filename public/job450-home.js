@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit } from './market438.js?v=466';
 import { SHOPS, OUTS, EM, homey, dst } from './job450-place.js?v=466';
-import { createStair450 } from './job450-stair.js?v=466';
+import { createStair450 } from './job450-stair.js?v=474';
 import { pack450, packOf, awning, plant, tube, INK, TEAL } from './job450-art.js?v=466';
 
 /* 배달지: 동네의 주택과 빌라, 가게(SHOPS)와 바깥(OUTS). k: h 주택 v 빌라 o 사무실 건물 s 가게 p 바깥. (wx,wz: 벽 위의 점 · nx,nz: 벽이 바라보는 쪽 · v: 빌라 층수, 없으면 1층 주택 · st: 벽에서 떨어져 서는 거리). x,z는 문 앞에 서는 자리 */

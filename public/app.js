@@ -22,7 +22,8 @@ import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
 import { createSpy450 } from './spy450.js?v=470';   // v453: 정탐꾼과 파수꾼
 import { store464, small464 } from './goods464.js?v=469';   // v464: 편의점 실제 상품
 import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
-import { createJob450 } from './job450.js?v=470';   // v452: 배달 · 편의점 알바
+import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
+import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
 import { addX, mountClose471 } from './close471.js?v=471';   // v471: 모든 카드 오른쪽 위 X 닫기 버튼
@@ -3015,7 +3016,7 @@ const RIDE = {
     this.place(C, dt); },
   /* 타기 · 내리기 */
   rentFoot(k, free) { const K = this.K[k]; if (!free && !WAL.spend(K.fee)) return ui.toast(`달란트가 부족해요 · ${K.em} ${K.n} ${K.fee} 달란트`); this.closePanel(); this.k = k; const pl = app.player;
-    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(this.sk); (pl.chibi && pl.model ? pl.model : pl.rig).add(this.mesh); { const P = this.mesh.userData.lp, sp = this.hl427 ||= new THREE.PointLight('#fff4dc', 0, 12, 1.4); sp.userData.lbKeep = 1; sp.position.set(P.x, P.y + 0.2, P.z + 1.5); P.par.add(sp); this.head = sp; if (!this.nfn) { this.nfn = 1; nightFns.push(n => { this.night = n; }); } } this.lyaw = undefined;   /* v224: 캐릭터 모형 안에 넣어 크기(1.35배)를 함께 */ this.ca = 0; this.kt = 0; if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (${free ? '배달 알바 무료' : `−${K.fee}`}) · 🪖 안전 헬멧도 썼어요! · ${IS_TOUCH ? '🛑 급브레이크 · 🔥 부스터 버튼을 써 보세요' : '스페이스 급브레이크 · Shift 부스터 · H 벨'}`); this.ui(); },
+    this.mesh = k === 'kick' ? this.mkKick() : k === 'bike' ? this.mkBike() : this.mkScoot(this.sk); (pl.chibi && pl.model ? pl.model : pl.rig).add(this.mesh); { const P = this.mesh.userData.lp, sp = this.hl427 ||= new THREE.PointLight('#fff4dc', 0, 12, 1.4); sp.userData.lbKeep = 1; sp.position.set(P.x, P.y + 0.2, P.z + 1.5); P.par.add(sp); this.head = sp; if (!this.nfn) { this.nfn = 1; nightFns.push(n => { this.night = n; }); } } this.lyaw = undefined;   /* v224: 캐릭터 모형 안에 넣어 크기(1.35배)를 함께 */ this.ca = 0; this.kt = 0; if (pl.seat) pl.standUp?.(); ui.toast(`${K.em} ${K.n}를 빌렸어요 (${free ? '활동 중 무료' : `−${K.fee}`}) · 🪖 안전 헬멧도 썼어요! · ${IS_TOUCH ? '🛑 급브레이크 · 🔥 부스터 버튼을 써 보세요' : '스페이스 급브레이크 · Shift 부스터 · H 벨'}`); this.ui(); },
   wkend() { const d = new Date(Date.now() + (net.skew || 0) + 9 * 3600e3).getUTCDay(); return d === 0 || d === 6 || /[?&]shuttle=1/.test(location.search); },   // v225: 셔틀 알바는 토 · 일 (한국 시간)
   /* v238: 🚗 운전석에 운전자(내 캐릭터 복제)가 앉아 보이고 · 차 위에 'OOO 운전중' 이름표 */
   seat(car, src, vk) { this.unseat(car); if (!src) return; const K = VEH.K[vk] || VEH.K.sedan, d = src.clone(true); d.visible = true; d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.updateMatrixWorld(true);
@@ -13591,6 +13592,7 @@ function poseHand(c, m, h, obj, t, seated, buzz, eat = null) {   // 매 프레�
   if (h.t === 'prop' && /^mk/.test(h.id)) return MKT438.pose(c, m, h, obj, t, seated);   // v438
   if (h.t === 'prop' && /^gk/.test(h.id)) return GOM470.pose(c, m, h, obj, t, seated);   // v470: 앉은 사람 앞의 곰탕 상
   if (h.t === 'prop' && /^(dl|cv)/.test(h.id)) return JOB450.pose(c, m, h, obj);   // v452
+  if (h.t === 'prop' && /^kv/.test(h.id)) return VISIT474.pose(c, m, h, obj);   // v474: 문고리 심방 선물 가방
   if (h.t === 'prop' && /^cl\d$/.test(h.id)) return poseCleanKit(c, m, obj, t);   // v266
   if (h.t === 'prop' && h.id === 'vc') { const mv = c.ph !== obj.userData.lp; obj.userData.lp = c.ph; return poseVacuum(c, m, obj, t, mv); }   // v267
   if (h.t === 'prop' && h.id === 'mp') return poseMop(c, m, obj, t);   // v268
@@ -15200,7 +15202,7 @@ const GW = { on: false, st: 'idle', q: [], t: 0,
   render() { VW.render(); },
 };
 /* ── v191: 📰 활동 소식 · 🏆 달란트 순위 ── */
-const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스', cl: '🧹 청소 · 플로깅 알바', mk: '🧺 인헌시장 장보기 심부름', dl: '🛵 배달 알바', cv: '🏪 편의점 알바' };
+const FEED_JOB = { job: '☕ 바리스타 알바', pt: '🏗 주차타워 알바', vl: '🔑 발렛 주차 알바', gd: '🦺 주차 안내 알바', lost: '🐑 잃어버린 양 찾기', rcoin: '🪜 계단 레이스', cl: '🧹 청소 · 플로깅 알바', mk: '🧺 인헌시장 장보기 심부름', dl: '🛵 배달 알바', cv: '🏪 편의점 알바', kv: '🚪 문고리 심방' };
 /* ── v266: 🧹 청소 알바 1단계 — 교회 · 모리아홀 주변 쓰레기 줍기 → 모리아홀 앞 분리수거장에서 종류별로 넣기 ──
    집게(오른손) + 봉투(왼손 · 담을수록 불룩) · 줍는 동작(허리 숙이기 · 집게 오므리기) · 먼지 풀풀 · 봉투로 휙 · 통 뚜껑 덜컥 · 반짝 */
 const CLN_BINS = [{ n: '플라스틱', c: '#2f7fd8', em: '🧴' }, { n: '캔 · 고철', c: '#d84a3a', em: '🥫' }, { n: '종이', c: '#3f9a4f', em: '📦' }, { n: '비닐', c: '#e6b81e', em: '🛍', ic: '♻' }, { n: '일반쓰레기', c: '#6f747a', em: '🗑', ic: '✕' }];
@@ -15618,7 +15620,7 @@ const MMAP = { X0: -272, X1: 272, Z0: -96, Z1: 112, PPM: 4, img: null, t: 0, tgt
   POI() { const L = [
       { n: '모리아홀 · 카페 모리아', e: '☕', x: DOOR_X, z: HZ + 1.2, c: '#2f5a46' }, { n: '모리아홀 앞마당', e: '⛲', x: 3.5, z: 15, c: '#4a7a9a' },
       { n: '시냇가푸른나무교회 본당', e: '⛪', x: -60, z: -24, c: '#7a3b2e' }, { n: '필로티 주차장', e: '🅿', x: -64, z: 4, c: '#3a6ea8' },
-      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 곰탕', e: '🍲', x: 29.7, z: 11.6, c: '#8c3326' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '강감찬 조형물 · 인헌시장 입구', e: '⭐', x: 185.1, z: -26.6, c: '#c99a00' }, { n: '인헌2길 골목', e: '🏘', x: 130, z: -39.7, c: '#4a7a9a' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n: '배달 알바 · 카페 픽업대', e: '🛵', x: 1.6, z: 14.4, c: '#1c5fa8' }, { n: '배달 알바 · 시장 픽업대', e: '🛵', x: 171.6, z: -26, c: '#1c5fa8' }, { n:'GS25 인헌길점 · 편의점 알바',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
+      { n: '분리수거장 · 청소 알바', e: '♻', x: 21.45, z: 14.2, c: '#2f7a5a' }, { n: '모리아 약국', e: '💊', x: 98.4, z: 10.6, c: '#2f8a55' }, { n: '모리아 곰탕', e: '🍲', x: 29.7, z: 11.6, c: '#8c3326' }, { n: '인헌시장 · 장보기 심부름', e: '🧺', x: 175.5, z: -30.2, c: '#b4501f' }, { n: '강감찬 조형물 · 인헌시장 입구', e: '⭐', x: 185.1, z: -26.6, c: '#c99a00' }, { n: '인헌2길 골목', e: '🏘', x: 130, z: -39.7, c: '#4a7a9a' }, { n: '모리아 레코드', e: '💿', x: 85.2, z: -22, c: '#8e2433' }, { n: '배달 알바 · 카페 픽업대', e: '🛵', x: 1.6, z: 14.4, c: '#1c5fa8' }, { n: '배달 알바 · 시장 픽업대', e: '🛵', x: 171.6, z: -26, c: '#1c5fa8' }, { n: '모리아 아파트', e: '🏢', x: 96.2, z: -20, c: '#4d7360' }, { n:'GS25 인헌길점 · 편의점 알바',e:'🏪',x:109.1,z:16.9,c:'#007ba6' },
       { n: '고물상', e: '🛒', x: 20, z: 9, c: '#6d5546' }, { n: '모리아 라이딩 대여소', e: '🛴', x: -20.5, z: 13.6, c: '#1f7a8a' }, { n: '모리아 운전학원', e: '🚗', x: 47.5, z: 11.6, c: '#c99a00' },
       {n:'GS25 모리아홀점',e:'🏪',x:10,z:GS_Z345-.6,c:'#007bab'},      { n: '인헌중고 정류장 · 사당 방면', e: '🚌', x: 126, z: BW0 - 1.5, c: '#2f6fb0' }, { n: '모리아홀 건너편 정류장 · 낙성대 방면', e: '🚌', x: 49, z: BW1 + 2, c: '#2f6fb0' }, { n: '인헌1가길 사거리', e: '🚦', x: -90, z: -54, c: '#8a6d1f' },
       { n: '생태다리', e: '🌳', x: ECO_X, z: (BW0 + BW1) / 2, c: '#3f7a3f' } ];
@@ -18247,8 +18249,8 @@ const GAMES = {
   init() { $('gameBtn').onclick = () => this.open(); },
   async load() {
     if (this.loaded) return this.loaded;
-    if (!this.pending) this.pending = import('./games.js?v=453').then(({ createGames }) => {
-      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446, SPY450, JOB450 });
+    if (!this.pending) this.pending = import('./games.js?v=474').then(({ createGames }) => {
+      const games = createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446, SPY450, JOB450, VISIT474 });
       games.init(); this.loaded = games; return games;
     }).catch(e => { this.pending = null; console.error(e); ui.toast('목록을 불러오지 못했어요. 다시 눌러 주세요.'); throw e; });
     return this.pending;
@@ -19690,7 +19692,7 @@ const GD364 = {
 };
 const BADGES = [
   { id: 'spy450', em: '🧭', name: '붉은 줄의 약속', d: '정탐꾼과 파수꾼에서 우리 편이 승리했어요' },
-  { id: 'rider', em: '🛵', name: '믿음직한 라이더', d: '배달 알바로 음식을 5번 전해 드렸어요' }, { id: 'cvs', em: '🏪', name: '든든한 점원', d: '편의점 알바로 손님 5명을 계산해 드렸어요' },
+  { id: 'rider', em: '🛵', name: '믿음직한 라이더', d: '배달 알바로 음식을 5번 전해 드렸어요' }, { id: 'doorvisit', em: '🚪', name: '사랑의 문고리', d: '문고리 심방을 5번 다녀왔어요' }, { id: 'cvs', em: '🏪', name: '든든한 점원', d: '편의점 알바로 손님 5명을 계산해 드렸어요' },
   { id: 'kkachi', em: '🏃', name: '까치고개 완주', d: '사당역에서 모리아홀까지 장애물 달리기를 완주했어요' },
   { id: 'basket', em: '🧺', name: '장보기 달인', d: '인헌시장 심부름을 5번 완벽하게 마쳤어요' }, { id: 'gourmet', em: '😋', name: '시장 미식가', d: '인헌시장 간식 4가지를 모두 먹어 봤어요' },
   { id: 'nbmz', em: '🚪', name: '마중지기', d: '교회를 찾아온 이웃을 마중했어요' }, { id: 'nbpin', em: '🙏', name: '마음에 품은 사람', d: '거리의 이웃을 태신자로 품었어요' },
@@ -19885,6 +19887,7 @@ function makeProp(id) {
   if (/^(dl|cv)/.test(id)) return JOB450.prop(id);   // v452: 배달 가방 · 편의점 조끼와 스캐너
   if (/^mk/.test(id)) return MKT438.prop(id);   // v438: 장바구니 · 길거리 음식
   if (/^gk/.test(id)) return GOM470.prop(id);   // v470: 곰탕 한 상
+  if (/^kv/.test(id)) return VISIT474.prop(id);   // v474: 문고리 심방 선물 가방
   if (/^cl\d$/.test(id)) return makeCleanKit(+id.slice(2));   // v266: 청소 집게 + 봉투
   if (id === 'vc') return makeVacuum();   // v267: 진공청소기
   if (id === 'mp') return makeMop();   // v268: 밀대
@@ -28151,7 +28154,7 @@ function loop() {
   if(app.player?.walk310?.root.visible && app.state!=='play'){app.player.walk310.root.visible=false;app.player.rig.visible=true;}
   if (app.state === 'play' || app.state === 'moving' || app.state === 'elev') {
     gsVisit328();
-    if (app.state === 'play') { app.player.update(dt, app.input, app.camCtl.yaw, app.jbIn ? JOB450.home.st.w : app.world); RIDE.tick(dt); DRV.tick(dt); try { RC373.tick(dt); } catch (e) { if (!RC373._e) { RC373._e = 1; console.warn('[Moriah] rc373', e); } } } else if (app.state === 'elev') app.player.update(dt, app.input, app.camCtl.yaw, ELV.w);
+    if (app.state === 'play') { app.player.update(dt, app.input, app.camCtl.yaw, app.jbIn ? (VISIT474.apt.on ? VISIT474.apt : JOB450.home.st).w : app.world); RIDE.tick(dt); DRV.tick(dt); try { RC373.tick(dt); } catch (e) { if (!RC373._e) { RC373._e = 1; console.warn('[Moriah] rc373', e); } } } else if (app.state === 'elev') app.player.update(dt, app.input, app.camCtl.yaw, ELV.w);
     RACE.tick(dt);
     app.camCtl.update(dt, app.player.pos, app.world, lv);
     try { SPEC.cam(dt); HS_INTRO.cam(dt); HS_REVEAL.cam(dt); } catch (e) { if (!SPEC._e) { SPEC._e = 1; console.warn('[Moriah] spec', e); } }   // v281 · v295 · v297: 관전 · 술래 대기 · 미검거 은신처 공개 카메라
@@ -28169,7 +28172,7 @@ function loop() {
     // 위치 표시 · 엘리베이터 안내
     const p = app.player.pos, inside = app.world.inside(p.x, p.z);
     const F = floorInfo(app.state === 'elev' ? ELV.lv : lv === 1 && p.y > FH - 1.2 ? 2 : lv);
-    if(app.jbIn)ui.where(...JOB450.home.st.title());else if(lv===1&&!inside&&p.z>BW1+.2)ui.where('1F',p.x< -706?'사당역 건너편':p.x< -550?'사당동 상점가 건너편':p.x< -360?'예술인마을 건너편':p.x< -145?'까치고개 건너편':p.x<41?'모리아홀 건너편':p.x<96?'해오름교회 앞':p.x>222?'낙성대역 8번 출구':'남부순환로 상점가',p.x< -250?'낙성대역 방면 오르막':p.x<41?'낙성대역 방면으로 이어져요':'횡단보도로 건너가세요');
+    if(app.jbIn)ui.where(...(VISIT474.apt.on ? VISIT474.apt : JOB450.home.st).title());else if(lv===1&&!inside&&p.z>BW1+.2)ui.where('1F',p.x< -706?'사당역 건너편':p.x< -550?'사당동 상점가 건너편':p.x< -360?'예술인마을 건너편':p.x< -145?'까치고개 건너편':p.x<41?'모리아홀 건너편':p.x<96?'해오름교회 앞':p.x>222?'낙성대역 8번 출구':'남부순환로 상점가',p.x< -250?'낙성대역 방면 오르막':p.x<41?'낙성대역 방면으로 이어져요':'횡단보도로 건너가세요');
     else if(lv===1&&!inside&&p.z>23&&crossing406(p.x)!==undefined)ui.where('1F','남부순환로 횡단보도',pedestrian406(crossing406(p.x))?'보행 신호 · 건너세요':'보행 신호를 기다리세요');
     else if (lv === 1 && GOM470.was) ui.where('1F', '모리아 곰탕', '빈자리에 앉으면 주문할 수 있어요');
     else if (lv === 1 && !inside && app.state !== 'elev') ui.where('1F',p.x< -706?'사당역 앞':p.x< -550?'사당동 상점가':p.x< -360?'예술인마을 방면':p.x< -145?'까치고개':p.x< -115?'남부순환로':'모리아홀 앞 광장',p.x< -706?'낙성대역 방면으로 돌아갈 수 있어요':p.x< -115?(p.x< -260?'사당역 방면 내리막':p.x< -235?'관악까치자연길':'까치고개 오르막'):'정문으로 들어가 보세요');
@@ -29642,7 +29645,7 @@ TICKS.push(['gom470', dt => GOM470.tick(dt)]);
 
 /* v446: 까치고개 장애물 달리기 — 달리는 동안에는 걷기 · 카메라 · 다른 주자의 위치를 이쪽에서 정해요 */
 const RUN446 = createRun446({ app, scene, $, ui, net, WAL, INV, GAMES, RA, Remote, makeChibi, animChibi, CHIBI_BY_ID, CHIBI_SET, canvasTex, nightGlow, CSS2DObject, ask, esc, dayKey, IS_TOUCH,
-  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 달릴 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 달릴 수 있어요' : RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || GOM470.ord || JOB450.on || JOB450.store.on ? '지금 하는 활동을 마친 뒤에 달릴 수 있어요' : '' });
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 달릴 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 달릴 수 있어요' : RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || VISIT474.on || CLN.on || MKT438.er || GOM470.ord || JOB450.on || JOB450.store.on ? '지금 하는 활동을 마친 뒤에 달릴 수 있어요' : '' });
 { const up = Player.prototype.update; Player.prototype.update = function (dt, input, ...a) { if (this === app.player && RUN446.st !== 'idle' && app.bld.current === 1) return RUN446.drive(this, dt, input); return up.call(this, dt, input, ...a); }; }
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, ...a) { if (RUN446.st !== 'idle' && app.state === 'play' && app.bld.current === 1) return RUN446.cam(this, dt); return up.call(this, dt, ...a); }; }
 { const up = Remote.prototype.update; Remote.prototype.update = function (dt, show, ...a) { const o = RUN446.st !== 'idle' ? RUN446.others.get(this.id) : null; if (o) { RUN446.place(o, this, dt); a[0] = RUN446.lod.get(this.id) ?? a[0]; } up.call(this, dt, show, ...a); if (o && show) { RUN446.place(o, this, 0); RUN446.pose(this); } }; }
@@ -29651,12 +29654,17 @@ TICKS.push(['run446', dt => RUN446.tick(dt)]);
 /* v452: 배달 알바(카페 · 시장 → 동네 곳곳) · 편의점 알바(GS25 인헌길점) · 알바 등급 */
 const JOB450 = createJob450({ net, weekKey, esc, app, scene, camera, renderer, $, ui, WAL, INV, CLN, RA, RIDE, RIDE416, THR427, MMAP, dayKey, makeChibi, animChibi, custLook, makeBubble, canvasTex, nightGlow, CSS2DObject, IS_TOUCH,
   groundY: (x, z, y) => app.world.groundAt(x, z, y ?? SITE_Y + dyX(x) + 2),
-  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || GOM470.ord || SPY450.on || RIDE.job ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || VISIT474.on || CLN.on || MKT438.er || GOM470.ord || SPY450.on || RIDE.job ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '' });
 TICKS.push(['job450', dt => JOB450.tick(dt)]);
+
+/* v474: 문고리 심방 — 물품을 사서 전도지와 함께 문고리에 걸고 기도하고 오기 · 인헌길 모리아 아파트 */
+const VISIT474 = createVisit474({ app, scene, camera, $, ui, WAL, INV, CLN, RIDE, dayKey, animChibi, canvasTex, nightGlow, warp: (...a) => GAMES.warpOut(...a),
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 다녀올 수 있어요' : RACE.on || RUN446.st !== 'idle' || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || GOM470.ord || SPY450.on || JOB450.on || JOB450.store.on || RIDE.job ? '지금 하는 활동을 마친 뒤에 다녀올 수 있어요' : '' }, JOB450);
+TICKS.push(['visit474', dt => VISIT474.tick(dt)]);
 
 /* v450: 정탐꾼과 파수꾼 — 여호수아 2장 술래잡기 (걷기 · 숨기 · 레이더는 숨바꼭질 것을 빌려 써요) */
 const SPY450 = createSpy450({ app, scene, $, ui, net, WAL, INV, FEED, GAMES, RA, HS, HSS, PED, Remote, makeChibi, animChibi, makeBubble, CHIBI_BY_ID, CHIBI_SET, canvasTex, nightGlow, CSS2DObject, ask, esc, dayKey, IS_TOUCH,
-  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 할 수 있어요' : RUN446.st !== 'idle' || RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || CLN.on || MKT438.er || GOM470.ord || JOB450.on || JOB450.store.on ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '',
+  busy: () => HS.lockActive() ? '숨바꼭질을 마친 뒤에 할 수 있어요' : RIDE.k ? '탈것에서 내린 뒤에 할 수 있어요' : RUN446.st !== 'idle' || RACE.on || CR416.st !== 'idle' || BUS349.riding || METRO390.active || EV.on || VISIT474.on || CLN.on || MKT438.er || GOM470.ord || JOB450.on || JOB450.store.on ? '지금 하는 활동을 마친 뒤에 할 수 있어요' : '',
   quiet() { if (NB.talk) NB.talkEnd(); if (NB.open) NB.close(); if (CAFE358.tk) CAFE358.tkEnd(); if (CAFE358.open) CAFE358.closeCard(); if (PHARM.open) PHARM.close(); } });
 for (const [o, k] of [[NB, 'card'], [NB, 'tap'], [CAFE358, 'pickAt'], [CAFE358, 'tkStart']]) { const f = o[k]; o[k] = function (...a) { return SPY450.on ? false : f.apply(this, a); }; }   // 경기 중에는 이웃을 건드려도 정보 창 · 대화가 열리지 않게
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, p, ...a) { return up.call(this, dt, SPY450.eyePos() || p, ...a); }; }
