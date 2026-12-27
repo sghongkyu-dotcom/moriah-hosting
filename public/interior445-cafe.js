@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { M } from './interior444.js?v=445';
-import { F, windows, walls, art, verse, txt } from './interior444-floors.js?v=445';
+import { M } from './interior444.js?v=470';
+import { F, windows, walls, art, verse, txt } from './interior444-floors.js?v=470';
 
 const PI = Math.PI, H2 = PI / 2, FH = 4.4;
 

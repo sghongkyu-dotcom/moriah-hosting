@@ -10,19 +10,19 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWN } from './town.js?v=300';   // v204: 교회 주변 실제 건물 (국토교통부 GIS건물통합정보)
-import { shop436, Interiors436 } from './interior436.js?v=464';   // v436: 가게들의 실제 입체 내부
+import { shop436, Interiors436 } from './interior436.js?v=470';   // v436: 가게들의 실제 입체 내부
 import { createGomtang470 } from './gomtang470.js?v=470';   // v470: 모리아 곰탕 — 들어가서 주문하고 먹는 식당
 import { createMarket438, MK_CAP } from './market438.js?v=466';   // v438: 인헌시장 장보기 심부름 · 먹방
 import { buildSadang435 } from './sadang435.js?v=435';   // v435: 까치고개 → 사당역 실제 거리
 import { ALLEY440, buildAlley440, buildStatue440 } from './alley440.js?v=440';   // v440: 인헌시장 강감찬 조형물 · 인헌2길 골목
-import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=445';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
-import { GEO445, curtain445 } from './interior445-cafe.js?v=445';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
+import { Interior443, LIGHT443, GEO443 } from './interior444.js?v=470';   // v444: 모리아홀 내부 — 빛 · 재질 · 층별 가구와 소품
+import { GEO445, curtain445 } from './interior445-cafe.js?v=470';   // v445: 모리아 카페와 12층의 의자 · 커튼 모양 (소품도 같은 파일)
 import { createRun446 } from './run446.js?v=447';   // v446: 까치고개 장애물 달리기
 import { createBubbles458 } from './bubble458.js?v=458';   // v458: 말풍선
-import { createSpy450 } from './spy450.js?v=453';   // v453: 정탐꾼과 파수꾼
-import { store464, small464, drink464 } from './goods464.js?v=464';   // v464: 편의점 실제 상품
+import { createSpy450 } from './spy450.js?v=470';   // v453: 정탐꾼과 파수꾼
+import { store464, small464 } from './goods464.js?v=469';   // v464: 편의점 실제 상품
 import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
-import { createJob450 } from './job450.js?v=466';   // v452: 배달 · 편의점 알바
+import { createJob450 } from './job450.js?v=470';   // v452: 배달 · 편의점 알바
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -7174,43 +7174,17 @@ class Exterior {
       shelf(109.1,.19,15.83,1.96,.02,1.06,ink);
       shop436({g,x:109.07,y:.19,z:16.36,rot:0,w:9.48,h:2.89,d:11.78,open:1,kind:'gsOpen',title:'GS25',seed:330});
       block(104.3,105.05,11.1,14.7);block(104.3,107.45,15.55,16.4);   // v436: 커피 · 전자레인지 대, 아이스크림 냉동고, 창가 취식대
-      const drinks330=new THREE.TextureLoader().load('assets/drinks330.jpg',()=>window.refreshGS328?.());
-      drinks330.colorSpace=THREE.SRGBColorSpace;drinks330.anisotropy=8;
-      const cans=Array.from({length:16},()=>[]),rims=[],tickets=[];
       for(let bay=1;bay<10;bay++){
-        const x=103.74+(bay-1)*1.19;   // v351: 음료 냉장고 9칸 (약국 벽 안쪽)
-        shelf(x,1.45,4.88,1.18,2.54,.58,ink);
-        tag(x-cx,2.53,4.81,1.14,.28,['탄산음료','제로 슈거','스포츠','우유 · 커피','과일 탄산','에너지','차 · 생수','과일음료','커피','인기 음료'][bay]);
-        shelf(x,1.33,5.39,1.13,2.04,.025,glass);
+        const x=103.74+(bay-1)*1.19;   // v351: 음료 냉장고 9칸 (약국 벽 안쪽) · v469: 안을 깊고 밝게, 음료는 세 줄씩 (goods464.js)
+        shelf(x,1.45,4.64,1.18,2.54,.1,ice);shelf(x,.27,4.98,1.18,.18,.78,ink);shelf(x,2.54,4.88,1.18,.36,.62,ink);
+        for(const s of [-1,1])shelf(x+s*.58,1.35,4.98,.022,2.04,.78,ink);
+        shelf(x,1.33,5.39,1.13,2.04,.02,glass);
         shelf(x+.51,1.37,5.42,.032,.53,.04,ink);
-        shelf(x-.55,1.33,5.32,.019,2,.024,led);
-        for(let j=0;j<5;j++){
-          const y=.36+j*.394;
-          shelf(x,y,5.22,1.14,.033,.31,ice);
-          for(let k=0;k<8;k++){
-            const N464=drink464(bay,j,k>3?1:0);if(typeof N464!=='number'){if(k%4===1)tickets.push({x:x+(k-3.5)*.132,y,z:5.389});continue}
-            const i=N464;/* [[0,1,9,3],[8,9,1,0],[2,12,13,10],[4,11,3,7],[5,6,14,15],[10,2,4,11],[12,13,7,3],[14,6,5,1],[11,4,10,9],[0,8,2,5]][bay][(Math.floor(k/4)+j)%4]; */
-            const h=[.251,.251,.24,.287,.262,.25,.296,.216,.242,.231,.3,.27,.323,.323,.221,.292][i];
-            const u=x+(k-3.5)*.132;
-            cans[i].push({x:u,y:y+.021+h/2,z:5.245,sx:.108,sy:h,sz:.108});
-            if(i!==12&&i!==13)rims.push({x:u,y:y+.023+h,z:5.245,sx:.102,sy:.009,sz:.102});
-            if(k%4===1)tickets.push({x:u,y,z:5.389});
-          }
-        }
+        shelf(x-.55,1.33,5.32,.019,2,.024,led);shelf(x,2.345,5.2,1.1,.02,.06,led);
+        for(let j=0;j<5;j++){const y=.36+j*.394;shelf(x,y,5.03,1.13,.026,.68,ice);shelf(x,y,5.373,1.13,.05,.008,blue)}
       }
-      const wrapMat=new THREE.MeshStandardMaterial({map:drinks330,emissiveMap:drinks330,emissive:0xffffff,emissiveIntensity:.65,roughness:.35});
-      cans.forEach((rows,i)=>{
-        const bottle=i===12||i===13;
-        const profile=bottle?[[.46,-.5],[.5,-.46],[.5,.25],[.22,.39],[.22,.5]]:[[.43,-.5],[.5,-.45],[.5,.42],[.43,.48],[.43,.5]];
-        const geom=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),32,-Math.PI,2*Math.PI);
-        const uv=geom.attributes.uv,pos=geom.attributes.position;
-        for(let k=0;k<uv.count;k++)uv.setXY(k,(i%4+.5+.93*pos.getX(k))/4,(3-Math.floor(i/4)+.5+.968*pos.getY(k))/4);
-        inst(g,geom,wrapMat,rows,{cast:false});
-      });
-      inst(g,new THREE.CylinderGeometry(.5,.5,1,12),M(0xd2d7da),rims,{cast:false});
-      inst(g,new THREE.BoxGeometry(.112,.034,.008),M(0xffdd75),tickets,{cast:false});
       for(const x of [105.65,107.72,110.48,112.56]){
-        block(x-.4,x+.4,8,12.6);
+        block(x-.4,x+.4,7.9,12.97);
         shelf(x,.9,10.3,.065,1.44,4.6,ice);
         for(let j=0;j<4;j++){
           const y=.32+j*.327;
@@ -7220,13 +7194,13 @@ class Exterior {
           }
         }
         shelf(x,.91,12.62,.79,1.44,.05,ice);
-        tag(x-cx,1.4,-2.66,.76,.25,x<109?'과자':'라면');
       }
       shelf(112.45,.68,14.82,2.22,1,.74,M(0xd3a879));shelf(112.45,1.21,14.82,2.32,.06,.82,ice);
       // v463: 계산대 위 포스 · 단말기 · 온장고는 job450-mart.js
       tag(112.45-cx,.78,-5.21,1.32,.35,'계산대');block(111.29,113.61,14.4,15.24);
 
       store464(g);
+      block(103,103.68,6.4,9.7);block(110.24,110.95,15.84,16.4);   // v469: 신선 냉장 진열장 · 생수 묶음
       if(labels.length)inst(g,new THREE.BoxGeometry(),M(0xffe896),labels);
 
 
@@ -8713,7 +8687,6 @@ class Exterior {
             box(x,y,1.85+side*.36,2,.055,.02,blue);
           }
         }
-        panel(x,1.47,1.8,1.95,.21,print(x>0?'라면  ·  간편식':'스낵  ·  디저트','#12486a','white',8));
       }
       box(3.9,.49,1.48,.78,.98,2.38,wood);box(3.9,1,1.48,.88,.06,2.48,white);
       box(3.98,1.22,1.37,.1,.41,.59,black);box(3.92,1.23,1.37,.021,.32,.5,blue);

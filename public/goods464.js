@@ -1,6 +1,6 @@
-/* v464: 편의점 실제 상품 — 공개 이용이 허락된 상품 사진(assets/goods464-sources.txt)을 봉지 · 상자 · 컵 · 캔 · 병 모양에 입혀 진열 */
+/* v464 · v469(288가지로): 편의점 실제 상품 — 공개 이용이 허락된 상품 사진(assets/goods469-sources.txt)을 봉지 · 상자 · 컵 · 캔 · 병 모양에 입혀 진열 */
 import * as THREE from 'three';
-/* [이름, 값, 놓이는 곳, 모양, 가로 ÷ 세로, 옆면 색] · 곳: s 과자 r 라면 c 간식 d 음료 f 냉장 i 아이스크림 · 모양: b 봉지 x 상자 c 컵 n 캔 t 병 m 우유갑 */
+/* [이름, 값, 놓이는 곳, 모양, 가로 ÷ 세로, 옆면 색] · 곳: s 과자 r 라면 c 간식 d 음료 f 냉장 i 냉동 h 생활 · 간편식 · 모양: b 봉지 x 상자 c 컵 n 캔 t 병 m 우유갑 */
 export const GOODS464 = [["양파링", 1700, "s", "b", 0.66, "#847724"],
   ["감자깡", 1700, "s", "b", 0.74, "#912900"],
   ["바나나킥", 1700, "s", "b", 0.72, "#a75100"],
@@ -74,7 +74,7 @@ export const GOODS464 = [["양파링", 1700, "s", "b", 0.66, "#847724"],
   ["쿠크다스", 3000, "c", "x", 1.13, "#9d8255"],
   ["초코하임", 3000, "c", "x", 1.33, "#7b6059"],
   ["자일리톨 껌", 5000, "c", "t", 0.59, "#082511"],
-  ["단백질바", 2500, "c", "b", 3.05, "#7c85a0"],
+  ["단백질바", 2500, "c", "b", 1.0, "#53282c"],
   ["요구르트 아몬드", 2500, "c", "b", 0.62, "#c88f5f"],
   ["꼬마약과", 2500, "c", "b", 0.75, "#6c6352"],
   ["펩시", 1700, "d", "n", 0.38, "#001c5e"],
@@ -129,13 +129,174 @@ export const GOODS464 = [["양파링", 1700, "s", "b", 0.66, "#847724"],
   ["붕어싸만코", 1800, "i", "b", 1.71, "#5b2e20"],
   ["아이스 요구르트", 1500, "i", "b", 1.91, "#a17a62"],
   ["아이스 모찌", 2500, "i", "c", 0.56, "#8d9058"],
-  ["빵또아", 1800, "i", "b", 2.15, "#a79788"]];
-const NX = 12, NY = 11, WHITE = NX * NY - 1, no = Object.fromEntries(GOODS464.map((g, i) => [g[0], i]));
+  ["빵또아", 1800, "i", "b", 2.15, "#a79788"],
+  ["알새우칩", 1700, "s", "b", 0.73, "#8a6740"],
+  ["쫄병스낵", 1500, "s", "b", 0.62, "#a34a0b"],
+  ["새우깡 매운맛", 1700, "s", "b", 0.84, "#a44d2f"],
+  ["치토스", 1700, "s", "b", 0.46, "#57552d"],
+  ["알맹이 젤리", 1500, "s", "b", 0.84, "#77570f"],
+  ["상냥한 감자칩", 1700, "s", "b", 0.71, "#685906"],
+  ["팝 츄러스", 1700, "s", "b", 0.77, "#814d5e"],
+  ["꼬북칩 바닐라", 1700, "s", "b", 0.67, "#5b363d"],
+  ["꼬북칩 시나몬", 1700, "s", "b", 0.55, "#5e482c"],
+  ["꼬북칩 트러플", 1700, "s", "b", 0.53, "#493622"],
+  ["오감자 양념", 1700, "s", "b", 0.62, "#183833"],
+  ["타코야끼볼", 1700, "s", "b", 0.76, "#3d301c"],
+  ["신짱", 1500, "s", "b", 0.74, "#b31d15"],
+  ["죠리퐁", 1700, "s", "b", 0.66, "#a98506"],
+  ["카라멜 메이플콘", 1700, "s", "b", 0.6, "#704112"],
+  ["단백질 칩", 2000, "s", "b", 0.69, "#ad3031"],
+  ["99칼로리 칩", 2000, "s", "b", 0.6, "#8c683b"],
+  ["불닭 포테이토칩", 2000, "s", "b", 0.72, "#8b605f"],
+  ["구운감자", 1700, "s", "x", 0.3, "#a13f0d"],
+  ["신라면 건면", 1300, "r", "b", 0.78, "#92978a"],
+  ["감자면", 1300, "r", "b", 0.76, "#6c4437"],
+  ["해물탕면", 1300, "r", "b", 0.93, "#7c634f"],
+  ["짜왕", 1700, "r", "b", 1.21, "#3f2720"],
+  ["사천 짜파게티", 1400, "r", "b", 1.2, "#692a28"],
+  ["신라면 똠얌", 1500, "r", "b", 0.82, "#532523"],
+  ["신라면 치킨", 1300, "r", "b", 0.82, "#5c4b19"],
+  ["앵그리 짜파구리", 1700, "r", "b", 0.89, "#775241"],
+  ["삼양 치즈라면", 1300, "r", "b", 1.24, "#a67900"],
+  ["보들보들 치즈 컵", 1400, "r", "c", 0.76, "#a88a68"],
+  ["크림 까르보 불닭", 1600, "r", "b", 1.29, "#867896"],
+  ["매운 짜짜로니", 1400, "r", "b", 0.97, "#693027"],
+  ["핵불닭 3배", 1700, "r", "b", 1.28, "#5c1511"],
+  ["삼양라면 닭 컵", 1300, "r", "c", 0.67, "#6f5534"],
+  ["핵불닭볶음면", 1600, "r", "b", 0.88, "#8f3327"],
+  ["야끼소바 불닭", 1600, "r", "b", 0.84, "#202355"],
+  ["꼬꼬면 컵", 1300, "r", "c", 0.94, "#a68b6c"],
+  ["김치 건면", 1700, "r", "b", 0.76, "#913e2a"],
+  ["말랑카우", 2000, "c", "b", 0.73, "#8b7987"],
+  ["마늘빵", 1700, "c", "b", 0.61, "#7e7a79"],
+  ["목캔디", 4500, "c", "t", 0.62, "#172215"],
+  ["와플메이트", 3000, "c", "x", 1.65, "#a0987a"],
+  ["크리스피롤", 2500, "c", "x", 0.73, "#863c33"],
+  ["참깨 빼빼로", 1700, "c", "x", 0.53, "#a89978"],
+  ["찰떡파이", 3500, "c", "x", 0.84, "#99742c"],
+  ["요구르트 젤리", 1500, "c", "b", 0.65, "#866e5a"],
+  ["청포도 젤리", 1500, "c", "b", 0.65, "#827922"],
+  ["엄마손파이", 2000, "c", "b", 1.17, "#9b9059"],
+  ["스노위 빼빼로", 1700, "c", "x", 0.55, "#308087"],
+  ["화이트 빼빼로", 1700, "c", "x", 0.61, "#877e7b"],
+  ["오리온 샌드", 1700, "c", "x", 0.34, "#373b38"],
+  ["초코파이", 4800, "c", "x", 2.29, "#771109"],
+  ["예감", 1700, "c", "x", 0.26, "#8a6505"],
+  ["마켓오 브라우니", 3500, "c", "x", 2.51, "#9f7871"],
+  ["후렌치파이", 2500, "c", "x", 0.55, "#a18841"],
+  ["초코 포키", 1700, "c", "x", 0.46, "#978e8e"],
+  ["에이스", 1700, "c", "x", 1.39, "#20235f"],
+  ["녹차 포키", 1700, "c", "x", 0.46, "#3a3017"],
+  ["버터링", 2000, "c", "x", 0.29, "#a68d41"],
+  ["웨하스", 1000, "c", "b", 2.27, "#183156"],
+  ["후렌치파이 젤리", 1500, "c", "b", 0.82, "#667960"],
+  ["사브레", 3000, "c", "x", 1.33, "#8c775d"],
+  ["참쌀선과", 2500, "c", "b", 0.52, "#677641"],
+  ["크라운 초코파이", 3500, "c", "x", 1.15, "#a60a2b"],
+  ["새콤달콤", 700, "c", "x", 4.2, "#793871"],
+  ["마이쮸", 1000, "c", "x", 4.27, "#685572"],
+  ["키커", 1000, "c", "b", 1.51, "#2d4b29"],
+  ["버터와플", 2000, "c", "b", 2.15, "#908263"],
+  ["자일리톨 알파", 5500, "c", "t", 0.61, "#544c44"],
+  ["애니타임 민트", 2000, "c", "b", 0.8, "#0c434f"],
+  ["자일리톨 판껌", 1000, "c", "x", 1.55, "#255435"],
+  ["크림 도넛", 1800, "c", "b", 0.85, "#685541"],
+  ["따옴 사과", 2500, "d", "t", 0.35, "#6e604a"],
+  ["스페셜티 커피", 2700, "d", "t", 0.4, "#12100d"],
+  ["프로틴 드링크", 3000, "f", "t", 0.3, "#877a73"],
+  ["펩시 라임", 1700, "d", "n", 0.47, "#635438"],
+  ["이프로 부족할 때", 1900, "d", "t", 0.38, "#954759"],
+  ["알로에 키위", 1500, "d", "n", 0.36, "#604d17"],
+  ["알로에 딸기", 2000, "d", "t", 0.29, "#7f778a"],
+  ["알로에 망고", 1500, "d", "n", 0.35, "#905505"],
+  ["알로에 블루", 2000, "d", "t", 0.33, "#57828c"],
+  ["레쓰비 라떼", 2000, "d", "t", 0.37, "#6f5851"],
+  ["콜드 오렌지", 1500, "d", "m", 0.43, "#b0884a"],
+  ["핫식스 킹", 2000, "d", "n", 0.32, "#1b4945"],
+  ["쌕쌕 오렌지", 1300, "d", "n", 0.38, "#b46608"],
+  ["아이시스", 1100, "d", "t", 0.5, "#897490"],
+  ["토레타", 2000, "d", "t", 0.33, "#524945"],
+  ["조지아 블랙", 2200, "d", "t", 0.31, "#3b3728"],
+  ["닥터페퍼", 1700, "d", "n", 0.48, "#492e29"],
+  ["포카리스웨트 병", 2300, "d", "t", 0.52, "#615551"],
+  ["오란씨 병", 1800, "d", "t", 0.37, "#776342"],
+  ["오라떼", 1500, "d", "n", 0.36, "#af7187"],
+  ["데미소다 자몽", 1500, "d", "n", 0.38, "#5a4c4e"],
+  ["지리산 물", 1100, "d", "t", 0.47, "#1b2a42"],
+  ["비락식혜", 2000, "d", "t", 0.31, "#a5660e"],
+  ["츄파춥스 딸기", 1500, "d", "n", 0.49, "#914d50"],
+  ["츄파춥스 콜라", 1500, "d", "n", 0.66, "#6d637b"],
+  ["츄파춥스 멜론", 1500, "d", "n", 0.42, "#97936e"],
+  ["녹차", 1800, "d", "t", 0.38, "#5c2100"],
+  ["테이크핏 몬스터", 3500, "f", "t", 0.39, "#94654e"],
+  ["프렌치카페", 2200, "f", "c", 0.45, "#656260"],
+  ["티오피 너티 컵", 2500, "f", "c", 0.46, "#665c56"],
+  ["스타벅스 컵커피", 2900, "f", "c", 0.58, "#978565"],
+  ["아침에주스 망고", 2500, "d", "t", 0.31, "#7e6643"],
+  ["썬업", 1800, "d", "t", 0.29, "#9a7034"],
+  ["썬키스트 레몬", 1800, "d", "t", 0.45, "#857354"],
+  ["쌍화", 1500, "d", "t", 0.29, "#41382d"],
+  ["대추쌍화", 1800, "d", "t", 0.38, "#563c24"],
+  ["홍삼", 2500, "d", "t", 0.37, "#5f1b11"],
+  ["검은콩 두유", 1500, "f", "m", 0.41, "#3d393a"],
+  ["두유 지티", 1300, "f", "m", 0.52, "#b59e71"],
+  ["담백한 두유", 1300, "f", "m", 0.51, "#ac9f8f"],
+  ["고단백 두유", 1500, "f", "m", 0.5, "#a5a196"],
+  ["단백질 드링크", 3800, "f", "t", 0.47, "#415418"],
+  ["리치피치맛우유", 1500, "f", "m", 0.4, "#a49482"],
+  ["초코우유", 1300, "f", "m", 0.45, "#7a7d84"],
+  ["슈퍼100", 1300, "f", "c", 0.79, "#8e8d88"],
+  ["하루야채 요거트", 2000, "f", "t", 0.46, "#63422d"],
+  ["그릭요거트", 3500, "f", "c", 0.59, "#726a6c"],
+  ["바이오 드링킹", 2200, "f", "m", 0.39, "#868781"],
+  ["비요뜨 쿠키", 1900, "f", "b", 0.94, "#102445"],
+  ["파머스그릭", 3500, "f", "c", 0.77, "#1d2e3f"],
+  ["이오", 1200, "f", "m", 0.41, "#655e38"],
+  ["짜요짜요", 700, "f", "b", 0.18, "#6e6c74"],
+  ["비엔나 소시지", 4500, "f", "b", 0.71, "#80706b"],
+  ["콩두부", 2500, "f", "x", 0.98, "#687733"],
+  ["맛있는 김치", 4500, "f", "t", 0.5, "#6e5527"],
+  ["햇반 큰공기", 2200, "h", "x", 0.94, "#a19b9d"],
+  ["옛날 카레", 1500, "h", "b", 0.79, "#583421"],
+  ["백세카레", 2500, "h", "b", 0.72, "#796a5c"],
+  ["자른미역", 2500, "h", "b", 0.76, "#593312"],
+  ["카누 라떼", 5500, "h", "x", 0.71, "#6b1c11"],
+  ["맥심 모카골드", 8500, "h", "x", 0.88, "#d19d00"],
+  ["카누 미니", 5900, "h", "x", 0.76, "#252629"],
+  ["맥심 화이트골드", 4900, "h", "x", 0.46, "#aa9584"],
+  ["코코 그래놀라", 5500, "h", "b", 0.71, "#886d6a"],
+  ["현미 그래놀라", 5500, "h", "b", 0.84, "#957c65"],
+  ["보리차", 3000, "h", "x", 0.52, "#7e6027"],
+  ["포카리 분말", 3500, "h", "x", 0.81, "#10358d"],
+  ["구운김", 2000, "h", "b", 0.75, "#8d8a7c"],
+  ["김자반", 3500, "h", "b", 0.76, "#4e3526"],
+  ["바삭김", 1500, "h", "b", 0.85, "#97776a"],
+  ["볶음고추장", 3900, "h", "t", 0.7, "#3c230f"],
+  ["썰은 김치", 3500, "f", "b", 0.74, "#685d25"],
+  ["소고기죽", 3900, "h", "b", 0.73, "#a18c71"],
+  ["매콤 떡볶이", 3500, "h", "b", 0.56, "#a8937b"],
+  ["왕만두", 6500, "i", "b", 0.77, "#838174"],
+  ["교자만두", 6500, "i", "b", 0.72, "#383934"],
+  ["제육볶음밥", 4500, "h", "b", 0.92, "#a69982"],
+  ["비빔냉면", 3900, "f", "b", 0.73, "#78545a"],
+  ["물냉면", 3900, "f", "b", 0.72, "#707855"],
+  ["가쓰오우동", 3900, "f", "b", 0.63, "#685131"],
+  ["다시다", 2500, "h", "b", 0.75, "#8f3a1a"],
+  ["석쇠구이김", 1500, "h", "b", 0.71, "#a58f74"],
+  ["직화 짜장면", 3500, "h", "b", 0.76, "#3b190b"],
+  ["백도 통조림", 3000, "h", "n", 0.53, "#806133"],
+  ["초고추장", 2500, "h", "t", 0.36, "#a81a00"],
+  ["마요네즈", 3500, "h", "t", 0.42, "#876527"],
+  ["메로나 딸기", 1000, "i", "b", 0.25, "#b57889"],
+  ["티코", 5000, "i", "x", 0.96, "#c0a782"]];
+const small = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch'), ATLAS = `assets/goods469${small ? 's' : ''}.webp`;   // 휴대폰은 조금 작은 그림
+const NX = 17, NY = 17, WHITE = NX * NY - 1, no = Object.fromEntries(GOODS464.map((g, i) => [g[0], i]));
 export const id464 = n => no[n], of464 = a => GOODS464.map((g, i) => i).filter(i => GOODS464[i][2] === a);
-export const bg464 = i => `background-image:url(assets/goods464.webp);background-size:${NX * 100}% ${NY * 100}%;background-position:${i % NX * 100 / (NX - 1)}% ${(i / NX | 0) * 100 / (NY - 1)}%`;
+export const bg464 = i => `background-image:url(${ATLAS});background-size:${NX * 100}% ${NY * 100}%;background-position:${i % NX * 100 / (NX - 1)}% ${(i / NX | 0) * 100 / (NY - 1)}%`;
 export const cell464 = i => [(i % NX + .015) / NX, 1 - ((i / NX | 0) + .985) / NY, (i % NX + .985) / NX, 1 - ((i / NX | 0) + .015) / NY];
 let mat_, tag_;
-export function mat464() { if (mat_) return mat_; const t = new THREE.TextureLoader().load('assets/goods464.webp', () => window.refreshGS328?.()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return mat_ = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .42, roughness: .5, vertexColors: true }); }
+export function mat464() { if (mat_) return mat_; const t = new THREE.TextureLoader().load(ATLAS, () => window.refreshGS328?.()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mat_ = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .42, roughness: .5, vertexColors: true });
+  mat_.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;'); }; mat_.customProgramCacheKey = () => 'goods469'; return mat_; }   // 옆면과 뒷면이 하얗게 뜨지 않게
 /* 가로 · 세로 · 두께 (칸에 맞게) */
 export function size464(i, W = .24, H = .25) { const [, , , k, a] = GOODS464[i]; let h = k === 'n' ? .235 : k === 't' ? .29 : k === 'm' ? .2 : k === 'c' ? .15 : k === 'x' ? .22 : .24, w = h * a; const c = k === 'n' || k === 't' || k === 'm' ? .108 : k === 'c' ? .17 : W; if (w > c) { h *= c / w; w = c; } if (h > H) { w *= H / h; h = H; } return [w, h, k === 'b' ? Math.min(.09, w * .42) : k === 'x' ? .055 : w]; }
 
@@ -143,9 +304,11 @@ export function size464(i, W = .24, H = .25) { const [, , , k, a] = GOODS464[i];
 export function packs464(L) {
   const P = [], N = [], U = [], C = [], I = [], col = new THREE.Color(), n = new THREE.Vector3(), M = new THREE.Matrix4(), R = new THREE.Matrix4(), v = new THREE.Vector3(), E = new THREE.Euler(), w0 = cell464(WHITE), wu = (w0[0] + w0[2]) / 2, wv = (w0[1] + w0[3]) / 2;
   const put = (x, y, z, nx, ny, nz, u, q, c) => { v.set(x, y, z).applyMatrix4(M); n.set(nx, ny, nz).applyMatrix4(R).normalize(); P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); U.push(u, q); c ? C.push(c.r, c.g, c.b) : C.push(1, 1, 1); return P.length / 3 - 1; }, quad = (a, b, c, d) => I.push(a, b, c, a, c, d);
-  for (const o of L) { const g = GOODS464[o.i], k = g[3], [w, h, t] = o.s, u = cell464(o.i), X = w / 2, Z = t / 2, side = col.set(g[5]).clone(), lu = a => u[0] + (u[2] - u[0]) * a, lv = a => u[1] + (u[3] - u[1]) * a; E.set(o.flat ? -Math.PI / 2 : 0, o.ry || 0, 0, 'YXZ'); R.makeRotationFromEuler(E); M.copy(R).setPosition(o.x, o.y, o.z);
+  for (const o of L) { if (o.box) { const [w, h, d] = o.box, X = w / 2, Z = d / 2, c = col.set(o.c).clone(); E.set(o.rx || 0, o.ry || 0, 0, 'YXZ'); R.makeRotationFromEuler(E); M.copy(R).setPosition(o.x, o.y, o.z); const f = (n, ...p) => quad(...p.map(q => put(...q, ...n, wu, wv, c)));   // 집기(색 상자)
+      f([0, 0, 1], [-X, 0, Z], [X, 0, Z], [X, h, Z], [-X, h, Z]); f([0, 0, -1], [X, 0, -Z], [-X, 0, -Z], [-X, h, -Z], [X, h, -Z]); f([1, 0, 0], [X, 0, Z], [X, 0, -Z], [X, h, -Z], [X, h, Z]); f([-1, 0, 0], [-X, 0, -Z], [-X, 0, Z], [-X, h, Z], [-X, h, -Z]); f([0, 1, 0], [-X, h, Z], [X, h, Z], [X, h, -Z], [-X, h, -Z]); f([0, -1, 0], [-X, 0, -Z], [X, 0, -Z], [X, 0, Z], [-X, 0, Z]); continue; }
+    const g = GOODS464[o.i], k = g[3], [w, h, t] = o.s, u = cell464(o.i), X = w / 2, Z = t / 2, side = col.set(g[5]).clone(), lu = a => u[0] + (u[2] - u[0]) * a, lv = a => u[1] + (u[3] - u[1]) * a; E.set(o.flat ? -Math.PI / 2 : 0, o.ry || 0, 0, 'YXZ'); R.makeRotationFromEuler(E); M.copy(R).setPosition(o.x, o.y, o.z);
     if (k === 'n' || k === 't' || k === 'c') { const S = o.lite ? 4 : 8, pr = k === 'c' ? [[.8, 0], [1, 1]] : k === 'n' ? [[.88, 0], [1, .04], [1, .93], [.84, 1]] : [[.96, 0], [1, .05], [1, .66], [.46, .86], [.46, 1]]; let pre = null; for (const [r, q] of pr) { const row = []; for (let j = 0; j <= S; j++) { const a = (j / S - .5) * Math.PI, sx = Math.sin(a); row.push(put(sx * r * X, q * h, Math.cos(a) * r * X, sx, .05, Math.cos(a), lu(.5 + sx * .49 * (k === 't' ? Math.max(r, .5) : 1)), lv(q))); } if (pre) for (let j = 0; j < S; j++) quad(pre[j], pre[j + 1], row[j + 1], row[j]); pre = row; }
-      if (!o.lite) { const r = pr.at(-1)[0] * X, tc = col.set(k === 'n' ? '#cfd5d9' : k === 'c' ? '#f4f1ea' : g[5]).clone(), c0 = put(0, h, 0, 0, 1, 0, wu, wv, tc), rg = []; for (let j = 0; j <= 10; j++) { const a = j / 10 * Math.PI * 2; rg.push(put(Math.sin(a) * r, h, Math.cos(a) * r, 0, 1, 0, wu, wv, tc)); } for (let j = 0; j < 10; j++) I.push(c0, rg[j], rg[j + 1]); } continue; }
+      if (!o.lite || o.top) { const r = pr.at(-1)[0] * X, tc = col.set(k === 'n' ? '#cfd5d9' : k === 'c' ? '#f4f1ea' : g[5]).clone(), c0 = put(0, h, 0, 0, 1, 0, wu, wv, tc), rg = []; for (let j = 0; j <= 10; j++) { const a = j / 10 * Math.PI * 2; rg.push(put(Math.sin(a) * r, h, Math.cos(a) * r, 0, 1, 0, wu, wv, tc)); } for (let j = 0; j < 10; j++) I.push(c0, rg[j], rg[j + 1]); } continue; }
     if (k === 'b') { const S = o.lite ? 1 : 4, a0 = P.length / 3, f = (a, b) => o.lite ? Z * .6 : Z * (Math.sin(a * Math.PI) * Math.sin(b * Math.PI)) ** .55; for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) { const a = i / S, b = j / S, e = .02; put((a - .5) * w, b * h, f(a, b), (a - .5) * 1.3, (b - .5) * .9, 1, lu(a), lv(b)); } for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const q = a0 + j * (S + 1) + i; quad(q, q + 1, q + S + 2, q + S + 1); } if (!o.lite) quad(put(X, 0, 0, 0, 0, -1, wu, wv, side), put(-X, 0, 0, 0, 0, -1, wu, wv, side), put(-X, h, 0, 0, 0, -1, wu, wv, side), put(X, h, 0, 0, 0, -1, wu, wv, side)); continue; }
     quad(put(-X, 0, Z, 0, 0, 1, u[0], u[1]), put(X, 0, Z, 0, 0, 1, u[2], u[1]), put(X, h, Z, 0, 0, 1, u[2], u[3]), put(-X, h, Z, 0, 0, 1, u[0], u[3])); quad(put(-X, h, Z, 0, 1, 0, wu, wv, side), put(X, h, Z, 0, 1, 0, wu, wv, side), put(X, h, -Z, 0, 1, 0, wu, wv, side), put(-X, h, -Z, 0, 1, 0, wu, wv, side)); if (o.lite) continue; for (const s of [1, -1]) quad(put(s * X, 0, s * Z, s, 0, 0, wu, wv, side), put(s * X, 0, -s * Z, s, 0, 0, wu, wv, side), put(s * X, h, -s * Z, s, 0, 0, wu, wv, side), put(s * X, h, s * Z, s, 0, 0, wu, wv, side)); }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setIndex(I); G.computeBoundingSphere(); return G;
@@ -156,7 +319,7 @@ export function row464(out, tags, { x, y, z, ry, len, ids, at = 0, H = .25, back
   const c = Math.cos(ry), s = Math.sin(ry); let p = -len / 2, k = at; const o0 = out.length, t0 = tags?.length; for (let guard = 0; guard < 60; guard++) { const i = ids[k % ids.length], S = size464(i, .25, H), gap = S[0] + .012, n = Math.max(1, Math.min(S[0] > .2 ? 2 : 3, Math.floor((len / 2 - p) / gap))); if (p + gap > len / 2) break; k++;
     for (let j = 0; j < n; j++) { const a = p + gap * (j + .5), w = ((k * 7 + j * 5) % 5 - 2) * .012; out.push({ i, x: x + c * a, y, z: z - s * a, ry: ry + w, s: S }); if (back) out.push({ i, x: x + c * a - s * back, y, z: z - s * a - c * back, ry, s: S, lite: 1 }); }
     const m = p + gap * n / 2; tags?.push({ i, x: x + c * m + s * rail, y: y - .025, z: z - s * m + c * rail, ry }); p += gap * n; }
-  const d = (len / 2 - p) / 2, mv = o => { o.x += c * d; o.z -= s * d; }; out.slice(o0).forEach(mv); tags?.slice(t0).forEach(mv);   // 남은 자리는 양쪽에 똑같이
+  const d = (len / 2 - p) / 2, next = k, mv = o => { o.x += c * d; o.z -= s * d; }; out.slice(o0).forEach(mv); tags?.slice(t0).forEach(mv); return next;   // 남은 자리는 양쪽에 똑같이
 }
 /* 이름과 값이 적힌 가격표 (한 장) */
 export function tags464(L) {
@@ -166,23 +329,57 @@ export function tags464(L) {
 }
 const mesh = L => { const m = new THREE.Mesh(packs464(L), mat464()); m.castShadow = false; m.receiveShadow = true; m.name = 'goods464'; return m; };
 
+/* 안내판 여러 개를 한 장으로: {t 글, c 바탕색, f 글자색, x, y, z, ry, w, h} */
+function signs464(L) {
+  const K = [...new Set(L.map(o => o.t + '|' + o.c + '|' + (o.f || '#fff') + '|' + Math.round(o.w / o.h * 2) / 2))], cv = document.createElement('canvas'), H = 72; cv.width = 512; cv.height = K.length * H; const c = cv.getContext('2d');
+  K.forEach((k, i) => { const [t, b, f, r] = k.split('|'); c.save(); c.translate(0, i * H); c.fillStyle = b; c.fillRect(0, 0, 512, H); c.scale(512 / (H * r), 1); const W = H * r; c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(0, H - 7, W, 7); c.fillStyle = f; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 44px "Noto Sans KR","Malgun Gothic",sans-serif'; c.fillText(t, W / 2, H / 2 - 1, W * .92); c.restore(); });
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const P = [], N = [], U = [], I = [];
+  for (const o of L) { const c = Math.cos(o.ry || 0), s = Math.sin(o.ry || 0), a = P.length / 3, v = K.indexOf(o.t + '|' + o.c + '|' + (o.f || '#fff') + '|' + Math.round(o.w / o.h * 2) / 2); for (const [q, r] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(o.x + c * q * o.w / 2, o.y + (r - .5) * o.h, o.z - s * q * o.w / 2); N.push(s, 0, c); U.push((q + 1) / 2, 1 - (v + 1 - r) / K.length); } I.push(a, a + 1, a + 2, a, a + 2, a + 3); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); return new THREE.Mesh(G, new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .42, roughness: .5 }));
+}
+const box = (L, x, y, z, w, h, d, c, o) => L.push({ box: [w, h, d], x, y, z, c, ...o });
+const byShape = L => L.sort((a, b) => GOODS464[a][3] < GOODS464[b][3] ? -1 : GOODS464[a][3] > GOODS464[b][3] ? 1 : a - b), ids = N => N.map(n => { const i = id464(n); if (i == null) console.warn('goods464', n); return i; }).filter(i => i != null);
+
 /* ---------- GS25 인헌길점 ---------- */
-const BAY = { 1: ['펩시', '닥터페퍼 제로', '환타 포도', '환타 복숭아', 'o8', 'o9', '펩시', '칠성사이다', '닥터페퍼 제로', '환타 포도'], 2: ['포카리스웨트', 'o2', '비타500', '핫식스', '포카리스웨트', 'o13', 'o2', '비타500', 'o12', '포카리스웨트'], 3: ['딸기맛우유', '서울우유 딸기', '서울우유 커피', '서울우유 바나나', '매일우유 저지방', '매일우유 초콜릿', '셀렉스 프로핏', '닥터유 단백질', '딸기 요거트', '아침에주스'], 4: ['환타 파인애플', '데미소다', '밀키스 메론', '밀키스 체리', '밀키스', 'o5', '오란씨', '밀크소다', '츄파춥스 사워', 'o6'], 5: ['핫식스', '비타500', 'o14', '핫식스', '데미소다', 'o15', '비타500', '오란씨', '핫식스', 'o14'], 6: ['옥수수수염차', '헛개차', 'o12', 'o13', '식후비법', '옥수수수염차', 'o13', '헛개차', 'o12', '식후비법'], 7: ['쌕쌕', '미닛메이드 오렌지', '알로에', '사과 드링크', '잔치집 식혜', '아침에주스', '솔의눈', '알로에 병', 'o7', '쌕쌕'], 8: ['티오피 블랙', '티오피 스위트', '스타벅스 더블샷', 'o11', '칸타타 파우치', '칸타타 아메리카노', '티오피 블랙', 'o11', '스타벅스 더블샷', '티오피 스위트'], 9: ['칠성사이다', '밀키스 병', '칠성사이다 병', 'o0', '펩시', '환타 파인애플', 'o1', '밀키스', 'o3', '잔치집 식혜'] };
-/* 음료 칸(bay 1~9 · 줄 j · 왼쪽/오른쪽 q)에 놓일 것: 숫자면 예전 음료 그림 번호 */
-export const drink464 = (bay, j, q) => { const n = BAY[bay][(j * 2 + q) % 10]; return /^o\d/.test(n) ? +n.slice(1) : n; };
+export const BAYS464 = ['탄산음료', '스포츠 · 단백질', '우유 · 두유', '과일 탄산', '에너지 · 건강', '차 · 생수', '과일음료', '커피', '알로에 · 인기'];
+const BAY = [['펩시', '펩시 라임', '칠성사이다', '칠성사이다 병', '닥터페퍼', '닥터페퍼 제로', '밀키스', '밀키스 병', '오란씨', '오란씨 병'], ['포카리스웨트', '포카리스웨트 병', '토레타', '이프로 부족할 때', '비타500', '핫식스', '테이크핏 몬스터', '프로틴 드링크', '셀렉스 프로핏', '단백질 드링크'], ['딸기맛우유', '리치피치맛우유', '서울우유 딸기', '서울우유 커피', '서울우유 바나나', '초코우유', '매일우유 저지방', '매일우유 초콜릿', '검은콩 두유', '두유 지티'], ['환타 파인애플', '환타 포도', '환타 복숭아', '데미소다 자몽', '츄파춥스 딸기', '츄파춥스 콜라', '츄파춥스 멜론', '츄파춥스 사워', '밀키스 메론', '밀키스 체리'], ['핫식스', '핫식스 킹', '비타500', '홍삼', '쌍화', '대추쌍화', '닥터유 단백질', '헛개차', '솔의눈', '데미소다'], ['아이시스', '지리산 물', '옥수수수염차', '헛개차', '식후비법', '녹차', '비락식혜', '잔치집 식혜', '지리산 물', '아이시스'], ['따옴 사과', '썬업', '아침에주스', '아침에주스 망고', '썬키스트 레몬', '미닛메이드 오렌지', '콜드 오렌지', '쌕쌕', '쌕쌕 오렌지', '사과 드링크'], ['티오피 블랙', '티오피 스위트', '스타벅스 더블샷', '스페셜티 커피', '프렌치카페', '칸타타 파우치', '칸타타 아메리카노', '레쓰비 라떼', '조지아 블랙', '티오피 너티 컵'], ['알로에', '알로에 키위', '알로에 망고', '알로에 딸기', '알로에 블루', '알로에 병', '오라떼', '밀크소다', '데미소다', '포카리스웨트']];
+/* 음료 냉장고 한 칸: 앞줄은 자세히, 뒤로 두 줄 더 */
+function drinks464(L, T, N, cx, y0, dy, z, dir, back, H) {
+  for (let j = 0; j < 5; j++) for (let q = 0; q < 2; q++) { const i = id464(N[(j * 2 + q) % N.length]), s = size464(i, .115, H), ry = dir > 0 ? 0 : Math.PI; for (let k = 0; k < 4; k++) { const x = cx + dir * (q * 4 + k - 3.5) * .128; back.forEach((b, n) => L.push({ i, x, y: y0 + j * dy, z: z - dir * b, ry: ry + (n ? 0 : ((k * 3 + j) % 3 - 1) * .1), s, lite: n ? 1 : 0, top: n })); } T?.push({ i, x: cx + dir * (q ? .28 : -.28), y: y0 + j * dy - .022, z: z + dir * .132, ry }); }
+}
 export function store464(g) {
-  const L = [], T = [], S = of464('s'), R = of464('r'), C = of464('c'), side = [[105.65, -1, S, 0], [105.65, 1, S, 9], [107.72, -1, S, 18], [107.72, 1, R, 0], [110.48, -1, R, 11], [110.48, 1, C, 0], [112.56, -1, C, 13], [112.56, 1, C, 21]];
-  for (const [x, s, ids, at] of side) for (let j = 0; j < 4; j++) row464(L, T, { x: x + s * .3, y: .345 + j * .327, z: 10.3, ry: s * Math.PI / 2, len: 4.54, ids, at: at + j * 8, H: j === 3 ? .27 : .255, back: .14, rail: .103 });
-  for (let bay = 1; bay < 10; bay++) for (let j = 0; j < 5; j++) for (let q = 0; q < 2; q++) { const n = drink464(bay, j, q); if (typeof n === 'number') continue; const i = id464(n), z = 5.25; for (let k = 0; k < 4; k++) L.push({ i, x: 103.74 + (bay - 1) * 1.19 + (q * 4 + k - 3.5) * .132, y: .378 + j * .394, z, ry: 0, s: size464(i, .115, .31) }); }
+  const L = [], T = [], Z = [], S = of464('s'), R = byShape(of464('r')), C = byShape(of464('c')), H = byShape(of464('h')), BL = '#0b66a8', CY = '#22b8cf', WH = '#eef1f2', GX = [105.65, 107.72, 110.48, 112.56];
+  const side = [[0, -1, S, 0, '과자', '#e0632a'], [0, 1, S, 30, '과자', '#e0632a'], [1, -1, H, 0, '생활 · 간편식', '#7a5bb0'], [1, 1, R, 0, '라면', '#c5281f'], [2, -1, R, 27, '라면', '#c5281f'], [2, 1, C, 0, '초콜릿 · 비스킷', '#8a5a2b'], [3, -1, C, 26, '젤리 · 간식', '#c2438a'], [3, 1, C, 44, '비스킷 · 껌', '#8a5a2b']];
+  for (const [n, s, goods, at, name, c] of side) { let k = at; const x = GX[n]; for (let j = 3; j >= 0; j--) k = row464(L, T, { x: x + s * .3, y: .345 + j * .327, z: 10.3, ry: s * Math.PI / 2, len: 4.54, ids: goods, at: k, H: j === 3 ? .27 : .255, back: .14, rail: .103 });
+    box(L, x + s * .019, 1.63, 10.3, .03, .2, 4.56, c); for (const z of [8.8, 10.3, 11.8]) Z.push({ t: name, c, x: x + s * .037, y: 1.735, z, ry: s * Math.PI / 2, w: 1.2, h: .16 });   // 진열대 위 분류 안내판
+    for (let j = 0; j < 4; j++) box(L, x + s * .392, .338 + j * .327, 10.3, .006, .012, 4.6, CY); }
+  // 진열대 뒤쪽 끝: 걸이 상품 · 앞쪽 끝: 네 단 행사 매대
+  const CAP = [[['초코파이', '초코파이 오렌지', '크라운 초코파이'], ['카스타드', '찰떡파이', '마켓오 브라우니', '후렌치파이'], ['마가렛트', '쿠크다스', '사브레', '에이스'], ['버터링', '크라운산도', '치즈샌드', '와플메이트']], null, [['육개장 사발면', '참깨라면', '진라면 매운맛 컵'], ['컵누들', '까르보 불닭 큰컵', '보들보들 치즈 컵'], ['삼양라면 컵', '콕콕콕 치즈볶이', '꼬꼬면 컵'], ['김치 큰사발', '스낵면 컵', '삼양라면 닭 컵']], [['아몬드 빼빼로', '크런키 빼빼로', '쿠키 빼빼로'], ['스노위 빼빼로', '화이트 빼빼로', '참깨 빼빼로'], ['초코 포키', '딸기 포키', '블루베리 포키', '녹차 포키'], ['초코송이', '고래밥', '코알라마치', '오리온 샌드']]], CT = [['이달의 행사 1+1', '#e0632a'], ['오늘의 빵', '#b8741f'], ['뜨거운 물만 부으면!', '#c5281f'], ['달콤한 선물 2+1', '#c2438a']], HANG = [['마이구미', '오젤리', '죠스바 젤리'], ['구운김', '김자반', '석쇠구이김'], ['애니타임', '애니타임 민트', '요구르트 젤리'], ['청포도 젤리', '후렌치파이 젤리', '말랑카우']];
+  GX.forEach((x, k) => { box(L, x, .18, 12.8, .76, .12, .32, BL); box(L, x, .3, 12.665, .76, 1.42, .03, WH); for (const s of [-1, 1]) box(L, x + s * .37, .3, 12.8, .02, 1.42, .3, WH); box(L, x, 1.72, 12.8, .78, .2, .33, CT[k][1]); Z.push({ t: CT[k][0], c: CT[k][1], x, y: 1.82, z: 12.968, w: .74, h: .17 });
+    for (let j = 0; j < 5; j++) { const y = .3 + j * .282; if (j) box(L, x, y - .02, 12.81, .72, .02, .29, WH); box(L, x, y - .022, 12.957, .72, .026, .008, CY); if (CAP[k]) row464(L, T, { x, y, z: 12.89, ry: 0, len: .7, ids: ids(CAP[k][(4 - j) % 4]), at: j ? 0 : 1, H: .23, back: .13, rail: .076 }); }
+    box(L, x, .18, 7.985, .8, 1.45, .03, WH); box(L, x, 1.63, 7.99, .8, .2, .03, CT[k][1]); Z.push({ t: ['젤리 골라 담기', '밥도둑 김', '입안이 상쾌하게', '새로 나온 젤리'][k], c: CT[k][1], x, y: 1.73, z: 7.972, ry: Math.PI, w: .74, h: .17 }); ids(HANG[k]).forEach((i, n) => { for (let j = 0; j < 4; j++) { const s = size464(i, .2, .24); L.push({ i, x: x + (n - 1) * .24, y: 1.32 - j * .29, z: 7.92, ry: Math.PI, s: [s[0], s[1], .05] }); box(L, x + (n - 1) * .24, 1.33 - j * .29 + s[1], 7.93, .008, .008, .1, '#9aa4ab'); } }); });
+  // 음료 냉장고 9칸
+  for (let b = 0; b < 9; b++) { const x = 103.74 + b * 1.19; drinks464(L, T, BAY[b], x, .378, .394, 5.25, 1, small ? [0, .15] : [0, .125, .25], .31); Z.push({ t: BAYS464[b], c: BL, x, y: 2.53, z: 5.2, w: 1.12, h: .26 }); }
+  // 왼쪽 벽: 문 없는 냉장 진열장 (두부 · 김치 · 냉면 · 요거트 · 컵커피)
+  const wz = 8.05, wl = 3.3; box(L, 103.4, .18, wz, .54, .24, wl, '#dfe5e8'); box(L, 103.16, .42, wz, .04, 1.75, wl, '#f3f8fa'); box(L, 103.38, 2.13, wz, .5, .26, wl, '#12808f'); box(L, 103.45, 2.1, wz, .3, .03, wl - .1, '#ffffff'); for (const s of [-1, 1]) box(L, 103.4, .42, wz + s * (wl / 2 - .02), .5, 1.75, .04, '#dfe5e8'); Z.push({ t: '신선 냉장 · 두부 · 김치 · 요거트', c: '#12808f', x: 103.634, y: 2.26, z: wz, ry: Math.PI / 2, w: 2.6, h: .21 });
+  [['비엔나 소시지', '콩두부', '맛있는 김치', '썰은 김치', '콩두부', '비엔나 소시지'], ['비빔냉면', '물냉면', '가쓰오우동', '맛있는 김치', '썰은 김치'], ['슈퍼100', '그릭요거트', '파머스그릭', '비요뜨 링크', '비요뜨 쿠키', '딸기 요거트', '하루야채 요거트'], ['고단백 두유', '담백한 두유', '검은콩 두유', '두유 지티', '바이오 드링킹', '이오', '초코우유', '짜요짜요'], ['스타벅스 컵커피', '프렌치카페', '티오피 너티 컵', '프로틴 드링크', '테이크핏 몬스터', '단백질 드링크', '아침에주스 망고', '썬업']].forEach((N, j) => { const d = .46 - j * .035, y = .44 + j * .335; box(L, 103.18 + d / 2, y - .02, wz, d, .02, wl - .08, '#f7fafb'); box(L, 103.18 + d, y - .03, wz, .012, .05, wl - .08, CY); row464(L, T, { x: 103.18 + d - .1, y, z: wz, ry: Math.PI / 2, len: wl - .12, ids: ids(N), H: .26, back: .14, rail: .108 }); });
+  // 계산대 앞 작은 간식 진열대
+  const cx = 112.42, cl = 2.1; box(L, cx, .18, 14.375, cl + .06, .1, .15, BL); box(L, cx, .28, 14.44, cl + .06, .9, .02, WH); for (const s of [-1, 1]) box(L, cx + s * (cl / 2 + .02), .28, 14.375, .02, .86, .15, WH);
+  [['단백질바', '웨하스', '버터와플', '키커', '단백질바', '웨하스'], ['새콤달콤', '마이쮸', '자일리톨 판껌', '새콤달콤', '마이쮸', '자일리톨 판껌'], ['초코픽', '크런키 빼빼로', '마이구미', '오젤리', '요구르트 젤리', '청포도 젤리', '애니타임', '코알라마치'], ['목캔디', '자일리톨 껌', '자일리톨 알파', '애니타임 민트', '말랑카우', '죠스바 젤리', '후렌치파이 젤리']].forEach((N, j) => { const y = [.3, .47, .62, .89][j]; box(L, cx, y - .016, 14.37, cl, .016, .15, WH); box(L, cx, y - .022, 14.293, cl, .03, .008, '#e0632a'); const at = L.length; row464(L, T, { x: cx, y, z: 14.365, ry: Math.PI, len: cl, ids: ids(N), H: [.13, .11, .22, .22][j], back: 0, rail: .078 }); for (const o of L.slice(at)) { const f = Math.min(1, .08 / o.s[2]); if (GOODS464[o.i][3] !== 't') o.s = [o.s[0], o.s[1], o.s[2] * f]; } });
+  // 창가 생수 묶음
+  const wt = ids(['아이시스', '지리산 물']); for (let k = 0; k < 2; k++) for (let t = 0; t < 2; t++) { const i = wt[k], s = size464(i, .1, .27), bx = 110.42 + k * .34, by = .18 + t * .29; for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) L.push({ i, x: bx + (a - 1) * .1, y: by, z: 15.98 + (b ? -.055 : .055), ry: Math.PI, s, lite: b ? 0 : 1, top: 1 }); box(L, bx, by + .1, 15.975, .305, .06, .235, k ? '#3d9fd0' : '#7cc3e6'); } Z.push({ t: '생수 묶음 6개', c: '#2f8fd0', x: 110.59, y: .9, z: 15.86, ry: Math.PI, w: .6, h: .13 }); box(L, 110.59, .83, 15.875, .62, .14, .012, '#2f8fd0');
   // 아이스크림 냉동고 안
-  const ice = of464('i'); for (let k = 0; k < 3; k++) for (let j = 0; j < 9; j++) { const i = ice[(k * 3 + (j / 2 | 0)) % ice.length], a = GOODS464[i][4], w = Math.min(.2, .16 * Math.max(a, .6)); L.push({ i, x: 104.52 + k * .21, y: 1.05 + j % 2 * .012, z: 13.13 + j * .17, ry: Math.PI / 2 + ((j * 7 + k) % 3 - 1) * .1, s: [w, w / a > .2 ? .2 : w / a, .03], flat: 1 }); }
-  // 진열대 끝 행사 매대
-  [['초코파이 오렌지', '카스타드', '마가렛트', '쿠크다스'], ['꼬북칩 초코', '허니버터칩', '새우깡', '포키'], ['육개장 사발면', '컵누들', '까르보 불닭 큰컵', '참깨라면'], ['아몬드 빼빼로', '크런키 빼빼로', '딸기 포키', '초코송이']].forEach((n, k) => { const ids = n.map(id464).filter(i => i >= 0), x = [105.65, 107.72, 110.48, 112.56][k]; row464(L, T, { x, y: .912, z: 12.86, ry: 0, len: .64, ids, H: .22, back: 0, rail: .076 }); row464(L, [], { x, y: 1.092, z: 12.71, ry: 0, len: .64, ids, at: 2, H: .22, back: 0 }); });
-  g.add(mesh(L), tags464(T));
+  const ice = of464('i'); let q = 0; for (let k = 0; k < 3; k++) for (let j = 0; j < 9; j++) { const i = ice[(j / 2 | 0) * 3 + k < ice.length ? (j / 2 | 0) * 3 + k : q++ % ice.length], a = GOODS464[i][4], w = Math.min(.2, .16 * Math.max(a, .6)); L.push({ i, x: 104.52 + k * .21, y: 1.05 + j % 2 * .012, z: 13.13 + j * .17, ry: Math.PI / 2 + ((j * 7 + k) % 3 - 1) * .1, s: [w, w / a > .2 ? .2 : w / a, .03], flat: 1 }); }
+  for (const z of [13.02, 14.6]) box(L, 104.72, 1.06, z, .7, .03, .04, '#c9d2d7'); for (const x of [104.39, 105.06]) box(L, x, 1.06, 13.81, .03, .03, 1.6, '#c9d2d7'); for (const z of [13.55, 14.08]) box(L, 104.72, 1.052, z, .66, .012, .02, '#c9d2d7');
+  // 냉동고 위 벽 선반
+  Z.push({ t: '아이스크림 골라 담기 · 4개 1만 원', c: '#2f8fd0', x: 104.345, y: 2.36, z: 13.81, ry: Math.PI / 2, w: 1.6, h: .2 }); for (const [j, N] of [['코코 그래놀라', '현미 그래놀라', '죠리퐁', '코코 그래놀라', '현미 그래놀라'], ['맥심 모카골드', '맥심 화이트골드', '카누 미니', '카누 라떼', '보리차', '포카리 분말']].entries()) { const y = 1.52 + j * .36; box(L, 104.44, y - .025, 13.81, .24, .025, 1.6, WH); box(L, 104.563, y - .03, 13.81, .008, .04, 1.6, CY); row464(L, T, { x: 104.47, y, z: 13.81, ry: Math.PI / 2, len: 1.56, ids: ids(N), H: .27, back: 0, rail: .1 }); }
+  g.add(mesh(L), tags464(T), signs464(Z));
 }
 /* ---------- GS25 모리아홀점 ---------- */
-const SMALL = [['서울우유 딸기', '서울우유 바나나', '매일우유 저지방', '매일우유 초콜릿', '딸기맛우유', '서울우유 커피', '셀렉스 프로핏', '닥터유 단백질'], ['티오피 블랙', '티오피 스위트', '스타벅스 더블샷', '칸타타 파우치', '칸타타 아메리카노', '서울우유 커피'], ['미닛메이드 오렌지', '아침에주스', '쌕쌕', '알로에', '사과 드링크', '알로에 병'], ['펩시', '칠성사이다', '환타 포도', '환타 복숭아', '닥터페퍼 제로', '데미소다', '환타 파인애플', '칠성사이다 병'], ['밀키스', '포카리스웨트', '핫식스', '비타500', '밀키스 메론', '밀키스 체리', '밀크소다', '오란씨'], ['식후비법', '헛개차', '포카리스웨트', '옥수수수염차', '밀키스 병'], ['옥수수수염차', '헛개차', '식후비법', '솔의눈', '잔치집 식혜'], ['딸기 요거트', '비요뜨 링크', '딸기맛우유', '아이스 모찌', '셀렉스 프로핏']];
-export function small464(g) { const L = [], T = [], ids = [of464('s'), of464('r'), of464('c')]; for (const [x, a, b] of [[-2.02, 0, 2], [2.02, 1, 2]]) for (let j = 0; j < 4; j++) for (const s of [-1, 1]) row464(L, T, { x, y: .17 + j * .34, z: 1.85 + s * .22, ry: s < 0 ? Math.PI : 0, len: 1.94, ids: ids[s < 0 ? a : b], at: j * 5 + (x > 0 ? 3 : 0), H: .27, back: .13, rail: .152 });   // 음료 냉장고 8칸 (손님은 -z 쪽에서 봐요)
-  SMALL.forEach((N, k) => { for (let j = 0; j < 5; j++) for (let q = 0; q < 2; q++) { const i = id464(N[(j * 2 + q) % N.length]); for (let n = 0; n < 4; n++) L.push({ i, x: (k - 3.5) * 1.1 - (q * 4 + n - 3.5) * .123, y: .25 + j * .385, z: 3.72, ry: Math.PI, s: size464(i, .115, .3) }); } });
-  g.add(mesh(L), tags464(T)); }
+export function small464(g) { const L = [], T = [], Z = [], S = of464('s'), R = byShape(of464('r')), C = byShape(of464('c')), H = byShape(of464('h')); for (const [x, a, b] of [[-2.02, S, C], [2.02, R, H]]) for (const s of [-1, 1]) { let k = 0; for (let j = 3; j >= 0; j--) k = row464(L, T, { x, y: .17 + j * .34, z: 1.85 + s * .22, ry: s < 0 ? Math.PI : 0, len: 1.94, ids: s < 0 ? a : b, at: k, H: .27, back: .13, rail: .152 }); }
+  for (const x of [-2.02, 2.02]) for (const s of [-1, 1]) row464(L, null, { x, y: 1.5, z: 1.85 + s * .14, ry: s < 0 ? Math.PI : 0, len: 1.7, ids: x < 0 ? S : R, at: 20 + s * 3, H: .24, back: 0 });   // 맨 위 칸
+  for (const [x, a, c, b, d] of [[-2.02, '과자', '#e0632a', '초콜릿 · 젤리', '#c2438a'], [2.02, '라면', '#c5281f', '생활 · 간편식', '#7a5bb0']]) { box(L, x, 1.79, 1.85, 1.96, .18, .05, '#eef1f2'); for (const e of [-.9, .9]) box(L, x + e, 1.44, 1.85, .03, .36, .03, '#9aa4ab'); Z.push({ t: a, c, x, y: 1.88, z: 1.822, ry: Math.PI, w: 1.92, h: .15 }, { t: b, c: d, x, y: 1.88, z: 1.878, w: 1.92, h: .15 }); }
+  // 음료 냉장고 8칸 (손님은 -z 쪽에서 봐요)
+  [BAY[2], BAY[7], BAY[6], BAY[0], BAY[3], BAY[1], BAY[5], BAY[4]].forEach((N, k) => drinks464(L, null, N, (k - 3.5) * 1.1, .25, .385, 3.71, -1, [0, .12], .3));
+  g.add(mesh(L), tags464(T), signs464(Z)); }
 export const goodsMesh464 = mesh;

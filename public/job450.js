@@ -7,9 +7,9 @@ import { bag450, pack450, packOf, wood, awning, plant, TEAL, INK } from './job45
 import { createWarn450 } from './job450-warn.js?v=466';
 import { fit450, vest450, straps450, cover450 } from './job450-wear.js?v=466';
 import { createDrift450 } from './job450-drift.js?v=466';
-import { BOX, boxMesh } from './job450-mart.js?v=466';
+import { BOX, boxMesh } from './job450-mart.js?v=469';
 import { createPlace450, dst, EM, homey, fastOf, fastEm } from './job450-place.js?v=466';
-import { createStore450 } from './job450-store.js?v=466';
+import { createStore450 } from './job450-store.js?v=469';
 
 /* ---------- 등급: 일을 할수록 급여 배율과 하루 한도가 올라감 ---------- */
 export const RANKS = [
