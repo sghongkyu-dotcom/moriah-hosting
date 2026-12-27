@@ -24043,7 +24043,7 @@ function updateCompass(yaw) {
    - 앨범 발매는 운영자가: 가게 창의 「🛠 앨범 관리」에서 유튜브 링크를 넣어 발매 · 내리기 (DB records) · DB가 비어 있으면 아래 초기 앨범 6장
    ========================================================= */
 const REC_G = { praise: ['🙌', '찬양'], ccm: ['🎧', 'CCM'], xmas: ['🎄', '캐롤 · 성탄 한정'], choir: ['🎼', '성가대'] };
-const REC_PLAYER_P = 100, REC_PV = 30;   // 휴대용 CD플레이어 값 · 미리듣기 초
+const REC_PLAYER_P = 100, REC_PV = 30, REC_NEW = 14;   // 휴대용 CD플레이어 값 · 미리듣기 초 · NEW 딱지를 붙이는 날 수 (v479)
 /* 앨범 = 공식 채널 영상 묶음 · jk = 자켓으로 쓸 영상 (그 영상의 썸네일) · 곡: [영상 id, 곡 이름, 길이(초)] */
 const REC_ALBUMS = [
   { id: 'mk1', t: '마커스워십 베스트', a: 'MARKERS WORSHIP', g: 'praise', p: 30, jk: 'EdPO5hjh-cg', col: '#c98b4a',
@@ -24062,6 +24062,7 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
   d() { const r = (WAL.d.rec && typeof WAL.d.rec === 'object') ? WAL.d.rec : (WAL.d.rec = {}); if (!r.cd || typeof r.cd !== 'object') r.cd = {}; r.pl = r.pl ? 1 : 0; return r; },   // DB는 빈 {}를 저장하지 않아 cd가 사라질 수 있어요
   owns(id) { return !!this.d().cd[id]; },
   sold(A) { return A.g !== 'xmas' || XMAS_ON; },   // 캐롤은 성탄 기간(12/1 ~ 1/6)에만 진열 · 이미 산 CD는 언제든 들어요
+  isNew(A) { return A.at > 0 && Date.now() + (net.skew || 0) - A.at < REC_NEW * 864e5; },   // v479: 발매한 지 2주 안 된 앨범 (초기 앨범은 at이 없거나 1~6이라 해당 없음)
   /* ── 자켓: 유튜브 썸네일(480×360 · 위아래 검은 띠)을 가운데 정사각형으로 잘라 256×256 ── */
   jacket(vid) { return this.jk[vid] ||= new Promise(res => { if (!/^[\w-]{11}$/.test(vid || '')) return res(null); const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => { if (im.naturalWidth <= 120) return res(null);   // 120×90 회색 그림 = 없는 영상
@@ -24174,8 +24175,8 @@ const REC = { BX: 84.0, BZ: -22.0, W: 4.8, list: [], jk: {}, near: false, open: 
     if (this.view === 'req') return RQ356.render(S, head); if (this.view === 'shelf') return this.renderShelf(S, head);
     if (this.view) { const A = this.album(this.view); if (A) return this.renderAlbum(S, head, A); this.view = null; }
     const tabs = [['all', '💿 전체'], ...Object.entries(REC_G).map(([k, [e, n]]) => [k, `${e} ${n}`])].map(([k, n]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('');
-    const L = this.list.filter(a => (this.tab === 'all' || a.g === this.tab) && (this.sold(a) || this.owns(a.id)));
-    const grid = loading ? '<p class="rcMsg">📀 자켓을 불러오는 중이에요…</p>' : L.length ? L.map(a => `<button class="rcCd" data-al="${a.id}"><span class="rcJ" style="background-image:url(${a.jkUrl})">${this.owns(a.id) ? '<i>✓ 내 CD</i>' : ''}</span><b>${esc(a.t)}</b><small>${esc(a.a)}</small><em>${this.owns(a.id) ? '내 CD장에 있어요' : `${COIN} ${a.p}`} · ${a.tr.length}곡</em></button>`).join('') : `<p class="rcMsg">${this.tab === 'xmas' ? '🎄 캐롤 CD는 성탄 기간(12월 ~ 1월 6일)에만 팔아요' : '진열된 CD가 없어요'}</p>`;
+    const L = this.list.filter(a => (this.tab === 'all' || a.g === this.tab) && (this.sold(a) || this.owns(a.id))).sort((a, b) => (b.at || 0) - (a.at || 0));   // v479: 발매 최신순
+    const grid = loading ? '<p class="rcMsg">📀 자켓을 불러오는 중이에요…</p>' : L.length ? L.map(a => `<button class="rcCd" data-al="${a.id}"><span class="rcJ" style="background-image:url(${a.jkUrl})">${this.owns(a.id) ? '<i>✓ 내 CD</i>' : ''}${this.isNew(a) ? '<i class="new">NEW</i>' : ''}</span><b>${esc(a.t)}</b><small>${esc(a.a)}</small><em>${this.owns(a.id) ? '내 CD장에 있어요' : `${COIN} ${a.p}`} · ${a.tr.length}곡</em></button>`).join('') : `<p class="rcMsg">${this.tab === 'xmas' ? '🎄 캐롤 CD는 성탄 기간(12월 ~ 1월 6일)에만 팔아요' : '진열된 CD가 없어요'}</p>`;
     const plRow = d.pl ? `<div class="rcPl own">🎧 휴대용 CD플레이어 <b>갖고 있어요</b><button data-shelf="1">📀 내 CD장 열기</button></div>${this.hcHtml()}`
       : `<div class="rcPl"><span class="rcPlI">🎧</span><div><b>휴대용 CD플레이어</b><small>걸으면서도 들어요 · 헤드폰을 쓴 모습이 돼요</small></div><button data-buypl="1">${COIN} ${REC_PLAYER_P} 사기</button></div>`;
     S.innerHTML = head + plRow + `<div class="rcTabs">${tabs}<button data-rq="1" class="rqT">📮 신청곡</button></div><div class="rcGrid">${grid}</div><small class="rcF">🎧 CD를 누르면 곡마다 ${REC_PV}초 미리듣기를 할 수 있어요 · 음원은 공식 유튜브 영상을 그대로 틀어요 (내려받지 않아요)</small>`; },
@@ -24414,7 +24415,7 @@ body.touch .dk{flex-direction:column;gap:10px}
 .rcShelf{background:linear-gradient(180deg,transparent 0 calc(100% - 10px),#6b4a2e calc(100% - 10px));padding:10px;border-radius:12px;background-color:#20263400}
 .rcCd{border:0;background:#232a3a;border-radius:12px;padding:8px;text-align:left;color:#eef1f6;display:flex;flex-direction:column;gap:2px;transition:transform .15s}.rcCd:hover{transform:translateY(-3px);background:#2b3347}
 .rcJ{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:6px;background:#30384a center/cover;box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08);margin-bottom:6px}
-.rcJ i{position:absolute;left:6px;top:6px;background:#2f8a55;color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:99px;padding:2px 7px}
+.rcJ i{position:absolute;left:6px;top:6px;background:#2f8a55;color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:99px;padding:2px 7px}.rcJ i.new{left:auto;right:6px;background:#d92f3f;letter-spacing:.04em}
 .rcCd b{font-size:13.5px;line-height:1.25}.rcCd small{color:#aab3c5;font-size:12px}.rcCd em{font-style:normal;color:#ffd665;font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px}
 .rcMsg{grid-column:1/-1;text-align:center;color:#aab3c5;padding:24px 0}.rcF{display:block;color:#8d97ab;font-size:12px;margin-top:10px;line-height:1.5}
 .rcBack{border:0;background:none;color:#9fd0ff;font-weight:700;padding:2px 0;margin-bottom:8px}
