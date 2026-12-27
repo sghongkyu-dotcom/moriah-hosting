@@ -9,9 +9,9 @@ const CSS = `
 .cx471:not(.np)+*{padding-right:38px!important}.cx471.mid:not(.np)+*{padding-left:38px!important}
 #prayD.min .cx471{display:none!important}
 #raceInv{width:max-content;max-width:94vw;box-sizing:border-box}
-:is(#jbP,#mkP)>.x,.evpC>.evpX,#recShop .rcX,.cafeM .mX,#hlPanel .hlH button,.pcC>.cX{transform:translateY(var(--sy471,0));z-index:6}
+:is(#jbP,#mkP,#gmP)>.x,.evpC>.evpX,#recShop .rcX,.cafeM .mX,#hlPanel .hlH button,.pcC>.cX{transform:translateY(var(--sy471,0));z-index:6}
 .sc471 .mX,.pcC.sc471>.cX{width:34px;height:34px;border-radius:50%;background:#e3ebe5;color:#2f4a3c;opacity:1}.sc471>.evpX{background:#2f4a3c}`;
-const KEEP = '#jbP,#mkP,.evpC,#recShop,.cafeM,#hlPanel,.pcC';   // 원래 X가 있던 카드: 스크롤하면 X가 따라 내려온다
+const KEEP = '#jbP,#mkP,#gmP,.evpC,#recShop,.cafeM,#hlPanel,.pcC';   // 원래 X가 있던 카드: 스크롤하면 X가 따라 내려온다
 
 /* 카드(host)의 맨 앞에 X를 붙인다. o: dk 어두운 카드 · mid 제목이 가운데 · np 첫 줄을 비켜 두지 않음 */
 export function addX(host, close, o = {}) {
