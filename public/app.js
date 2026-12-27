@@ -13508,7 +13508,10 @@ const WAL = { d: { bal: 0, streak: 0, last: '', days: 0, fl: {}, act: { day: '',
   show() { $('talBal').textContent = fmtT(this.d.bal); },
   add(n, why) { if (!n) return; this.d.bal += n; if (n > 0) TAL.earn(n); this.save(); this.show(); talFx(`+${fmtT(n)}`, why); },
   spend(n) { if (this.d.bal < n) return false; this.d.bal -= n; this.save(); this.show(); talFx(`−${fmtT(n)}`, '', true); return true; },
-  act(k, n, cap, why) { const a = this.d.act; if (a.day !== dayKey()) Object.assign(a, { day: dayKey(), on: 0, gr: 0, ch: 0, rt: 0 }); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk', 'dl', 'dlf', 'cv'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
+  /* v473: 날이 바뀌면 모든 하루 한도를 처음부터 (전에는 on · gr · ch · rt 네 가지만 비워서 알바 · 게임 급여가 계속 쌓이다 막혔음)
+     심부름 · 배달 · 편의점처럼 날짜(mkD · dlD …)를 따로 적는 항목은 오늘 것이면 그대로 둠 */
+  newDay() { const a = this.d.act, t = dayKey(); if (a.day === t) return; for (const k of Object.keys(a)) if (!(k.endsWith('D') ? a[k] === t : a[k + 'D'] === t)) delete a[k]; a.day = t; },
+  act(k, n, cap, why) { const a = this.d.act; this.newDay(); if ((a[k] || 0) + n > cap) return; a[k] = (a[k] || 0) + n; if (['job', 'pt', 'vl', 'gd', 'cl', 'mk', 'dl', 'dlf', 'cv'].includes(k)) TAL.job(n); this.add(n, why); FEED.earn(k, n); },
   stamped() { return this.d.last === dayKey(); },
   reward(st) { return 100 + (st % 7 === 0 ? 350 : 0) + (st % 30 === 0 ? 1500 : 0); },
   nextStreak() { return this.d.last === dayKey(-1) ? this.d.streak + 1 : 1; },
