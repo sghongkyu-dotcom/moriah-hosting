@@ -47,6 +47,7 @@ export function createStair450(D, J) {
       { const K = new Kit(); for (const x of [-.53, .53]) K.rb(.09, 2.12, .1, '#5b636b', x, 1.06, .03, { q: .012 }); K.rb(1.15, .09, .1, '#5b636b', 0, 2.14, .03, { q: .012 }).rb(.98, .03, .16, '#8d8a83', 0, .015, .04, { q: .006 }); K.rb(.13, .2, .035, '#eceff1', .78, 1.35, .02, { q: .012 }).rb(.085, .06, .012, '#20272e', .78, 1.39, .04, { q: .004 }).cyl(.022, .022, .014, '#ffb63a', .78, 1.3, .042, { r: [PI / 2, 0, 0] }); K.rb(.62, .02, .4, '#5d4634', 0, .011, .32, { q: .006 }).rb(.54, .022, .32, '#8a6a4a', 0, .012, .32, { q: .006 }); bake(K, frame, DL); }
       for (const [i, c] of ['#3d5a78', '#6b4a38', '#44604f', '#7a3b3b'].entries()) { const g = leaf[i] = new THREE.Group(), K = new Kit(), lt = new THREE.Color(c).multiplyScalar(1.18), dk = new THREE.Color(c).multiplyScalar(.8); K.rb(.97, 2.06, .05, c, .485, 0, 0, { q: .008 }); for (const [y, h] of [[.55, .7], [-.45, .95]]) K.rb(.72, h, .014, dk, .485, y, .026, { q: .006 }).rb(.66, h - .06, .02, lt, .485, y, .028, { q: .008 }); K.cyl(.014, .014, .016, '#e8edf0', .485, .42, .044, { r: [PI / 2, 0, 0] }).rb(.075, .3, .035, '#1b2026', .87, 0, .044, { q: .012 }).box(.045, .09, .004, '#7fe3ff', .87, .08, .063).rb(.13, .022, .03, '#d8dde1', .82, -.08, .085, { q: .009 }).rb(.2, .14, .006, '#f2d34a', .3, .3, .042, { q: .002, r: [0, 0, .05] }); bake(K, g, DL); }
 
+      this.tool = { bake, box, face, paint, base, pane, lampAt, frame, leaf, hall };   // v474: 모리아 아파트 안쪽도 같은 재료로 지음
       for (let f = 0; f < TOPF; f++) { const F = { g: new THREE.Group(), up: new THREE.Group(), top: new THREE.Group() }; F.g.position.y = f * H; F.g.add(F.up, F.top); root.add(F.g); this.fl.push(F);
         // 층계참
         const K = new Kit(); box(K, W * 2, .18, -Z1, STONE, 0, -.09, Z1 / 2, 't'); if (f) box(K, W * 2, .02, .05, '#c8a24a', 0, .002, Z1 + .03);
@@ -98,14 +99,16 @@ export function createStair450(D, J) {
 
     /* ---------- 들어가기 · 나가기 ---------- */
     fade(f) { if (this.busy) return; this.busy = .28; this.job = f; $('fade').classList.add('on'); app.player.vel.set(0, 0, 0); },
-    enter() { const o = J.order; if (!o?.got || this.on) return; J.home.parkRide(o.to); J.phone.off(); J.snd('put'); this.fade(() => { if (J.order !== o) return; this.place(o); const [x, z] = this.toW(0, -1.9), t = this.to, p = app.player; this.set(true); p.pos.set(x, this.Y + .02, z); p.vel.set(0, 0, 0); p.root.rotation.y = Math.atan2(-t.nx, -t.nz); const c = app.camCtl; c.yaw = Math.atan2(t.nx, t.nz) - .35; c.pitch = .16; this.dist = 1.2; J.home.shown(); J.aim(); J.uiT = 0; D.ui.toast(`🏢 ${t.n}에 들어왔어요 · ${o.fl > 1 ? `계단으로 ${o.fl}층 ` : '1층 '}${o.ho}호까지 가 주세요`); }); },
+    enter() { const o = J.order; if (!o?.got || this.on) return; this.go(o, () => J.order === o); },
+    /* 그 집이 있는 건물 안으로 (배달 · 문고리 심방) */
+    go(o, ok) { J.home.parkRide(o.to); J.phone.off(); J.snd('put'); this.fade(() => { if (!ok()) return; this.place(o); const [x, z] = this.toW(0, -1.9), t = this.to, p = app.player; this.set(true); p.pos.set(x, this.Y + .02, z); p.vel.set(0, 0, 0); p.root.rotation.y = Math.atan2(-t.nx, -t.nz); const c = app.camCtl; c.yaw = Math.atan2(t.nx, t.nz) - .35; c.pitch = .16; this.dist = 1.2; J.home.shown(); J.aim(); J.uiT = 0; D.ui.toast(`🏢 ${t.n}에 들어왔어요 · ${o.fl > 1 ? `계단으로 ${o.fl}층 ` : '1층 '}${o.ho}호까지 가 주세요`); }); },
     /* 현관 밖으로. f: 나간 뒤에 할 일 */
     exit(f) { if (!this.on) return f?.(); this.fade(() => { this.leave(); f?.(); }); },
     leave() { if (!this.on) return; const t = this.to, p = app.player; this.set(false); p.pos.set(t.x, J.gy(t.x, t.z), t.z); p.vel.set(0, 0, 0); p.root.rotation.y = Math.atan2(t.nx, t.nz); app.camCtl.yaw = Math.atan2(-t.nx, -t.nz) + 1.75; app.camCtl.pitch = .22; app.camCtl.dist = 2; J.snd('put'); J.aim(); J.uiT = 0; },
     set(on) { this.on = on; this.root.visible = on; app.jbIn = on; document.body.classList.toggle('jbIn', on); app.ext.group.visible = !on; },
     /* 지금 몇 층인지 */
     lv() { return clamp(Math.round((app.player.pos.y - this.Y) / H - .1) + 1, 1, this.n); },
-    title() { const o = this.o; return [`${this.lv()}F`, this.to.n, J.order === o ? `${o.ho}호로 가는 중` : '배달을 마쳤어요']; },
+    title() { const o = this.o; return [`${this.lv()}F`, this.to.n, J.vis?.on ? J.vis.sub() : J.order === o ? `${o.ho}호로 가는 중` : '배달을 마쳤어요']; },
     near(o) { const p = app.player.pos, [x, z] = this.toL(p.x, p.z); if (o?.got && !o.at && Math.hypot(p.x - o.D.x, p.z - o.D.z) < 1.35 && Math.abs(p.y - o.D.y) < .9) return { t: 'drop' }; return p.y - this.Y < .8 && Math.hypot(x, z + .3) < 1.05 && this.back ? { t: 'out' } : null; },
 
     /* ---------- 카메라: 벽과 계단을 뚫지 않게 ---------- */
@@ -124,10 +127,10 @@ export function createStair450(D, J) {
       if (!this.on) return; const p = app.player.pos, [x, z] = this.toL(p.x, p.z); // 다른 곳으로 순간 이동했으면 계단실을 닫음
       if (app.bld.current !== 1 || Math.abs(x) > 6 || z > 3 || z < -10 || p.y > this.Y + 30 || p.y < this.Y - 6) return this.set(false);
       if (D.RIDE.k) D.RIDE.off(true); if (Math.hypot(x, z + .3) > 1.6 || p.y - this.Y > 1) this.back = 1; const n = app.atmo.night; this.sky.color.set('#eef6fa').lerp(V2.set('#26364d'), n); app.atmo.sun.intensity *= .3; app.atmo.hemi.intensity = Math.max(app.atmo.hemi.intensity, .75); app.atmo.fill.intensity = .55 + .35 * n;
-      this.rib.visible = !!J.order?.got && !J.home.on && !J.hid; J.phone.tex.offset.y = (J.phone.tex.offset.y - dt * .9) % 1;
-      for (const [i, q] of [p, J.home.cust?.m.visible && J.home.cust.m.position].entries()) { const s = this.sh[i]; s.visible = !!q; if (q) { const [a, b] = this.toL(q.x, q.z); s.position.set(a, this.floor(a, b, q.y - this.Y + .2) + .012, b); s.scale.setScalar(.85); } }
+      this.rib.visible = !!(J.order?.got || J.vis?.rib()) && !J.home.on && !J.hid; J.phone.tex.offset.y = (J.phone.tex.offset.y - dt * .9) % 1;
+      for (const [i, q] of [p, (J.vis?.cust || J.home.cust)?.m.visible && (J.vis?.cust || J.home.cust).m.position].entries()) { const s = this.sh[i]; s.visible = !!q; if (q) { const [a, b] = this.toL(q.x, q.z); s.position.set(a, this.floor(a, b, q.y - this.Y + .2) + .012, b); s.scale.setScalar(.85); } }
       for (const u of this.units) if (Math.abs(u.k - u.a) > .002) { u.a += (u.k - u.a) * Math.min(1, dt * 5); u.leaf.rotation.y = -u.a * 1.5; }
-      if (!J.home.cam) this.cam(dt); }
+      if (!J.home.cam && !J.vis?.cam) this.cam(dt); }
   };
   const V2 = new THREE.Color(); T.init(); return T;
 }

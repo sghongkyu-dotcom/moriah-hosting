@@ -1,4 +1,4 @@
-export function createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446, SPY450, JOB450 }) {
+export function createGames({ CLN, $, app, ui, closeMobileActivity, setPanel, RACE, net, OLY, WAL, dayKey, INV, BAR_CAP, PT_CAP, PK_CAP, LOST, LOST_CAP, BAR, PT, PK, XMAS_ON, EV, fmtSec, GO, RK, goFloor, nextFrame, wait, levelY, SITE_Y, XMAS, HS, MKT438, MK_CAP, RUN446, SPY450, JOB450, VISIT474 }) {
 /* v183: 🎮 게임 모음 — 계단 레이스 · 바이블 올림피아드 · 잃어버린 양 · 바리스타 알바 · 성탄 포토존 */
 const GAMES = { open_: false, uT: 0, tab: 'game',
   init() { $('gameBtn').onclick = () => this.open_ ? this.close() : this.open(); $('gmX').onclick = () => this.close();
@@ -10,9 +10,9 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
   close() { this.open_ = false; $('gamesP').classList.remove('show'); app.menuOpen = false; },
   tick(dt) { this.uT -= dt; if (this.uT > 0) return; this.uT = 1; const live = this.liveCount(); $('gDot').classList.toggle('on', live > 0); if (this.open_) this.render(); },
   liveCount() { let n = 0; try { if (RUN446.lobby()) n++; } catch (_) {} try { if (SPY450.lobby()) n++; } catch (_) {} try { const v = RACE.cur; if (v && v.st === 'lobby' && v.go > Date.now() + (net.skew || 0)) n++; } catch (_) {} try { const ph = OLY.phase().ph; if (ph === 'lobby' || ph === 'soon' || ph === 'q' || ph === 'grade' || ph === 'final') n++; } catch (_) {} try { const p = HS.ph(); if (p === 'lobby' && HS.members().length) n++; } catch (_) {} return n; },
-  today() { const a = (WAL.d && WAL.d.act) || {}; return a.day === dayKey() ? (a.job || 0) + (a.lost || 0) + (a.rcoin || 0) + (a.pt || 0) + (a.vl || 0) + (a.gd || 0) + (a.cl || 0) + MKT438.used() + JOB450.used('dl') + JOB450.used('cv') : 0; },
+  today() { const a = (WAL.d && WAL.d.act) || {}; return a.day === dayKey() ? (a.job || 0) + (a.lost || 0) + (a.rcoin || 0) + (a.pt || 0) + (a.vl || 0) + (a.gd || 0) + (a.cl || 0) + MKT438.used() + JOB450.used('dl') + JOB450.used('cv') + (a.kv || 0) : 0; },
   sum() { const bd = INV.d.bd || {}, a = (WAL.d && WAL.d.act) || {}, td = a.day === dayKey(), job = this.tab === 'job';
-    if (this.tab === 'ev') { const G = [['hoday', '🎅', '호데이 찬양대'], ['hp100', '🥟', '호빵 100개'], ['invite', '💌', '초대장 전달자'], ['polite', '🤝', '정중한 이웃'], ['newfam', '🕊', '새가족의 친구']]; return `<span class="gT">오늘 전도로 🪙 ${td ? a.ev || 0 : 0} / 160</span><span class="gB">${G.map(([id, em, n]) => bd[id] ? `<span title="${n}">${em}</span>` : `<i title="${n} (아직)">${em}</i>`).join('')}</span><span>${G.filter(g => bd[g[0]]).length}/${G.length}</span>`; }
+    if (this.tab === 'ev') { const G = [['hoday', '🎅', '호데이 찬양대'], ['hp100', '🥟', '호빵 100개'], ['invite', '💌', '초대장 전달자'], ['polite', '🤝', '정중한 이웃'], ['newfam', '🕊', '새가족의 친구'], ['doorvisit', '🚪', '사랑의 문고리']]; return `<span class="gT">오늘 전도로 🪙 ${td ? a.ev || 0 : 0} / 160 · 심방 ${td ? a.kv || 0 : 0} / 200</span><span class="gB">${G.map(([id, em, n]) => bd[id] ? `<span title="${n}">${em}</span>` : `<i title="${n} (아직)">${em}</i>`).join('')}</span><span>${G.filter(g => bd[g[0]]).length}/${G.length}</span>`; }
     const G = job ? [['barista', '☕', '바리스타'], ['tower', '🏗', '주차타워 기사'], ['valet', '🔑', '발렛 기사'], ['angel', '🦺', '주차 천사'], ['basket', '🧺', '장보기 달인'], ['rider', '🛵', '믿음직한 라이더'], ['cvs', '🏪', '든든한 점원']] : [['racer', '🏁', '계단 레이스 완주'], ['bell', '🔔', '골든벨'], ['goodshep', '🐑', '선한 목자'], ['hidelamb', '🫥', '숨바꼭질 달인']];
     const own = G.filter(g => bd[g[0]]).length, v = td ? (job ? (a.job || 0) + (a.pt || 0) + (a.vl || 0) + (a.gd || 0) + (a.cl || 0) + MKT438.used() + JOB450.used('dl') + JOB450.used('cv') : (a.lost || 0) + (a.rcoin || 0)) : 0, cap = BAR_CAP + PT_CAP + PK_CAP.vl + PK_CAP.gd + 400 + MK_CAP + JOB450.cap('dl') + JOB450.cap('cv');
     return `<span class="gT">${job ? `오늘 알바 급여 🪙 ${v} / ${cap}` : `오늘 게임으로 🪙 ${v} 달란트`}</span><span class="gB" title="${job ? '알바' : '게임'} 배지">${G.map(([id, em, n]) => bd[id] ? `<span title="${n}">${em}</span>` : `<i title="${n} (아직)">${em}</i>`).join('')}</span><span>${own}/${G.length}</span>${job && INV.d.serve ? `<span>🙌 섬김 도장 ${INV.d.serve}</span>` : ''}`; },
@@ -76,6 +76,7 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
       if (ss) EVC.push(this.card({ em: '🎅', gc: '#fbe3e3', n: '호데이 · 찬양하며 호빵 나누기', live: '성탄 시즌', w: '모리아홀 정문 동쪽 인도 부스', s: `산타모자와 빨간 망토를 입고 찬양팀과 함께 · 찜기 김을 지키며 팥·야채·피자 호빵을 상대에 맞게 건네고 성탄 예배 초대장을 전해요${d.hp ? `<br>지금까지 나눈 호빵 <b>${d.hp}</b>개` : ''}${tail}`, a: [['evhd', '🎅 호데이 나가기', 1]] }));
       if (ss) EVC.push(`<div class="gmTip">🎄 성탄 시즌(12월 ~ 1월 6일)에는 <b>노방전도 대신 호데이</b>로 거리에 나가요 · 정문 옆 호데이 부스에서도 바로 함께할 수 있어요 · 1월 7일부터 다시 노방전도</div>`);
       else EVC.push(this.card({ em: '🚶', gc: '#e6eef6', n: '노방전도', w: '모리아홀 앞 인도 (성탄 시즌 외 1년 내내)', s: `핫팩·따뜻한 차·교회 안내 카드를 들고 거리로 · 지나가는 이웃의 신호(바쁨 · 지침 · 호기심 · 거절)를 읽고 존중하며 다가가요 · 거리의 이웃은 평소에도 오가요 · 모두의 마음 온도가 100°가 되면 그분이 교회를 찾아와요${tail}`, a: [['evst', '🚶 거리로 나가기', !ss]] }));
+      { const kv = INV.d.kv || {}, op = Object.values(kv.h || {}).filter(r => r.c >= 3).length; EVC.push(this.card({ em: '🚪', gc: '#e3efdc', n: '문고리 심방', live: VISIT474.on ? '심방 중' : '', w: '동네 빌라와 주택 · 새로 지은 모리아 아파트', s: `주일학교 친구와 성도님 댁을 골라 가게에서 물품을 사고, 전도지와 말씀 카드를 넣어 문고리에 걸고 기도하고 와요${kv.n ? `<br>지금까지 다녀온 심방 <b>${kv.n}</b>번${op ? ` · 🕊 마음을 연 가정 ${op}곳` : ''}` : ''}`, a: [['kv', VISIT474.on ? '📒 심방 수첩' : '🚪 심방 가기', 1]] })); }
       EVC.push(`<div class="gmTip">💡 밀어붙이면 마음 온도가 내려가요 · 바쁜 분은 짧게, 거절하는 분은 축복하며 보내 드리는 것도 점수예요 · 📒 전도 일지에서 만난 이웃을 위해 기도할 수 있어요</div>`); }
     $('gmList').innerHTML = (this.tab === 'job' ? JB : this.tab === 'ev' ? EVC : C).join(''); },
   async warpOut(x, z, ry) { if (app.state !== 'play') return false; await goFloor(1, true); if (app.state !== 'play') return false;
@@ -86,6 +87,7 @@ const GAMES = { open_: false, uT: 0, tab: 'game',
     if (k === 'hsWatch') { if (app.bld.current !== 1) await goFloor(1); HS.watch(); HS.watchLive(); return; }
     if (k === 'hsSoloS' || k === 'hsSoloH') { await HS.soloStart(k === 'hsSoloS' ? 'seek' : 'hide'); return; }
     if (k === 'hs' || k === 'hsJoin' || k === 'hsNew') { if (app.bld.current !== 1) await goFloor(1); HS.watch(); HS.open = true; if (k === 'hsNew') await HS.create(); else if (k === 'hsJoin' && !HS.members().includes(net.uid)) await HS.join(); HS.ui(); return; }
+    if (k === 'kv') { VISIT474.book(); return; }
     if (k === 'sp') { SPY450.panel(); return; } if (k === 'spJoin') { SPY450.join(); return; }
     if (k === 'kk') { RUN446.panel(); return; } if (k === 'kkJoin') { RUN446.join(); return; }
     if (k === 'race') RACE.prep('solo'); else if (k === 'raceJoin') RACE.join(); else if (k === 'rank') RK.open();
