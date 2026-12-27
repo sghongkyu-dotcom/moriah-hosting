@@ -7,9 +7,9 @@ import { bag450, pack450, packOf, wood, awning, plant, TEAL, INK } from './job45
 import { createWarn450 } from './job450-warn.js?v=466';
 import { fit450, vest450, straps450, cover450 } from './job450-wear.js?v=466';
 import { createDrift450 } from './job450-drift.js?v=466';
-import { BOX, boxMesh } from './job450-mart.js?v=466';
+import { BOX, boxMesh } from './job450-mart.js?v=469';
 import { createPlace450, dst, EM, homey, fastOf, fastEm } from './job450-place.js?v=466';
-import { createStore450 } from './job450-store.js?v=466';
+import { createStore450 } from './job450-store.js?v=469';
 
 /* ---------- 등급: 일을 할수록 급여 배율과 하루 한도가 올라감 ---------- */
 export const RANKS = [
@@ -44,7 +44,7 @@ const FROM = {
 };
 /* 동네 가게 앞의 작은 픽업대는 가게 끝쪽에 (착한손만두는 모퉁이 길을 막지 않게 반대쪽) (wx,wz: 가게 앞면의 가운데 · nx,nz: 가게가 바라보는 쪽 · w: 가게 폭) */
 for (const [k, s, em, wx, wz, nx, nz, w, c] of [
-  ['sam', '삼계탕집', '🐔', 29.7, 10.1, 0, 1, 5, '#8a4b2a'], ['cho', '초원옥', '🍲', 84.1, -47.1, 1, 0, 3.3, '#7a5a34'], ['dak', '두리닭발', '🍗', 84.1, -35.9, 1, 0, 2.5, '#a3302a'], ['sushi', '김창일스시', '🍣', 84.1, -30, 1, 0, 3.3, '#2f4a6b'],
+  ['sam', '모리아 곰탕', '🍲', 29.7, 10.1, 0, 1, 5, '#8a4b2a'], ['cho', '초원옥', '🍲', 84.1, -47.1, 1, 0, 3.3, '#7a5a34'], ['dak', '두리닭발', '🍗', 84.1, -35.9, 1, 0, 2.5, '#a3302a'], ['sushi', '김창일스시', '🍣', 84.1, -30, 1, 0, 3.3, '#2f4a6b'],
   ['bun', '분식집', '🍢', 96, -30.1, -1, 0, 4.3, '#c2452d'], ['ice', '아이스크림 가게', '🍦', 96, -39.3, -1, 0, 4.3, '#3a86a8'], ['but', '버터드베이크샵', '🧈', 109.4, -44.2, .36, -.933, 1.9, '#a8782a'], ['caf', '카페인중독', '☕', 119.2, -47.2, -.36, .933, 3.8, '#3a3230'],
   ['tab', '작은식탁', '🍚', 151.4, -28.1, .36, -.933, 3.2, '#4f6b3a'], ['bur', 'BURGERRY', '🍔', 173.1, 1, 1, 0, 5, '#b3541e'], ['man', '착한손만두', '🥟', 173.1, -19, 1, 0, 5, '#8c6a1e'], ['bak', '수제 빵집', '🍞', 177.9, -12.4, -1, 0, 5, '#7a4b2a']
 ]) { const t = (w / 2 - .45) * (k === 'man' ? -1 : 1); FROM[k] = { n: s, s, em, x: wx + nx * .5, z: wz + nz * .5, ry: Math.atan2(nx, nz), c, sm: 1, px: wx + nx * .42 + nz * t, pz: wz + nz * .42 - nx * t }; }

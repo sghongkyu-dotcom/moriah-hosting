@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Builder436, LAYER, cell436 } from './interior436.js?v=464';
-import { FLOORS443, PLANT443, SHELF443 } from './interior444-floors.js?v=445';
-import { CAFE445 } from './interior445-cafe.js?v=445';
+import { Builder436, LAYER, cell436 } from './interior436.js?v=470';
+import { FLOORS443, PLANT443, SHELF443 } from './interior444-floors.js?v=470';
+import { CAFE445 } from './interior445-cafe.js?v=470';
 
 /* ---------- 실내 빛: 모든 표준 재질에 붙는 조각 ----------
    하늘빛은 창에서 멀어질수록 약해지고, 천장은 바닥에서 되비친 빛만 받아요. (예전엔 방 안쪽도 바깥과 똑같은 하늘빛을 받아 하얗게 떴음) */
