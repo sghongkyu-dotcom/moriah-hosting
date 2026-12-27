@@ -9555,9 +9555,10 @@ function makeChibi(o) {
   else if (o.mouth === 'teeth') { add(head, cGeo('mtb', () => new THREE.BoxGeometry(0.08, 0.032, 0.01)), mc, 0, my, fz - 0.002); add(head, cGeo('mtw', () => new THREE.BoxGeometry(0.068, 0.02, 0.01)), M('#fbf7ef'), 0, my, fz + 0.002); for (const s of [-1, 1]) add(head, cGeo('mtt', () => new THREE.BoxGeometry(0.005, 0.02, 0.01)), mc, s * 0.017, my, fz + 0.004); }
   else add(head, tor(0.03, 0.008, Math.PI), mc, 0, my, fz - 0.004, 1, 1, 1, 0, 0, Math.PI);
   if (!o.noBlush) for (const s of [-1, 1]) add(head, S(0.04, 12, 8), M('#ff8f9a', 0.9, { transparent: true, opacity: 0.7 }), s * (o.puff ? 0.14 : 0.16), o.puff ? hy(0.705) : hy(0.73), o.puff ? 0.262 : fz - 0.035, 1.2, 0.75, 0.3, 0, s * 0.5);
+  const hairs = animal ? [] : head.children.slice(0, f0).filter(k => k.isMesh && !k.userData.hat && k.material !== skin).map(k => { k.updateMatrix(); return { k, g: k.geometry, m: k.matrix.clone() }; });   // v472: 모자를 쓰면 눌러 줄 머리카락 (처음 모양을 기억)
   const faceM = head.children.slice(f0), faceP = { ey, my, fz, nose: hy(0.755), top: hy(1.05) };
   root.scale.setScalar(o.scale || 1.35);                                       // 키 약 1.5m (카운터 · 의자와 맞춤)
-  root.userData.chibi = { opt: o, bodyG, head, legs, arms, t: Math.random() * 10, ph: 0, cupArm: !!o.cup, spark, puffM, eyes, hug: !!o.bible, faceM, faceP, animal };
+  root.userData.chibi = { opt: o, bodyG, head, legs, arms, t: Math.random() * 10, ph: 0, cupArm: !!o.cup, spark, puffM, eyes, hug: !!o.bible, faceM, faceP, animal, hairs };
   if (o.job) jobGear(root.userData.chibi, o.job);   // v277: 직업 소품
   return root;
 }
@@ -19855,6 +19856,16 @@ function makeJacket(o, c) {
   for (const o2 of [g, ...arms]) o2.traverse(m => { if (m.isMesh) { m.castShadow = true; m.userData.chibi = true; } });
   return g;
 }
+/* v472: 모자 속 머리카락 누르기 — 단발 · 긴 머리 · 묶은 머리가 모자 천보다 바깥에 있으면 뚫고 나와 보여서, 모자 안쪽 면까지만 오게 눌러요 (벗으면 원래대로) */
+const HAT472 = { santa: [0.335, 0.2958, 0.2262], bean: [0.32, 0.3, 0.246], cap: [0.31, 0.3, 0.24] };   // 모자 끝 높이 · 가로 반지름 · 세로 반지름 (makeEquip 모양과 같게)
+function pressHair472(c, hat) {
+  for (const h of c.hairs || []) { if (!hat) { h.k.geometry = h.g; continue; }
+    h.k.geometry = cGeo('hp' + hat + h.g.uuid + h.m.elements.map(v => v.toFixed(4)).join(), () => { const [y0, rx, ry] = HAT472[hat], g = h.g.clone(), P = g.attributes.position, v = new THREE.Vector3(), inv = h.m.clone().invert();
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(h.m); if (v.y <= y0) continue;
+        const k = Math.hypot(v.x / rx, (v.y - y0) / ry, v.z / rx) / 0.95; if (k <= 1) continue;
+        v.set(v.x / k, y0 + (v.y - y0) / k, v.z / k).applyMatrix4(inv); P.setXYZ(i, v.x, v.y, v.z); }
+      g.computeBoundingSphere(); g.computeBoundingBox(); return g; }); }
+}
 function applyEquip(c, list) {
   c._eq ??= {}; const want = new Set(list || []);
   for (const id of Object.keys(c._eq)) if (!want.has(id)) { const o = c._eq[id]; o.parent && o.parent.remove(o); (o.userData.arms || []).forEach(a => a.parent && a.parent.remove(a)); delete c._eq[id]; }
@@ -19863,6 +19874,7 @@ function applyEquip(c, list) {
   KR360.place(c, want);   // v360: 키링 · 캔뱃지는 가방 · 배낭 · 몸 모양에 맞춰 자리 잡기
   const jk = want.has('jkt'); if (c.bodyG) for (const k of c.bodyG.children) if (k.userData.under) k.visible = !jk;
   const hatOn = ['santa', 'santaG', 'santaW', 'bean', 'cap'].some(id => want.has(id)); if (c.head) for (const k of c.head.children) if (k.userData.hat) k.visible = !hatOn;   // v280: 산타모자 쓰면 원래 모자 · 머리띠는 숨기기   // v165: 잠바 속 옷 장식은 숨기기
+  pressHair472(c, ['santa', 'santaG', 'santaW'].some(id => want.has(id)) ? 'santa' : want.has('bean') ? 'bean' : want.has('cap') ? 'cap' : null);
   HELMET442.refit(c);   // v442: 타는 중에 모자를 바꿔도 헬멧이 먼저
 }
 /* ── 손에 드는 소품 ── */
