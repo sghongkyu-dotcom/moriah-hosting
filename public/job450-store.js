@@ -1,23 +1,23 @@
 // v463: 편의점 알바 — GS25 인헌길점: 계산(job450-pos.js) · 물류차 하차 · 검수 · 진열 · 시재 점검. 모형은 job450-mart.js.
 import * as THREE from 'three';
 import { Kit } from './market438.js?v=466';
-import { buildMart, buildTruck, boxMesh, itemMesh, sizeOf, picOf, packArt, BOX } from './job450-mart.js?v=466';
-import { GOODS464 } from './goods464.js?v=464';
-import { createPos450, PAYS } from './job450-pos.js?v=466';
+import { buildMart, buildTruck, boxMesh, itemMesh, sizeOf, picOf, packArt, BOX, PACK, kindOf } from './job450-mart.js?v=469';
+import { GOODS464 } from './goods464.js?v=469';
+import { createPos450, PAYS } from './job450-pos.js?v=469';
 
 /* 상품: k s 과자 그림 · d 음료 그림 · p 직접 그린 그림 / a 놓이는 곳(BOX 키) / col 옆면 색 / bar 바코드가 붙은 면 */
 const G = (n, won, k, i, a, col, bar) => ({ n, won, k, i, a, col, bar });
 const GOODS = [G('콜라', 1800, 'd', 0, 'd', '#b3211c', 'r'), G('이온음료', 1700, 'd', 2, 'd', '#2f7fc2', 'b'), G('배 음료', 1400, 'd', 14, 'd', '#8aa63a', 'r'), G('라떼 캔커피', 1500, 'd', 11, 'd', '#8a5a3a', 'l'),
   ...GOODS464.map(([n, w, a, s, , col], i) => G(n, w, 'g', i, a, col, { b: 'bbu', x: 'lurb', c: 'u', n: 'rbl', t: 'blr', m: 'lrb' }[s][i % { b: 3, x: 4, c: 1, n: 3, t: 3, m: 3 }[s]])),   // v464: 실제 상품 사진
-  ...[[1400, '#2f6fb8', 'b', 'f'], [1400, '#b83a22', 'b', 'f'], [3200, '#2f8a55', 'u', 'f'], [4800, '#5e3822', 'u', 'f'], [4900, '#a32f22', 'u', 'f'], [2900, '#274436', 'b', 'f'], [1300, '#b8261a', 'u', 'r'], [1300, '#1f6a9c', 'u', 'r'], [1400, '#3a2417', 'u', 'r'], [1500, '#b87a1c', 'u', 'r'], [1800, '#e0708c', 'b', 'c'], [1700, '#5e3822', 'b', 'c'], [1500, '#4a2616', 'b', 'c'], [1200, '#6b3a9c', 'b', 'c'], [1000, '#168071', 't', 'c'], [2000, '#a32f12', 'l', 'c'], [1900, '#c9281c', 'r', 's'], [1800, '#37702a', 'b', 's'], [1800, '#5fb0d8', 'l', 'i'], [1200, '#8a4a30', 'b', 'i'], [1000, '#4f8f36', 'b', 'i'], [2500, '#c2608a', 'u', 'i'], [1200, '#7fa9c4', 'l', 'f'], [1700, '#d9b13a', 'r', 'f']].map(([w, col, bar, a], i) => G(['참치마요 삼각김밥', '전주비빔 삼각김밥', '햄치즈 샌드위치', '불고기 도시락', '제육 도시락', '참치김밥', '얼큰 컵라면', '해물 컵라면', '짜장 컵라면', '우동 컵라면', '크림빵', '단팥빵', '밀크 초콜릿', '포도 젤리', '자일리톨 껌', '구운 소시지', '감자스틱', '쌀과자', '콘 아이스크림', '초코바 아이스', '메론바', '떠먹는 아이스', '흰 우유', '바나나맛 우유'][i], w, 'p', i, a, col, bar)).filter(g => g.i < 6 || g.i === 10 || g.i === 11)];
+  ...[[1400, '#2f6fb8', 'b', 'f'], [1400, '#b83a22', 'b', 'f'], [3200, '#2f8a55', 'u', 'f'], [4800, '#5e3822', 'u', 'f'], [4900, '#a32f22', 'u', 'f'], [2900, '#274436', 'b', 'f'], [1300, '#b8261a', 'u', 'r'], [1300, '#1f6a9c', 'u', 'r'], [1400, '#3a2417', 'u', 'r'], [1500, '#b87a1c', 'u', 'r'], [1800, '#e0708c', 'b', 'c'], [1700, '#5e3822', 'b', 'c'], [1500, '#4a2616', 'b', 'c'], [1200, '#6b3a9c', 'b', 'c'], [1000, '#168071', 't', 'c'], [2000, '#a32f12', 'l', 'c'], [1900, '#c9281c', 'r', 's'], [1800, '#37702a', 'b', 's'], [1800, '#5fb0d8', 'l', 'i'], [1200, '#8a4a30', 'b', 'i'], [1000, '#4f8f36', 'b', 'i'], [2500, '#c2608a', 'u', 'i'], [1200, '#7fa9c4', 'l', 'f'], [1700, '#d9b13a', 'r', 'f'], [1500, '#6e3a18', 'b', 'f'], [1500, '#b8591a', 'b', 'f'], [1500, '#9c2f6c', 'b', 'f'], [3000, '#b8801a', 'u', 'f'], [3400, '#8f3220', 'u', 'f'], [5200, '#8a5f14', 'u', 'f'], [4500, '#1f6a40', 'u', 'f'], [3300, '#5a3320', 'b', 'f'], [3100, '#6e5510', 'b', 'f'], [1700, '#c08224', 'b', 'c'], [1800, '#4f9e58', 'b', 'c'], [1900, '#43241a', 'b', 'c']].map(([w, col, bar, a], i) => G(PACK[i], w, 'p', i, a, col, bar)).filter(g => kindOf(g.i))];
 const of = a => GOODS.filter(g => g.a === a);
 /* 진열하는 곳 */
-const SPOT = { s: { x: 106.68, z: 10.4, n: '과자 진열대' }, r: { x: 109.1, z: 10.4, n: '라면 진열대' }, c: { x: 111.5, z: 10.4, n: '간식 진열대' }, d: { x: 108.6, z: 6.5, n: '음료 냉장고' }, f: { x: 112.6, z: 13.3, n: '도시락 냉장 진열대' }, i: { x: 105.65, z: 13.0, n: '아이스크림 냉동고' } };
+const SPOT = { s: { x: 106.5, z: 11.3, n: '과자 진열대' }, h: { x: 106.85, z: 9.2, n: '생활 · 간편식 진열대' }, r: { x: 109.1, z: 10.4, n: '라면 진열대' }, c: { x: 111.5, z: 10.4, n: '간식 진열대' }, d: { x: 108.6, z: 6.5, n: '음료 냉장고' }, f: { x: 112.6, z: 13.3, n: '도시락 냉장 진열대' }, i: { x: 105.65, z: 13.0, n: '아이스크림 냉동고' } };
 const DESK = { x: 112.05, z: 15.72 }, LINE = [[112.15, 13.85], [111.0, 13.62], [109.9, 13.5], [109.1, 14.2]], DOOR = [109.1, 17.8], STAGE = { x: 106.45, z: 14.05 }, TRK = { x: 100.6, z: 19.8, far: 62 }, REAR = { x: 104.35, z: 19.8 };
 const LV = {
-  e: { n: '차근차근 근무', em: '🌱', c: 3, k: 1, wait: 170, bx: () => ['f', pick(['s', 'r', 'c']), 'd'], d: '손님 3명 · 물류 상자 3개 · 거스름돈을 알려 줘요' },
-  h: { n: '바쁜 시간 근무', em: '🔥', c: 5, k: 1.4, wait: 130, bx: () => ['f', 'i', ...mix(['s', 'r', 'c']).slice(0, 2), 'd'], d: '손님 5명 · 물류 상자 5개 · 거스름돈을 직접 계산해요' },
-  t: { n: '물류 들어오는 날', em: '🚚', c: 2, k: 1.4, wait: 170, bx: () => ['f', 'i', 's', 'r', 'c', 'd'], d: '손님 2명 · 물류 상자 6개 · 하차와 진열이 많아요' } };
+  e: { n: '차근차근 근무', em: '🌱', c: 3, k: 1, wait: 170, bx: () => ['f', pick(['s', 'r', 'c', 'h']), 'd'], d: '손님 3명 · 물류 상자 3개 · 거스름돈을 알려 줘요' },
+  h: { n: '바쁜 시간 근무', em: '🔥', c: 5, k: 1.4, wait: 130, bx: () => ['f', 'i', ...mix(['s', 'r', 'c', 'h']).slice(0, 2), 'd'], d: '손님 5명 · 물류 상자 5개 · 거스름돈을 직접 계산해요' },
+  t: { n: '물류 들어오는 날', em: '🚚', c: 2, k: 1.4, wait: 170, bx: () => ['f', 'i', ...mix(['s', 'r', 'c', 'h']).slice(0, 3), 'd'], d: '손님 2명 · 물류 상자 6개 · 하차와 진열이 많아요' } };
 const pick = a => a[Math.random() * a.length | 0], mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const won = n => n.toLocaleString() + '원', hm = m => { m = (m + 2880) % 1440; return `${String(m / 60 | 0).padStart(2, '0')}:${String(m % 60 | 0).padStart(2, '0')}`; }, W = k => BOX[k].w || 1, COLD = 100;
 
@@ -53,7 +53,7 @@ export function createStore450(D, J) {
       this.res = { got, sum, bonus, star, early, k: R.k, R, up: this.up, done: this.done, lost: this.lost, L: this.L, base: Math.round(this.sum * this.L.k), stat: s, slip, cold: this.cold > 0 }; this.rk = null; const r = this.res; J.close(); this.res = r; $('jbH').classList.remove('show'); J.snd(star > 1 ? 'win' : 'coin'); if (app.state === 'play' && !D.busy()) J.show('cres'); },
 
     /* ---------- 손님 ---------- */
-    spawn() { const n = J.person(Math.random() * 16 | 0, DOOR[0], DOOR[1], Math.PI); this.root.add(n.m); const cnt = this.k === 'h' ? 2 + (Math.random() * 3 | 0) : 2 + (Math.random() * 2 | 0), items = mix(GOODS).slice(0, cnt).map(g => ({ ...g })), at = SPOT[items[0].a], sh = { s: [106.7, 9.4], r: [109.1, 9.2], c: [111.5, 9.4], d: [108.9, 7.0], f: [112.3, 13.2], i: [106.0, 13.1] }[items[0].a];
+    spawn() { const n = J.person(Math.random() * 16 | 0, DOOR[0], DOOR[1], Math.PI); this.root.add(n.m); const cnt = this.k === 'h' ? 2 + (Math.random() * 3 | 0) : 2 + (Math.random() * 2 | 0), items = mix(GOODS).slice(0, cnt).map(g => ({ ...g })), at = SPOT[items[0].a], sh = { s: [106.7, 9.4], h: [106.7, 8.9], r: [109.1, 9.2], c: [111.5, 9.4], d: [108.9, 7.0], f: [112.3, 13.2], i: [106.0, 13.1] }[items[0].a];
       const fresh = items.find(g => g.a === 'f'), one = items.find(g => g.a !== 'f'); if (fresh && Math.random() < .4) fresh.old = 1; else if (one && Math.random() < .35) one.one = 1; if (!this.bag.length) this.bag = mix(['ic', pick(['sam', 'app']), pick(['kko', 'nav']), 'cash', 'ic']); const pay = this.bag.pop(), via = at.x < 107 && sh[1] < 13 ? 106.7 : sh[0];
       this.q.push(Object.assign(n, { path: [[109.1, 15.2], [109.1, 13.2], ...(sh[0] !== 109.1 && sh[1] < 12 && via > 0 ? sh[0] === 108.9 ? [[109.1, 7.4]] : [[sh[0], 13.1]] : []), sh], back: sh[1] > 12.7 ? [] : [[sh[0] === 108.9 ? 109.1 : sh[0], 13.1]], st: 'go', wait: 1, items, pay, bag: Math.random() < .5, disc: Math.random() < .45, pts: Math.random() < .5, bad: pay === 'ic' && Math.random() < .3, dim: /kko|nav/.test(pay) && Math.random() < .4, cr: pay === 'cash' && Math.random() < .5, rc: Math.random() < .5, stay: 1.5 + Math.random() * 2 })); },
     leave(c) { c.st = 'out'; c.path = [[109.6, 13.6], [109.1, 15.2], DOOR]; (this.out ||= []).push(c); if (this.trayOf === c) this.lay(); },
@@ -64,7 +64,7 @@ export function createStore450(D, J) {
     drop(c) { this.q = this.q.filter(q => q !== c); this.leave(c); this.left--; },
     front() { return this.q.find(c => c.here); },
     /* 찍은 상품이 계산대 위에 놓임 (c 없이 부르면 치움) */
-    lay(c, g) { if (!c || this.trayOf !== c) { this.tray.clear(); this.trayOf = c || null; } if (!c || !g) return; const n = this.tray.children.length, m = itemMesh(g), x = 112.12 + n % 3 * .17, z = 14.58 + (n / 3 | 0) * .17; m.position.set(x, this.mart.y(x, this.mart.top) + sizeOf(g)[1] * .45, z); m.rotation.y = (n % 3 - 1) * .2; m.scale.setScalar(.9); this.tray.add(m); },
+    lay(c, g) { if (!c || this.trayOf !== c) { this.tray.clear(); this.trayOf = c || null; } if (!c || !g) return; const n = this.tray.children.length, m = itemMesh(g), x = 112.12 + n % 3 * .17, z = 14.58 + (n / 3 | 0) * .17; m.position.set(x, this.mart.y(x, this.mart.top) + (m.userData.h || sizeOf(g)[1]) * .45, z); m.rotation.y = (n % 3 - 1) * .2; m.scale.setScalar(.9); this.tray.add(m); },
     /* 계산하는 동안은 점원 눈높이에서 계산대와 손님을 내려다봄 */
     view() { const c = D.camera, y = this.mart.y(112.05, this.mart.top), low = innerHeight < 480; c.position.set(112.0, y + .84, 15.86); c.lookAt(112.2, y - (low ? .3 : .42), 14.2); c.updateMatrixWorld(); app.player.rig.visible = false; },
     open(c) { if (this.held.length) { this.put('stage'); ui.toast('📦 들고 있던 상자는 검수 자리에 내려놓았어요'); } const pl = app.player; this.ck = c.ck ||= this.pos.make(c); if (this.trayOf !== c) this.lay(c); this.seat = { want: app.camCtl.want }; pl.pos.set(DESK.x, J.gy(DESK.x, DESK.z) + .02, DESK.z); pl.vel.set(0, 0, 0); pl.root.rotation.y = Math.PI; app.camCtl.yaw = 0; app.camCtl.pitch = .12; app.camCtl.want = 1; app.input.keys.clear(); J.show('ck'); },
