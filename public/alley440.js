@@ -291,7 +291,7 @@ export function buildAlley440({ g, ext, canvasTex, nightGlow, shop436, plats, fl
 
   // ── 부딪힘: 기운 건물 줄을 0.4m 폭 세로 띠로 ──
   const zAt = (X, v) => OZ + (X - OX) * SA / CA + v / CA;
-  for (let X = 96.25; X < 163.8; X += .4) { const m = X + .2; ext.colliders.push({ x1: X, x2: X + .4, z1: Math.max(-70, zAt(m, -HALF) - 9), z2: zAt(m, -HALF) }, { x1: X, x2: X + .4, z1: zAt(m, HALF), z2: zAt(m, HALF) + 9 }); }
+  for (let X = 96.25; X < 163.8; X += .4) { const m = X + .2; ext.colliders.push({ x1: X, x2: X + .4, z1: Math.max(-70, zAt(m, -HALF) - 9), z2: zAt(m, -HALF) }, { x1: X, x2: X + .4, z1: zAt(m, HALF), z2: zAt(m, HALF) + 10.4 }); }   // v475: 뒷벽까지 (9m에서 끊겨 벽 속에 들어가던 것)
   const spot = (u, v, r) => { const [X, Z] = toW(u, v); ext.colliders.push({ x1: X - r, x2: X + r, z1: Z - r, z2: Z + r }); }; for (const [u, v] of poles) spot(u, v, .17); for (const [u, v] of ext.bikes440) { spot(u - .45, v, .25); spot(u + .45, v, .25); spot(u, v, .25); }
   plats.push({ x1: 94.6, x2: 164.2, z1: -57.5, z2: -22.5, f: (x, z) => ALLEY440.in(x, z) ? floor(x) + ALLEY440.h(x) : -1e9 }, { x1: 163, x2: 173, z1: -30.35, z2: -22.2, f: x => floor(x) + TOP }, { x1: 178, x2: 208, z1: -30.35, z2: -22.2, f: x => floor(x) + TOP });
   if (carMk) { const [X, Z] = toW(28.4, HALF + 2.6); const n = ext.colliders.length, c = carMk('#e9e7e1', X, Z, PI - ANG - .0, 'hatch'); if (c) c.position.y = TOP + .02; ext.colliders.length = n; }
