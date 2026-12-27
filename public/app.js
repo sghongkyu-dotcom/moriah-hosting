@@ -25,6 +25,7 @@ import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
 import { createTitleBgm } from './title476.js?v=476';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
+import { createWhere477 } from './where477.js?v=477';   // v477: 접속자 목록의 「어디에서 무엇을 하는 중」
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
 import { addX, mountClose471 } from './close471.js?v=471';   // v471: 모든 카드 오른쪽 위 X 닫기 버튼
@@ -18512,8 +18513,11 @@ function ask(msg, o = {}) { return new Promise(res => { const el = $('askD'); $(
    ========================================================= */
 const ST_TXT = { aw: '💤 자리 비움', '': '둘러보는 중', rd: '📖 말씀 읽는 중', si: '🪑 앉아서 쉬는 중', ss: '✏️ 공부하는 중', sn: '💻 노트북 하는 중', sw: '🗂️ 일하는 중', sg: '🎮 게임하는 중', pr: '🙏 기도하는 중', dr: '☕ 먹고 마시는 중', bl: '🔔 주문 기다리는 중', br: '🥐 빵 고르는 중', st: '🪜 계단 이동 중', el: '🛗 엘리베이터 이동 중', ra: '🏁 계단 레이스 중' };
 const myFloor = () => { const lv = app.bld.current; return lv === 1 && app.player.pos.y > FH - 1 ? 2 : lv; };
-function myStatus() { const pl = app.player, h = pl.hand; if (document.hidden) return 'aw'; if (RACE.on) return 'ra'; if (app.state === 'moving' || app.state === 'elev') return 'el'; if (app.inShaft) return 'st'; if (pl.seat) return pl.hand && pl.hand.id === 'bibR' ? 'rd' : ({ study: 'ss', laptop: 'sn', work: 'sw', game: 'sg', pray: 'pr' }[pl.seatAct] || 'si');
-  if (h) { if (h.t === 'bell') return 'bl'; if (h.t === 'tray' && !h.paid) return 'br'; return 'dr'; } return ''; }
+function myStatus() { const pl = app.player, h = pl.hand; if (document.hidden) return 'aw'; if (RACE.on) return 'ra'; if (app.state === 'moving' || app.state === 'elev') return 'el'; if (app.inShaft) return 'st'; if (pl.seat) return pl.hand && pl.hand.id === 'bibR' ? 'rd' : ({ study: 'ss', laptop: 'sn', work: 'sw', game: 'sg', pray: 'pr' }[pl.seatAct] || (GOM470.ord?.st === 'eat' ? 'dr' : 'si'));
+  if (h) { if (h.t === 'bell') return 'bl'; if (h.t === 'tray' && !h.paid) return 'br'; if (h.t !== 'prop') return 'dr'; } return MKT438.food ? 'dr' : ''; }
+/* v477: 어디에서 무엇을 하는지 한 줄로 (w) · 예전 버전으로 접속한 사람은 w가 없어 상태만 보여요 */
+const stLine = x => x.w && x.s !== 'aw' ? esc(String(x.w).slice(0, 70)) : ST_TXT[x.s] || ST_TXT[''];
+const lvName = x => x.o ? '거리와 가게' : `${lvLabel(x.f)} · ${(floorInfo(x.f) || {}).name || ''}`;
 const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
   start() {   // netJoin 뒤에 한 번
     setInterval(() => { if (document.hidden) { this.rT = 0; this.tick(1); } this.chip(); if (this.open) this.render(); if (ME.open && ME.tab === 'fr') FRIEND.renderMe(); }, 5000);   // v233: 친구 접속 현황도 5초마다 새로   // v164: 화면이 멈춘 탭도 명단 갱신 · 오래된 항목 정리
@@ -18532,25 +18536,26 @@ const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
   },
   setAdmin(on) { this.admin = on; $('bAdm')?.classList.toggle('on', on); if ($('bAdm')) $('bAdm').title = on ? '운영자 (누르면 로그아웃)' : '운영자 로그인'; $('admGift').classList.toggle('on', on); $('admRace').classList.toggle('on', on); $('admOly').classList.toggle('on', on); $('admBtn').textContent = on ? '운영자 ✓ (로그아웃)' : '운영자'; $('admBtn').classList.toggle('on', on); if (BOARD.open) BOARD.go(BOARD.tab); },
   tick(dt) { if (!net.joined || !this.ref) return; this.rT -= dt; if (this.rT > 0) return; this.rT = 1;
-    const rb = BADGES.find(b => b.id === INV.d.rep && INV.d.bd[b.id]), v = { n: net.name, c: net.char, f: myFloor(), s: myStatus(), e: INV.eqNow().join(','), b: rb ? rb.em : '', r: ME.d.role || '' }, k = JSON.stringify(v), now = Date.now();
+    const rb = BADGES.find(b => b.id === INV.d.rep && INV.d.bd[b.id]), v = { n: net.name, c: net.char, f: myFloor(), s: myStatus(), e: INV.eqNow().join(','), b: rb ? rb.em : '', r: ME.d.role || '' }, core = JSON.stringify(v), at = WHERE477.now(), k = core + JSON.stringify(Object.assign(v, at)), now = Date.now();
+    if (core === this.core && now - (this.wT || 0) < 3000) return; this.core = core;   // v477: 걸어 다니며 장소만 바뀔 때는 3초에 한 번까지만 올림
     if (k === this.last && now - (this.wT || 0) < 25000) return; this.last = k; this.wT = now;   // v164: 바뀐 게 없어도 25초마다 '살아 있음' 시각을 올림
     v.t = net.D.serverTimestamp(); net.D.set(this.ref, v).catch(() => {}); },
   live(id) { const v = this.roster[id]; if (!v) return null; if (id === net.uid) return v; const now = Date.now() + (net.skew || 0); return !v.t || now - v.t < 150000 ? v : null; },   // v233: 2분 반 넘게 소식 없으면 접속 중이 아님 (튕긴 접속 정리)
-  list() { const now = Date.now() + (net.skew || 0), L = Object.entries(this.roster).filter(([id, v]) => id === net.uid || !v.t || now - v.t < 150000).map(([id, v]) => ({ id, ...v }));   /* v164: 2분 반 넘게 소식 없는 항목은 뺌 */ if (!L.find(x => x.id === net.uid)) L.push({ id: net.uid || 'me', n: net.name || '나', c: net.char, f: myFloor(), s: myStatus() }); return L; },
+  list() { const now = Date.now() + (net.skew || 0), L = Object.entries(this.roster).filter(([id, v]) => id === net.uid || !v.t || now - v.t < 150000).map(([id, v]) => ({ id, ...v }));   /* v164: 2분 반 넘게 소식 없는 항목은 뺌 */ if (!L.find(x => x.id === net.uid)) L.push({ id: net.uid || 'me', n: net.name || '나', c: net.char, f: myFloor(), s: myStatus() }); { const me = L.find(x => x.id === (net.uid || 'me')), at = WHERE477.now(); if (me && at) Object.assign(me, at, { f: myFloor(), s: myStatus() }); }   /* v477: 내 줄은 지금 이 순간 그대로 */ return L; },
   chip() { const n = this.list().length;   /* v164: 칩 · 패널 · 상태줄 모두 같은 명단으로 셈 */ $('onN').textContent = n; if ($('mOnN')) $('mOnN').textContent = n; $('onFl').textContent = lvLabel(myFloor()); },
   toggle() { this.open ? this.close() : this.show(); },
   show() { makeCharThumbs(); this.open = true; this.render(); $('roster').classList.add('show'); BOARD.close(); setPanel(false); },
   close() { this.open = false; $('roster').classList.remove('show'); },
   render() {
-    const L = this.list(), by = {}; L.forEach(x => (by[x.f] ??= []).push(x));
-    const fl = Object.keys(by).map(Number).sort((a, b) => by[b].length - by[a].length || b - a);
+    const L = this.list(), by = {}; L.forEach(x => (by[x.o ? 0 : x.f] ??= []).push(x));   // v477: 0 = 건물 밖 (거리와 가게)
+    const fl = Object.keys(by).map(Number).sort((a, b) => by[b].length - by[a].length || b - a), mine = L.find(x => x.id === (net.uid || 'me'))?.o ? 0 : myFloor();
     // 건물 단면 미니맵
-    const bars = []; for (let lv = 13; lv >= -2; lv--) { if (lv === 0) continue; const n = (by[lv] || []).length; bars.push(`<div class="bRow${lv === myFloor() ? ' me' : ''}"><span>${lvLabel(lv)}</span><div>${'<i></i>'.repeat(Math.min(n, 12))}</div></div>`); }
+    const bars = []; for (const lv of [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, -1, -2, 0]) { const n = (by[lv] || []).length; bars.push(`<div class="bRow${lv === mine ? ' me' : ''}"><span>${lv ? lvLabel(lv) : '거리'}</span><div>${'<i></i>'.repeat(Math.min(n, 12))}</div></div>`); }
     $('rosterMap').innerHTML = bars.join('');
     $('rTitle').textContent = `지금 모리아 타운에 ${L.length}명`;
-    $('rList').innerHTML = fl.map(lv => `<div class="rFl">${lvLabel(lv)} · ${(floorInfo(lv) || {}).name || ''} <b>${by[lv].length}</b></div>` + by[lv].map(x => {
+    $('rList').innerHTML = fl.map(lv => `<div class="rFl">${lvName(by[lv][0])} <b>${by[lv].length}</b></div>` + by[lv].map(x => {
       const ci = CHARACTERS.findIndex(c => c[0] === x.c), th = CHAR_THUMBS[ci], me = x.id === (net.uid || 'me');
-      return `<div class="rRow" data-p="${x.id}"><div class="rAv">${th ? `<img src="${th}">` : ''}</div><div class="rTx"><b>${x.b ? x.b + ' ' : ''}${esc(x.n || '')}${me ? ' <small>(나)</small>' : ''}</b><i>${x.r ? esc(x.r) + ' · ' : ''}${ST_TXT[x.s] || ST_TXT['']}</i></div>${me ? '' : `<button data-w="${x.id}" title="손 흔들기">👋</button><button data-g="${x.id}" title="선물하기">🎁</button><button data-f="${x.id}" title="찾아가기">📍</button>`}</div>`; }).join('')).join('');
+      return `<div class="rRow" data-p="${x.id}"><div class="rAv">${th ? `<img src="${th}">` : ''}</div><div class="rTx"><b>${x.b ? x.b + ' ' : ''}${esc(x.n || '')}${me ? ' <small>(나)</small>' : ''}</b><i>${x.r ? esc(x.r) + ' · ' : ''}${stLine(x)}</i></div>${me ? '' : `<button data-w="${x.id}" title="손 흔들기">👋</button><button data-g="${x.id}" title="선물하기">🎁</button><button data-f="${x.id}" title="찾아가기">📍</button>`}</div>`; }).join('')).join('');
     $('rList').querySelectorAll('[data-w]').forEach(b => b.onclick = () => this.wave(b.dataset.w));
     $('rList').querySelectorAll('[data-f]').forEach(b => b.onclick = () => this.find(b.dataset.f));
     $('rList').querySelectorAll('.rRow[data-p] .rTx').forEach(t => t.onclick = () => { const id = t.parentElement.dataset.p; if (id === net.uid) ME.show('info'); else showCard(id); });
@@ -18560,12 +18565,12 @@ const SOC = { roster: {}, rT: 0, last: '', admin: false, open: false,
     net.D.push(net.D.ref(net.db, 'pokes/' + id), { n: net.name, t: net.D.serverTimestamp() }).then(() => ui.toast(`👋 ${v.n}님에게 손을 흔들었어요`)).catch(() => ui.toast('손 흔들기를 보내지 못했어요'));
     app.player.cheer(); },
   find(id) { const v = this.roster[id]; if (!v) return; this.close();
-    if (v.f !== myFloor()) { if (app.state !== 'play') return; ui.toast(`🛗 ${v.n}님이 있는 ${lvLabel(v.f)}로 가요`); goFloor(v.f); return; }
-    const r = net.others.get(id); if (!r) { ui.toast(`${v.n}님은 ${lvLabel(v.f)}에 있어요`); return; }
+    if (v.f !== myFloor()) { if (app.state !== 'play') return; ui.toast(v.o && v.p ? `🛗 ${v.n}님은 ${v.p}에 있어요 · 1층으로 가요` : `🛗 ${v.n}님이 있는 ${lvLabel(v.f)}로 가요`); goFloor(v.f); return; }
+    const r = net.others.get(id); if (!r) { ui.toast(`${v.n}님은 ${v.p || lvLabel(v.f)}에 있어요`); return; }
     const p = app.player.pos, d = r.root.position, dist = Math.hypot(d.x - p.x, d.z - p.z);
     const ang = Math.atan2(-(d.x - p.x), -(d.z - p.z)) - app.camCtl.yaw, a = Math.atan2(Math.sin(ang), Math.cos(ang));
     const dir = Math.abs(a) < 0.5 ? '앞쪽' : Math.abs(a) > 2.6 ? '뒤쪽' : a > 0 ? (Math.abs(a) < 1.6 ? '왼쪽 앞' : '왼쪽 뒤') : (Math.abs(a) < 1.6 ? '오른쪽 앞' : '오른쪽 뒤');
-    ui.toast(`📍 ${v.n}님은 ${dir} ${dist.toFixed(0)}m 거리에 있어요`); r.tagEl.classList.remove('find'); void r.tagEl.offsetWidth; r.tagEl.classList.add('find'); setTimeout(() => r.tagEl.classList.remove('find'), 5000);
+    ui.toast(`📍 ${v.n}님은 ${dir} ${dist.toFixed(0)}m 거리${v.p ? ` · ${v.p}` : ''}에 있어요`); r.tagEl.classList.remove('find'); void r.tagEl.offsetWidth; r.tagEl.classList.add('find'); setTimeout(() => r.tagEl.classList.remove('find'), 5000);
     findArrow(r); } };
 const FRIEND = { map: {}, incoming: {}, hint: {}, q: [], busy: false, started: false,   // v269: hint = 오늘의 소식 · 순위에서 본 사람(접속 안 해도 친구 신청)
   start() { if (this.started || !net.joined) return; this.started = true; const D = net.D, db = net.db;
@@ -18630,7 +18635,7 @@ const FRIEND = { map: {}, incoming: {}, hint: {}, q: [], busy: false, started: f
       : `<svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="#6f7a73" stroke-width="1.8"/><path d="M4 7.5l8 6 8-6" fill="none" stroke="#6f7a73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`; },
   renderMe() { const R = SOC.roster;
     for (const id in this.map) { const r = R[id]; if (r && r.t && !SOC.live(id) && (!this.seen[id] || r.t > this.seen[id])) this.seen[id] = r.t; }   // v233: 끊긴 접속은 마지막 신호 시각을 '마지막 접속'으로
-    const F = Object.entries(this.map).map(([id, v]) => { const L = SOC.live(id); return { id, ...v, ...(L ? { n: L.n, c: L.c, f: L.f, s: L.s, on: true } : R[id] ? { n: R[id].n || v.n, c: R[id].c || v.c } : {}) }; })
+    const F = Object.entries(this.map).map(([id, v]) => { const L = SOC.live(id); return { id, ...v, ...(L ? { n: L.n, c: L.c, f: L.f, s: L.s, w: L.w, o: L.o, p: L.p, on: true } : R[id] ? { n: R[id].n || v.n, c: R[id].c || v.c } : {}) }; })
       .sort((a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0) || (this.fav[b.id] ? 1 : 0) - (this.fav[a.id] ? 1 : 0) || (this.seen[b.id] || 0) - (this.seen[a.id] || 0) || String(a.n).localeCompare(String(b.n)));
     const onN = F.filter(x => x.on).length, IN = Object.entries(this.incoming).filter(([id]) => !this.map[id]), SE = Object.entries(this.sent).filter(([id]) => !this.map[id]);
     const tb = $('pTabs') && $('pTabs').querySelector('[data-t="fr"]'); if (tb) tb.classList.toggle('dot', IN.length > 0);
@@ -18642,7 +18647,7 @@ const FRIEND = { map: {}, incoming: {}, hint: {}, q: [], busy: false, started: f
     $('frSub').querySelectorAll('button').forEach(b => b.onclick = () => { this.sub = b.dataset.s; this.renderMe(); });
     const el = $('frList'); if (!net.joined) { el.innerHTML = '<div class="frEmpty">온라인에 연결되면 친구 목록을 볼 수 있어요</div>'; return; }
     const th = c => { const i = CHARACTERS.findIndex(x => x[0] === c), t = CHAR_THUMBS[i]; return t ? `<img src="${t}">` : ''; };
-    const stat = x => x.on ? `온라인 · ${lvLabel(x.f)}${(floorInfo(x.f) || {}).name ? ' ' + (floorInfo(x.f) || {}).name : ''}` : `오프라인${this.seen[x.id] ? ' · ' + this.ago(this.seen[x.id]).replace(' 접속', '') : ''}`;
+    const stat = x => x.on ? x.w ? stLine(x) : `온라인 · ${lvLabel(x.f)}${(floorInfo(x.f) || {}).name ? ' ' + (floorInfo(x.f) || {}).name : ''}` : `오프라인${this.seen[x.id] ? ' · ' + this.ago(this.seen[x.id]).replace(' 접속', '') : ''}`;
     const card = (x, right, st) => `<div class="frC"><div class="frAv2" data-card="${x.id}">${th(x.c)}</div><div class="frTx" data-card="${x.id}"><b>${esc(x.n || '친구')}</b><small><i class="frDot${x.on ? ' on' : ''}"></i>${st ?? stat(x)}</small></div><div class="frBt2">${right}</div></div>`;
     const fr = x => card(x, `<button class="${this.fav[x.id] ? 'fav' : ''}" data-star="${x.id}" title="친한 친구">${this.icon('star', this.fav[x.id])}</button><button data-mail="${x.id}" title="쪽지 보내기">${this.icon('mail')}</button>`);
     let h = '';
@@ -20892,7 +20897,7 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
 // 다른 사람 프로필 카드
 function showCard(id) { makeCharThumbs(); const v = SOC.roster[id] || FRIEND.map[id] || FRIEND.hint[id] || {}; const ci = CHARACTERS.findIndex(c => c[0] === v.c), th = CHAR_THUMBS[ci];
   $('pcAv').innerHTML = th ? `<img src="${th}">` : ''; $('pcNm').textContent = `${FRIEND.map[id] ? '💛 ' : ''}${v.b ? v.b + ' ' : ''}${v.n || ''}`;
-  $('pcMeta').textContent = SOC.live(id) ? `${lvLabel(v.f)} · ${ST_TXT[v.s] || ST_TXT['']}` : '지금은 접속하지 않았어요';
+  $('pcMeta').textContent = SOC.live(id) ? v.w && v.s !== 'aw' ? String(v.w).slice(0, 70) : `${lvLabel(v.f)} · ${ST_TXT[v.s] || ST_TXT['']}` : '지금은 접속하지 않았어요';
   const row = (l, t) => `<div class="pciR"><span>${l}</span><b class="${t ? '' : 'no'}">${t ? esc(t) : '아직 적지 않았어요'}</b></div>`;
   const fill = p => { const bd = (p.bday || '').split('-'); $('pcInfo').innerHTML = row('소속', p.dept) + row('직분', p.role) + row('한 줄 소개', p.intro) + row('생일', bd.length === 2 && bd[0] && bd[1] ? `${+bd[0]}월 ${+bd[1]}일` : '')
     + (p.bc || p.since ? row('기록', [p.bc ? `🏅 배지 ${p.bc}개` : '', p.since ? `🌱 함께한 지 ${Math.max(1, Math.round((Date.now() - p.since) / 864e5))}일째` : ''].filter(Boolean).join(' · ')) : ''); };
@@ -28172,7 +28177,7 @@ const vista401={
 };
 function loop() {
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05) * RC373.ts /* v373: 큰 사고 슬로모션 */; app.t += dt; if (rawDt > hitch357) hitch357 = rawDt;
-  if(METRO390.active){METRO390.tick(Math.min(rawDt,.12));return} METRO390.prompt();if(METRO390.active)return;
+  if(METRO390.active){METRO390.tick(Math.min(rawDt,.12));SOC.tick(rawDt);return} METRO390.prompt();if(METRO390.active)return;
   if(app.qNext461){const q=app.qNext461;app.qNext461=null;applyQuality(q)}   // v461: 그린 뒤에 크기를 바꾸면 캔버스가 지워져 다음 장까지 까맣게 비므로, 그리기 직전에 바꿈
   app.ext.update(dt);
   try { for(const f of lamps403)f(); BUS349.tick(dt); } catch (e) { if (!BUS349._e) { BUS349._e = 1; console.warn('[Moriah] bus349', e); } }   // v349
@@ -29697,6 +29702,9 @@ const SPY450 = createSpy450({ app, scene, $, ui, net, WAL, INV, FEED, GAMES, RA,
 for (const [o, k] of [[NB, 'card'], [NB, 'tap'], [CAFE358, 'pickAt'], [CAFE358, 'tkStart']]) { const f = o[k]; o[k] = function (...a) { return SPY450.on ? false : f.apply(this, a); }; }   // 경기 중에는 이웃을 건드려도 정보 창 · 대화가 열리지 않게
 { const up = CameraController.prototype.update; CameraController.prototype.update = function (dt, p, ...a) { return up.call(this, dt, SPY450.eyePos() || p, ...a); }; }
 TICKS.push(['spy450', dt => SPY450.tick(dt)]);
+
+/* v477: 접속자 목록 — 「모리아 곰탕에서 곰탕 먹는 중」처럼 장소와 하는 일을 함께 */
+const WHERE477 = createWhere477({ app, V3: THREE.Vector3, floorInfo, FH, BW0, BW1, IN436, HS, GOM470, PHARM, GSROOM, BUS349, METRO390, MKT438, JOB450, VISIT474, SPY450, RUN446, CR416, RACE, RIDE, BAR, PT, PK, VW, GW, GO, LOST, DRV, EV, CLN, REC, PLAY, CAFE, ITEM, isBread });
 
 /* ── v471: 모든 카드 오른쪽 위 X ── (글자로 적은 카드 목록은 close471.js · 여기는 게임 상태를 알아야 하는 카드) */
 mountClose471([
