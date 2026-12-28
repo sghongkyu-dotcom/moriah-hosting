@@ -1,0 +1,16 @@
+# 작업 안내
+
+사용자는 개발자가 아니에요. 쉬운 한국어로 짧게 답해 주세요. 배경은 README.md에 있어요.
+
+- 이 저장소의 `main`이 최신 원본이에요. 사용자 컴퓨터의 "MORIAH HALL 메타버스" 폴더나 PLAY*.html은 더 오래됐을 수 있으니, 그 파일로 덮어쓰지 마세요.
+- `main` push는 곧 실제 사이트 배포예요. 브랜치와 PR로 작업하고, 합치기 전에 사용자에게 확인하세요.
+- `push.bat`, `claude_publish.bat`, `deploy.bat`, `relogin.bat`은 폴더 내용을 확인 없이 GitHub나 실제 사이트에 올려요. 사용자가 요청할 때만 쓰세요.
+- 공개 저장소예요. 비밀번호, 개인정보, 실제 이름이 들어간 파일이나 캡처를 커밋하지 마세요.
+
+## tools/
+
+- `teacher-notebook/build.py`: `draft.html`에서 `public/notebook/index.html`과 `notebook.js`를 만들어요. 두 파일을 직접 고쳤다면 다시 실행할 때 덮어써요. `cloud.js`는 직접 고치는 파일이에요.
+- `teacher-notebook/character-source/`: 수첩 캐릭터 그림의 3D 원본.
+- `teacher-notebook/tests/`: 수첩과 게임 로그인 시험. Playwright, Firebase 에뮬레이터(인증 9099, 데이터베이스 9000)와 `tests/node_modules/firebase`가 필요해요. `rules.test.cjs`는 `/tmp/fb/emu/rules.json`을 읽고, 운영자 비밀번호 규칙이 바뀌기 전에 쓴 것이라 고쳐야 할 수 있어요. 여기로 옮긴 뒤에는 실행해 보지 않았어요.
+- `icons/`: 앱 아이콘 원본. 작업 폴더로 `/tmp/ic`를 써요.
+- `lighting331/`: 미리 구운 조명(`public/assets/gi331.bin`)을 만드는 Windows용 도구. 여기로 옮긴 뒤에는 실행해 보지 않았어요.
