@@ -76,7 +76,7 @@ function enter() {
 }
 const fail = e => { console.warn(e); say('저장하지 못했어요. 인터넷 연결을 확인해 주세요'); };
 
-/* 교사: 부장님이 보는 부분(cls)과 나만 보는 부분(priv)을 나눠 저장해요 */
+/* 교사: 부장님이 보는 부분(cls)과 나와 담당교역자만 보는 부분(priv)을 나눠 저장해요 */
 function split(S) {
   const p = { v: {}, pr: S.pr.filter(x => !x.s) };
   const visits = S.visits.map(v => { if (!v.s) return v; p.v[v.id] = [v.m, v.n]; return { ...v, m: '', n: '' }; });
@@ -100,20 +100,22 @@ function teacher() {
   listen(pc, (v, e) => { if (e) return; A = v; if (!ready || (v && v.j !== a)) got(); }); listen(pp, (v, e) => { if (e) return; B = v; if (!ready || (v || '') !== (b || '')) got(); });
 }
 
-/* 부장, 간사, 담당교역자: 우리 부서 선생님들의 반을 모아서 봐요 (고치고 보고하는 건 부장만) */
+/* 부장, 간사, 담당교역자: 우리 부서 선생님들의 반을 모아서 봐요 (고치고 보고하는 건 부장만)
+   담당교역자는 비공개 심방과 기도(priv), 교사 심방(tv)까지 모두 읽어요 */
 function leader() {
-  const d = mem.d, dept = DS[+d[1]], h = mem.r === 'h'; let team, docs, tv = h ? undefined : [], rep, first = true, ids = [];
+  const d = mem.d, dept = DS[+d[1]], h = mem.r === 'h', all = mem.r === 'p', priv = {}, on = new Set(); let team, docs, tv = h || all ? undefined : [], rep, first = true, ids = [];
   const px = (i, id) => i + '_' + id, ren = (o, i) => Object.fromEntries(vals(o).map(([k, v]) => [px(i, k), v]));
   const build = () => {
     if (team === undefined || docs === undefined || tv === undefined || rep === undefined) return;
     const list = vals(team).sort((x, y) => x[1].c.localeCompare(y[1].c, 'ko') || x[1].n.localeCompare(y[1].n, 'ko')), S = blank(); ids = list.map(x => x[0]);
+    if (all && ids.some(u => priv[u] === undefined)) return;
     ids.forEach((u, i) => {
-      const j = { ...blank(), ...parse((docs || {})[u]?.j) }, P = (x, k) => x.map(v => ({ ...v, id: px(i, v.id), k: k(v.k) }));
+      const j = join(parse((docs || {})[u]?.j), parse(priv[u])), P = (x, k) => x.map(v => ({ ...v, id: px(i, v.id), k: k(v.k) }));
       S.kids.push(...j.kids.map(k => ({ ...k, id: px(i, k.id), c: i }))); S.visits.push(...P(j.visits, k => px(i, k))); S.pr.push(...P(j.pr, k => k[0] === 'c' ? 'c' + i : px(i, k)));
       Object.assign(S.nf, ren(j.nf, i)); Object.assign(S.sf, ren(j.sf, i)); Object.assign(S.tl, ren(j.tl, i)); S.les[i] = j.les[0]; S.subs[i] = !!j.subs[0];
     });
     S.tv = tv.map(v => ({ ...v, k: ids.indexOf(v.u) })); S.rep = rep;
-    show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, t: ROLE[mem.r] + '님' }, DEPT: dept, T: list.map(([, t]) => ({ n: t.n + ' 선생님', c: t.c, f: t.f })), CTX: { save } }); first = false;
+    show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([, t]) => ({ n: t.n + ' 선생님', c: t.c, f: t.f })), CTX: { save } }); first = false;
   };
   const save = S => {
     if (!h) return; const t = S.tv.map(({ k, ...v }) => ({ ...v, u: v.u || ids[k] })), up = {};
@@ -122,8 +124,10 @@ function leader() {
     if (Object.keys(up).length) D.update(at(''), up).catch(fail);
   };
   head('', `${dept} ${ROLE[mem.r]}`);
-  listen('dept/' + d, (v, e) => { if (e) return; team = v; build(); }); listen('cls/' + d, (v, e) => { if (e) return; docs = v; build(); });
-  listen('rep/' + d, (v, e) => { if (e) return; rep = v; build(); }); if (h) listen('tv/' + d, (v, e) => { if (e) return; tv = parse(v) || []; build(); });
+  // 비공개 기록은 선생님마다 따로 있어서 한 분씩 연결해요
+  const watch = () => vals(team).forEach(([u]) => { if (on.has(u)) return; on.add(u); listen('priv/' + u, (v, e) => { if (e) on.delete(u); priv[u] = v || ''; build(); }); });
+  listen('dept/' + d, (v, e) => { if (e) return; team = v; if (all) watch(); build(); }); listen('cls/' + d, (v, e) => { if (e) return; docs = v; build(); });
+  listen('rep/' + d, (v, e) => { if (e) return; rep = v; build(); }); if (h || all) listen('tv/' + d, (v, e) => { if (e && h) return; tv = parse(v) || []; build(); });
 }
 
 /* 교육위원회: 한꺼번에 승인하고, 부서별 숫자를 봐요 */

@@ -545,14 +545,14 @@
       },
       "priv": {
         "$uid": {
-          ".read": "auth != null && auth.uid === $uid && root.child('tn/mem').child(auth.uid).child('r').val() === 't'",
+          ".read": "auth != null && ((auth.uid === $uid && root.child('tn/mem').child(auth.uid).child('r').val() === 't') || (root.child('tn/mem').child(auth.uid).child('r').val() === 'p' && root.child('tn/mem').child(auth.uid).child('d').val() === root.child('tn/mem').child($uid).child('d').val()))",
           ".write": "(auth != null && auth.uid === $uid && root.child('tn/mem').child(auth.uid).child('r').val() === 't' && newData.exists()) || (auth != null && root.child('tn/admins').child(auth.uid).val() === true && !newData.exists())",
           ".validate": "newData.isString() && newData.val().length <= 40000"
         }
       },
       "tv": {
         "$d": {
-          ".read": "auth != null && root.child('tn/mem').child(auth.uid).child('d').val() === $d && root.child('tn/mem').child(auth.uid).child('r').val() === 'h'",
+          ".read": "auth != null && root.child('tn/mem').child(auth.uid).child('d').val() === $d && (root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 'p')",
           ".write": "auth != null && root.child('tn/mem').child(auth.uid).child('d').val() === $d && root.child('tn/mem').child(auth.uid).child('r').val() === 'h'",
           ".validate": "newData.isString() && newData.val().length <= 40000"
         }
