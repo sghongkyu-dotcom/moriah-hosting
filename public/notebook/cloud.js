@@ -192,6 +192,7 @@ document.addEventListener('change', e => {
 });
 $('admin').addEventListener('toggle', e => { if (e.target.id === 'dl') openList = e.target.open; }, true);
 $('out').onclick = ACT.out;
+if (window.top !== window) document.head.insertAdjacentHTML('beforeend', '<style>#out,[data-g=out]{display:none!important}</style>');   // 타운 안에서 열었을 때: 로그아웃은 게임에서 해요
 
 /* ---------- 시작 ---------- */
 (async () => {
