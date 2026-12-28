@@ -91,3 +91,15 @@ export function loginMenu({ net, must = false }) {
   if (must) enter.hidden = true;
   net.ready.then(() => { draw(); if (net.ok === true) look(); });
 }
+
+/* 비밀번호 칸의 눈 버튼. 처음에는 가려 두고, 누를 때만 보여 줘요. 보내면 다시 가려요. */
+export function eye(inp) {
+  if (!inp || inp.parentNode.classList.contains('eye486')) return;
+  const w = document.createElement('span'), b = document.createElement('button'), size = Math.max(32, Math.min(44, inp.offsetHeight || 32));
+  w.className = 'eye486'; w.style.cssText = `position:relative;display:flex;min-width:0;flex:${getComputedStyle(inp).flex}`;
+  inp.before(w); w.append(inp, b); inp.style.flex = '1 1 auto'; inp.style.width = '100%'; inp.style.paddingRight = size + 4 + 'px';
+  b.type = 'button'; b.style.cssText = `position:absolute;right:2px;top:50%;transform:translateY(-50%);width:${size}px;height:${size}px;min-height:0;padding:0;margin:0;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer`;
+  const set = on => { inp.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? '비밀번호 가리기' : '비밀번호 보기'); b.title = on ? '비밀번호 가리기' : '비밀번호 보기';
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin:0"><path d="M2 12q4-7 10-7t10 7q-4 7-10 7T2 12z"/><circle cx="12" cy="12" r="3"/>${on ? '<path d="M4 4l16 16"/>' : ''}</svg>`; };
+  b.onclick = () => { set(inp.type === 'password'); inp.focus(); }; inp.form?.addEventListener('submit', () => set(false)); inp.spellcheck = false; inp.autocapitalize = 'off'; set(false);
+}

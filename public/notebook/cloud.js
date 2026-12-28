@@ -2,7 +2,7 @@
    게임(모리아 타운)과 같은 로그인을 써요. 게임에 손님으로 들어온 상태면 그 캐릭터에 계정을 이어 붙여요.
    데이터 위치는 tn/ 아래이고, 누가 읽고 쓰는지는 database.rules.json 의 tn 규칙이 지켜요. */
 import { show, practice, blank, DS, $, esc, im, say, draw } from './notebook.js';
-import { TALK, INAPP, openOutside, signIn, why } from '../login480.js?v=483';
+import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=486';
 
 const CFG = { apiKey: 'AIzaSyBBi4knpiuJzxgm_LuTi2n7-28bNEjmA7o', authDomain: 'sipuna-moriah.firebaseapp.com', databaseURL: 'https://sipuna-moriah-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'sipuna-moriah', appId: '1:326714319977:web:3693c5c6962a0f5687eef8' };
 const FB = n => `https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}.js`;
@@ -51,6 +51,7 @@ const keep = () => { if ($('an')) form.n = $('an').value.trim(); if ($('ac')) fo
 const roleText = a => a.r === 'c' ? '교육위원회' : `${DS[+a.d[1]]} ${a.r === 't' ? a.c + ' ' : ''}${ROLE[a.r]}`;
 function waiting(a) {
   gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><p class="note" style="text-align:center">교육위원회가 승인하면 이 화면이 자동으로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p><div class="act" style="justify-content:center;margin-top:16px"><button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? `<details${first ? ' open' : ''}><summary>교육위원회 첫 번째 분이신가요?</summary><p class="s">모리아 타운 운영자 비밀번호를 넣으면 기다리지 않고 바로 열려요. 맨 처음 한 분만 쓸 수 있어요.</p><form id="cf" class="act" style="margin-top:10px"><input id="cp" type="password" autocomplete="off" aria-label="운영자 비밀번호" style="flex:1 1 180px;width:auto"><button class="go">바로 열기</button></form></details>` : ''}`);
+  eye($('cp'));
   if ($('cf')) $('cf').onsubmit = async e => {
     e.preventDefault(); const p = $('cp').value; if (!p) return say('운영자 비밀번호를 적어 주세요');
     try { await D.set(D.ref(db, 'admins/' + user.uid), p); } catch (_) { return say('비밀번호가 맞지 않아요'); }
