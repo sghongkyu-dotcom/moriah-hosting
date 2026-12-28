@@ -20842,17 +20842,19 @@ try { CAFE358.bind(); } catch (_) {}   // v362: E 키를 다른 기능보다 먼
    v91: 👤 내 정보 — 프로필(소속 · 직분 · 소개) · 캐릭터 · 꾸미기 · 가방 · 다른 사람 프로필 카드
    ========================================================= */
 const ROLES = ['성도', '청년', '학생', '집사', '권사', '안수집사', '장로', '전도사', '강도사', '목사', '사모', '기타'];
-/* v481: 소속 고르기. 교회학교 일곱 부서를 고르면 직분도 교회학교 직분으로 바뀌고, 다른 소속은 직접 적어요.
+/* v482: 소속 고르기. 교회학교 부서나 교육위원회를 고르면 직분도 그에 맞게 바뀌고, 다른 소속은 직접 적어요.
    값은 원래 있던 입력 칸(inp)에 그대로 담겨서 저장과 검사는 예전과 같아요. */
-const CS_DEPTS481 = ['영아부', '유아부', '유치부', '유년부', '초등부', '중등부', '고등부'], CS_ROLES481 = ['담당교역자', '부장', '간사', '교사'];
+const CS_DEPTS481 = ['영아부', '유아부', '유치부', '유년부', '초등부', '중등부', '고등부'], CS_ROLES481 = ['담당교역자', '부장', '간사', '교사'], EDU482 = '교육위원회', EDU_ROLES482 = ['교육위원장', '교육위원'];
+const dept482 = v => String(v || '').replace(/^교회학교 (?=.+부$)/, '');   // v481에서 '교회학교 초등부'로 저장한 소속은 '초등부'로 봐요
 function belong481(inp, rs) {
-  const isCS = v => CS_DEPTS481.some(d => v === '교회학교 ' + d), sel = document.createElement('select'); sel.className = 'bl481'; sel.setAttribute('aria-label', '소속 고르기');
-  sel.innerHTML = `<option value="">소속 선택</option><optgroup label="교회학교">${CS_DEPTS481.map(d => `<option value="교회학교 ${d}">교회학교 ${d}</option>`).join('')}</optgroup><option value="etc">직접 적기</option>`;
+  const listed = v => v === EDU482 || CS_DEPTS481.includes(v), rolesOf = v => v === EDU482 ? EDU_ROLES482 : CS_DEPTS481.includes(v) ? CS_ROLES481 : ROLES;
+  const opt = v => `<option value="${v}">${v}</option>`, sel = document.createElement('select'); sel.className = 'bl481'; sel.setAttribute('aria-label', '소속 고르기');
+  sel.innerHTML = `<option value="">소속 선택</option>${opt(EDU482)}<optgroup label="교회학교">${CS_DEPTS481.map(opt).join('')}</optgroup><option value="etc">직접 적기</option>`;
   inp.before(sel); inp.setAttribute('aria-label', '소속 직접 적기');
-  const roles = keep => { const L = isCS(sel.value) ? CS_ROLES481 : ROLES, now = keep && !L.includes(keep) ? [keep, ...L] : L;
+  const roles = keep => { const L = rolesOf(sel.value), now = keep && !L.includes(keep) ? [keep, ...L] : L;
     rs.innerHTML = '<option value="">직분 선택</option>' + now.map(r => `<option>${r}</option>`).join(''); rs.value = keep || ''; };
-  sel.onchange = () => { const cs = isCS(sel.value), r = rs.value; inp.hidden = sel.value !== 'etc'; inp.value = cs ? sel.value : ''; roles((cs ? CS_ROLES481 : ROLES).includes(r) ? r : ''); if (!inp.hidden) inp.focus(); };
-  const set = (dept, role) => { inp.value = dept || ''; sel.value = !dept ? '' : isCS(dept) ? dept : 'etc'; inp.hidden = sel.value !== 'etc'; roles(role); };
+  sel.onchange = () => { const r = rs.value; inp.hidden = sel.value !== 'etc'; inp.value = listed(sel.value) ? sel.value : ''; roles(rolesOf(sel.value).includes(r) ? r : ''); if (!inp.hidden) inp.focus(); };
+  const set = (dept, role) => { dept = dept482(dept); inp.value = dept; sel.value = !dept ? '' : listed(dept) ? dept : 'etc'; inp.hidden = sel.value !== 'etc'; roles(role); };
   set('', ''); return { set, focus: () => (inp.hidden ? sel : inp).focus() };
 }
 const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: false, pv: null,
@@ -20871,7 +20873,7 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
     $('pvWrap').style.display = this.tab === 'bag' || this.tab === 'fr' ? 'none' : '';
     if (this.tab === 'fr') FRIEND.renderMe();
     const rb = BADGES.find(b => b.id === INV.d.rep && INV.d.bd[b.id]);
-    $('pvName').textContent = `${rb ? rb.em + ' ' : ''}${net.name || '나'}`; $('pvSub').textContent = [this.d.dept, this.d.role].filter(Boolean).join(' · ') || '소속과 직분을 적어 보세요';
+    $('pvName').textContent = `${rb ? rb.em + ' ' : ''}${net.name || '나'}`; $('pvSub').textContent = [dept482(this.d.dept), this.d.role].filter(Boolean).join(' · ') || '소속과 직분을 적어 보세요';
     if (this.tab === 'info') {
       $('piName').value = net.name || ''; (this.bl481 ||= belong481($('piDept'), $('piRole'))).set(this.d.dept, this.d.role); $('piIntro').value = this.d.intro;
       { const [bm, bd] = (this.d.bday || '-').split('-'); $('piBM').innerHTML = '<option value="">월</option>' + Array.from({ length: 12 }, (_, i) => `<option ${+bm === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join(''); $('piBD').innerHTML = '<option value="">일</option>' + Array.from({ length: 31 }, (_, i) => `<option ${+bd === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join(''); }
@@ -20890,7 +20892,7 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
   },
   saveInfo(e) { e.preventDefault(); const n = $('piName').value.replace(/\s+/g, ' ').trim().slice(0, 12);
     if (!$('piDept').value.trim() || !$('piRole').value) { ui.toast('소속과 직분은 꼭 적어 주세요'); return; } if (bad350($('piDept').value)) { ui.toast('소속은 고운 말로 적어 주세요 🙂'); return; }   // v352
-    if (n && n !== net.name) { const er = NICK350.check(n, true) || (NICK350.takenNow(n) ? '지금 다른 분이 쓰고 있는 이름이에요' : ''); if (er) { ui.toast(er); return; } }   // v350
+    if (n && n !== net.name) { const er = NICK350.check(n, true) || (NICK350.takenNow(n) ? '같은 이름으로 접속한 분이 있어요 · 뒤에 숫자를 붙여 주세요' : ''); if (er) { ui.toast(er); return; } }   // v350
     if (n && n !== net.name) { net.name = n; app.player.setName(n); net.last = null; try { const pr = JSON.parse(localStorage.getItem('moriahProfile') || '{}'); pr.nick = n; localStorage.setItem('moriahProfile', JSON.stringify(pr)); } catch (_) {}
       if (net.joined) net.D.set(net.on || net.D.ref(net.db, 'online/' + net.uid), n).catch(() => {}); try { netSend(true); } catch (_) {} }
     this.d.dept = $('piDept').value.trim().slice(0, 20); this.d.role = $('piRole').value; this.d.intro = $('piIntro').value.trim().slice(0, 40); this.d.bday = $('piBM').value && $('piBD').value ? `${$('piBM').value}-${$('piBD').value}` : ''; this.save(); SOC.last = ''; this.render(); ui.toast('내 정보를 저장했어요 ✓'); },
@@ -20912,7 +20914,7 @@ function showCard(id) { makeCharThumbs(); const v = SOC.roster[id] || FRIEND.map
   $('pcAv').innerHTML = th ? `<img src="${th}">` : ''; $('pcNm').textContent = `${FRIEND.map[id] ? '💛 ' : ''}${v.b ? v.b + ' ' : ''}${v.n || ''}`;
   $('pcMeta').textContent = SOC.live(id) ? v.w && v.s !== 'aw' ? String(v.w).slice(0, 70) : `${lvLabel(v.f)} · ${ST_TXT[v.s] || ST_TXT['']}` : '지금은 접속하지 않았어요';
   const row = (l, t) => `<div class="pciR"><span>${l}</span><b class="${t ? '' : 'no'}">${t ? esc(t) : '아직 적지 않았어요'}</b></div>`;
-  const fill = p => { const bd = (p.bday || '').split('-'); $('pcInfo').innerHTML = row('소속', p.dept) + row('직분', p.role) + row('한 줄 소개', p.intro) + row('생일', bd.length === 2 && bd[0] && bd[1] ? `${+bd[0]}월 ${+bd[1]}일` : '')
+  const fill = p => { const bd = (p.bday || '').split('-'); $('pcInfo').innerHTML = row('소속', dept482(p.dept)) + row('직분', p.role) + row('한 줄 소개', p.intro) + row('생일', bd.length === 2 && bd[0] && bd[1] ? `${+bd[0]}월 ${+bd[1]}일` : '')
     + (p.bc || p.since ? row('기록', [p.bc ? `🏅 배지 ${p.bc}개` : '', p.since ? `🌱 함께한 지 ${Math.max(1, Math.round((Date.now() - p.since) / 864e5))}일째` : ''].filter(Boolean).join(' · ')) : ''); };
   fill({}); $('pcInfo').style.opacity = .5;
   $('pcard').classList.add('show'); $('pcard').dataset.id = id; FRIEND.syncButton(id); $('pcG').disabled = !(SOC.roster[id] || FRIEND.map[id]); $('pcW').disabled = !SOC.live(id);
@@ -21459,7 +21461,7 @@ function closeMobileMenu() { $('mMenu')?.classList.remove('open'); if (!$('mActi
 function openMobileActivity() { $('mActivity')?.classList.add('open'); app.menuOpen = true; }
 function closeMobileActivity() { $('mActivity')?.classList.remove('open'); app.menuOpen = false; }
 async function logoutTown() {
-  const yes = await ask('모리아타운에서 로그아웃할까요?\n닉네임·캐릭터·달란트·아이템은 그대로 보관돼요.', { ok: '로그아웃', no: '계속 머물기' });
+  const yes = await ask('모리아타운에서 로그아웃할까요?\n이름·캐릭터·달란트·아이템은 그대로 보관돼요.', { ok: '로그아웃', no: '계속 머물기' });
   if (!yes) return;
   try { const jobs = []; if (net.joined && net.D) { if (net.me) jobs.push(net.D.remove(net.me)); if (net.on) jobs.push(net.D.remove(net.on)); } await Promise.allSettled(jobs); } catch (_) {}
   location.reload();
@@ -22992,7 +22994,7 @@ function enter() {
   app.preview = false; app.player.root.rotation.y = Math.PI;
   app.player.setName(name); $('meName').textContent = name;
   $('nick').blur(); $('lobby').classList.add('hide'); $('hud').classList.add('on'); $('tMenu').classList.add('hide'); $('title').classList.add('hide'); $('tSound').classList.add('hide'); $('tTourBack').classList.add('hide'); document.body.classList.remove('tour');
-  try { localStorage.setItem('moriahProfile', JSON.stringify({ nick: name, char: CHARACTERS[charIdx][0] })); } catch (_) {}
+  try { localStorage.setItem('moriahProfile', JSON.stringify({ nick: name, char: CHARACTERS[charIdx][0], real: 1 })); } catch (_) {}
   syncMobileAvatar(CHARACTERS[charIdx][0]);
   app.state = 'play'; app.input.enabled = true;
   app.camCtl.yaw = 0; app.camCtl.pitch = 0.3; app.camCtl.dist = 9; app.camCtl.want = 7;
@@ -23327,13 +23329,13 @@ function bad350(s) { const t = String(s || '').toLowerCase().replace(/[\s.,·_\-
 const NICK350 = { ok: false, busy: false,
   check(n, old) {   // 고칠 점이 있으면 안내 문장을, 괜찮으면 '' 을 돌려줘요
     n = String(n || '').replace(/\s+/g, ' ').trim();
-    if (!n) return '닉네임을 적어 주세요 (2~8자)';
-    const L = [...n].length, prev = (PROF && PROF.nick) || '';
-    if (L < 2) return '닉네임은 2자 이상이에요';
-    if (L > 8 && !(old && n === prev && L <= 12)) return '닉네임은 8자까지예요';   // 예전에 쓰던 9~12자 이름은 그대로 둬요
-    if (!/^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ._\-·]+$/.test(n)) return '한글 · 영어 · 숫자로만 지어 주세요';
-    if (/^여행자\d*$/.test(n)) return '"여행자0000" 대신 나만의 닉네임을 지어 주세요';
-    if (/^[\d ._\-·]+$/.test(n)) return '숫자만으로는 지을 수 없어요';
+    if (!n) return '이름을 실명으로 적어 주세요';
+    const L = [...n].length;
+    if (L < 2) return '이름은 2자 이상이에요';
+    if (L > 12) return '이름은 12자까지예요';   // 영어 이름도 들어가게
+    if (!/^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ._\-·]+$/.test(n)) return '한글 · 영어 · 숫자로만 적어 주세요';
+    if (/^여행자\d*$/.test(n)) return '"여행자0000" 대신 실명을 적어 주세요';
+    if (/^[\d ._\-·]+$/.test(n)) return '숫자만 적을 수는 없어요. 실명을 적어 주세요';
     const lo = n.toLowerCase().replace(/\s/g, ''); if (NICK_RES350.some(w => lo.includes(w))) return '운영자 · 관리자처럼 보이는 이름은 쓸 수 없어요';
     if (bad350(n)) return '고운 말로 지어 주세요 🙂';
     return ''; },
@@ -23346,6 +23348,7 @@ const NICK350 = { ok: false, busy: false,
   say(msg, bad) { const h = $('nickHint'); if (!h) return; h.textContent = msg; h.classList.toggle('bad', !!bad); if (bad) { const i = $('nick'); i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); } },
   showLobby() { $('tMenu').classList.add('hide'); $('title').classList.add('hide'); $('charPick').classList.add('hide'); $('lobby').classList.remove('hide'); setTimeout(() => $('nick').focus(), 200); },
   async go() { if (this.busy || app.state !== 'lobby') return; const n = $('nick').value.replace(/\s+/g, ' ').trim(), er = this.check(n, true);
+    if (PROF && PROF.nick && !PROF.real && !this.asked482) { this.asked482 = true; if ($('lobby').classList.contains('hide')) { this.showLobby(); this.say('이제 실명으로 입장해요. 닉네임이라면 실명으로 고치고, 이미 실명이면 그대로 입장을 눌러 주세요'); return; } }   // v482: 닉네임을 쓰던 분께 한 번만 물어봐요
     if (er) { this.showLobby(); this.say(er, true); return; }
     { const dp = ($('nickDept') || {}).value?.replace(/\s+/g, ' ').trim() || '', rl = ($('nickRole') || {}).value || '';   // v352: 소속 · 직분 필수
       const e2 = !dp ? '소속을 고르거나 적어 주세요' : [...dp].length < 2 ? '소속은 2자 이상 적어 주세요' : bad350(dp) ? '소속은 고운 말로 적어 주세요 🙂' : !rl ? '직분을 골라 주세요' : '';
@@ -23355,15 +23358,15 @@ const NICK350 = { ok: false, busy: false,
     if(!window.__moriahReady){this.say('광장을 준비하고 있어요. 준비되면 바로 입장합니다.');await world404}
     const dup=await pending;
     if($('nick').value.replace(/\s+/g,' ').trim()!==n||!$('charPick').classList.contains('hide')||!$('title').classList.contains('hide')){this.busy=false;this.say('다시 입장해 주세요');return} this.busy = false;
-    if (dup) { this.showLobby(); this.say(`"${n}" 은(는) 지금 다른 분이 쓰고 있어요 · 다른 닉네임을 지어 주세요`, true); return; }
+    if (dup) { this.showLobby(); this.say(`"${n}" 이름으로 이미 접속한 분이 있어요 · 이름이 같다면 뒤에 숫자를 붙여 주세요 (예: ${n}2)`, true); return; }
     $('nick').value = n; this.ok = true; enter(); this.ok = false; if (app.state !== 'lobby') { ME.d.dept = this.dp; ME.d.role = this.rl; ME.save(); SOC.last = ''; } },
-  init() { const i = $('nick'); if (!i || $('nickHint')) return; i.maxLength = 8; i.placeholder = '닉네임 (2~8자)';
-    const lb = document.querySelector('label[for="nick"]'); if (lb) lb.innerHTML = '닉네임 <b style="color:#e0566b">*</b> <span style="font-weight:500;opacity:.7;font-size:12px">꼭 적어 주세요</span>';
-    const h = document.createElement('p'); h.id = 'nickHint'; h.textContent = '2~8자 · 실명보다 닉네임을 권해요 (이름은 다른 사람에게 보여요)'; i.closest('.row').after(h);
+  init() { const i = $('nick'); if (!i || $('nickHint')) return; i.maxLength = 12; i.placeholder = '예: 홍길동';
+    const lb = document.querySelector('label[for="nick"]'); if (lb) lb.innerHTML = '이름 (실명) <b style="color:#e0566b">*</b> <span style="font-weight:500;opacity:.7;font-size:12px">꼭 적어 주세요</span>';
+    const h = document.createElement('p'); h.id = 'nickHint'; h.textContent = '실명으로 적어 주세요 (이름은 다른 사람에게 보여요)'; i.closest('.row').after(h);
     { const w = document.createElement('div'); w.id = 'nickMore'; w.innerHTML = `<div class="nmC"><label for="nickDept">소속 <b style="color:#e0566b">*</b></label><input id="nickDept" maxlength="20" placeholder="예: 청년부 3교구" autocomplete="off"></div><div class="nmC"><label for="nickRole">직분 <b style="color:#e0566b">*</b></label><select id="nickRole"></select></div>`; h.after(w);   // v352
       const bl = this.bl481 = belong481($('nickDept'), $('nickRole')), fill = () => { if (!w.touched && ME.d.dept) bl.set(ME.d.dept, ME.d.role); }; w.addEventListener('input', () => { w.touched = true; }); fill(); net.ready.then(() => setTimeout(fill, 1500));
       $('nickDept').addEventListener('keydown', e => { if (e.key === 'Enter') NICK350.go(); }); }
-    i.addEventListener('input', () => { const v = i.value.trim(); if (!v) return this.say('2~8자 · 실명보다 닉네임을 권해요 (이름은 다른 사람에게 보여요)'); const er = this.check(v, true); this.say(er || '좋은 이름이에요 ✓', !!er); }); } };
+    i.addEventListener('input', () => { const v = i.value.trim(); if (!v) return this.say('실명으로 적어 주세요 (이름은 다른 사람에게 보여요)'); const er = this.check(v, true); this.say(er || '반가워요 ✓', !!er); }); } };
 
 /* ── 성탄 굿즈 · 판매 기간 (12/18 ~ 12/31 · 주소에 ?xmas=1 이면 언제나) ── */
 const XM_SALE350 = (() => { try { if (/[?&]xmas=1/.test(location.search)) return true; } catch (_) {} const d = new Date(); return d.getMonth() === 11 && d.getDate() >= 18; })();
