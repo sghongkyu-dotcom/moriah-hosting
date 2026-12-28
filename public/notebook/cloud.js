@@ -68,7 +68,7 @@ function enter() {
   stop(); mem = applied = null; isAdmin = gotM = gotA = gotP = gotF = false; prof = {}; opened = '';
   if (!user) return login();
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
-  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}, i = DS.indexOf(String(v.dept || '').replace(/^교회학교 /, '')); if (/^교회학교 /.test(v.dept || '') && i >= 0) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; gotF = true; route(); };
+  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}, dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS.indexOf(dept); if (i >= 0) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; gotF = true; route(); };
   D.get(D.ref(db, 'profile/' + u.uid)).then(seen, () => seen()); setTimeout(seen, 3000);
   listen('admins/' + user.uid, v => { isAdmin = v === true; gotA = true; route(); });
   listen('mem/' + user.uid, v => { mem = v; gotM = true; route(); });
