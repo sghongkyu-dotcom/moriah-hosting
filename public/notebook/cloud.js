@@ -6,11 +6,11 @@ import { TALK, INAPP, openOutside, signIn, why } from '../login480.js?v=480';
 
 const CFG = { apiKey: 'AIzaSyBBi4knpiuJzxgm_LuTi2n7-28bNEjmA7o', authDomain: 'sipuna-moriah.firebaseapp.com', databaseURL: 'https://sipuna-moriah-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'sipuna-moriah', appId: '1:326714319977:web:3693c5c6962a0f5687eef8' };
 const FB = n => `https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}.js`;
-const ROLE = { t: '교사', h: '부장', s: '간사', c: '교육위원' }, FACES = [13, 16, 15, 19];
+const ROLE = { t: '교사', s: '간사', h: '부장', p: '담당교역자', c: '교육위원' }, FACES = [13, 16, 15, 19];
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const want = +new URLSearchParams(location.search).get('d');   // 초대 링크의 부서 (1~7)
 
-let Au, D, auth, db, user = null, cfg = {}, offs = [], mem = null, form = null, failed = '';
+let Au, D, auth, db, user = null, cfg = {}, offs = [], mem = null, form = null, failed = '', prof = {};
 const at = p => D.ref(db, 'tn/' + p);
 const listen = (p, f) => { offs.push(D.onValue(at(p), s => f(s.val()), e => { console.warn(p, e.code); f(null, e); })); };
 const stop = () => { offs.forEach(f => f()); offs = []; };
@@ -36,7 +36,7 @@ async function sign(kind) {
 /* ---------- 부서 신청 ---------- */
 const chips = (k, list, on) => `<div class="chips">${list.map(([v, n]) => `<button type="button" data-f="${k}:${v}" aria-pressed="${on === v}">${n}</button>`).join('')}</div>`;
 function applyForm(old) {
-  form = form || { r: 't', d: want >= 1 && want <= 7 ? 'd' + (want - 1) : '', f: 13, n: (user.displayName || user.providerData[0]?.displayName || '').slice(0, 12), c: '', ...(old || {}) };
+  form = form || { r: prof.r || 't', d: want >= 1 && want <= 7 ? 'd' + (want - 1) : prof.d || '', f: 13, n: (user.displayName || user.providerData[0]?.displayName || '').slice(0, 12), c: '', ...(old || {}) };
   gate(`<h1>수첩을 신청해요</h1><p class="lead">처음 한 번만 적으면 돼요.</p><form id="af"><fieldset><legend>이름</legend><input id="an" maxlength="12" autocomplete="name" aria-label="이름" value="${esc(form.n)}"></fieldset><fieldset><legend>맡은 일</legend>${chips('r', vals(ROLE), form.r)}</fieldset>${form.r === 'c' ? '' : `<fieldset><legend>부서</legend>${chips('d', DS.map((n, i) => ['d' + i, n]), form.d)}</fieldset>`}${form.r === 't' ? `<fieldset><legend>반 이름</legend><input id="ac" maxlength="10" aria-label="반 이름" placeholder="예: 소망반" value="${esc(form.c)}"></fieldset>` : ''}<fieldset><legend>내 캐릭터</legend><div class="faces">${FACES.map((f, i) => `<button type="button" data-f="f:${f}" aria-pressed="${form.f === f}" aria-label="캐릭터 ${i + 1}">${im(f)}</button>`).join('')}</div></fieldset><button class="go">신청하기</button></form><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
   $('af').onsubmit = async e => {
     e.preventDefault(); keep();
@@ -54,9 +54,9 @@ function waiting(a) {
 }
 
 /* ---------- 역할에 맞는 수첩 열기 ---------- */
-let applied, isAdmin, gotM, gotA, gotP, opened = '';
+let applied, isAdmin, gotM, gotA, gotP, gotF, opened = '';
 function route() {
-  if (!gotM || !gotA || !gotP) return;
+  if (!gotM || !gotA || !gotP || !gotF) return;
   const key = isAdmin ? 'c' : mem ? [mem.r, mem.d, mem.c, mem.n, mem.f].join('|') : '';
   if (key && key === opened) return;
   if (opened) { opened = ''; return enter(); }     // 권한이 바뀌면 처음부터 다시 연결
@@ -65,8 +65,11 @@ function route() {
 }
 const take = u => { const v = u && !u.isAnonymous ? u : null; if (v && user && v.uid === user.uid) return; user = v; form = null; enter(); };   // 게임 손님(익명)은 로그인 전으로 봐요
 function enter() {
-  stop(); mem = applied = null; isAdmin = gotM = gotA = gotP = false; opened = '';
+  stop(); mem = applied = null; isAdmin = gotM = gotA = gotP = gotF = false; prof = {}; opened = '';
   if (!user) return login();
+  // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
+  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}, i = DS.indexOf(String(v.dept || '').replace(/^교회학교 /, '')); if (/^교회학교 /.test(v.dept || '') && i >= 0) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; gotF = true; route(); };
+  D.get(D.ref(db, 'profile/' + u.uid)).then(seen, () => seen()); setTimeout(seen, 3000);
   listen('admins/' + user.uid, v => { isAdmin = v === true; gotA = true; route(); });
   listen('mem/' + user.uid, v => { mem = v; gotM = true; route(); });
   listen('apply/' + user.uid, v => { applied = v; gotP = true; route(); });
@@ -97,7 +100,7 @@ function teacher() {
   listen(pc, (v, e) => { if (e) return; A = v; if (!ready || (v && v.j !== a)) got(); }); listen(pp, (v, e) => { if (e) return; B = v; if (!ready || (v || '') !== (b || '')) got(); });
 }
 
-/* 부장, 간사: 우리 부서 선생님들의 반을 모아서 봐요 */
+/* 부장, 간사, 담당교역자: 우리 부서 선생님들의 반을 모아서 봐요 (고치고 보고하는 건 부장만) */
 function leader() {
   const d = mem.d, dept = DS[+d[1]], h = mem.r === 'h'; let team, docs, tv = h ? undefined : [], rep, first = true, ids = [];
   const px = (i, id) => i + '_' + id, ren = (o, i) => Object.fromEntries(vals(o).map(([k, v]) => [px(i, k), v]));
@@ -110,7 +113,7 @@ function leader() {
       Object.assign(S.nf, ren(j.nf, i)); Object.assign(S.sf, ren(j.sf, i)); Object.assign(S.tl, ren(j.tl, i)); S.les[i] = j.les[0]; S.subs[i] = !!j.subs[0];
     });
     S.tv = tv.map(v => ({ ...v, k: ids.indexOf(v.u) })); S.rep = rep;
-    show({ S, fresh: first, ME: { r: mem.r, n: mem.n }, DEPT: dept, T: list.map(([, t]) => ({ n: t.n + ' 선생님', c: t.c, f: t.f })), CTX: { save } }); first = false;
+    show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, t: ROLE[mem.r] + '님' }, DEPT: dept, T: list.map(([, t]) => ({ n: t.n + ' 선생님', c: t.c, f: t.f })), CTX: { save } }); first = false;
   };
   const save = S => {
     if (!h) return; const t = S.tv.map(({ k, ...v }) => ({ ...v, u: v.u || ids[k] })), up = {};
