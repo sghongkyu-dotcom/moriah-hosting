@@ -464,7 +464,7 @@
         ".read": "auth != null && root.child('tn/admins').child(auth.uid).val() === true",
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid && newData.exists() && !root.child('tn/mem').child($uid).exists()) || (auth != null && root.child('tn/admins').child(auth.uid).val() === true && !newData.exists())",
+          ".write": "(auth != null && (auth.token.firebase.sign_in_provider !== 'anonymous' || auth.token.email != null) && auth.uid === $uid && newData.exists() && !root.child('tn/mem').child($uid).exists()) || (auth != null && root.child('tn/admins').child(auth.uid).val() === true && !newData.exists())",
           ".validate": "newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('r').isString() && newData.child('r').val().matches(/^[thsc]$/) && newData.child('f').isNumber() && newData.child('f').val() >= 9 && newData.child('f').val() <= 19 && (newData.child('r').val() === 'c' ? !newData.child('d').exists() : (newData.child('d').isString() && newData.child('d').val().matches(/^d[0-6]$/))) && (newData.child('r').val() === 't' ? (newData.child('c').isString() && newData.child('c').val().length >= 1 && newData.child('c').val().length <= 10) : !newData.child('c').exists()) && newData.child('t').val() === now",
           "n": {
             ".validate": true

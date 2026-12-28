@@ -1,12 +1,12 @@
 /* 모리아 교사 수첩: 로그인, 부서 신청, 교육위원회 승인, 저장
-   게임과 다른 이름의 앱('notebook')으로 접속하므로 게임의 접속 상태와 캐릭터는 건드리지 않아요.
+   게임(모리아 타운)과 같은 로그인을 써요. 게임에 손님으로 들어온 상태면 그 캐릭터에 계정을 이어 붙여요.
    데이터 위치는 tn/ 아래이고, 누가 읽고 쓰는지는 database.rules.json 의 tn 규칙이 지켜요. */
 import { show, practice, blank, DS, $, esc, im, say, draw } from './notebook.js';
+import { TALK, INAPP, openOutside, signIn, why } from '../login480.js?v=480';
 
 const CFG = { apiKey: 'AIzaSyBBi4knpiuJzxgm_LuTi2n7-28bNEjmA7o', authDomain: 'sipuna-moriah.firebaseapp.com', databaseURL: 'https://sipuna-moriah-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'sipuna-moriah', appId: '1:326714319977:web:3693c5c6962a0f5687eef8' };
 const FB = n => `https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}.js`;
 const ROLE = { t: '교사', h: '부장', s: '간사', c: '교육위원' }, FACES = [13, 16, 15, 19];
-const UA = navigator.userAgent, TALK = /KAKAOTALK/i.test(UA), INAPP = /Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(UA);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const want = +new URLSearchParams(location.search).get('d');   // 초대 링크의 부서 (1~7)
 
@@ -23,21 +23,20 @@ const gate = h => { document.body.dataset.v = 'gate'; $('box').innerHTML = h; };
 const head = (n, r) => { $('who').textContent = r; $('who').hidden = !r; };
 
 /* ---------- 로그인 ---------- */
-const WHY = { 'auth/popup-closed-by-user': '로그인 창이 닫혔어요. 다시 눌러 주세요.', 'auth/cancelled-popup-request': '로그인 창이 이미 열려 있어요.', 'auth/popup-blocked': '로그인 창이 막혔어요. 주소창 옆에서 팝업을 허용한 뒤 다시 눌러 주세요.', 'auth/operation-not-allowed': '아직 이 로그인 방법이 켜져 있지 않아요. 진행하시는 분께 알려 주세요.', 'auth/unauthorized-domain': '이 주소에서는 로그인할 수 없어요. 진행하시는 분께 알려 주세요.', 'auth/network-request-failed': '인터넷 연결을 확인해 주세요.' };
 function login() {
-  if (TALK || INAPP) return gate(`<h1>브라우저에서 열어 주세요</h1><p class="lead">${TALK ? '카카오톡' : '이 앱'} 안에서는 로그인이 막혀 있어요.</p>${TALK ? '<button class="log k" data-g="outside">크롬이나 사파리로 열기</button>' : ''}<p class="note">버튼이 안 되면 화면의 메뉴(점 세 개나 공유 버튼)에서 ‘다른 브라우저로 열기’를 눌러 주세요.</p>`);
+  if (INAPP) return gate(`<h1>브라우저에서 열어 주세요</h1><p class="lead">${TALK ? '카카오톡' : '이 앱'} 안에서는 로그인이 막혀 있어요.</p>${TALK ? '<button class="log k" data-g="outside">크롬이나 사파리로 열기</button>' : ''}<p class="note">버튼이 안 되면 화면의 메뉴(점 세 개나 공유 버튼)에서 ‘다른 브라우저로 열기’를 눌러 주세요.</p>`);
   gate(`<h1>선생님, 반가워요</h1><p class="lead">로그인하면 내 반 수첩이 열려요.</p><div style="margin-top:22px">${cfg.kakao ? `<button class="log k" data-g="kakao">${K}카카오 로그인</button>` : ''}<button class="log" data-g="google">${G}Google 계정으로 로그인</button></div>${failed ? `<p class="err" role="alert">${failed}</p>` : ''}<p class="note">수첩에는 신청할 때 적은 이름과 부서만 저장해요. 비밀번호는 저희에게 보이지 않아요.</p>`);
 }
 async function sign(kind) {
   failed = '';
-  try { const p = kind === 'kakao' ? new Au.OAuthProvider('oidc.kakao') : new Au.GoogleAuthProvider(); if (kind === 'google') p.setCustomParameters({ prompt: 'select_account' }); await Au.signInWithPopup(auth, p); }
-  catch (e) { console.warn(e.code || e); failed = WHY[e.code] || '로그인하지 못했어요. 잠시 뒤 다시 눌러 주세요.'; login(); }
+  try { await signIn(Au, auth, kind); take(auth.currentUser); }
+  catch (e) { console.warn(e.code || e); failed = why(e); login(); }
 }
 
 /* ---------- 부서 신청 ---------- */
 const chips = (k, list, on) => `<div class="chips">${list.map(([v, n]) => `<button type="button" data-f="${k}:${v}" aria-pressed="${on === v}">${n}</button>`).join('')}</div>`;
 function applyForm(old) {
-  form = form || { r: 't', d: want >= 1 && want <= 7 ? 'd' + (want - 1) : '', f: 13, n: (user.displayName || '').slice(0, 12), c: '', ...(old || {}) };
+  form = form || { r: 't', d: want >= 1 && want <= 7 ? 'd' + (want - 1) : '', f: 13, n: (user.displayName || user.providerData[0]?.displayName || '').slice(0, 12), c: '', ...(old || {}) };
   gate(`<h1>수첩을 신청해요</h1><p class="lead">처음 한 번만 적으면 돼요.</p><form id="af"><fieldset><legend>이름</legend><input id="an" maxlength="12" autocomplete="name" aria-label="이름" value="${esc(form.n)}"></fieldset><fieldset><legend>맡은 일</legend>${chips('r', vals(ROLE), form.r)}</fieldset>${form.r === 'c' ? '' : `<fieldset><legend>부서</legend>${chips('d', DS.map((n, i) => ['d' + i, n]), form.d)}</fieldset>`}${form.r === 't' ? `<fieldset><legend>반 이름</legend><input id="ac" maxlength="10" aria-label="반 이름" placeholder="예: 소망반" value="${esc(form.c)}"></fieldset>` : ''}<fieldset><legend>내 캐릭터</legend><div class="faces">${FACES.map((f, i) => `<button type="button" data-f="f:${f}" aria-pressed="${form.f === f}" aria-label="캐릭터 ${i + 1}">${im(f)}</button>`).join('')}</div></fieldset><button class="go">신청하기</button></form><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
   $('af').onsubmit = async e => {
     e.preventDefault(); keep();
@@ -64,6 +63,7 @@ function route() {
   if (key) { opened = key; form = null; $('dlg').open && $('dlg').close(); return isAdmin ? committee() : mem.r === 't' ? teacher() : leader(); }
   if (applied && !form) waiting(applied); else applyForm();
 }
+const take = u => { const v = u && !u.isAnonymous ? u : null; if (v && user && v.uid === user.uid) return; user = v; form = null; enter(); };   // 게임 손님(익명)은 로그인 전으로 봐요
 function enter() {
   stop(); mem = applied = null; isAdmin = gotM = gotA = gotP = false; opened = '';
   if (!user) return login();
@@ -160,7 +160,7 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 /* ---------- 누르기 ---------- */
 const ACT = {
   google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); }, uid: () => copy(user.uid, '확인 번호를 복사했어요'),
-  outside: () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); }, approve, revoke,
+  outside: openOutside, approve, revoke,
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
 };
@@ -180,10 +180,10 @@ $('out').onclick = ACT.out;
 (async () => {
   try {
     const [A, U, B] = await Promise.all([import(FB('app')), import(FB('auth')), import(FB('database'))]); Au = U; D = B;
-    const app = A.initializeApp(CFG, 'notebook'); auth = Au.getAuth(app); db = D.getDatabase(app); auth.languageCode = 'ko';
-    if (LOCAL) { Au.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, '127.0.0.1', 9000); window.testLogin = (sub, name) => Au.signInWithCredential(auth, Au.GoogleAuthProvider.credential(JSON.stringify({ sub, email: sub + '@example.com', email_verified: true, name }))); }
+    const app = A.initializeApp(CFG); auth = Au.getAuth(app); db = D.getDatabase(app); auth.languageCode = 'ko';
+    if (LOCAL) { Au.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, '127.0.0.1', 9000); window.testLogin = (sub, name) => { window.testCred = Au.GoogleAuthProvider.credential(JSON.stringify({ sub, email: sub + '@example.com', email_verified: true, name })); return sign('google'); }; window.guest = () => Au.signInAnonymously(auth); window.uidNow = () => auth.currentUser?.uid; }
     let was = false; D.onValue(D.ref(db, '.info/connected'), s => { const on = !!s.val(); if (on) was = true; $('off').hidden = on || !was; });
-    D.onValue(at('cfg'), s => { cfg = s.val() || {}; if (!user && auth.currentUser === null && $('box').querySelector('[data-g=google]')) login(); if (isAdmin) admin(); }, () => {});
-    Au.onAuthStateChanged(auth, u => { user = u; form = null; enter(); });
+    D.onValue(at('cfg'), s => { cfg = s.val() || {}; if (!user && $('box').querySelector('[data-g=google]')) login(); if (isAdmin) admin(); }, () => {});
+    Au.onAuthStateChanged(auth, take);
   } catch (e) { console.warn(e); gate('<h1>수첩을 열지 못했어요</h1><p class="lead">인터넷 연결을 확인하고 새로고침해 주세요.</p>'); }
 })();
