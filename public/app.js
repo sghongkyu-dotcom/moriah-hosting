@@ -25,7 +25,7 @@ import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
 import { createTitleBgm } from './title476.js?v=476';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
-import { boot as boot480, loginMenu as loginMenu480 } from './login480.js?v=483';   // v480: 구글 로그인
+import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=486';   // v480: 구글 로그인
 import { initBook as initBook485 } from './book485.js?v=485';   // v485: 타운 안에서 교사 수첩
 import { createWhere477 } from './where477.js?v=477';   // v477: 접속자 목록의 「어디에서 무엇을 하는 중」
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
@@ -22491,6 +22491,7 @@ const TBGM = createTitleBgm({ $, net: { get ready() { return net.ready; }, get D
 $('tSound').addEventListener('click', e => { e.stopPropagation(); if (MED.q) { MED.toggle(); return; } TBGM.on ? TBGM.mute() : TBGM.start(); try { localStorage.setItem('moriahSound', TBGM.on ? '1' : '0'); } catch (_) {} });
 // 저장된 프로필 (재방문 시 바로 입장)
 setTimeout(() => { try { NICK350.init(); } catch (e) { console.warn('[Moriah] nick350', e); } }, 0);   // v350
+for (const id of ['admPw', 'bAdmPw']) eye486($(id));   // v486: 운영자 비밀번호 보기
 setTimeout(() => { try { initBook485({ net, app, ME, ask }); } catch (e) { console.warn('[Moriah] book485', e); } }, 0);
 const PROF = (() => { try { return JSON.parse(localStorage.getItem('moriahProfile') || 'null'); } catch (_) { return null; } })();
 function showTitle() {
