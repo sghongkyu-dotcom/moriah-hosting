@@ -2,7 +2,7 @@
    게임(모리아 타운)과 같은 로그인을 써요. 게임에 손님으로 들어온 상태면 그 캐릭터에 계정을 이어 붙여요.
    데이터 위치는 tn/ 아래이고, 누가 읽고 쓰는지는 database.rules.json 의 tn 규칙이 지켜요. */
 import { show, practice, blank, DS, $, esc, im, say, draw } from './notebook.js';
-import { TALK, INAPP, openOutside, signIn, why } from '../login480.js?v=480';
+import { TALK, INAPP, openOutside, signIn, why } from '../login480.js?v=483';
 
 const CFG = { apiKey: 'AIzaSyBBi4knpiuJzxgm_LuTi2n7-28bNEjmA7o', authDomain: 'sipuna-moriah.firebaseapp.com', databaseURL: 'https://sipuna-moriah-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'sipuna-moriah', appId: '1:326714319977:web:3693c5c6962a0f5687eef8' };
 const FB = n => `https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}.js`;
@@ -36,7 +36,7 @@ async function sign(kind) {
 /* ---------- 부서 신청 ---------- */
 const chips = (k, list, on) => `<div class="chips">${list.map(([v, n]) => `<button type="button" data-f="${k}:${v}" aria-pressed="${on === v}">${n}</button>`).join('')}</div>`;
 function applyForm(old) {
-  form = form || { r: prof.r || 't', d: want >= 1 && want <= 7 ? 'd' + (want - 1) : prof.d || '', f: 13, n: (user.displayName || user.providerData[0]?.displayName || '').slice(0, 12), c: '', ...(old || {}) };
+  form = form || { r: prof.r || 't', d: want >= 1 && want <= 7 ? 'd' + (want - 1) : prof.d || '', f: 13, n: (prof.n || user.displayName || user.providerData[0]?.displayName || '').slice(0, 12), c: '', ...(old || {}) };
   gate(`<h1>수첩을 신청해요</h1><p class="lead">처음 한 번만 적으면 돼요.</p><form id="af"><fieldset><legend>이름</legend><input id="an" maxlength="12" autocomplete="name" aria-label="이름" value="${esc(form.n)}"></fieldset><fieldset><legend>맡은 일</legend>${chips('r', vals(ROLE), form.r)}</fieldset>${form.r === 'c' ? '' : `<fieldset><legend>부서</legend>${chips('d', DS.map((n, i) => ['d' + i, n]), form.d)}</fieldset>`}${form.r === 't' ? `<fieldset><legend>반 이름</legend><input id="ac" maxlength="10" aria-label="반 이름" placeholder="예: 소망반" value="${esc(form.c)}"></fieldset>` : ''}<fieldset><legend>내 캐릭터</legend><div class="faces">${FACES.map((f, i) => `<button type="button" data-f="f:${f}" aria-pressed="${form.f === f}" aria-label="캐릭터 ${i + 1}">${im(f)}</button>`).join('')}</div></fieldset><button class="go">신청하기</button></form><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
   $('af').onsubmit = async e => {
     e.preventDefault(); keep();
@@ -44,13 +44,23 @@ function applyForm(old) {
     if (form.r !== 'c' && !form.d) return say('부서를 골라 주세요');
     if (form.r === 't' && !form.c) return say('반 이름을 적어 주세요');
     const a = { n: form.n, r: form.r, f: form.f, t: D.serverTimestamp() }; if (form.r !== 'c') a.d = form.d; if (form.r === 't') a.c = form.c;
-    try { await D.set(at('apply/' + user.uid), a); form = null; route(); } catch (_) { say('신청하지 못했어요. 잠시 뒤 다시 눌러 주세요'); }
+    try { await D.set(at('apply/' + user.uid), a); if (a.r === 'c' && await claim()) return; form = null; first = true; route(); } catch (_) { say('신청하지 못했어요. 잠시 뒤 다시 눌러 주세요'); }
   };
 }
 const keep = () => { if ($('an')) form.n = $('an').value.trim(); if ($('ac')) form.c = $('ac').value.trim(); };
 const roleText = a => a.r === 'c' ? '교육위원회' : `${DS[+a.d[1]]} ${a.r === 't' ? a.c + ' ' : ''}${ROLE[a.r]}`;
 function waiting(a) {
-  gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><p class="note" style="text-align:center">교육위원회가 승인하면 이 화면이 자동으로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p><div class="act" style="justify-content:center;margin-top:16px"><button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? `<details><summary>교육위원회 첫 번째 분이신가요?</summary><p class="s">아래 확인 번호를 데이터베이스의 tn/admins 에 등록하면 바로 열려요.</p><p style="margin:8px 0"><code>${esc(user.uid)}</code></p><button data-g="uid">확인 번호 복사하기</button></details>` : ''}`);
+  gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><p class="note" style="text-align:center">교육위원회가 승인하면 이 화면이 자동으로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p><div class="act" style="justify-content:center;margin-top:16px"><button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? `<details${first ? ' open' : ''}><summary>교육위원회 첫 번째 분이신가요?</summary><p class="s">모리아 타운 운영자 비밀번호를 넣으면 기다리지 않고 바로 열려요. 맨 처음 한 분만 쓸 수 있어요.</p><form id="cf" class="act" style="margin-top:10px"><input id="cp" type="password" autocomplete="off" aria-label="운영자 비밀번호" style="flex:1 1 180px;width:auto"><button class="go">바로 열기</button></form></details>` : ''}`);
+  if ($('cf')) $('cf').onsubmit = async e => {
+    e.preventDefault(); const p = $('cp').value; if (!p) return say('운영자 비밀번호를 적어 주세요');
+    try { await D.set(D.ref(db, 'admins/' + user.uid), p); } catch (_) { return say('비밀번호가 맞지 않아요'); }
+    if (!await claim()) say('이미 교육위원회가 있어요. 승인을 기다려 주세요');
+  };
+}
+/* 교육위원회가 아직 없을 때, 게임 운영자로 확인된 계정만 첫 교육위원이 될 수 있어요 (규칙이 지켜요) */
+let first = false;
+async function claim() {
+  try { if (!(await D.get(D.ref(db, 'admins/' + user.uid))).exists()) return false; await D.set(at('admins/' + user.uid), true); return true; } catch (_) { return false; }
 }
 
 /* ---------- 역할에 맞는 수첩 열기 ---------- */
@@ -68,7 +78,7 @@ function enter() {
   stop(); mem = applied = null; isAdmin = gotM = gotA = gotP = gotF = false; prof = {}; opened = '';
   if (!user) return login();
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
-  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}, i = DS.indexOf(String(v.dept || '').replace(/^교회학교 /, '')); if (/^교회학교 /.test(v.dept || '') && i >= 0) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; gotF = true; route(); };
+  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}, dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS.indexOf(dept); if (i >= 0) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); gotF = true; route(); };
   D.get(D.ref(db, 'profile/' + u.uid)).then(seen, () => seen()); setTimeout(seen, 3000);
   listen('admins/' + user.uid, v => { isAdmin = v === true; gotA = true; route(); });
   listen('mem/' + user.uid, v => { mem = v; gotM = true; route(); });
@@ -166,7 +176,7 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 
 /* ---------- 누르기 ---------- */
 const ACT = {
-  google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); }, uid: () => copy(user.uid, '확인 번호를 복사했어요'),
+  google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); },
   outside: openOutside, approve, revoke,
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
