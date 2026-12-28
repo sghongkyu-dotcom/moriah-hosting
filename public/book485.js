@@ -1,0 +1,41 @@
+/* v485: 타운 안에서 교사 수첩 열기. 오른쪽 위 ☰ 메뉴와 가방에 '교사 수첩'을 보여 주고, 게임 위에 겹쳐서 열어요.
+   누가 무엇을 볼 수 있는지는 수첩과 데이터베이스 규칙이 정해요. 여기서는 버튼만 골라 보여 줘요. */
+const ROLES = ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'];
+const $ = id => document.getElementById(id);
+
+export function initBook({ net, app, ME, ask }) {
+  const st = document.createElement('style');
+  st.textContent = '#mMenu #mBook{grid-column:1/-1;background:rgba(255,214,120,.2)}#mBook[hidden],#bagBook[hidden]{display:none}'
+    + '#bagBook{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px 4px;padding:12px 14px;border:1px solid #e3d3a8;border-radius:14px;background:#fff6dd;color:#3a3222;font:inherit;text-align:left;cursor:pointer}#bagBook span{font-size:26px}#bagBook b{display:block;font-size:15px}#bagBook i{font-style:normal;font-size:12.5px;color:#6d6246}'
+    + '#bookP{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;background:#e6f5fd}#bookP.show{display:flex}#bookP iframe{flex:1;width:100%;border:0}#bookP .bkT{display:flex;justify-content:flex-end;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#bfe3f7}#bookP button{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#24364b;color:#fff;font:700 15px "Noto Sans KR",sans-serif;cursor:pointer}';
+  document.head.append(st);
+  const menu = document.createElement('button'); menu.id = 'mBook'; menu.hidden = true; $('mMenu').prepend(menu);
+  const bag = document.createElement('button'); bag.id = 'bagBook'; bag.type = 'button'; bag.hidden = true; $('pS_bag').prepend(bag);
+  const box = document.createElement('div'); box.id = 'bookP'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '교사 수첩'); box.innerHTML = '<div class="bkT"><button type="button">타운으로 돌아가기</button></div>'; document.body.append(box);
+
+  const isGoogle = () => { const u = net.auth?.currentUser; return !!u && !u.isAnonymous; };
+  let state = '';
+  const draw = () => {
+    const [t, d] = { open: ['교사 수첩', '출결, 심방, 기도를 적고 볼 수 있어요'], wait: ['교사 수첩', '교육위원회의 승인을 기다리고 있어요'], new: ['교사 수첩 신청하기', '신청하고 승인받으면 내 수첩이 열려요'] }[state] || [];
+    menu.hidden = bag.hidden = !t; if (!t) return;
+    menu.textContent = '📒 ' + t + (state === 'wait' ? ' (승인 대기)' : ''); bag.innerHTML = `<span>📒</span><div><b>${t}</b><i>${d}</i></div>`;
+  };
+  async function refresh() {
+    const mine = ROLES.includes(ME.d.role) ? 'new' : ''; let m = null, a = null;
+    if (net.ok === true && isGoogle()) { const get = p => net.D.get(net.D.ref(net.db, `tn/${p}/${net.auth.currentUser.uid}`)).then(s => s.val(), () => null); [m, a] = await Promise.all([get('mem'), get('apply')]); }
+    state = m ? 'open' : a ? 'wait' : mine; draw();
+  }
+  async function open() {
+    $('mMenu').classList.remove('open'); if (ME.open) ME.close();
+    if (!isGoogle()) { app.menuOpen = false; if (await ask('교사 수첩은 구글 로그인이 필요해요.\n시작 화면으로 가서 로그인할까요?', { ok: '시작 화면으로', no: '나중에' })) location.reload(); return; }
+    const f = document.createElement('iframe'); f.src = '/notebook/'; f.title = '교사 수첩'; box.append(f); box.classList.add('show'); app.menuOpen = true; box.querySelector('button').focus();
+  }
+  function close() { box.querySelector('iframe')?.remove(); box.classList.remove('show'); app.menuOpen = false; refresh(); }
+
+  menu.onclick = bag.onclick = open; box.querySelector('button').onclick = close;
+  addEventListener('keydown', e => { if (e.code === 'Escape' && box.classList.contains('show')) { e.stopImmediatePropagation(); close(); } }, true);
+  $('mMenuBtn').addEventListener('click', refresh);
+  const show = ME.show; ME.show = function (...a) { refresh(); return show.apply(this, a); };
+  const save = ME.save; ME.save = function (...a) { const r = save.apply(this, a); refresh(); return r; };
+  net.ready.then(refresh); return { open, close, refresh };
+}
