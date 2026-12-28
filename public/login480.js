@@ -61,13 +61,13 @@ const G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><p
 export function loginMenu({ net, must = false }) {
   const box = document.getElementById('tLogin'), enter = document.getElementById('tEnter'); if (!box) return;
   const st = document.createElement('style'); st.textContent = '#tLogin{display:flex;flex-direction:column;gap:8px}#tLogin:empty{display:none}#tMenu #tLogin .g{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:0;letter-spacing:0}#tLogin p{margin:0;text-align:center;font-size:13px;line-height:1.5;color:#f6ead2}#tLogin .er{color:#ffc2b3}#tLogin .on{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:#f6ead2}#tMenu #tLogin .on button{height:44px;padding:0 14px;font-size:13px}#tLogin .two{display:flex;gap:8px}#tLogin .two button{flex:1;font-size:14px}'; document.head.append(st);
-  let msg = '', mode = '', teacher = false, busy = false, answer;
+  let msg = '', mode = '', teacher = '', busy = false, answer;
   const user = () => net.auth?.currentUser;
   const draw = () => {
     const u = user(), on = isGoogle(u); enter.hidden = must && !on && net.ok !== 'fail'; if (net.ok !== true) { box.innerHTML = ''; return; }
     if (mode === 'ask') box.innerHTML = '<p>이 구글 계정에는 이미 쓰던 캐릭터가 있어요. 그 캐릭터로 바꿀까요? 지금 이 기기의 손님 캐릭터는 옮겨지지 않아요.</p><div class="two"><button data-l="yes">그 캐릭터로 바꾸기</button><button data-l="no">그대로 두기</button></div>';
     else if (mode === 'out') box.innerHTML = '<p>로그아웃하면 손님으로 새로 시작해요. 다시 로그인하면 지금 캐릭터로 돌아와요.</p><div class="two"><button data-l="bye">로그아웃하기</button><button data-l="stay">그대로 있기</button></div>';
-    else if (on) box.innerHTML = `<div class="on"><span>구글 계정으로 로그인했어요</span><button data-l="out">로그아웃</button></div>${teacher ? '<button data-l="book">교사 수첩 열기</button>' : ''}${msg ? `<p role="status">${msg}</p>` : ''}`;
+    else if (on) box.innerHTML = `<div class="on"><span>구글 계정으로 로그인했어요</span><button data-l="out">로그아웃</button></div>${teacher ? `<button data-l="book">교사 수첩 ${teacher === 'new' ? '신청하기' : '열기'}</button>` : ''}${msg ? `<p role="status">${msg}</p>` : ''}`;
     else if (INAPP) box.innerHTML = `<p>이 앱 안에서는 구글 로그인이 막혀 있어요.${TALK ? '' : ' 크롬이나 사파리에서 열어 주세요.'}</p>${TALK ? '<button data-l="outside">크롬이나 사파리로 열기</button>' : ''}`;
     else box.innerHTML = `<button class="g" data-l="in">${G}Google 계정으로 로그인</button><p class="${msg ? 'er' : ''}" ${msg ? 'role="alert"' : ''}>${msg || (must ? '로그인하면 입장할 수 있어요.' : '로그인하면 다른 기기에서도 이어서 할 수 있어요.')}</p>`;
   };
@@ -84,7 +84,9 @@ export function loginMenu({ net, must = false }) {
     },
     yes() { answer?.(true); }, no() { answer?.(false); }, out() { mode = 'out'; draw(); }, stay() { mode = ''; draw(); },
     async bye() { await net.Au.signOut(net.auth); location.reload(); }, outside: openOutside, book() { location.href = '/notebook/'; } };
-  const look = () => { const u = user(); if (isGoogle(u)) net.D.get(net.D.ref(net.db, 'tn/mem/' + u.uid)).then(s => { teacher = s.exists(); draw(); }).catch(() => {}); };
+  // 승인된 분께는 '열기', 내 정보에 교회학교나 교육위원회 직분을 적은 분께는 '신청하기'를 보여 줘요
+  const look = async () => { const u = user(); if (!isGoogle(u)) return; const get = p => net.D.get(net.D.ref(net.db, p + '/' + u.uid)).then(s => s.val(), () => null), [m, p] = await Promise.all([get('tn/mem'), get('profile')]);
+    teacher = m ? 'open' : ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'].includes(p?.role) ? 'new' : ''; draw(); };
   box.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) act[b.dataset.l](); });
   if (must) enter.hidden = true;
   net.ready.then(() => { draw(); if (net.ok === true) look(); });
