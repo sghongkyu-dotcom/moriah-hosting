@@ -25,6 +25,7 @@ import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
 import { createTitleBgm } from './title476.js?v=476';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
+import { boot as boot480, loginMenu as loginMenu480 } from './login480.js?v=480';   // v480: 구글 로그인
 import { createWhere477 } from './where477.js?v=477';   // v477: 접속자 목록의 「어디에서 무엇을 하는 중」
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
@@ -22802,13 +22803,16 @@ async function netInit() {
     const [A, Au, D] = await Promise.all([import(FBU('app')), import(FBU('auth')), import(FBU('database'))]);
     const fa = A.initializeApp(FB_CFG);
     import(FBU('analytics')).then(An => An.isSupported().then(ok => { if (ok) An.getAnalytics(fa); })).catch(() => {});
-    const cred = await Au.signInAnonymously(Au.getAuth(fa));
-    net.uid = cred.user.uid; net.D = D; net.db = D.getDatabase(fa); net.ok = true;
+    const auth = Au.getAuth(fa), db = D.getDatabase(fa); auth.languageCode = 'ko'; window.moriahEmu480?.(Au, auth, D, db);
+    const user = await boot480(Au, auth, D, db);   // v480: 구글로 로그인돼 있으면 그 계정, 아니면 손님
+    net.uid = user.uid; net.Au = Au; net.auth = auth; net.D = D; net.db = db; net.ok = true;
     D.onValue(D.ref(net.db, '.info/serverTimeOffset'), s => { net.skew = s.val() || 0; });
     return true;
   } catch (e) { console.warn('온라인 연결 실패 — 혼자 둘러보기로 계속해요', e); net.ok = 'fail'; netStatus(); return false; }
 }
 net.ready = netInit();
+const NEED_LOGIN480 = false;   // true 로 바꾸면 구글 로그인을 해야 입장할 수 있어요
+loginMenu480({ net, must: NEED_LOGIN480 });
 function chatLine(name, text, sys, mine = false) {
   const box = $('chatLog'), d = document.createElement('div');
   if (sys) { d.className = 'sys'; d.textContent = text; }
