@@ -28,7 +28,7 @@ const of=i=>S.kids.filter(k=>k.c===i),careOf=i=>of(i).map(k=>{const s=streak(k);
 const cls=i=>{const K=of(i),on=K.filter(k=>k.w==='O').length;return{c:T[i].c,i,enr:K.length,h:[0,1,2,3,4].map(w=>K.filter(k=>'PO'.includes(k.h[w])).length).concat(K.filter(k=>k.w==='P').length+on),on,sv:S.visits.filter(v=>K.some(k=>k.id===v.k)).length,care:careOf(i).map(x=>[x.k.n,x.n,x.v?1:0])}};
 const sum=()=>{const a=T.map((_,i)=>i).filter(i=>S.subs[i]).map(cls),t=f=>a.reduce((s,c)=>s+f(c),0);return{d:DEPT,enr:t(c=>c.enr),h:DAYS.map((_,i)=>t(c=>c.h[i])),on:t(c=>c.on),sv:t(c=>c.sv),tv:S.tv.length,care:t(c=>c.care.length),un:t(c=>c.care.filter(x=>!x[2]).length)}};
 const last=()=>T.map((t,i)=>S.tv.filter(v=>v.k===i).map(v=>v.d).sort().pop()||'');
-const rec=(v,n,f,list,hide)=>`<div class="rec">${im(f)}<div><b>${esc(n)}</b> <span class="s">${md(v.d)} · ${esc(v.t)}</span><p>${hide&&v.s?'<span class="s">조심스러운 이야기라 담임 선생님만 볼 수 있어요.</span>':esc(v.m)||'<span class="s">적은 이야기가 없어요.</span>'}</p>${v.n&&!(hide&&v.s)?`<p class="s">다음에 할 일: ${esc(v.n)}</p>`:''}${v.s&&!hide?'<p class="s">나만 볼 수 있어요.</p>':''}${list?`<button data-del="${list}:${v.id}" aria-label="${esc(n)} ${md(v.d)} 기록 지우기">지우기</button>`:''}</div></div>`;
+const rec=(v,n,f,list,hide)=>`<div class="rec">${im(f)}<div><b>${esc(n)}</b> <span class="s">${md(v.d)} · ${esc(v.t)}</span><p>${hide&&v.s?'<span class="s">조심스러운 이야기라 담임 선생님과 담당교역자님만 볼 수 있어요.</span>':esc(v.m)||'<span class="s">적은 이야기가 없어요.</span>'}</p>${v.n&&!(hide&&v.s)?`<p class="s">다음에 할 일: ${esc(v.n)}</p>`:''}${v.s&&!hide?`<p class="s">${ME.all?'담임 선생님과':'나와'} 담당교역자님만 볼 수 있어요.</p>`:''}${list?`<button data-del="${list}:${v.id}" aria-label="${esc(n)} ${md(v.d)} 기록 지우기">지우기</button>`:''}</div></div>`;
 const chip=(a,v,on,h)=>`<button type="button" data-${a}="${esc(v)}" aria-pressed="${on}">${h}</button>`;
 const none=t=>`<p class="s" style="padding:12px 0">${t}</p>`;
 const g=(v,t,s,b)=>$('g-'+v).innerHTML=`<div><b>${t}</b><span class="s">${s}</span></div><div class="act">${b.map(([l,a],i)=>`<button ${i?'':'class="go"'} data-do="${esc(a)}">${l}</button>`).join('')}</div>`;
@@ -48,7 +48,7 @@ const letter=()=>{const c=U.me,A=S.les[c][0],B=S.les[c][1],k=U.pa==='all'?null:k
  if(k){const b=bday(k);o.push({P:`오늘 ${jr(k.n,'이와','와')} 함께 예배드려서 참 반가웠어요.`,O:`오늘 ${jr(k.n,'이와','와')} 온라인으로 함께 예배드려서 반가웠어요.`,A:`오늘 ${jr(k.n,'이를','를')} 만나지 못해 많이 보고 싶었어요.`}[k.w]||`한 주 동안 ${jr(k.n,'이를','를')} 생각하며 기도했어요.`);if((S.tl[k.id]||{}).m)o[o.length-1]+=' 암송 말씀도 잘 외웠어요.';if(b<8)o.push(b?`${k.b} 생일도 미리 축하해요.`:'오늘 생일을 진심으로 축하해요.')}
  o.push(`오늘 배운 말씀\n${A.t} (${A.p})`);if(U.po.v&&A.v)o.push(`함께 외워요\n“${A.v}” (${A.vp})`);if(U.po.q&&A.hq)o.push(`집에서 이렇게 물어봐 주세요\n“${A.hq}”`);if(U.po.b&&B.b)o.push(`다음 주에 가져올 것\n${B.b}`);o.push('한 주도 평안하세요. 고맙습니다.');return o.join('\n\n')};
 function sfLoad(){const s=S.sf[U.sk]||{};$('sfa').value=s.a||'';$('sfp').value=s.p||'';$('sfm').value=s.m||''}
-const prc=(p,own)=>{const k=p.k[0]==='c'?null:kid(p.k),c=k?k.c:+p.k.slice(1);return`<div class="rec">${im(k?fk(k):20)}<div><b>${k?esc(k.n):'우리 반 모두'}</b> <span class="s">${own?md(p.d):T[c].c}${p.ok?' · '+md(p.ok)+' 응답':''}</span><p>${esc(p.m)}</p>${own?`<p class="s">${p.s?'부장님, 간사님, 담당교역자님과 함께 기도해요.':'나만 볼 수 있어요.'}</p><button data-n="ans:${p.id}">${p.ok?'다시 기도하기':'응답받았어요'}</button><button data-n="share:${p.id}" style="margin-left:0">${p.s?'나만 보기':'함께 기도하기'}</button><button data-del="pr:${p.id}" style="margin-left:0">지우기</button>`:p.ok?'<span class="tag">응답받았어요</span>':''}</div></div>`};
+const prc=(p,own)=>{const k=p.k[0]==='c'?null:kid(p.k),c=k?k.c:+p.k.slice(1);return`<div class="rec">${im(k?fk(k):20)}<div><b>${k?esc(k.n):'우리 반 모두'}</b> <span class="s">${own?md(p.d):T[c].c}${p.ok?' · '+md(p.ok)+' 응답':''}</span><p>${esc(p.m)}</p>${own?`<p class="s">${p.s?'부장님, 간사님, 담당교역자님과 함께 기도해요.':'나와 담당교역자님만 볼 수 있어요.'}</p><button data-n="ans:${p.id}">${p.ok?'다시 기도하기':'응답받았어요'}</button><button data-n="share:${p.id}" style="margin-left:0">${p.s?'부장님께 가리기':'함께 기도하기'}</button><button data-del="pr:${p.id}" style="margin-left:0">지우기</button>`:(p.s?'':'<p class="s">담임 선생님과 담당교역자님만 볼 수 있어요.</p>')+(p.ok?'<span class="tag">응답받았어요</span>':'')}</div></div>`};
 const pcl=p=>p.k[0]==='c'?+p.k.slice(1):kid(p.k)?kid(p.k).c:-1;
 const sfr=(k,c)=>{const s=S.sf[k.id];return`<div class="rec">${im(fk(k))}<div><b>${esc(k.n)}</b>${c?` <span class="s">${esc(T[k.c].c)}</span>`:''} ${s.a?`<span class="tag no">${esc(s.a)} 알레르기</span>`:''}${s.p?`<p>데려갈 보호자: ${esc(s.p)}</p>`:''}${s.m?`<p class="s">${esc(s.m)}</p>`:''}${c?'':`<button data-do="safe:${k.id}">고치기</button>`}</div></div>`};
 function extra(K,me,wl){
@@ -81,7 +81,7 @@ function extra(K,me,wl){
 function hview(){
  $('hsafe').innerHTML=S.kids.filter(k=>S.sf[k.id]).sort((a,b)=>a.c-b.c||!!al(b)-!!al(a)).map(k=>sfr(k,1)).join('')||none('적어 둔 안전 메모가 없어요.');
  $('hnew').innerHTML=S.kids.filter(isNew).map(k=>{const f=S.nf[k.id];return`<div class="rec">${im(fk(k))}<div><b>${esc(k.n)}</b> <span class="s">${esc(T[k.c].c)} · ${nwk(k)}주째</span><p>다음 단계는 ‘${STEP[f.s.indexOf(0)][0]}’예요.</p></div></div>`}).join('')||none('지금은 새 친구가 없어요.');
- $('hpray').innerHTML=S.pr.filter(p=>p.s&&pcl(p)>=0).sort(by).map(p=>prc(p)).join('')||none('함께 나눈 기도 제목이 없어요.');
+ $('hpray').innerHTML=S.pr.filter(p=>(p.s||ME.all)&&pcl(p)>=0).sort(by).map(p=>prc(p)).join('')||none('함께 나눈 기도 제목이 없어요.');$('hprs').textContent=ME.all?'선생님이 적은 기도 제목이 모두 보여요.':'선생님이 나누기로 한 기도 제목만 보여요.';
 }
 function draw(){
  const me=U.me,sec=U.r==='s',K=of(me),sub=S.subs[me],any=S.subs.some(Boolean),miss=S.subs.filter(x=>!x).length,C=T.map((_,i)=>cls(i)),left=K.filter(k=>!k.w),care=careOf(me),un=care.filter(x=>!x.v),now=sum(),same=S.rep&&nr(S.rep)===nr(now),L=last(),wl=week(me).filter(x=>!x.on),far=L.map(gap).findIndex(x=>x>30);
@@ -114,18 +114,19 @@ function draw(){
  // 부장, 간사
  if(ME.r==='h'||ME.r==='s'){
  if(!T.length)g('head','아직 승인된 선생님이 없어요','교육위원회가 선생님을 승인하면 반이 하나씩 나타나요.',[]);
+ else if(ME.all)g('head','담당교역자님은 우리 부서의 모든 기록을 볼 수 있어요','조심스러운 심방과 기도는 다른 분께 전하지 말고 돌봄에만 써 주세요.',[[esc(T[0].c)+' 살펴보기','cls:0']]);
  else if(sec)g('head','간사님은 모든 반의 현황을 볼 수 있어요','반 이름 아래 버튼을 누르면 친구별 출결까지 보여요. 기록과 보고는 부장님이 해요.',[[esc(T[0].c)+' 살펴보기','cls:0']]);
  else if(!any)g('head','선생님들이 출결을 적고 있어요','한 반이라도 제출하면 교육위원회에 보고할 수 있어요.',[['교사 심방 적기','tv:0']]);
  else if(!same)g('head',S.rep?'보고한 뒤에 바뀐 내용이 있어요':miss?`${T.length}개 반 중 ${T.length-miss}개 반이 제출했어요`:'모든 반의 출결이 모였어요',miss?'지금 보고하면 제출한 반만 더해져요. 나중에 다시 보고해도 돼요.':'이름과 이야기는 빼고 숫자만 보내요.',[['교육위원회에 보고하기','report']]);
  else g('head','보고를 잘 마쳤어요','선생님들과 아이들을 돌봐 주셔서 고맙습니다.',[]);
- $('httl').textContent=`${DEPT} ${ME.n} ${ME.t||(sec?'간사님':'부장님')}`;$('irolet').textContent=sec?'우리 부서 모든 반의 현황을 볼 수 있어요. 고치거나 보고할 수는 없어요.':'우리 부서 모든 반의 현황을 보고, 교사 심방을 적고 보고할 수 있어요.';
- $('ht2').hidden=sec;$('report').parentNode.hidden=sec;$('ht2').innerHTML=[['care','선생님 돌보기'],['dept','부서 현황과 보고']].map(([v,n])=>chip('hh',v,U.h===v,n)).join('');document.querySelectorAll('#head [data-tab]').forEach(e=>e.hidden=e.dataset.tab!==(sec?'dept':U.h));if(U.hk>=T.length)U.hk=0;
+ $('httl').textContent=`${DEPT} ${ME.n} ${ME.t||(sec?'간사님':'부장님')}`;$('irolet').textContent=ME.all?'우리 부서의 출결, 심방, 기도, 교사 심방을 모두 볼 수 있어요. 고치거나 보고할 수는 없어요.':sec?'우리 부서 모든 반의 현황을 볼 수 있어요. 고치거나 보고할 수는 없어요.':'우리 부서 모든 반의 현황을 보고, 교사 심방을 적고 보고할 수 있어요.';
+ $('ht2').hidden=sec&&!ME.all;$('hf').parentNode.hidden=sec;$('report').parentNode.hidden=sec;$('ht2').innerHTML=[['care','선생님 돌보기'],['dept','부서 현황과 보고']].map(([v,n])=>chip('hh',v,U.h===v,n)).join('');document.querySelectorAll('#head [data-tab]').forEach(e=>e.hidden=e.dataset.tab!==(sec&&!ME.all?'dept':U.h));if(U.hk>=T.length)U.hk=0;
  $('hk').innerHTML=T.map((t,i)=>chip('hk',i,U.hk===i,im(t.f)+esc(t.n))).join('');$('ht').innerHTML=['만남','전화','방문','문자'].map(t=>chip('ht',t,U.ht===t,ic(t)+t)).join('');
  $('tlist').innerHTML=T.map((t,i)=>{const x=L[i]?gap(L[i]):null;return`<div class="rec">${im(t.f)}<div class="head" style="align-items:center"><div><b>${esc(t.n)}</b><p class="s">${esc(t.c)}${L[i]?' · '+md(L[i]):''}</p></div><span class="tag ${x>30?'no':''}">${x==null?'아직 만나기 전':x>0?x+'일 전':'이번 주'}</span></div></div>`}).join('')||none('승인된 선생님이 없어요.');
- $('hvisits').innerHTML=[...S.tv].filter(v=>T[v.k]).sort(by).map(v=>rec(v,T[v.k].n,T[v.k].f,'tv')).join('')||none('아직 적은 심방이 없어요.');
+ $('hvisits').innerHTML=[...S.tv].filter(v=>T[v.k]).sort(by).map(v=>rec(v,T[v.k].n,T[v.k].f,sec?'':'tv')).join('')||none('아직 적은 심방이 없어요.');
  $('classes').innerHTML=C.map((c,i)=>{const ok=S.subs[i];return`<div class="row"><header><h3>${esc(c.c)}</h3><span class="tag ${ok?'':'no'}">${ok?'제출했어요':'적는 중이에요'}</span></header><div class="bar"><i style="width:${ok?pct(c.h[5],c.enr):0}%"></i></div><p class="s">${ok?`${c.enr}명 중 ${c.h[5]}명이 왔어요${c.on?` (온라인 ${c.on}명)`:''}. `:''}학생 심방은 ${c.sv}번 했어요.</p><button data-do="cls:${i}" style="margin-top:9px">${esc(c.c)} 친구별로 보기</button></div>`}).join('')||none('승인된 선생님이 아직 없어요.');
  $('care').innerHTML=C.flatMap(c=>c.care.map(x=>`<div class="row"><header><div><b>${esc(x[0])}</b> <span class="s">${esc(c.c)} · ${x[1]}주째</span></div><span class="tag ${x[2]?'':'no'}">${x[2]?'만났어요':'안부 전하기 전'}</span></header></div>`)).join('')||none('모두 잘 나오고 있어요.');
- $('hmemo').innerHTML=[...S.visits].sort(by).map(v=>rec(v,kid(v.k).n+' ('+T[kid(v.k).c].c+')',fk(kid(v.k)),'',1)).join('')||none('아직 적은 심방이 없어요.');
+ $('hmemo').innerHTML=[...S.visits].sort(by).map(v=>rec(v,kid(v.k).n+' ('+T[kid(v.k).c].c+')',fk(kid(v.k)),'',!ME.all)).join('')||none('아직 적은 심방이 없어요.');
  $('report').disabled=!any||same;$('report').textContent=same?'교육위원회에 보고했어요':S.rep?'바뀐 내용 다시 보고하기':'교육위원회에 보고하기';
  $('hstat').textContent=sec?'교육위원회 보고는 부장님이 해요.':!any?'한 반이라도 출결을 제출하면 보고할 수 있어요.':miss?`${miss}개 반은 아직 적고 있어요. 지금 보고하면 제출한 반만 더해져요.`:'이름과 이야기는 빼고 숫자만 보내요.';
  hview();}
@@ -149,7 +150,7 @@ ph('pp','prm',['건강하게 자라도록','학교생활이 즐겁도록','가�
 const lset=(o,t)=>{const q=U.pt;U.pt=null;Object.assign(U,o);draw();if(q!=null)say('글을 새로 썼어요',()=>{U.pt=q;draw()})};
 const N={done(i){S.done[i]=!S.done[i];save();if(S.done[i])say(kid(i).n+' 챙김을 표시했어요. 고맙습니다')},
  step(i,n){const f=S.nf[i];f.s[n]=f.s[n]?0:1;save();if(f.s.every(Boolean))say(jr(kid(i).n,'이가','가')+' 우리 반 가족이 됐어요!')},pal(i,b){const f=S.nf[i];f.b=f.b===b?'':b;f.s[1]=f.b?1:0;save();if(f.b)say(kid(b).n+' 친구를 짝꿍으로 정했어요')},
- pk(i){U.pk=i;draw()},ans(i){const p=S.pr.find(p=>p.id===i);p.ok=p.ok?0:NOW;save();say(p.ok?'응답받은 기도로 옮겼어요':'다시 기도할 제목으로 옮겼어요')},share(i){const p=S.pr.find(p=>p.id===i);p.s=p.s?0:1;save();say(p.s?'부장님, 간사님과 함께 기도해요':'이제 나만 볼 수 있어요')},
+ pk(i){U.pk=i;draw()},ans(i){const p=S.pr.find(p=>p.id===i);p.ok=p.ok?0:NOW;save();say(p.ok?'응답받은 기도로 옮겼어요':'다시 기도할 제목으로 옮겼어요')},share(i){const p=S.pr.find(p=>p.id===i);p.s=p.s?0:1;save();say(p.s?'부장님, 간사님, 담당교역자님과 함께 기도해요':'이제 나와 담당교역자님만 볼 수 있어요')},
  sk(i){U.sk=i;sfLoad();draw()},lw(i){U.lw=+i;draw()},mdel(i){const a=S.les[U.me][U.lw],o=a.m;a.m=o.filter((_,j)=>j!=i);save();say('준비물에서 뺐어요',()=>{a.m=o;save()})},
  tl(i,f){const t=S.tl[i];t[f]=t[f]?0:1;save()},co(i,n){const t=S.tl[i];t.b=Math.max(0,t.b+ +n);save()},pa(i){lset({pa:i})},po(f){lset({po:{...U.po,[f]:U.po[f]?0:1}})},fresh(){lset({})},
  edit(){const a=S.les[U.me][U.lw],F=[['t','제목',30],['p','본문',30],['v','함께 외울 말씀',150],['vp','외울 말씀의 위치',30],['q','나눔 질문 (한 줄에 하나씩)',300],['hq','가정에서 나눌 질문',100],['b','아이들이 가져올 것',60]];$('dlg').innerHTML=`<h2>공과 내용 고치기</h2><form id="lf">${F.map(([k,n,m])=>`<label class="fld"><b>${n}</b>${k==='q'||k==='v'?`<textarea name="${k}" rows="3" maxlength="${m}">${esc(k==='q'?a.q.join('\n'):a.v)}</textarea>`:`<input name="${k}" maxlength="${m}" value="${esc(a[k])}">`}</label>`).join('')}<div class="act" style="margin-top:20px"><button class="go">저장하기</button><button type="button" data-close>닫기</button></div></form>`;$('lf').onsubmit=e=>{e.preventDefault();const f=e.target.elements;F.forEach(([k])=>a[k]=k==='q'?f.q.value.split('\n').map(x=>x.trim()).filter(Boolean):f[k].value.trim());a.t=a.t||'제목을 적어 주세요';$('dlg').close();save();say('공과 내용을 저장했어요')};$('dlg').showModal();$('dlg').scrollTop=0}};
@@ -184,5 +185,5 @@ $('pcopy').onclick=()=>{const c=U.me;navigator.clipboard.writeText($('pmsg').val
 $('hf').onsubmit=e=>{e.preventDefault();if(!$('hd').value)return say('날짜를 골라 주세요');S.tv.push({id:'t'+Date.now(),k:U.hk,t:U.ht,d:$('hd').value,m:$('hm').value.trim()});$('hm').value='';save();say(T[U.hk].n+' 심방을 저장했어요');$('g-head').scrollIntoView({block:'center'})};
 
 /* 바깥(cloud.js)에서 자료를 넣고 저장을 받아 가요 */
-function open_(o){if(o.ME)ME=o.ME;if(o.T)T=o.T;if(o.DEPT!=null)DEPT=o.DEPT;if(o.REPS)REPS=o.REPS;if(o.S)S=o.S;if(o.CTX)CTX=o.CTX;U.r=ME.r==='s'?'s':'h';document.body.dataset.v={t:'teacher',h:'head',s:'head',c:'board'}[ME.r];if(o.fresh){U=U0();U.r=ME.r==='s'?'s':'h';if(ME.r==='t')sfLoad()}draw()}
+function open_(o){if(o.ME)ME=o.ME;if(o.T)T=o.T;if(o.DEPT!=null)DEPT=o.DEPT;if(o.REPS)REPS=o.REPS;if(o.S)S=o.S;if(o.CTX)CTX=o.CTX;U.r=ME.r==='s'?'s':'h';document.body.dataset.v={t:'teacher',h:'head',s:'head',c:'board'}[ME.r];if(o.fresh){U=U0();U.r=ME.r==='s'?'s':'h';if(ME.r==='t')sfLoad();if(ME.all)U.h='dept'}draw()}
 export {open_ as show,practice,blank,DS,$,esc,im,say,draw};
