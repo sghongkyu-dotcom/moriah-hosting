@@ -13,3 +13,6 @@ database.rules-1.json
 # Claude publish helper
 publish_log.txt
 commit_msg.txt
+
+# lighting bake output
+.preview/
