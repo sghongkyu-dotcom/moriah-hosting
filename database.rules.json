@@ -81,8 +81,8 @@
     },
     "admins": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.val() === '8369')"
+        ".read": "auth != null && auth.uid === $uid && data.isString() && data.val() === root.child('adminKey').val()",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.isString() && newData.val().length >= 12 && newData.val() === root.child('adminKey').val()))"
       }
     },
     "wallet": {
@@ -139,7 +139,7 @@
           "t"
         ],
         "$pid": {
-          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && ($tab !== 'notice' || root.child('admins').child(auth.uid).val() === '8369')) || (data.exists() && (data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).val() === '8369')))",
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && ($tab !== 'notice' || (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val()))) || (data.exists() && (data.child('uid').val() === auth.uid || (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val()))))",
           ".validate": "!newData.exists() || (newData.child('title').isString() && newData.child('title').val().length <= 40 && newData.child('body').isString() && newData.child('body').val().length <= 500)",
           "likes": {
             "$u": {
@@ -159,7 +159,7 @@
           "t"
         ],
         "$cid": {
-          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).val() === '8369')",
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || data.child('uid').val() === auth.uid || (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val()))",
           ".validate": "!newData.exists() || (newData.child('text').isString() && newData.child('text').val().length <= 200)"
         }
       }
@@ -190,7 +190,7 @@
     "giftAll": {
       ".read": "auth != null",
       "$gid": {
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'"
+        ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())"
       }
     },
     "profile": {
@@ -203,7 +203,7 @@
     "race": {
       ".read": "auth != null",
       "cur": {
-        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === '8369' || ((!data.exists() || data.child('go').val() < now - 240000) && newData.child('st').val() === 'lobby' && newData.child('by').val() === auth.uid && newData.child('go').val() > now && newData.child('go').val() < now + 60000))"
+        ".write": "auth != null && ((root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val()) || ((!data.exists() || data.child('go').val() < now - 240000) && newData.child('st').val() === 'lobby' && newData.child('by').val() === auth.uid && newData.child('go').val() > now && newData.child('go').val() < now + 60000))"
       },
       "r": {
         "$rid": {
@@ -282,14 +282,14 @@
     "olym": {
       "live": {
         ".read": "auth != null",
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'"
+        ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())"
       },
       "t": {
         ".read": "auth != null",
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'"
+        ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())"
       },
       "q": {
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())",
         "$g": {
           "$i": {
             ".read": "auth != null && root.child('olym/t').child($g).child($i).child('s').exists() && now >= root.child('olym/t').child($g).child($i).child('s').val()"
@@ -297,7 +297,7 @@
         }
       },
       "k": {
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())",
         "$g": {
           "$i": {
             ".read": "auth != null && root.child('olym/t').child($g).child($i).child('r').exists() && now >= root.child('olym/t').child($g).child($i).child('r').val()"
@@ -305,7 +305,7 @@
         }
       },
       "a": {
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())",
         "$g": {
           "$i": {
             ".read": "auth != null && root.child('olym/t').child($g).child($i).child('r').exists() && now >= root.child('olym/t').child($g).child($i).child('r').val()",
@@ -317,7 +317,7 @@
         }
       },
       "p": {
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())",
         "$g": {
           ".read": "auth != null",
           "$uid": {
@@ -328,8 +328,8 @@
       }
     },
     "olymBank": {
-      ".read": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'"
+      ".read": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())"
     },
     "olymHall": {
       ".read": "auth != null",
@@ -343,14 +343,14 @@
     "worship": {
       ".read": "auth != null",
       "cfg": {
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())",
         ".validate": "!newData.exists() || (newData.child('v').isString() && newData.child('v').val().length <= 11)"
       }
     },
     "meet": {
       ".read": "auth != null",
       "$room": {
-        ".write": "auth != null && ($room === 'n' || $room === 's') && ((root.child('admins').child(auth.uid).val() === '8369') || ((!data.exists() || data.child('host').val() === auth.uid || data.child('hb').val() < now - 600000) && (!newData.exists() || newData.child('host').val() === auth.uid)))",
+        ".write": "auth != null && ($room === 'n' || $room === 's') && (((root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())) || ((!data.exists() || data.child('host').val() === auth.uid || data.child('hb').val() < now - 600000) && (!newData.exists() || newData.child('host').val() === auth.uid)))",
         ".validate": "!newData.exists() || (newData.hasChildren(['host','ti','t0','hb']) && newData.child('ti').isString() && newData.child('ti').val().length <= 40)",
         "ag": {
           ".validate": "newData.isString() && newData.val().length <= 500"
@@ -393,7 +393,7 @@
     "boardImg": {
       ".read": "auth != null",
       "$pid": {
-        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && (data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).val() === '8369')))",
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && (data.child('uid').val() === auth.uid || (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val()))))",
         ".validate": "!newData.exists() || (newData.hasChildren(['uid','d']) && newData.child('d').isString() && newData.child('d').val().length <= 400000 && newData.child('d').val().beginsWith('data:image/'))"
       }
     },
@@ -406,7 +406,7 @@
     },
     "spaceReq": {
       ".read": "auth != null",
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'"
+      ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())"
     },
     "nb": {
       ".read": "auth != null",
@@ -451,7 +451,7 @@
       "admins": {
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "(auth != null && root.child('tn/admins').child(auth.uid).val() === true && $uid !== auth.uid) || (auth != null && (auth.token.firebase.sign_in_provider !== 'anonymous' || auth.token.email != null) && auth.uid === $uid && newData.val() === true && !root.child('tn/admins').exists() && root.child('admins').child(auth.uid).exists())",
+          ".write": "(auth != null && root.child('tn/admins').child(auth.uid).val() === true && $uid !== auth.uid) || (auth != null && (auth.token.firebase.sign_in_provider !== 'anonymous' || auth.token.email != null) && auth.uid === $uid && newData.val() === true && !root.child('tn/admins').exists() && root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())",
           ".validate": "newData.val() === true"
         }
       },
@@ -612,7 +612,7 @@
     },
     "records": {
       ".read": "auth != null",
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === '8369'",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).isString() && root.child('admins').child(auth.uid).val() === root.child('adminKey').val())",
       "seeded": {
         ".validate": "newData.isBoolean()"
       },
