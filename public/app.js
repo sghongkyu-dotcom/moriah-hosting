@@ -20842,6 +20842,19 @@ try { CAFE358.bind(); } catch (_) {}   // v362: E 키를 다른 기능보다 먼
    v91: 👤 내 정보 — 프로필(소속 · 직분 · 소개) · 캐릭터 · 꾸미기 · 가방 · 다른 사람 프로필 카드
    ========================================================= */
 const ROLES = ['성도', '청년', '학생', '집사', '권사', '안수집사', '장로', '전도사', '강도사', '목사', '사모', '기타'];
+/* v481: 소속 고르기. 교회학교 일곱 부서를 고르면 직분도 교회학교 직분으로 바뀌고, 다른 소속은 직접 적어요.
+   값은 원래 있던 입력 칸(inp)에 그대로 담겨서 저장과 검사는 예전과 같아요. */
+const CS_DEPTS481 = ['영아부', '유아부', '유치부', '유년부', '초등부', '중등부', '고등부'], CS_ROLES481 = ['담당교역자', '부장', '간사', '교사'];
+function belong481(inp, rs) {
+  const isCS = v => CS_DEPTS481.some(d => v === '교회학교 ' + d), sel = document.createElement('select'); sel.className = 'bl481'; sel.setAttribute('aria-label', '소속 고르기');
+  sel.innerHTML = `<option value="">소속 선택</option><optgroup label="교회학교">${CS_DEPTS481.map(d => `<option value="교회학교 ${d}">교회학교 ${d}</option>`).join('')}</optgroup><option value="etc">직접 적기</option>`;
+  inp.before(sel); inp.setAttribute('aria-label', '소속 직접 적기');
+  const roles = keep => { const L = isCS(sel.value) ? CS_ROLES481 : ROLES, now = keep && !L.includes(keep) ? [keep, ...L] : L;
+    rs.innerHTML = '<option value="">직분 선택</option>' + now.map(r => `<option>${r}</option>`).join(''); rs.value = keep || ''; };
+  sel.onchange = () => { const cs = isCS(sel.value), r = rs.value; inp.hidden = sel.value !== 'etc'; inp.value = cs ? sel.value : ''; roles((cs ? CS_ROLES481 : ROLES).includes(r) ? r : ''); if (!inp.hidden) inp.focus(); };
+  const set = (dept, role) => { inp.value = dept || ''; sel.value = !dept ? '' : isCS(dept) ? dept : 'etc'; inp.hidden = sel.value !== 'etc'; roles(role); };
+  set('', ''); return { set, focus: () => (inp.hidden ? sel : inp).focus() };
+}
 const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: false, pv: null,
   load() { try { const j = JSON.parse(localStorage.getItem('moriahMe') || 'null'); if (j) Object.assign(this.d, j); } catch (_) {} if (!this.d.since) this.d.since = Date.now();
     net.ready.then(ok => { if (!ok || !net.uid) return; net.D.get(net.D.ref(net.db, 'profile/' + net.uid)).then(s => { const v = s.val(); if (v) { Object.assign(this.d, v); this.saveLocal(); } else this.save(); }).catch(() => {}); }); },
@@ -20860,10 +20873,9 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
     const rb = BADGES.find(b => b.id === INV.d.rep && INV.d.bd[b.id]);
     $('pvName').textContent = `${rb ? rb.em + ' ' : ''}${net.name || '나'}`; $('pvSub').textContent = [this.d.dept, this.d.role].filter(Boolean).join(' · ') || '소속과 직분을 적어 보세요';
     if (this.tab === 'info') {
-      $('piName').value = net.name || ''; $('piDept').value = this.d.dept; $('piIntro').value = this.d.intro;
+      $('piName').value = net.name || ''; (this.bl481 ||= belong481($('piDept'), $('piRole'))).set(this.d.dept, this.d.role); $('piIntro').value = this.d.intro;
       { const [bm, bd] = (this.d.bday || '-').split('-'); $('piBM').innerHTML = '<option value="">월</option>' + Array.from({ length: 12 }, (_, i) => `<option ${+bm === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join(''); $('piBD').innerHTML = '<option value="">일</option>' + Array.from({ length: 31 }, (_, i) => `<option ${+bd === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join(''); }
       $('piGift').innerHTML = GIFT.profileHtml(); $('piGiftBtn').onclick = () => { this.close(); GIFT.open(null); };
-      $('piRole').innerHTML = '<option value="">직분 선택</option>' + ROLES.map(r => `<option ${r === this.d.role ? 'selected' : ''}>${r}</option>`).join('');
       const days = Math.max(1, Math.round((Date.now() - this.d.since) / 864e5)), mins = Math.round((INV.d.st.play || 0) / 60);
       $('piStats').innerHTML = [[COIN, fmtT(WAL.d.bal), '달란트'], ['🗓️', WAL.stamped() || WAL.d.last === dayKey(-1) ? WAL.d.streak + '일' : '0일', '연속 출석'], ['✝️', Object.keys(INV.d.cr).length + '/15', '나무 십자가'],
         ['🏅', Object.keys(INV.d.bd).length + '/' + BADGES.length, '배지'], ['🌱', days + '일째', '함께한 날'], ['⏱️', mins >= 60 ? Math.floor(mins / 60) + '시간 ' + (mins % 60) + '분' : mins + '분', '머문 시간']]
@@ -23336,8 +23348,8 @@ const NICK350 = { ok: false, busy: false,
   async go() { if (this.busy || app.state !== 'lobby') return; const n = $('nick').value.replace(/\s+/g, ' ').trim(), er = this.check(n, true);
     if (er) { this.showLobby(); this.say(er, true); return; }
     { const dp = ($('nickDept') || {}).value?.replace(/\s+/g, ' ').trim() || '', rl = ($('nickRole') || {}).value || '';   // v352: 소속 · 직분 필수
-      const e2 = !dp ? '소속(부서 · 교구)을 적어 주세요' : [...dp].length < 2 ? '소속은 2자 이상 적어 주세요' : bad350(dp) ? '소속은 고운 말로 적어 주세요 🙂' : !rl ? '직분을 골라 주세요' : '';
-      if (e2) { this.showLobby(); this.say(e2, true); (!dp || bad350(dp) || [...dp].length < 2 ? $('nickDept') : $('nickRole')).focus(); return; } this.dp = dp; this.rl = rl; }
+      const e2 = !dp ? '소속을 고르거나 적어 주세요' : [...dp].length < 2 ? '소속은 2자 이상 적어 주세요' : bad350(dp) ? '소속은 고운 말로 적어 주세요 🙂' : !rl ? '직분을 골라 주세요' : '';
+      if (e2) { this.showLobby(); this.say(e2, true); (!dp || bad350(dp) || [...dp].length < 2 ? this.bl481 : $('nickRole')).focus(); return; } this.dp = dp; this.rl = rl; }
     this.busy=true;this.say('이름을 확인하는 중…');
     const pending=this.taken(n);
     if(!window.__moriahReady){this.say('광장을 준비하고 있어요. 준비되면 바로 입장합니다.');await world404}
@@ -23348,8 +23360,8 @@ const NICK350 = { ok: false, busy: false,
   init() { const i = $('nick'); if (!i || $('nickHint')) return; i.maxLength = 8; i.placeholder = '닉네임 (2~8자)';
     const lb = document.querySelector('label[for="nick"]'); if (lb) lb.innerHTML = '닉네임 <b style="color:#e0566b">*</b> <span style="font-weight:500;opacity:.7;font-size:12px">꼭 적어 주세요</span>';
     const h = document.createElement('p'); h.id = 'nickHint'; h.textContent = '2~8자 · 실명보다 닉네임을 권해요 (이름은 다른 사람에게 보여요)'; i.closest('.row').after(h);
-    { const w = document.createElement('div'); w.id = 'nickMore'; w.innerHTML = `<div class="nmC"><label for="nickDept">소속 <b style="color:#e0566b">*</b></label><input id="nickDept" maxlength="20" placeholder="예: 청년부 3교구" autocomplete="off"></div><div class="nmC"><label for="nickRole">직분 <b style="color:#e0566b">*</b></label><select id="nickRole"><option value="">직분 선택</option>${ROLES.map(r => `<option>${r}</option>`).join('')}</select></div>`; h.after(w);   // v352
-      const fill = () => { const d = $('nickDept'), r = $('nickRole'); if (!d.value && ME.d.dept) d.value = ME.d.dept; if (!r.value && ME.d.role && ROLES.includes(ME.d.role)) r.value = ME.d.role; }; fill(); net.ready.then(() => setTimeout(fill, 1500));
+    { const w = document.createElement('div'); w.id = 'nickMore'; w.innerHTML = `<div class="nmC"><label for="nickDept">소속 <b style="color:#e0566b">*</b></label><input id="nickDept" maxlength="20" placeholder="예: 청년부 3교구" autocomplete="off"></div><div class="nmC"><label for="nickRole">직분 <b style="color:#e0566b">*</b></label><select id="nickRole"></select></div>`; h.after(w);   // v352
+      const bl = this.bl481 = belong481($('nickDept'), $('nickRole')), fill = () => { if (!w.touched && ME.d.dept) bl.set(ME.d.dept, ME.d.role); }; w.addEventListener('input', () => { w.touched = true; }); fill(); net.ready.then(() => setTimeout(fill, 1500));
       $('nickDept').addEventListener('keydown', e => { if (e.key === 'Enter') NICK350.go(); }); }
     i.addEventListener('input', () => { const v = i.value.trim(); if (!v) return this.say('2~8자 · 실명보다 닉네임을 권해요 (이름은 다른 사람에게 보여요)'); const er = this.check(v, true); this.say(er || '좋은 이름이에요 ✓', !!er); }); } };
 
@@ -23810,7 +23822,7 @@ function xFrame350(c, W, H, sub) { const b = Math.round(Math.min(W, H) * 0.035),
   const mw = c.measureText('Merry Christmas').width; c.fillStyle = '#2f5a46'; c.font = `800 ${band * 0.24}px "Space Grotesk","Noto Sans KR",sans-serif`; c.fillText('·  MORIAH', x0 + mw + band * 0.15, H - band * 0.6);
   c.fillStyle = '#6b7a72'; c.font = `600 ${band * 0.17}px "Noto Sans KR",sans-serif`; c.fillText(sub, x0, H - band * 0.24); c.textAlign = 'right'; c.font = `${band * 0.5}px sans-serif`; c.fillText('⭐', W - x0, H - band * 0.5); }
 document.head.insertAdjacentHTML('beforeend', `<style>
-#nickMore{display:flex;gap:8px;margin-top:10px}#nickMore .nmC{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}#nickMore input,#nickMore select{width:100%;box-sizing:border-box;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:inherit;padding:0 10px;font:15px "Noto Sans KR",sans-serif}#nickMore select option{color:#222}
+#nickMore{display:flex;gap:8px;margin-top:10px}#nickMore .nmC{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}#nickMore input,#nickMore select{flex:none;width:100%;box-sizing:border-box;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:inherit;padding:0 10px;font:15px "Noto Sans KR",sans-serif}#nickMore select option,#nickMore select optgroup{color:#222;background:#fff}
 #nickHint{margin:6px 2px 0;font-size:12.5px;color:#8a948e;min-height:1.2em}#nickHint.bad{color:#e0566b;font-weight:700}#nick.shake{animation:nkSh .35s}@keyframes nkSh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #xtP{position:fixed;inset:0;z-index:62;background:rgba(10,16,13,.45);display:none;align-items:center;justify-content:center}#xtP.show{display:flex}
 #xtP .xtIn{position:relative;width:min(640px,calc(100vw - 20px));max-height:calc(100vh - 30px);background:#fbf8f1;color:#2d3b33;border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden;font-family:"Noto Sans KR",sans-serif}
