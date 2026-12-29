@@ -1,10 +1,11 @@
 /* 모리아 교사 수첩: 로그인, 부서 신청, 교육위원회 승인, 저장
    게임(모리아 타운)과 같은 로그인을 써요. 게임에 손님으로 들어온 상태면 그 캐릭터에 계정을 이어 붙여요.
    데이터 위치는 tn/ 아래이고, 누가 읽고 쓰는지는 database.rules.json 의 tn 규칙이 지켜요. */
-import { show, practice, blank, roll, real, today, TODAY, SUN, WK, wkd, DS, $, esc, im, say, draw } from './notebook.js';
+import { pics, PIC, show, practice, blank, roll, real, today, TODAY, SUN, WK, wkd, DS, $, esc, im, say, draw } from './notebook.js';
 import { cover, picker, applyDesign } from './design.js';
 import { applyLook, looks } from './themes.js';
-import { start, end, paint, hugs } from './today.js';
+import { start, end, paint, hugs, onPhoto } from './today.js';
+import { url, pick } from './photo.js';
 import { setup, merge, shown, roomsOf, key as same } from './setup.js';
 import { calendar } from './cal.js';
 import { leaders } from './care.js';
@@ -77,10 +78,21 @@ const dz = document.createElement('dialog'); dz.id = 'dz'; dz.setAttribute('aria
 $('dzb').onclick = () => { dz.innerHTML = `<h2>수첩 ${HY() ? '테마' : '디자인'}</h2><p class="s">누르면 바로 바뀌고 저장돼요.</p>${HY() ? looks(design) : picker(design)}<div class="dzf"><button class="go" data-g="dzx">다 골랐어요</button></div>`; dz.showModal(); };
 /* 다른 선생님의 얼굴도 타운 캐릭터로 보여 줘요. 처음 보는 분만 읽고, 다 읽으면 다시 그려요 */
 function loadFaces(ids, done) {
-  const L = ids.filter(u => faces[u] === undefined); if (!L.length) return; L.forEach(u => { faces[u] = -1; });
-  Promise.all(L.map(u => D.get(D.ref(db, `profile/${u}/c`)).then(s => { faces[u] = CHARS.indexOf(s.val()); }, () => {}))).then(done);
+  seePhotos(ids, done); const L = ids.filter(u => faces[u] === undefined); if (!L.length) return; L.forEach(u => { faces[u] = -1; });
+  Promise.all(L.map(u => D.get(D.ref(db, `profile/${u}/c`)).then(s => { faces[u] = CHARS.indexOf(s.val()); }, () => {}))).then(() => { done(); again(); });
 }
-const face = (u, f) => faces[u] >= 0 ? faces[u] : f;
+const face = (u, f) => photos[u] || (faces[u] >= 0 ? faces[u] : f);
+/* 직접 넣은 프로필 사진(tn/face). 넣지 않은 분은 타운 캐릭터가 보여요. again: 지금 화면 다시 그리기, canPic: 새 규칙을 게시해서 사진을 쓸 수 있는지 */
+let photos = {}, asked = new Set(), again = () => {}, canPic = false, later = new Set();
+function seePhotos(ids, done) {
+  if (!canPic) return ids.forEach(u => later.add(u));   // 사진을 쓸 수 있는지 알게 되면 그때 읽어요
+  const L = ids.filter(u => !asked.has(u) && u !== user?.uid); if (!L.length) return; L.forEach(u => asked.add(u));
+  Promise.all(L.map(u => D.get(at('face/' + u)).then(s => { photos[u] = url(s.val()); }, () => {}))).then(() => { done(); again(); });
+}
+const WHO = '보호자께 동의를 받은 사진만 넣어 주세요. 우리 반 선생님과 부서의 부장님, 간사님, 담당교역자님만 볼 수 있어요.';
+const put1 = async (p, v, ok) => { try { await D.set(at(p), v); say(v ? ok : '사진을 지웠어요'); return true; } catch (e) { fail(e); return false; } };
+async function myFace() { const v = await pick({ title: '내 프로필 사진', note: '우리 부서의 부장님, 간사님, 담당교역자님과 교육위원회가 볼 수 있어요.', has: !!photos[user.uid] }); if (v !== undefined) put1('face/' + user.uid, v, '프로필 사진을 바꿨어요'); }
+function photoOn() { listen('face/' + user.uid, (v, e) => { canPic = !e; photos[user.uid] = url(v); onPhoto(canPic ? myFace : null); if (canPic && later.size) { seePhotos([...later], () => {}); later.clear(); } again(); if (mem && 'hs'.includes(mem.r)) tm.refresh(); }); }
 
 /* ---------- 부서 신청 ---------- */
 const chips = (k, list, on) => `<div class="chips">${list.map(([v, n]) => `<button type="button" data-f="${k}:${v}" aria-pressed="${on === v}">${n}</button>`).join('')}</div>`;
@@ -148,7 +160,7 @@ function route() {
   const lost = !isAdmin && mem?.r === 'c', key = isAdmin ? 'c' + (isTop ? '!' : '') : mem && !lost ? [mem.r, mem.d, mem.c, mem.k, mem.n, mem.f, DS[+(mem.d || 'd0')[1]]].join('|') : '';
   if (key && key === opened) return;
   if (opened) { opened = ''; return enter(); }     // 권한이 바뀌면 처음부터 다시 연결
-  if (key) { if (demoEnd()) { history.back(); setTimeout(() => say('승인됐어요. 이제 진짜 내 수첩이에요'), 300); } calOn(); opened = key; form = null; $('dlg').open && $('dlg').close(); return isAdmin ? committee() : mem.r === 't' ? teacher() : leader(); }
+  if (key) { if (demoEnd()) { history.back(); setTimeout(() => say('승인됐어요. 이제 진짜 내 수첩이에요'), 300); } calOn(); pics({}); again = () => {}; photoOn(); opened = key; form = null; $('dlg').open && $('dlg').close(); return isAdmin ? committee() : mem.r === 't' ? teacher() : leader(); }
   if (lost) return lostSeat();
   if (applied && !form) waiting(applied); else applyForm();
 }
@@ -163,7 +175,7 @@ function calOn() {
 }
 function enter() {
   document.body.classList.remove('set'); end();
-  stop(); cal.stop(); mem = applied = null; bad.clear(); isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = false; prof = {}; opened = chosen = '';
+  stop(); cal.stop(); mem = applied = null; bad.clear(); isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = false; prof = {}; opened = chosen = ''; photos = {}; asked.clear(); later.clear(); canPic = false; onPhoto(null); pics({});
   if (!user) { setDesign(); return login(); }
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
   const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(chosen = v.nb || ''); const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); gotF = true; route(); };
@@ -213,7 +225,10 @@ function teacher() {
     if (real(S)) first = true;
     view(S, !ready); ready = true; if (first) put(S);
   };
-  const view = (S, fresh) => { cur = S; S.cd = M; show({ S, fresh, ME: { r: 't', n: mem.n }, DEPT: dept, T: [{ n: mem.n + ' 선생님', c: mem.c, f: face(uid, mem.f) }], CTX: { save: put, real: S.kids.some(k => k.r), roster: mem.k && C ? roster : null, hy: paint } }); };
+  const view = (S, fresh) => { cur = S; S.cd = M; show({ S, fresh, ME: { r: 't', n: mem.n }, DEPT: dept, T: [{ n: mem.n + ' 선생님', c: mem.c, f: face(uid, mem.f) }], CTX: { save: put, real: S.kids.some(k => k.r), roster: mem.k && C ? roster : null, photo: canPic ? photo : null, hy: paint } }); };
+  again = () => cur && view(cur);
+  const pk = `pic/${mem.d}/${uid}`, photo = async (i, n) => { const v = await pick({ title: n + ' 사진', note: WHO, has: !!PIC[i] }); return v !== undefined && put1(`${pk}/${i}`, v, n + ' 사진을 넣었어요'); };
+  listen(pk, v => { pics(Object.fromEntries(vals(v).map(([i, s]) => [i, url(s)]))); if (cur) draw(); });
   // 우리 반 명단 고치기. 교육위원회와 동시에 고쳐도 서로 지우지 않게 지금 명단에서 바꿔요
   const roster = async f => { const t = await D.runTransaction(at(`kids/${mem.d}/${mem.k}`), s => JSON.stringify(f(parse(s) || []))); if (!t.committed) throw new Error('not saved'); };
   head('', `${dept} ${mem.c}`);
@@ -226,14 +241,14 @@ function teacher() {
 /* 부장, 간사, 담당교역자: 우리 부서 선생님들의 반을 모아서 봐요 (고치고 보고하는 건 부장만)
    담당교역자는 비공개 심방과 기도(priv), 교사 심방(tv)까지 모두 읽어요 */
 let mates = {}, asks = {}, pre = {};
-const tm = crew({ d: () => mem.d, rooms: () => rooms, mem: () => mates, ask: () => asks, pre: () => pre, face: (u, f) => face(u, f), save: up => D.update(at(''), up), link: () => copy(`${location.origin}/notebook/?d=${+mem.d[1] + 1}`, DS[+mem.d[1]] + ' 초대 링크를 복사했어요') });
+const tm = crew({ d: () => mem.d, rooms: () => rooms, mem: () => mates, ask: () => asks, pre: () => pre, face: (u, f) => face(u, f), rename: () => canPic, save: up => D.update(at(''), up), link: () => copy(`${location.origin}/notebook/?d=${+mem.d[1] + 1}`, DS[+mem.d[1]] + ' 초대 링크를 복사했어요') });
 function leader() {
   const d = mem.d, dept = DS[+d[1]], h = mem.r === 'h', all = mem.r === 'p', priv = {}, on = new Set(); let team, docs, tv = h || all ? undefined : [], rep, first = true, ids = [];
-  let canTeam = false;
+  let canTeam = false, shots = {}; again = () => build();
   const px = (i, id) => i + '_' + id, ren = (o, i) => Object.fromEntries(vals(o).map(([k, v]) => [px(i, k), v]));
   const build = () => {
     if (team === undefined || docs === undefined || tv === undefined || rep === undefined) return;
-    const list = vals(team).sort((x, y) => x[1].c.localeCompare(y[1].c, 'ko') || x[1].n.localeCompare(y[1].n, 'ko')), S = blank(); ids = list.map(x => x[0]);
+    const list = vals(team).sort((x, y) => x[1].c.localeCompare(y[1].c, 'ko') || x[1].n.localeCompare(y[1].n, 'ko')), S = blank(); ids = list.map(x => x[0]); pics(Object.fromEntries(ids.flatMap((u, i) => vals(shots[u]).map(([k, s]) => [px(i, k), url(s)]))));
     if (all && ids.some(u => priv[u] === undefined)) return;
     ids.forEach((u, i) => {
       const q = join(parse((docs || {})[u]?.j), parse(priv[u])), j = (turn(q), shown(q)), P = (x, k) => x.map(v => ({ ...v, id: px(i, v.id), k: k(v.k) }));
@@ -261,6 +276,7 @@ function leader() {
   // 비공개 기록은 선생님마다 따로 있어서 한 분씩 연결해요
   const watch = () => vals(team).forEach(([u]) => { if (on.has(u)) return; on.add(u); listen('priv/' + u, (v, e) => { if (e) on.delete(u); priv[u] = v || ''; build(); }); });
   listen('dept/' + d, (v, e) => { if (e) return; team = v; if (all) watch(); build(); loadFaces(Object.keys(v || {}), build); }); listen('cls/' + d, (v, e) => { if (e) return; docs = v; build(); });
+  listen('pic/' + d, v => { shots = v || {}; build(); });
   listen('rep/' + d, (v, e) => { if (e) return; rep = v; build(); }); if (h || all) listen('tv/' + d, (v, e) => { if (e && h) return; tv = parse(v) || []; build(); });
 }
 
@@ -284,6 +300,7 @@ function committee() {
   const reps = []; let first = true, claimed = null;
   const view = () => { const n = vals(ask).length; $('bt').innerHTML = [['now', '부서 현황'], ...(older ? [] : [['plan', '위원회 일정'], ['ld', '부장·간사 심방']]), ...(isTop ? [['ask', '선생님 승인' + (n ? ` ${n}` : '')], ['set', '초기 세팅']] : [])].map(([k, n]) => `<button data-g="tab:${k}" aria-pressed="${tab === k}">${n}</button>`).join(''); mark(); show({ S: blank(), fresh: first, ME: { r: 'c', n: mem?.n || '', f: face(user.uid, mem?.f), top: isTop && !older }, T: [], REPS: reps, CTX: { pending: n, hy: paint, tab: pickTab } }); first = false; admin(); };
   start('c'); setDesign(chosen || 'lake'); head('', isTop && !older ? '최고관리자' : '교육위원회'); off.clear(); tab = 'now'; kids = null; locked = false; ask = {}; people = {}; tops = {}; names = ''; $('admin').innerHTML = $('topc').innerHTML = '';
+  again = () => view();
   listen('rep', v => { DS.forEach((_, i) => { reps[i] = (v || {})['d' + i]; }); view(); });
   if (!older) listen('top', v => { tops = v || {}; admin(); if (!isTop && claimed !== !!v) { claimed = !!v; claimBox(claimed); } });
   if (!older) { notes = {}; lead.reset(); listen('care', v => { notes = v || {}; lead.refresh(); }); }
@@ -331,7 +348,7 @@ async function approve() {
 async function revoke(u) {
   if (armed !== u) { armed = u; admin(); say('한 번 더 누르면 권한과 그 선생님이 적은 기록이 지워져요'); setTimeout(() => { if (armed === u) { armed = ''; admin(); } }, 6000); return; }
   armed = ''; const a = people[u], up = { ['mem/' + u]: null, ['priv/' + u]: null }; if (a.r === 'c') up['admins/' + u] = null; if (a.r === 't') { up[`dept/${a.d}/${u}`] = null; up[`cls/${a.d}/${u}`] = null; }
-  try { await D.update(at(''), up); say(a.n + ' 선생님의 권한을 거뒀어요'); if (a.r === 't') D.update(at(''), { ['mood/' + u]: null, [`ask/${a.d}/${u}`]: null }).catch(() => {}); } catch (e) { fail(e); }
+  try { await D.update(at(''), up); say(a.n + ' 선생님의 권한을 거뒀어요'); if (a.r === 't') D.update(at(''), { ['mood/' + u]: null, [`ask/${a.d}/${u}`]: null }).catch(() => {}); D.update(at(''), { ['face/' + u]: null, ...(a.r === 't' ? { [`pic/${a.d}/${u}`]: null } : {}) }).catch(() => {}); } catch (e) { fail(e); }
 }
 const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () => say('이 브라우저에서는 복사할 수 없어요'));
 

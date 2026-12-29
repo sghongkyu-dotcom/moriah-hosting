@@ -5,7 +5,7 @@ import { key, roomsOf } from './setup.js';
 
 const vals = o => Object.entries(o || {}), tidy = s => String(s || '').trim().replace(/\s+/g, ' ');
 
-/* X: {d(), rooms(), mem(), ask(), pre(), face(uid, f), save(바꿀 것), link()} */
+/* X: {d(), rooms(), mem(), ask(), pre(), face(uid, f), save(바꿀 것), link(), rename() 반 이름을 고칠 수 있는지} */
 export function team(X) {
   let ed = '', picks = {};
   const R = () => roomsOf(X.rooms(), X.d()), T = () => vals(X.mem()).filter(([, a]) => a.r === 't').sort((a, b) => a[1].c.localeCompare(b[1].c, 'ko', { numeric: true }) || a[1].n.localeCompare(b[1].n, 'ko'));
@@ -21,11 +21,24 @@ export function team(X) {
 
   function shell() {
     $('tm').innerHTML = `<div class="two"><div><div class="card"><h2>승인을 기다리는 선생님</h2><div id="tma"></div></div><div class="card"><h2>우리 부서 선생님</h2><div id="tmt"></div></div></div>
+<div class="card"><h2>우리 부서 반 이름</h2><div id="tmc"></div></div>
 <div class="card"><h2>아직 가입하지 않은 선생님</h2><p class="s">이름과 반을 미리 적어 두면, 그분이 신청했을 때 반이 골라져 있어서 바로 승인할 수 있어요.</p><form id="tmf"><label class="fld"><b>이름</b><input id="tmn" maxlength="12"></label><div class="fld"><b>맡을 반</b><div id="tmr"></div></div><div class="act" style="margin-top:16px"><button class="go">미리 적어 두기</button><button type="button" data-m="link">초대 링크 복사하기</button></div></form><div id="tmp" style="margin-top:18px"></div></div></div>`;
     $('tmr').innerHTML = room('new', {});
     $('tmf').onsubmit = async e => { e.preventDefault(); const n = tidy($('tmn').value); if (!n) return say('이름을 적어 주세요'); if (T().some(([, a]) => key(a.n) === key(n)) || hit({ n })) return say('이미 있는 이름이에요. 같은 이름이면 뒤에 숫자를 붙여 주세요'); const r = got('new'); if (r && await run({ [`pre/${X.d()}/n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`]: { n, ...r } }, n + ' 선생님을 적어 두었어요. 초대 링크를 보내 주세요')) { $('tmn').value = ''; $('tmr').innerHTML = room('new', {}); lists(); } };
   }
+  /* 반 이름 고치기. 그 반의 선생님과 미리 적어 둔 분에게 적힌 이름도 함께 바꿔요 */
+  function names() {
+    const box = $('tmc'), L = R(); if (box.contains(document.activeElement)) return;
+    box.innerHTML = !L.length ? '<p class="s" style="padding:10px 0">아직 만들어 둔 반이 없어요. 최고관리자가 ‘초기 세팅’에서 반을 만들면 이곳에서 이름을 고칠 수 있어요. 그전에는 선생님 이름 옆의 ‘고치기’에서 반 이름을 바꿔 주세요.</p>' : (X.rename() ? '' : '<p class="s" style="padding:6px 0">새 권한 규칙을 게시한 뒤에 고칠 수 있어요.</p>') + L.map(([k, o]) => `<form class="rnm" data-rn1="${k}"><input maxlength="10" aria-label="${esc(o.n)} 이름" value="${esc(o.n)}" ${X.rename() ? '' : 'disabled'}><span class="s">${esc(boss(k)?.[1].n ? boss(k)[1].n + ' 선생님' : '담임 선생님이 아직 없어요')}</span><button ${X.rename() ? '' : 'disabled'}>이름 고치기</button></form>`).join('');
+  }
+  async function rename(k, v) {
+    const n = tidy(v), d = X.d(), o = (X.rooms()[d] || {})[k]; if (!o || n === o.n) return; if (!n) return say('반 이름을 적어 주세요'); if (R().some(([c, x]) => c !== k && key(x.n) === key(n))) return say('같은 이름의 반이 있어요');
+    const up = { [`room/${d}/${k}/n`]: n }, b = boss(k); if (b) { up[`mem/${b[0]}/c`] = n; up[`dept/${d}/${b[0]}/c`] = n; } vals(X.pre()).forEach(([i, p]) => { if (p.k === k) up[`pre/${d}/${i}/c`] = n; });
+    document.activeElement?.blur(); await run(up, `${o.n} 이름을 ${n}으로 바꿨어요. 기록은 그대로예요`); lists();
+  }
+  $('tm').addEventListener('submit', e => { const k = e.target.dataset.rn1; if (k) { e.preventDefault(); rename(k, e.target.querySelector('input').value); } });
   function lists() {
+    names();
     const A = asks(), P = vals(X.pre()).sort((a, b) => a[1].n.localeCompare(b[1].n, 'ko')), other = vals(X.ask()).length - A.length, sf = document.activeElement?.closest?.('#tma') ? document.activeElement.dataset : null;
     $('tma').innerHTML = (A.map(([u, a]) => { const p = hit(a), v = picks[u] || (p ? p[1] : a); return `<div class="tm">${im(X.face(u, a.f))}<div><b>${esc(a.n)}</b> ${p ? '<span class="tag">미리 적어 둔 분</span>' : ''}<p class="s">${esc(a.c)}으로 신청했어요</p><div class="tr">${room(u, v)}<button class="go" data-m="ok:${esc(u)}">승인하기</button></div></div></div>`; }).join('') || '<p class="s" style="padding:12px 0">우리 부서에 새로 신청한 선생님이 없어요.</p>') + (other ? `<p class="note">부장, 간사, 담당교역자로 신청한 ${other}명은 최고관리자가 승인해요.</p>` : '');
     if (sf?.rc) { const x = $('tma').querySelector(`[data-rc="${sf.rc}"]`); if (x) { x.focus(); x.setSelectionRange(99, 99); } }
