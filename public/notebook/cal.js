@@ -94,7 +94,7 @@ ${X.denied() ? '<p class="warn">새 권한 규칙을 게시하면 일정을 적�
     };
   }
   const K = {
-    open() { show(!isOpen()); }, still() { flip($('cal'), 'data-k="still"'); }, day(n) { sel = +n; const d = D(sel); y = d.getUTCFullYear(); m = d.getUTCMonth() + 1; draw(); }, now() { K.day(today()); },
+    open() { show(!isOpen()); }, still() { flip($('cal')); }, day(n) { sel = +n; const d = D(sel); y = d.getUTCFullYear(); m = d.getUTCMonth() + 1; draw(); }, now() { K.day(today()); },
     go(v) { m += +v; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } const t = D(today()); sel = t.getUTCFullYear() === y && t.getUTCMonth() + 1 === m ? today() : ymd(y, m, 1); draw(); },
     sc(s) { on.has(s) ? on.delete(s) : on.add(s); draw(); }, every() { on = new Set(scopes().map(x => x[0])); draw(); }, mine() { on = new Set([me().d]); draw(); },
     add() { form(); }, edit(s, id) { form(s, id); }, to(s) { ed.s = s; dg.querySelectorAll('[data-k^="to:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'to:' + s)); }, ph(t) { dg.querySelector('[name=t]').value = t; }, shut() { dg.close(); },
