@@ -10,6 +10,22 @@ def R(t,a,b,n=1):
 def cut(t,a,b,new):
     i=t.index(a);j=t.index(b,i);return t[:i]+new+t[j:]
 # ---- html
+KID0=r'''/* 우리 반 명단. CTX.roster 가 있으면(교육위원회가 만든 반) 반 명단에 적고, 없으면 내 수첩에만 적어요 */
+const BD=s=>{const m=(s.match(/\d+/g)||[]).slice(-2).map(Number);return!s.trim()?'':m.length>1&&m[0]>0&&m[0]<13&&m[1]>0&&m[1]<32?m[0]+'월 '+m[1]+'일':null},twin=(n,i)=>S.kids.some(k=>k.c===U.me&&k.id!==i&&k.n.replace(/\s/g,'')===n.replace(/\s/g,''));
+const RO=async f=>{try{await CTX.roster(f);return 1}catch(e){console.warn(e.code||e);const p=/PERMISSION/i.test(e.code||e.message);say(p?'새 권한 규칙을 게시한 뒤에 할 수 있어요':'저장하지 못했어요. 인터넷 연결을 확인해 주세요');return p?-1:0}};
+const KA={kedit(i){const k=kid(i);$('dlg').innerHTML=`<h2>이름과 생일 고치기</h2><form id="kf"><label class="fld"><b>이름</b><input name="n" maxlength="10" value="${esc(k.n)}"></label><label class="fld"><b>생일</b><input name="b" maxlength="14" placeholder="예: 3월 9일" value="${esc(k.b||'')}"></label><div class="act" style="margin-top:20px"><button class="go">저장하기</button><button type="button" data-close>닫기</button></div></form>`;if(!$('dlg').open)$('dlg').showModal();
+ $('kf').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,n=f.n.value.trim(),b=BD(f.b.value);if(!n)return say('이름을 적어 주세요');if(b==null)return say('생일을 ‘3월 9일’처럼 적어 주세요');if(twin(n,i))return say('같은 이름이 이미 있어요. 뒤에 숫자를 붙여 주세요');if(CTX.roster&&k.r&&await RO(l=>l.map(x=>x.id===k.r?{...x,n,b}:x))<1)return;const c=kid(i);c.n=n;c.b=b;save();$('dlg').close();say(n+' 정보를 고쳤어요')}},
+ async kout(i){const k=kid(i);if(CTX.roster&&k.r){if(await RO(l=>l.filter(x=>x.id!==k.r))<1)return}else{k.c=-1;save()}say(k.n+' 이름을 명단에서 뺐어요. 기록은 남아 있어요',()=>KA.kin(i))},
+ async kin(i){const k=kid(i);if(twin(k.n,i))return say('같은 이름이 이미 있어요');if(CTX.roster&&k.r){if(await RO(l=>l.some(x=>x.id===k.r)?l:[...l,{id:k.r,n:k.n,b:k.b||''}])<1)return}else{k.c=U.me;S.subs[U.me]=false;save()}say(k.n+' 이름을 다시 넣었어요')}};
+'''
+KID=r'''$('addf').onsubmit=async e=>{e.preventDefault();const n=$('newkid').value.trim(),b=BD($('newbd').value);if(!n)return say('이름을 적어 주세요');if(b==null)return say('생일을 ‘3월 9일’처럼 적어 주세요');if(twin(n))return say('같은 이름이 이미 있어요. 뒤에 숫자를 붙여 주세요');
+ let id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ok=0;if(CTX.roster){ok=await RO(l=>[...l,{id,n,b}]);if(!ok)return}
+ const k=ok>0&&S.kids.find(k=>k.r===id);if(k)id=k.id;else if(ok<1){id='k'+Date.now();S.kids.push({id,c:U.me,n,h:'-----',w:'',b,f:S.kids.length%6,nw:1});S.subs[U.me]=false}
+ S.nf[id]=S.nf[id]||nf0(NOW,[0,0,0,0]);S.tl[id]=S.tl[id]||{b:0};$('newkid').value=$('newbd').value='';save();say(n+' 친구를 추가했어요. 출결도 적어 주세요')};
+'''
+i=body.index('<form id="addf">');j=body.index('</form>',i)+7
+body=body[:i]+'<form id="addf"><h2>새 친구가 왔나요?</h2><p class="s">이름을 추가하면 우리 반 명단에 들어가고 친구들 옆에 함께 서요. 이름을 고치거나 뺄 때는 위에서 친구를 눌러 주세요.</p><div class="act" style="margin-top:9px"><input id="newkid" aria-label="새 친구 이름" placeholder="새 친구 이름" maxlength="10" style="flex:2 1 180px;width:auto"><input id="newbd" aria-label="생일" placeholder="생일 (예: 3월 9일)" maxlength="14" style="flex:1 1 150px;width:auto"><button class="go">우리 반에 추가</button></div></form><details id="outk" hidden></details>'+body[j:]
+body=R(body,'<div data-tab="dept">','<div data-tab="team"><div id="tm"></div></div><div data-tab="dept">')
 for k in('teacher','head','board'):body=R(body,f'<div class="say" id="g-{k}"></div></div>',f'<div class="say" id="g-{k}"></div></div><div class="soon" data-soon hidden></div>')
 body=R(body,'<b>누구의 수첩인가요?</b><div class="chips f" id="iam"></div>','',1)
 body=R(body,'<div class="iam"></div>','')
@@ -17,7 +33,6 @@ body=cut(body,'<div class="iam"><b>누구의 수첩인가요?</b><div class="chi
 body=R(body,'초등부 가온 부장님의 수첩이에요.','우리 부서 선생님과 만난 이야기는 부장님과 담당교역자님만 볼 수 있어요.')
 body=R(body,'<p class="s">선생님이 나누기로 한 기도 제목만 보여요.</p>','<p class="s" id="hprs"></p>')
 body=R(body,'나와 담당 교역자만 볼 수 있어요. 부장님께는','나와 담당교역자님만 볼 수 있어요. 부장님, 간사님께는')
-body=R(body,'시연용이니 가상 이름으로','새 친구 이름')
 body=R(body,'<section id="board"><div class="w"><div class="guide">','<section id="board"><div class="w"><div class="guide">')
 body=R(body,'<div class="card"><div class="head"><div><h2 id="bh">','<h1 class="ttl" id="bttl"></h1><p class="s" id="bsub">부서별 통계, 위원회 일정, 부장님과 간사님을 돌본 기록을 한 수첩에서 봐요.</p><div class="tabs" id="bt"></div><div id="plan"></div><div id="ld"></div><div id="setup"></div><div id="admin"></div><div id="topc"></div><div class="card"><div class="head"><div><h2 id="bh">')
 body=R(body,'부장님, 간사님과 함께 기도할래요','부장님, 간사님, 담당교역자님과 함께 기도할래요')
@@ -82,7 +97,7 @@ i.ev{display:inline-block;width:12px;height:12px;border-radius:4px;flex:none;bac
 @media(max-width:860px){.calg{grid-template-columns:minmax(0,1fr)}}@media(max-width:640px){.tbar>img{display:none}.tbar #calb{padding:4px 11px}.tbar #calb svg{margin:0}.tbar #calb span{display:none}body.cal .tbar #calb span{display:inline;margin-left:5px}body.cal .tbar #calb svg,body.cal .tbar #dzb{display:none!important}.duo{grid-template-columns:minmax(0,1fr)}.pickc .chips{gap:6px}.pickc .chips button{font-size:15px;padding:5px 11px}.banner{min-height:256px;padding:18px 20px;border-radius:16px}.banner .act{position:absolute;right:14px;top:18px;margin:0;gap:6px}.month{padding:8px 4px;margin-top:14px}.wk7{grid-template-rows:42px repeat(3,9px);min-height:82px}.wk7 button{flex-direction:column;align-items:center;gap:0;padding-top:2px}.wk7 small{font-size:10px;white-space:nowrap;max-width:100%;letter-spacing:-.05em;line-height:13px}.wk7 span{font-size:0;height:6px;margin:1px 3px;padding:0;border-radius:3px}.wk7 em{right:0;left:0;text-align:center;font-size:10px;bottom:0}.pickc .chips{flex-basis:100%}.soon button{flex-direction:column}}
 /* 교육위원회 수첩의 탭: set 은 첫 탭(부서 현황)이 아닐 때 */
 #plan,#ld,#admin,#setup{display:none}#ld{margin-top:18px}#ld .two{margin-top:0}#ldw button:last-child{padding-left:16px}body[data-b=plan] #plan,body[data-b=ld] #ld,body[data-b=ask] #admin,body[data-b=set] #setup{display:block}body[data-v=board].set #board>.w>:not(#bt,#plan,#ld,#admin,#setup){display:none}.dy{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}.head+.dy{margin-top:14px}.dy>p{font-weight:600;color:var(--ct)}.dy .ce{border:0;padding:4px 0 10px;margin:0}
-.ev.com{--eb:light-dark(#8a6414,#ecc968);--et:light-dark(#fff,#2b2108)}i.ev.com{background:var(--eb)}
+.tm{display:flex;gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}.tm>img{width:52px;height:52px;border-radius:50%;background:var(--face);flex:none}.tm>div{flex:1;min-width:0}.tm>button{flex:none;min-height:44px}.tr{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tr select,.tr input{flex:1 1 150px;width:auto;min-width:0}#tm select{font:inherit;color:inherit;width:100%;min-height:48px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:8px 10px}.tr button{flex:none}#tm select+input:not([hidden]){margin-top:0}#tmr input,#tme .fld input{margin-top:8px}.ev.com{--eb:light-dark(#8a6414,#ecc968);--et:light-dark(#fff,#2b2108)}i.ev.com{background:var(--eb)}
 body.set #bt{margin-top:18px;position:relative}body[data-v=board].set header.top{padding-bottom:26px}
 summary h2{display:inline}#setup details{margin:0}#setup details>.s{margin:6px 0 12px}#setup select{font:inherit;color:inherit;width:100%;min-height:48px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:8px 10px}#stx{font-size:16px;white-space:pre;overflow-x:auto;tab-size:10}
 .pv{margin-top:22px;border-top:1px solid var(--line);padding-top:20px}.dn{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}.dn label{flex:0 1 220px}
@@ -245,4 +260,15 @@ js=R(js,"${S.nf[k.id]&&!S.nf[k.id].s[2]?'받기 전이에요':'받았어요'}","
 js=R(js,"function draw(){\n","function draw(){\n if(CTX.real)$('fnote').textContent='아이들의 이름과 사정은 돌봄에만 쓰고 다른 분께 보여 주지 마세요. 출결 날짜는 아직 12월 27일 주일로 맞춰져 있어요.';\n")
 js=R(js,"pend(){$('admin').scrollIntoView({block:'start'})}","pend(){document.querySelector('[data-g=\"tab:ask\"]').click()}")
 js=R(js," if(ME.r!=='c')return;\n"," if(ME.r!=='c')return;\n $('bttl').textContent=ME.n?ME.n+' 위원님':'교육위원회';\n")
+# 담임이 우리 반 학생을 더하고, 고치고, 빼요. 뺀 학생의 기록은 지우지 않고 감춰요 (c:-1)
+js=R(js,"${k.nw?`<button data-close data-rm=\"${k.id}\">명단에서 빼기</button>`:''}","<button data-do=\"kedit:${k.id}\">이름과 생일 고치기</button><button data-close data-do=\"kout:${k.id}\">명단에서 빼기</button>")
+i=js.index(" if(D.rm){");j=js.index("\n",i);js=js[:i]+js[j+1:]
+i=js.index("$('addf').onsubmit=");j=js.index("\n",i);js=js[:i]+KID+js[j+1:]
+js=R(js,"const act={","const act={...KA,")
+js=R(js,"const act={",KID0+"const act={")
+js=R(js," // 안전\n"," const OK=S.kids.filter(k=>k.c===-1&&(k.r||!CTX.roster||!/^k\\d$/.test(k.id)));$('outk').hidden=!OK.length;$('outk').innerHTML=`<summary>명단에서 뺀 친구 ${OK.length}명</summary>${OK.map(k=>`<div class=\"tm\">${im(fk(k))}<div><b>${esc(k.n)}</b><p class=\"s\">출결과 심방 기록은 그대로 있어요.</p></div><button data-do=\"kin:${k.id}\">다시 넣기</button></div>`).join('')}`;\n // 안전\n")
+# 부장, 간사 탭에 선생님 관리
+i=js.index("$('ht2').innerHTML=");j=js.index("if(U.hk>=T.length)",i)
+js=js[:i]+"const HT=[...(sec&&!ME.all?[]:[['care','선생님 돌보기']]),['dept','부서 현황과 보고'],...(CTX.team?[['team','선생님 관리'+(CTX.team.waiting()?' '+CTX.team.waiting():'')]]:[])];if(!HT.some(x=>x[0]===U.h))U.h=HT[0][0];$('ht2').hidden=HT.length<2;$('ht2').innerHTML=HT.map(([v,n])=>chip('hh',v,U.h===v,n)).join('');document.querySelectorAll('#head [data-tab]').forEach(e=>e.hidden=e.dataset.tab!==U.h);"+js[j:]
+js=R(js,"$('ht2').hidden=sec&&!ME.all;","")
 open(O+'notebook.js','w',encoding='utf8').write("/* 모리아 교사 수첩 화면. 로그인과 저장은 cloud.js 가 맡아요 */\n"+js)

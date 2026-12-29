@@ -6,6 +6,7 @@ import { cover, picker, applyDesign } from './design.js';
 import { setup, merge, shown, roomsOf, key as same } from './setup.js';
 import { calendar } from './cal.js';
 import { leaders } from './care.js';
+import { team as crew } from './team.js';
 import { scene, high, layer, pause, flip } from './scene.js';
 import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=486';
 
@@ -20,7 +21,7 @@ const want = +new URLSearchParams(location.search).get('d');   // 초대 링크�
 let Au, D, auth, db, user = null, cfg = {}, offs = [], mem = null, form = null, failed = '', prof = {};
 const at = p => D.ref(db, 'tn/' + p);
 const bad = new Set(); let online = false;   // bad: 읽지 못한 곳
-const listen = (p, f) => { offs.push(D.onValue(at(p), s => { bad.delete(p); f(s.val()); }, e => { console.warn(p, e.code); bad.add(p); f(null, e); })); };
+const listen = (p, f, q) => { offs.push(D.onValue(q || at(p), s => { bad.delete(p); f(s.val()); }, e => { console.warn(p, e.code); bad.add(p); f(null, e); })); };
 /* 수첩이 오래 안 열릴 때 index.html 의 안내에 붙는 확인 번호. 이름이나 계정은 넣지 않아요 */
 window.tnWhy = () => ({ online, code: [online ? '연결됨' : '연결 안 됨', user ? '로그인됨' : auth ? '로그인 확인 중' : '준비 중', user ? [['회원', gotM], ['위원', gotA], ['관리', gotT], ['신청', gotP], ['정보', gotF]].filter(x => !x[1]).map(x => x[0] + ' 기다림').join(' ') : '', mem ? '역할 ' + mem.r : '', [...bad].map(p => p.split('/')[0] + ' 막힘').join(' ')].filter(Boolean).join(', ') });
 const stop = () => { offs.forEach(f => f()); offs = []; };
@@ -93,7 +94,7 @@ const roles = on => `<div class="wks">${vals(ROLE).map(([v, n]) => `<button type
 const HUE = [18, 48, 88, 140, 190, 235, 285, 335, 110, 262], depts = on => `<div class="chips dpt">${DS.map((n, i) => n && `<button type="button" data-f="d:d${i}" aria-pressed="${on === 'd' + i}"><i class="ev" style="--h:${HUE[i]}"></i>${esc(n)}</button>`).filter(Boolean).join('')}</div>`;
 function applyForm(old) {
   form = form || { r: prof.r || 't', d: want >= 1 && DS[want - 1] ? 'd' + (want - 1) : prof.d || '', f: 13, k: '', n: (prof.n || user.displayName || user.providerData[0]?.displayName || '').slice(0, 12), c: '', ...(old || {}) };
-  const RM = form.d ? roomsOf(rooms, form.d) : []; if (form.k && !RM.some(([c]) => c === form.k)) form.k = '';
+  const RM = form.d ? roomsOf(rooms, form.d) : []; if (form.k && form.k !== '-' && !RM.some(([c]) => c === form.k)) form.k = '';
   const cls = RM.length ? `${chips('k', [...RM.map(([c, o]) => [c, esc(o.n)]), ['-', '여기에 없어요']], form.k || (form.c ? '-' : ''))}${form.k === '-' || (!form.k && form.c) ? '<div style="height:10px"></div>' : ''}` : '';
   gate(`<h1>내 수첩을 만들어요</h1><p class="lead">처음 한 번만 적으면 돼요.</p>${TRY}<form id="af"><fieldset><legend>이름</legend><input id="an" maxlength="12" autocomplete="name" aria-label="이름" value="${esc(form.n)}"></fieldset><fieldset><legend>맡은 일</legend>${roles(form.r)}</fieldset>${form.r === 'c' ? '' : `<fieldset><legend>부서</legend>${depts(form.d)}</fieldset>`}${form.r === 't' ? `<fieldset><legend>${RM.length ? '맡은 반' : '반 이름'}</legend>${cls}<input id="ac" ${RM.length && form.k !== '-' && (form.k || !form.c) ? 'hidden' : ''} maxlength="10" aria-label="반 이름" placeholder="예: 소망반" value="${esc(form.c)}"></fieldset>` : ''}<fieldset><legend>수첩 디자인<span>나중에 바꿀 수 있어요</span></legend>${picker(design)}</fieldset><button class="go">신청하기</button></form><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`, book(form.n, tag(form), faces[user.uid]));
   $('an').oninput = () => { $('bn').textContent = $('an').value.trim() || '이름'; }; if ($('ac')) $('ac').oninput = () => { $('bt2').textContent = tag({ ...form, k: '', c: $('ac').value.trim() }); };
@@ -165,7 +166,7 @@ function enter() {
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
   const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(v.nb); const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); gotF = true; route(); };
   D.get(D.ref(db, 'profile/' + u.uid)).then(seen, () => seen()); setTimeout(seen, 3000);
-  listen('room', v => { rooms = v || {}; if (form && $('af')) { keep(); applyForm(); } else if (isTop && tool) { tool.refresh(); admin(); } });
+  listen('room', v => { rooms = v || {}; if (form && $('af')) { keep(); applyForm(); } else if (isTop && tool) { tool.refresh(); admin(); } else if (opened) tm.rooms(); });
   listen('admins/' + user.uid, v => { isAdmin = v === true; gotA = true; route(); });
   listen('top/' + user.uid, (v, e) => { older = !!e; isTop = v === true; gotT = true; route(); });
   listen('mem/' + user.uid, v => { mem = v; gotM = true; route(); });
@@ -194,7 +195,9 @@ function teacher() {
     if (C && merge(S, C, mem.k)) first = true;                       // 명단이 바뀌었으면 맞추고 저장해요 (기록은 지우지 않아요)
     view(S, !ready); ready = true; if (first) put(S);
   };
-  const view = (S, fresh) => show({ S, fresh, ME: { r: 't', n: mem.n }, DEPT: dept, T: [{ n: mem.n + ' 선생님', c: mem.c, f: face(uid, mem.f) }], CTX: { save: put, real: S.kids.some(k => k.r) } });
+  const view = (S, fresh) => show({ S, fresh, ME: { r: 't', n: mem.n }, DEPT: dept, T: [{ n: mem.n + ' 선생님', c: mem.c, f: face(uid, mem.f) }], CTX: { save: put, real: S.kids.some(k => k.r), roster: mem.k && C ? roster : null } });
+  // 우리 반 명단 고치기. 교육위원회와 동시에 고쳐도 서로 지우지 않게 지금 명단에서 바꿔요
+  const roster = async f => { const t = await D.runTransaction(at(`kids/${mem.d}/${mem.k}`), s => JSON.stringify(f(parse(s) || []))); if (!t.committed) throw new Error('not saved'); };
   head('', `${dept} ${mem.c}`);
   if (mem.k) listen(`kids/${mem.d}/${mem.k}`, (v, e) => { C = e ? null : parse(v) || []; if (!ready || C) got(); });   // 못 읽었을 때(null)는 명단을 건드리지 않아요
   // 내가 방금 저장한 것은 다시 그리지 않아요
@@ -203,8 +206,11 @@ function teacher() {
 
 /* 부장, 간사, 담당교역자: 우리 부서 선생님들의 반을 모아서 봐요 (고치고 보고하는 건 부장만)
    담당교역자는 비공개 심방과 기도(priv), 교사 심방(tv)까지 모두 읽어요 */
+let mates = {}, asks = {}, pre = {};
+const tm = crew({ d: () => mem.d, rooms: () => rooms, mem: () => mates, ask: () => asks, pre: () => pre, face: (u, f) => face(u, f), save: up => D.update(at(''), up), link: () => copy(`${location.origin}/notebook/?d=${+mem.d[1] + 1}`, DS[+mem.d[1]] + ' 초대 링크를 복사했어요') });
 function leader() {
   const d = mem.d, dept = DS[+d[1]], h = mem.r === 'h', all = mem.r === 'p', priv = {}, on = new Set(); let team, docs, tv = h || all ? undefined : [], rep, first = true, ids = [];
+  let canTeam = false;
   const px = (i, id) => i + '_' + id, ren = (o, i) => Object.fromEntries(vals(o).map(([k, v]) => [px(i, k), v]));
   const build = () => {
     if (team === undefined || docs === undefined || tv === undefined || rep === undefined) return;
@@ -216,7 +222,7 @@ function leader() {
       Object.assign(S.nf, ren(j.nf, i)); Object.assign(S.sf, ren(j.sf, i)); Object.assign(S.tl, ren(j.tl, i)); S.les[i] = j.les[0]; S.subs[i] = !!j.subs[0];
     });
     S.tv = tv.map(v => ({ ...v, k: ids.indexOf(v.u) })); S.rep = rep;
-    show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([u, t]) => ({ n: t.n + ' 선생님', c: t.c, f: face(u, t.f) })), CTX: { save, real: S.kids.some(k => k.r) } }); first = false;
+    show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([u, t]) => ({ n: t.n + ' 선생님', c: t.c, f: face(u, t.f) })), CTX: { save, real: S.kids.some(k => k.r), team: canTeam ? tm : null } }); first = false;
   };
   const save = S => {
     if (!h) return; const t = S.tv.map(({ k, ...v }) => ({ ...v, u: v.u || ids[k] })), up = {};
@@ -225,6 +231,13 @@ function leader() {
     if (Object.keys(up).length) D.update(at(''), up).catch(fail);
   };
   head('', `${dept} ${ROLE[mem.r]}`);
+  // 부장, 간사: 우리 부서 교사 승인, 미리 적어 두기, 고치기. 새 규칙을 게시하기 전에는 탭이 보이지 않아요
+  if (!all) {
+    const only = p => D.query(at(p), D.orderByChild('d'), D.equalTo(d)); mates = {}; asks = {}; pre = {}; tm.reset();
+    listen('mem', (v, e) => { canTeam = !e; mates = v || {}; tm.refresh(); build(); loadFaces(Object.keys(mates), () => tm.refresh()); }, only('mem'));
+    listen('apply', v => { asks = v || {}; tm.refresh(); build(); loadFaces(Object.keys(asks), () => tm.refresh()); }, only('apply'));
+    listen('pre/' + d, v => { pre = v || {}; tm.refresh(); });
+  }
   // 비공개 기록은 선생님마다 따로 있어서 한 분씩 연결해요
   const watch = () => vals(team).forEach(([u]) => { if (on.has(u)) return; on.add(u); listen('priv/' + u, (v, e) => { if (e) on.delete(u); priv[u] = v || ''; build(); }); });
   listen('dept/' + d, (v, e) => { if (e) return; team = v; if (all) watch(); build(); loadFaces(Object.keys(v || {}), build); }); listen('cls/' + d, (v, e) => { if (e) return; docs = v; build(); });

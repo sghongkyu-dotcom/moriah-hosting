@@ -5,9 +5,15 @@ import { show, practice, $, say } from './notebook.js';
 import { cover, picker, applyDesign } from './design.js';
 import { calendar } from './cal.js';
 import { leaders } from './care.js';
+import { team } from './team.js';
 
 const Q = new URLSearchParams(location.search), inside = Q.has('in') && window.parent !== window;
-const T = [{ n: '한결 선생님', c: '소망반', f: 13 }, { n: '온유 선생님', c: '믿음반', f: 16 }, { n: '다온 선생님', c: '사랑반', f: 15 }];
+/* 초등부 선생님들. 부장 화면의 ‘선생님 관리’에서 승인하면 반이 하나씩 늘어요 */
+const ROOMS = { d4: Object.fromEntries(['소망반', '믿음반', '사랑반', '은혜반'].map((n, i) => ['c' + i, { n, o: i }])) };
+const crew0 = () => ({ mem: { u0: { n: '한결', r: 't', d: 'd4', c: '소망반', k: 'c0', f: 13 }, u1: { n: '온유', r: 't', d: 'd4', c: '믿음반', k: 'c1', f: 16 }, u2: { n: '다온', r: 't', d: 'd4', c: '사랑반', k: 'c2', f: 15 } }, apply: { u3: { n: '새봄', r: 't', d: 'd4', c: '은혜반', f: 16, t: 1 } }, pre: { p1: { n: '새봄', c: '은혜반', k: 'c3' }, p2: { n: '나린', c: '보조 교사' } } });
+let crew = crew0(), T = [];
+const seats = () => { T = Object.entries(crew.mem).map(([u, a]) => ({ n: a.n + ' 선생님', c: a.c, f: a.f })); T.forEach((_, i) => { if (S.subs[i] == null) { S.subs[i] = false; S.les[i] = JSON.parse(JSON.stringify(S.les[0])); } }); };
+const tm = team({ d: () => 'd4', rooms: () => ROOMS, mem: () => crew.mem, ask: () => crew.apply, pre: () => crew.pre, face: (u, f) => f, link: () => say('체험판에서는 초대 링크를 복사하지 않아요'), save: async up => { Object.entries(up).forEach(([p, v]) => { const [a, b, c] = p.split('/'); if (a === 'dept') return; const id = a === 'pre' ? c : b; if (v) crew[a][id] = v; else delete crew[a][id]; }); seats(); setTimeout(() => show({ T, S })); } });
 
 /* ---------- 예시 자료 ---------- */
 const MORE = [[1, '하람', 'PPPPA', 'A', '4월 2일', 17], [1, '나래', 'APPAP', 'P', '8월 19일', 14], [1, '도담', 'PPPAP', 'P', '10월 5일', 9], [1, '마루', 'PPAPP', 'P', '2월 11일', 18], [1, '보람', 'PAPPP', 'O', '6월 24일', 10], [1, '시온', 'APPPP', 'P', '3월 30일', 11], [2, '라온', 'PPPAA', 'A', '9월 17일', 9], [2, '로아', 'PPAPP', 'P', '5월 1일', 10], [2, '슬기', 'PPAPP', 'P', '1월 22일', 14], [2, '해솔', 'PAPPP', 'P', '11월 13일', 18], [2, '이든', 'PPPPP', 'P', '8월 6일', 12]];
@@ -53,8 +59,9 @@ const hint = () => {
 function open(r) {
   role = r; $('dlg').open && $('dlg').close(); $('who').textContent = r === 'c' ? '교육위원회' : r === 'h' ? '초등부 부장' : '초등부 소망반';
   const reps = REPS.map((x, i) => i === 4 ? S.rep : x);
+  seats(); if (r === 'h') tm.reset();
   // save 는 화면의 안내 글만 바꿔요. 저장하는 곳은 없어요
-  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, n: r === 't' ? '한결' : r === 'h' ? '가온' : '나루' }, CTX: { save: v => { S = v; hint(); } } });
+  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, n: r === 't' ? crew.mem.u0.n : r === 'h' ? '가온' : '나루' }, CTX: { save: v => { S = v; hint(); }, team: r === 'h' ? tm : null } });
   tab('now'); if (r === 'c') lead.reset(); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
 }
 function tab(k) {
@@ -70,7 +77,7 @@ $('demo').innerHTML = `<div class="w"><p><b>체험판</b><span>적은 내용은 
 $('demo').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.r) open(b.dataset.r);
-  else if ('r0' in b.dataset) { S = sample(); days = events(); notes = memos(); open(role); say('처음 모습으로 되돌렸어요'); }
+  else if ('r0' in b.dataset) { S = sample(); days = events(); notes = memos(); crew = crew0(); open(role); say('처음 모습으로 되돌렸어요'); }
   else if (inside) window.parent.postMessage('tn-demo-exit', location.origin);
   else location.href = './';
 };
