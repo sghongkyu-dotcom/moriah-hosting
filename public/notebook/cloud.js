@@ -125,7 +125,7 @@ function applyForm(old) {
 const keep = () => { if ($('an')) form.n = $('an').value.trim(); if ($('ac')) form.c = $('ac').value.trim(); };
 const roleText = a => a.r === 'c' ? '교육위원회' : `${DS[+a.d[1]] || '부서'} ${a.r === 't' ? a.c + ' ' : ''}${ROLE[a.r]}`;
 function waiting(a) {
-  gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><ol class="stp"><li class="ok"><i>✓</i><b>신청을 보냈어요</b></li><li class="on" aria-current="step"><i></i><b>교육위원회가 확인하고 있어요</b></li><li><i></i><b>내 수첩이 열려요</b></li></ol><p class="note">승인되면 이 화면이 저절로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p>${TRY.replace('먼저 써 보고 싶으신가요?', '기다리는 동안 써 볼까요?')}<div class="act" style="justify-content:center;margin-top:16px"><button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? CLAIM(first) : ''}`, book(a.n, tag(a), faces[user.uid], 1));
+  gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><ol class="stp"><li class="ok"><i>✓</i><b>신청을 보냈어요</b></li><li class="on" aria-current="step"><i></i><b>교육위원회가 확인하고 있어요</b></li><li><i></i><b>내 수첩이 열려요</b></li></ol><p class="note">승인되면 이 화면이 저절로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p>${TRY.replace('먼저 써 보고 싶으신가요?', '기다리는 동안 써 볼까요?')}<div class="act" style="justify-content:center;margin-top:16px">${window.parent === window ? '<button data-g="town">모리아 타운으로 가기</button>' : ''}<button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? CLAIM(first) : ''}`, book(a.n, tag(a), faces[user.uid], 1));
   claimForm();
 }
 /* 회원 명단에는 교육위원으로 있는데 교육위원 권한이 없을 때: 부장 화면을 열려다 멈추지 않게 알려 줘요 */

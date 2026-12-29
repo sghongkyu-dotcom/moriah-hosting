@@ -1,0 +1,21 @@
+const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const P=path.join(__dirname,'../../../public');
+const mt={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp'};http.createServer((q,r)=>{let f=P+q.url.split('?')[0];if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(5055);
+const NS='sipuna-moriah-default-rtdb',adm=(m,p,v)=>fetch(`http://127.0.0.1:9000/${p}.json?ns=${NS}`,{method:m,headers:{Authorization:'Bearer owner'},body:JSON.stringify(v)}).then(r=>r.json());
+(async()=>{await adm('PUT','tn',null);await adm('PUT','admins',null);const b=await chromium.launch();const U='http://localhost:5055/notebook/';
+const mk=async(n,o={})=>{const c=await b.newContext({viewport:{width:1100,height:850},permissions:['clipboard-read','clipboard-write'],...o});await c.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'text/javascript',path:''+__dirname+'/node_modules/firebase/'+path.basename(r.request().url())}));const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>console.log('ERR',n,e.message));p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/fonts|ERR_|WebChannel/.test(m.text()))console.log('  로그',n,m.text().slice(0,160))});return p};
+const sh=(p,n,f=true)=>p.screenshot({path:`s_${n}.png`,fullPage:f}),V=p=>p.evaluate(()=>document.body.dataset.v),tx=async(p,s)=>(await p.innerText(s)).replace(/\n+/g,' / ').slice(0,230);
+const signin=async(p,id,nm,q='')=>{await p.goto(U+q);await p.waitForSelector('[data-g=google]');if(id==='a'){await p.evaluate(()=>guest());global.gu=await p.evaluate(()=>uidNow())}await p.evaluate(([a,b])=>testLogin(a,b),[id,nm]);await p.waitForSelector('#af')};
+const ap=async(p,role,cls,dept)=>{await p.click(`[data-f="r:${role}"]`);if(dept)await p.click(`[data-f="d:${dept}"]`);if(cls)await p.fill('#ac',cls);await p.click('#af .go');await p.waitForSelector('[data-g=edit]')};
+const phone={viewport:{width:360,height:780},colorScheme:'dark',isMobile:true,hasTouch:true};
+/* 수첩에서 모리아 타운으로 가는 단추 */
+let bad=0;const ok=(c,m)=>{console.log(c?'통과':'실패',m);if(!c)bad++},uid=p=>p.evaluate(()=>uidNow());await adm('PUT','profile',null);await adm('PUT','tn',{top:{z:true},admins:{z:true}});
+const A=await mk('교사'),B=await mk('교사폰',{...phone,deviceScaleFactor:2}),H=await mk('부장'),C=await mk('위원'),L=[A,B,H,C];for(const p of L)await p.route('http://localhost:5055/',r=>r.fulfill({contentType:'text/html',body:'<h1>타운</h1>'}));
+await Promise.all(L.map((p,i)=>signin(p,'w'+i,['한결','온유','가온','다온'][i])));const [a,b2,h,c]=await Promise.all(L.map(uid));
+await ap(A,'t','소망반','d4');ok(await A.isVisible('[data-g=town]'),'승인을 기다릴 때도 단추');
+await adm('PATCH','tn',{['apply/'+a]:null,['admins/'+c]:true,['mem/'+a]:{n:'한결',r:'t',d:'d4',c:'소망반',f:13},['mem/'+b2]:{n:'온유',r:'t',d:'d4',c:'믿음반',f:16},['mem/'+h]:{n:'가온',r:'h',d:'d4',f:13},['mem/'+c]:{n:'다온',r:'c',f:13},['dept/d4/'+a]:{n:'한결',c:'소망반',f:13},['dept/d4/'+b2]:{n:'온유',c:'믿음반',f:16}});
+for(const [n,p] of [['교사',A],['교사폰',B],['부장',H],['위원',C]]){await p.waitForSelector('#yb h1');await p.waitForTimeout(400);const s=n==='교사폰'?'.ytb':'.ytown';ok(await p.isVisible(s)&&!await p.isVisible(n==='교사폰'?'.ytown':'.ytb'),n+' 단추 하나');
+ const hit=await p.evaluate(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))},s);ok(hit,n+' 가려지지 않음');await sh(p,'w_'+n,false);
+ await p.click('#ynav [data-y=all]');ok(await p.isVisible('.ytile [data-y=town]'),n+' 전체 메뉴에도');await p.click(n==='부장'?'.ytile [data-y=town]:visible':'#ynav [data-y]:first-of-type');if(n!=='부장')await p.click(s);await p.waitForURL('http://localhost:5055/');ok(true,n+' 타운으로 감')}
+// 타운 안에서 열었을 때는 없음
+await A.setContent('<iframe src="/notebook/" style="width:1000px;height:700px"></iframe>');const f=await (await A.$('iframe')).contentFrame();await f.waitForSelector('#yb h1');await A.waitForTimeout(400);ok(!await f.$('.ytown')&&!await f.$('.ytb'),'타운 안에서는 단추 없음');
+console.log(bad?'실패 '+bad:'모두 통과');process.exit(bad?1:0)})().catch(e=>{console.log('멈춤',e.message);process.exit(1)});
