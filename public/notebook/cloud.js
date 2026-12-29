@@ -1,7 +1,7 @@
 /* 모리아 교사 수첩: 로그인, 부서 신청, 교육위원회 승인, 저장
    게임(모리아 타운)과 같은 로그인을 써요. 게임에 손님으로 들어온 상태면 그 캐릭터에 계정을 이어 붙여요.
    데이터 위치는 tn/ 아래이고, 누가 읽고 쓰는지는 database.rules.json 의 tn 규칙이 지켜요. */
-import { show, practice, blank, DS, $, esc, im, say, draw } from './notebook.js';
+import { show, practice, blank, roll, real, today, TODAY, SUN, WK, wkd, DS, $, esc, im, say, draw } from './notebook.js';
 import { cover, picker, applyDesign } from './design.js';
 import { applyLook, looks } from './themes.js';
 import { start, end, paint, hugs } from './today.js';
@@ -180,12 +180,17 @@ const fail = e => { console.warn(e); say('저장하지 못했어요. 인터넷 �
 function split(S) {
   const p = { v: {}, pr: S.pr.filter(x => !x.s) };
   const visits = S.visits.map(v => { if (!v.s) return v; p.v[v.id] = [v.m, v.n]; return { ...v, m: '', n: '' }; });
-  return [JSON.stringify({ kids: S.kids, visits, pr: S.pr.filter(x => x.s), nf: S.nf, sf: S.sf, tl: S.tl, les: S.les, done: S.done, sent: S.sent, subs: S.subs }), JSON.stringify(p)];
+  return [JSON.stringify({ wk: S.wk, kids: S.kids, visits, pr: S.pr.filter(x => x.s), nf: S.nf, sf: S.sf, tl: S.tl, les: S.les, done: S.done, sent: S.sent, subs: S.subs }), JSON.stringify(p)];
 }
 function join(a, b) {
   const j = { ...blank(), ...a }, p = b || { v: {}, pr: [] };
   j.visits = j.visits.map(v => p.v[v.id] ? { ...v, m: p.v[v.id][0], n: p.v[v.id][1] } : v); j.pr = [...j.pr, ...p.pr]; return j;
 }
+/* 기기의 날짜가 서버와 12시간 넘게 다르면 주를 넘기지 않아요. 출결이 엉뚱한 주일로 밀리지 않게요 */
+let skew = 0, told = false; const turn = S => { if (Math.abs(skew) < 432e5) return roll(S); if (!told) say('이 기기의 날짜가 맞지 않아요. 날짜와 시간을 자동으로 맞춘 뒤 다시 열어 주세요'); told = true; return false; };
+/* 열어 둔 채 날짜가 바뀌면 새로 열어요. 글을 적는 중이면 기다려요 */
+const fresh = () => { if (today() !== TODAY && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && ![...document.querySelectorAll('textarea, input:not([type=checkbox], [type=date])')].some(x => x.offsetParent && x.value !== x.defaultValue)) location.reload(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); setInterval(fresh, 60000);
 function teacher() {
   const { uid } = user, dept = DS[+mem.d[1]], pc = `cls/${mem.d}/${uid}`, pp = 'priv/' + uid; let A, B, C = mem.k ? undefined : [], a, b, ready = false;   // C: 교육위원회가 넣은 우리 반 명단
   start(); setDesign(chosen || 'lake');
@@ -203,7 +208,9 @@ function teacher() {
     let S, first = !A;
     if (first) { if (ready) return; S = practice(); if (C && C.length) Object.assign(S, { kids: [], visits: [], pr: [], nf: {}, sf: {}, tl: {} }); }
     else { a = A.j; b = B || ''; S = join(parse(a) || {}, parse(b)); }
+    if (turn(S)) first = true;                                       // 주일이 바뀌었으면 새 출결을 열고 저장해요
     if (C && merge(S, C, mem.k)) first = true;                       // 명단이 바뀌었으면 맞추고 저장해요 (기록은 지우지 않아요)
+    if (real(S)) first = true;
     view(S, !ready); ready = true; if (first) put(S);
   };
   const view = (S, fresh) => { cur = S; S.cd = M; show({ S, fresh, ME: { r: 't', n: mem.n }, DEPT: dept, T: [{ n: mem.n + ' 선생님', c: mem.c, f: face(uid, mem.f) }], CTX: { save: put, real: S.kids.some(k => k.r), roster: mem.k && C ? roster : null, hy: paint } }); };
@@ -229,11 +236,11 @@ function leader() {
     const list = vals(team).sort((x, y) => x[1].c.localeCompare(y[1].c, 'ko') || x[1].n.localeCompare(y[1].n, 'ko')), S = blank(); ids = list.map(x => x[0]);
     if (all && ids.some(u => priv[u] === undefined)) return;
     ids.forEach((u, i) => {
-      const j = shown(join(parse((docs || {})[u]?.j), parse(priv[u]))), P = (x, k) => x.map(v => ({ ...v, id: px(i, v.id), k: k(v.k) }));
+      const q = join(parse((docs || {})[u]?.j), parse(priv[u])), j = (turn(q), shown(q)), P = (x, k) => x.map(v => ({ ...v, id: px(i, v.id), k: k(v.k) }));
       S.kids.push(...j.kids.map(k => ({ ...k, id: px(i, k.id), c: i }))); S.visits.push(...P(j.visits, k => px(i, k))); S.pr.push(...P(j.pr, k => k[0] === 'c' ? 'c' + i : px(i, k)));
       Object.assign(S.nf, ren(j.nf, i)); Object.assign(S.sf, ren(j.sf, i)); Object.assign(S.tl, ren(j.tl, i)); S.les[i] = j.les[0]; S.subs[i] = !!j.subs[0];
     });
-    S.tv = tv.map(v => ({ ...v, k: ids.indexOf(v.u) })); S.rep = rep;
+    S.tv = tv.map(v => ({ ...v, k: ids.indexOf(v.u) })); S.rep = rep && wkd(rep) === SUN ? { ...rep, d: WK } : null;
     show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([u, t]) => ({ n: t.n + ' 선생님', c: t.c, f: face(u, t.f) })), CTX: { save, real: S.kids.some(k => k.r), team: canTeam ? tm : null } }); first = false; hug();
   };
   let ho = {}; const hug = () => hugs(ids.map((u, i) => ({ i, n: team[u].n + ' 선생님', c: team[u].c, f: face(u, team[u].f), o: ho[u] })).filter(x => x.o), h);
@@ -355,6 +362,7 @@ if (window.top !== window) document.head.insertAdjacentHTML('beforeend', '<style
     const [A, U, B] = await Promise.all([import(FB('app')), import(FB('auth')), import(FB('database'))]); Au = U; D = B;
     const app = A.initializeApp(CFG); auth = Au.getAuth(app); db = D.getDatabase(app); auth.languageCode = 'ko';
     if (LOCAL) { Au.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, '127.0.0.1', 9000); window.testLogin = (sub, name) => { window.testCred = Au.GoogleAuthProvider.credential(JSON.stringify({ sub, email: sub + '@example.com', email_verified: true, name })); return sign('google'); }; window.guest = () => Au.signInAnonymously(auth); window.uidNow = () => auth.currentUser?.uid; }
+    D.onValue(D.ref(db, '.info/serverTimeOffset'), s => { skew = (LOCAL ? window.testSkew : s.val()) || 0; });
     let was = false; D.onValue(D.ref(db, '.info/connected'), s => { const on = online = !!s.val(); if (on) was = true; $('off').hidden = on || !was; });
     D.onValue(at('cfg'), s => { cfg = s.val() || {};
       const dn = cfg.dn || {}, now = DS0.map((n, i) => dn['d' + i] ?? n); for (let i = DS0.length; i < 10; i++) if (dn['d' + i]) now[i] = dn['d' + i];

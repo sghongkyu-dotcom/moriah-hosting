@@ -1,7 +1,7 @@
 /* 모리아 교사 수첩 체험판: 등록하기 전에 눌러 보고 적어 보는 예시 수첩 (demo.html)
    로그인과 데이터베이스를 아예 불러오지 않아요. 아이들과 선생님은 모두 가상이고, 적은 내용은 이 창에만 있다가 사라져요.
    수첩 안에서 열면(?in=1) ‘나가기’가 원래 화면으로 돌아가고, 주소로 바로 열면 로그인 화면으로 가요. */
-import { show, practice, $, say } from './notebook.js';
+import { show, practice, shift, WK, $, say } from './notebook.js';
 import { cover, picker, applyDesign } from './design.js';
 import { applyLook, looks } from './themes.js';
 import { start, end, paint as today, hugs } from './today.js';
@@ -22,14 +22,14 @@ const MORE = [[1, '하람', 'PPPPA', 'A', '4월 2일', 17], [1, '나래', 'APPAP
 function sample() {
   const S = practice(); S.cd = {};
   MORE.forEach(([c, n, h, w, b, a], i) => { const id = 'x' + i; S.kids.push({ id, c, n, h, w, b, a }); S.tl[id] = { b: 6 + i }; });
-  S.visits.push({ id: 'w1', k: 'x0', t: '전화', d: '2026-12-22', m: '독감이 나아 가고 있어요. 목소리가 밝았어요.', n: '다음 주일에 반갑게 맞이하기', s: 0 }, { id: 'w2', k: 'x2', t: '방문', d: '2026-12-08', m: '집안일로 마음이 무거웠어요.', n: '함께 기도하기', s: 1 }, { id: 'w3', k: 'x8', t: '문자', d: '2026-12-15', m: '성탄 찬양을 열심히 연습하고 있어요.', n: '', s: 0 });
-  S.pr.push({ id: 'q1', k: 'x0', d: '2026-12-22', m: '독감이 빨리 낫도록', s: 1, ok: 0 });
+  S.visits.push(...shift([{ id: 'w1', k: 'x0', t: '전화', d: '2026-12-22', m: '독감이 나아 가고 있어요. 목소리가 밝았어요.', n: '다음 주일에 반갑게 맞이하기', s: 0 }, { id: 'w2', k: 'x2', t: '방문', d: '2026-12-08', m: '집안일로 마음이 무거웠어요.', n: '함께 기도하기', s: 1 }, { id: 'w3', k: 'x8', t: '문자', d: '2026-12-15', m: '새 찬양을 열심히 연습하고 있어요.', n: '', s: 0 }]));
+  S.pr.push(...shift([{ id: 'q1', k: 'x0', d: '2026-12-22', m: '독감이 빨리 낫도록', s: 1, ok: 0 }]));
   S.sf.x4 = { a: '달걀', p: '어머니, 이모', m: '' };
-  S.tv = [{ id: 't1', k: 1, t: '만남', d: '2026-12-13', m: '새 학기 반 운영에 대한 고민을 들었어요.' }, { id: 't2', k: 2, t: '전화', d: '2026-12-20', m: '성탄 행사 준비로 수고했다고 격려했어요.' }];
+  S.tv = shift([{ id: 't1', k: 1, t: '만남', d: '2026-12-13', m: '새 학기 반 운영에 대한 고민을 들었어요.' }, { id: 't2', k: 2, t: '전화', d: '2026-12-20', m: '발표회 준비로 수고했다고 격려했어요.' }]);
   S.subs = [false, true, true]; S.les = [0, 1, 2].map(() => JSON.parse(JSON.stringify(S.les[0])));
   return S;
 }
-const rep = (enr, h, on, sv, tv, care, un) => ({ enr, h, on, sv, tv, care, un });
+const rep = (enr, h, on, sv, tv, care, un) => ({ d: WK, enr, h, on, sv, tv, care, un });
 const REPS = [rep(12, [9, 10, 8, 10, 11, 10], 0, 4, 2, 1, 0), rep(15, [12, 11, 13, 12, 12, 13], 1, 5, 2, 1, 1), rep(18, [14, 15, 13, 16, 15, 16], 0, 6, 3, 2, 0), rep(21, [16, 17, 17, 15, 18, 17], 1, 7, 2, 2, 1), null, rep(24, [17, 18, 16, 18, 17, 19], 2, 8, 3, 4, 2), null];
 function events() {   // 언제 열어도 이번 달과 다음 달에 일정이 보이도록 오늘을 기준으로 잡아요
   const now = new Date(), base = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()), sun = (7 - now.getDay()) % 7, d = n => new Date(base + n * 864e5).toISOString().slice(0, 10);
@@ -47,7 +47,7 @@ function events() {   // 언제 열어도 이번 달과 다음 달에 일정이 
 const PEOPLE = { u1: { n: '가온', d: 'd4', r: 'h', f: 15 }, u2: { n: '바름', d: 'd4', r: 's', f: 16 }, u3: { n: '새길', d: 'd2', r: 'h', f: 13 }, u4: { n: '은새', d: 'd5', r: 'h', f: 16 }, u5: { n: '참빛', d: 'd6', r: 's', f: 15 } };
 function memos() {
   const t = Date.now(), a = n => { const d = new Date(t - n * 864e5); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); }, o = (u, n, how, m, x, w, wn) => ({ n: PEOPLE[u].n, d: PEOPLE[u].d, r: PEOPLE[u].r, t: how, a: a(n), m, x, w, wn, at: t - n * 864e5 });
-  return { l1: o('u1', 3, '만남', '성탄 행사를 마치고 많이 지쳐 보였어요. 차를 마시며 수고에 감사를 전했어요.', '새해 첫 주에 식사하기', 'w2', '다솜'), l2: o('u3', 12, '전화', '새 선생님을 찾는 일이 고민이래요. 함께 기도하기로 했어요.', '교사 추천받아 전하기', 'me', '나루'), l3: o('u4', 41, '방문', '이사한 집을 찾아가 예배드리고 축복했어요.', '', 'w2', '다솜') };
+  return { l1: o('u1', 3, '만남', '발표회를 마치고 많이 지쳐 보였어요. 차를 마시며 수고에 감사를 전했어요.', '새해 첫 주에 식사하기', 'w2', '다솜'), l2: o('u3', 12, '전화', '새 선생님을 찾는 일이 고민이래요. 함께 기도하기로 했어요.', '교사 추천받아 전하기', 'me', '나루'), l3: o('u4', 41, '방문', '이사한 집을 찾아가 예배드리고 축복했어요.', '', 'w2', '다솜') };
 }
 let S = sample(), days = events(), notes = memos(), role = '';
 const NAME = { t: '교사', h: '부장', c: '교육위원회' };
@@ -74,7 +74,7 @@ function tab(k) {
 $('bt').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { tab(b.dataset.b); $('bt').querySelector('[aria-pressed=true]').focus(); } };
 
 /* ---------- 체험판 띠 ---------- */
-$('fnote').textContent = '체험판이에요. 아이들과 선생님은 모두 가상이고, 적은 내용은 어디에도 저장되지 않아요. 날짜는 12월 27일 주일로 맞춰 두었어요.';
+$('fnote').textContent = '체험판이에요. 아이들과 선생님은 모두 가상이고, 적은 내용은 어디에도 저장되지 않아요.';
 $('out').hidden = true;
 $('demo').innerHTML = `<div class="w"><p><b>체험판</b><span>적은 내용은 저장되지 않아요</span></p><div class="rl" role="group" aria-label="둘러볼 역할">${Object.entries(NAME).map(([k, n]) => `<button data-r="${k}">${n}</button>`).join('')}</div><div class="ex"><button data-r0>처음부터</button><button data-x>${inside ? '나가기' : '로그인하기'}</button></div><p id="dmh" role="status"></p></div>`;
 $('demo').onclick = e => {

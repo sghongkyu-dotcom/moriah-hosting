@@ -15,7 +15,7 @@ function open(s) { S = s; show({ S, fresh: true, DEPT: '초등부', T: [{ n: '�
 const bar = document.createElement('div'); bar.id = 'ydemo'; bar.className = 'w'; bar.innerHTML = '<b>미리보기</b><span>적은 내용은 저장되지 않아요</span><button id="yre">처음부터</button>'; document.body.prepend(bar);
 $('out').hidden = true;
 $('yre').onclick = () => { days = events(); open(sample()); say('처음 모습으로 되돌렸어요'); };
-$('fnote').textContent = '미리보기예요. 아이들과 선생님은 모두 가상이고, 출결 날짜는 12월 27일 주일로 맞춰 두었어요.';
+$('fnote').textContent = '미리보기예요. 아이들과 선생님은 모두 가상이에요.';
 const dz = document.createElement('dialog'); dz.id = 'dz'; dz.setAttribute('aria-label', '수첩 테마'); document.body.append(dz);
 $('dzb').onclick = () => { dz.innerHTML = `<h2>수첩 테마</h2><p class="s">누르면 그림과 메뉴, 버튼 색이 함께 바뀌어요.</p>${looks(design)}<div class="dzf"><button class="go" data-dzx>다 골랐어요</button></div>`; dz.showModal(); };
 dz.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.z) return dz.close(); design = b.dataset.z; look(); dz.querySelectorAll('[data-z]').forEach(x => x.setAttribute('aria-pressed', x === b)); };

@@ -56,7 +56,7 @@ function menu() {
 }
 
 export function paint(a) {
-  A = a; if (!$('ynav')) return; const { S, U, K, T, DEPT, un, wl, W, IC, WD: AT, fk, jo } = a, t = U.t, p = group(t), sub = S.subs[U.me], left = K.filter(k => !k.w).length;
+  A = a; if (!$('ynav')) return; const { sun, S, U, K, T, DEPT, un, wl, W, IC, WD: AT, fk, jo } = a, t = U.t, p = group(t), sub = S.subs[U.me], left = K.filter(k => !k.w).length;
   menu(); if (was !== t) { if (was) scrollTo(0, 0); was = t; }
   $('yhome').hidden = t !== 'home'; $('yall').hidden = t !== 'all'; $('ymem').hidden = t !== 'mem'; $('yh').hidden = t === 'home';
   $('yh').innerHTML = `${p === 'all' && t !== 'all' ? `<button data-y="all">${i('back')}전체</button>` : ''}<h1>${PAGE[t] || '심방'}</h1><p class="s">${esc(DEPT)} ${esc(T[U.me].c)}</p>`;
@@ -67,7 +67,7 @@ export function paint(a) {
   const d = new Date(), hr = d.getHours();
   $('ybt').innerHTML = `<p>${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일</p><h1>${esc(T[U.me].c)}</h1><div class="yme">${im(T[U.me].f)}<span><b>${esc(T[U.me].n)}</b>${esc(DEPT)} 친구 ${K.length}명과 함께해요</span></div>`;
   $('ysos').innerHTML = un.map(x => `<div class="yal">${im(fk(x.k))}<p><strong>${i('bell')}긴급 알림</strong><b>${jo(x.k.n, '이', '가')} ${x.n}주째 못 왔어요</b></p><button data-do="visit:${x.k.id}">심방 적기</button></div>`).join('');
-  $('ya').innerHTML = `<div class="yt"><h2>주일 출결</h2><span class="s">12월 27일 · ${K.length}명 중 ${K.length - left}명 적었어요</span></div><div class="prog"><i style="width:${K.length ? (K.length - left) / K.length * 100 : 0}%"></i></div><div class="yk">${K.map(k => `<div class="${k.w ? 'on' : ''}"><button data-mem="${k.id}" aria-label="${esc(k.n)} 자세히 보기">${im(fk(k))}<b>${esc(k.n)}</b></button><span role="group" aria-label="${esc(k.n)} 출결">${Object.entries(AT).map(([c, n]) => `<button data-w="${k.id}:${c}" aria-pressed="${k.w === c}">${n}</button>`).join('')}</span></div>`).join('') || '<p class="s">아직 친구가 없어요. ‘전체’의 우리 반 명단에서 추가해 주세요.</p>'}</div><div class="act">${left ? '<button data-y="allp">남은 친구 모두 왔어요</button>' : ''}<button class="go" data-do="submit" ${left || sub || !K.length ? 'disabled' : ''}>${sub ? '부장님께 제출했어요' : '부장님께 제출하기'}</button></div>`;
+  $('ya').innerHTML = `<div class="yt"><h2>주일 출결</h2><span class="s">${sun} · ${K.length}명 중 ${K.length - left}명 적었어요</span></div><div class="prog"><i style="width:${K.length ? (K.length - left) / K.length * 100 : 0}%"></i></div><div class="yk">${K.map(k => `<div class="${k.w ? 'on' : ''}"><button data-mem="${k.id}" aria-label="${esc(k.n)} 자세히 보기">${im(fk(k))}<b>${esc(k.n)}</b></button><span role="group" aria-label="${esc(k.n)} 출결">${Object.entries(AT).map(([c, n]) => `<button data-w="${k.id}:${c}" aria-pressed="${k.w === c}">${n}</button>`).join('')}</span></div>`).join('') || '<p class="s">아직 친구가 없어요. ‘전체’의 우리 반 명단에서 추가해 주세요.</p>'}</div><div class="act">${left ? '<button data-y="allp">남은 친구 모두 왔어요</button>' : ''}<button class="go" data-do="submit" ${left || sub || !K.length ? 'disabled' : ''}>${sub ? '부장님께 제출했어요' : '부장님께 제출하기'}</button></div>`;
 
   const c = today(), txt = wrote ?? c?.m ?? '', same = c?.s && c.s.f === c.f && c.s.m === (c.m || ''), typing = document.activeElement?.id === 'ycm' ? $('ycm').selectionStart : -1;
   $('yc').hidden = !S.cd;   // 컨디션을 저장할 수 없을 때(새 규칙을 게시하기 전)는 보이지 않아요
@@ -76,7 +76,7 @@ export function paint(a) {
 
   $('yw').innerHTML = `<div class="yt"><h2>이번 주 심방할 친구</h2><button data-y="week">모두 보기</button></div>${W.map(x => `<div class="yr">${im(fk(x.k))}<p><b>${esc(x.k.n)}</b><small>${x.on ? '챙겨 주셨어요' : x.R.join(', ')}</small></p><button data-do="visit:${x.k.id}">${x.on ? '더 적기' : '심방 적기'}</button></div>`).join('') || '<p class="s">모두 잘 지내고 있어요.</p>'}`;
   const m = S.les[U.me][0].m, md = m.filter(x => x[1]).length;
-  const L = [['att', '출결 적기', left ? left + '명 남았어요' : '모두 적었어요', !left && K.length], ['home', '부장님께 제출하기', sub ? '보냈어요' : left ? '출결을 다 적으면 보낼 수 있어요' : '바로 보낼 수 있어요', sub], ['week', '심방할 친구 챙기기', wl.length ? wl.length + '명 남았어요' : '모두 챙겼어요', !wl.length], ['les', '공과 준비물', m.length ? `${m.length}개 중 ${md}개 챙겼어요` : '적어 둔 것이 없어요', md === m.length], ['par', '부모님께 한마디', S.sent[U.me] ? '글을 복사했어요' : '보낼 글을 써 두었어요', !!S.sent[U.me]]];
+  const L = [['att', '출결 적기', left ? left + '명 남았어요' : '모두 적었어요', !left && K.length], ['home', '부장님께 제출하기', sub ? '보냈어요' : left ? '출결을 다 적으면 보낼 수 있어요' : '바로 보낼 수 있어요', sub], ['week', '심방할 친구 챙기기', wl.length ? wl.length + '명 남았어요' : '모두 챙겼어요', !wl.length], ['les', '공과 준비물', m.length ? `${m.length}개 중 ${md}개 챙겼어요` : '적어 둔 것이 없어요', m.length && md === m.length], ['par', '부모님께 한마디', S.sent[U.me] ? '글을 복사했어요' : '보낼 글을 써 두었어요', !!S.sent[U.me]]];
   $('yt').innerHTML = `<div class="yt"><h2>이번 주 할 일</h2><span class="s">${L.length}개 중 ${L.filter(x => x[3]).length}개 했어요</span></div>${L.map(([k, n, s, o]) => `<button class="yd ${o ? 'on' : ''}" ${k === 'home' ? `data-do="submit" ${left || sub ? 'disabled' : ''}` : `data-y="${k}"`}><i>${o ? i('ok') : ''}</i><span><b>${n}</b><small>${s}</small></span>${k === 'home' ? '' : i('go')}</button>`).join('')}`;
 }
 
