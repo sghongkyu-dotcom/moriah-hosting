@@ -3,6 +3,8 @@
    수첩 안에서 열면(?in=1) ‘나가기’가 원래 화면으로 돌아가고, 주소로 바로 열면 로그인 화면으로 가요. */
 import { show, practice, $, say } from './notebook.js';
 import { cover, picker, applyDesign } from './design.js';
+import { applyLook, looks } from './themes.js';
+import { start, end, paint as today, hugs } from './today.js';
 import { calendar } from './cal.js';
 import { leaders } from './care.js';
 import { team } from './team.js';
@@ -18,7 +20,7 @@ const tm = team({ d: () => 'd4', rooms: () => ROOMS, mem: () => crew.mem, ask: (
 /* ---------- 예시 자료 ---------- */
 const MORE = [[1, '하람', 'PPPPA', 'A', '4월 2일', 17], [1, '나래', 'APPAP', 'P', '8월 19일', 14], [1, '도담', 'PPPAP', 'P', '10월 5일', 9], [1, '마루', 'PPAPP', 'P', '2월 11일', 18], [1, '보람', 'PAPPP', 'O', '6월 24일', 10], [1, '시온', 'APPPP', 'P', '3월 30일', 11], [2, '라온', 'PPPAA', 'A', '9월 17일', 9], [2, '로아', 'PPAPP', 'P', '5월 1일', 10], [2, '슬기', 'PPAPP', 'P', '1월 22일', 14], [2, '해솔', 'PAPPP', 'P', '11월 13일', 18], [2, '이든', 'PPPPP', 'P', '8월 6일', 12]];
 function sample() {
-  const S = practice();
+  const S = practice(); S.cd = {};
   MORE.forEach(([c, n, h, w, b, a], i) => { const id = 'x' + i; S.kids.push({ id, c, n, h, w, b, a }); S.tl[id] = { b: 6 + i }; });
   S.visits.push({ id: 'w1', k: 'x0', t: '전화', d: '2026-12-22', m: '독감이 나아 가고 있어요. 목소리가 밝았어요.', n: '다음 주일에 반갑게 맞이하기', s: 0 }, { id: 'w2', k: 'x2', t: '방문', d: '2026-12-08', m: '집안일로 마음이 무거웠어요.', n: '함께 기도하기', s: 1 }, { id: 'w3', k: 'x8', t: '문자', d: '2026-12-15', m: '성탄 찬양을 열심히 연습하고 있어요.', n: '', s: 0 });
   S.pr.push({ id: 'q1', k: 'x0', d: '2026-12-22', m: '독감이 빨리 낫도록', s: 1, ok: 0 });
@@ -59,9 +61,10 @@ const hint = () => {
 function open(r) {
   role = r; $('dlg').open && $('dlg').close(); $('who').textContent = r === 'c' ? '교육위원회' : r === 'h' ? '초등부 부장' : '초등부 소망반';
   const reps = REPS.map((x, i) => i === 4 ? S.rep : x);
-  seats(); if (r === 'h') tm.reset();
+  end(); if (r === 't') start(); paint();
+  seats(); if (r === 'h') { tm.reset(); hugs(S.cd ? Object.entries(S.cd).filter(([, c]) => c.s).slice(-1).map(([a, c]) => ({ i: 0, n: T[0].n, c: T[0].c, f: T[0].f, o: { ...c.s, a } })) : [], true); }
   // save 는 화면의 안내 글만 바꿔요. 저장하는 곳은 없어요
-  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, n: r === 't' ? crew.mem.u0.n : r === 'h' ? '가온' : '나루' }, CTX: { save: v => { S = v; hint(); }, team: r === 'h' ? tm : null } });
+  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, n: r === 't' ? crew.mem.u0.n : r === 'h' ? '가온' : '나루' }, CTX: { save: v => { S = v; hint(); }, team: r === 'h' ? tm : null, hy: r === 't' ? today : null } });
   tab('now'); if (r === 'c') lead.reset(); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
 }
 function tab(k) {
@@ -83,10 +86,10 @@ $('demo').onclick = e => {
 };
 
 /* ---------- 수첩 디자인도 골라 볼 수 있어요 ---------- */
-let design = Q.get('z') || 'sky';
-const paint = () => { applyDesign(design); $('dzb').innerHTML = cover(design) + '<span>디자인</span>'; };
+let design = Q.get('z') || 'sky', picked = design !== 'sky';
+const hy = () => document.body.classList.contains('hy'), paint = () => { if (hy() && !picked) applyLook('lake'); else (hy() ? applyLook : applyDesign)(design); $('dzb').innerHTML = cover(design) + '<span>디자인</span>'; };
 const dz = document.createElement('dialog'); dz.id = 'dz'; dz.setAttribute('aria-label', '수첩 디자인'); document.body.append(dz);
-$('dzb').onclick = () => { dz.innerHTML = `<h2>수첩 디자인</h2><p class="s">누르면 바로 바뀌어요.</p>${picker(design)}<button class="go" data-dzx>다 골랐어요</button>`; dz.showModal(); };
-dz.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.z) return dz.close(); design = b.dataset.z; paint(); dz.querySelectorAll('[data-z]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+$('dzb').onclick = () => { dz.innerHTML = `<h2>수첩 디자인</h2><p class="s">누르면 바로 바뀌어요.</p>${hy() ? looks(picked ? design : 'lake') : picker(design)}<div class="dzf"><button class="go" data-dzx>다 골랐어요</button></div>`; dz.showModal(); };
+dz.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.z) return dz.close(); design = b.dataset.z; picked = true; paint(); dz.querySelectorAll('[data-z]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
 
-paint(); open(NAME[Q.get('r')] ? Q.get('r') : 't');
+open(NAME[Q.get('r')] ? Q.get('r') : 't');

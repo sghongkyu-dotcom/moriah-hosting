@@ -72,7 +72,7 @@ export const picker = on => `<div class="covers">${DESIGNS.map(d => `<button typ
 
 const st = document.createElement('style'); document.head.append(st);
 export function applyDesign(id) {
-  const d = find(id), [h, k] = d.a, c = (l, s, x) => `oklch(${l} ${s} ${x})`, v = (n, l, m) => `--${n}:light-dark(${l},${m});`;
+  const d = id.cov ? id : find(id), [h, k] = d.a, c = (l, s, x) => `oklch(${l} ${s} ${x})`, v = (n, l, m) => `--${n}:light-dark(${l},${m});`;
   st.textContent = `body[data-v]{${v('cov', d.fl || d.cov, d.dk || d.ov)}${v('ov', d.ov, d.dk ? c(.27, .03, h) : c(.24, .035, h))}${v('on', d.on, '#fff')}${v('sky2', c(.985, .008, d.p), c(.215, .012, h))}${v('card', c(.998, .003, d.p), c(.255, .015, h))}${v('soft', c(.955, .012, d.p), c(.32, .02, h))}${v('line', c(.885, .016, d.p), c(.4, .022, h))}${v('face', c(.915, .03, h), c(.62, .04, h))}${v('ink', c(.27, .025, h), c(.95, .008, d.p))}${v('mute', c(.48, .02, h), c(.77, .015, d.p))}${v('c', c(.44, k, h), c(.52, k, h))}${v('ct', c(.41, k, h), c(.85, .07, h))}${v('ctint', c(.948, .018, h), c(.36, .05, h))}}`;
-  document.querySelectorAll('.art').forEach(e => { e.setAttribute('viewBox', d.hv); e.innerHTML = art(d.id, 1); });
+  document.querySelectorAll('.art').forEach(e => { if (d.hv) e.setAttribute('viewBox', d.hv); e.innerHTML = d.hv ? art(d.id, 1) : ''; });   // 풍경 테마(themes.js)는 그림을 따로 깔아요
 }

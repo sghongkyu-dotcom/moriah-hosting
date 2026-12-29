@@ -625,6 +625,37 @@
           ".validate": "newData.isString() && newData.val().length <= 40000"
         }
       },
+      "mood": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid && root.child('tn/mem').child(auth.uid).child('r').val() === 't'",
+          ".write": "(auth != null && auth.uid === $uid && root.child('tn/mem').child(auth.uid).child('r').val() === 't' && newData.exists()) || (auth != null && root.child('tn/top').child(auth.uid).val() === true && !newData.exists())",
+          ".validate": "newData.isString() && newData.val().length <= 12000"
+        }
+      },
+      "ask": {
+        "$d": {
+          ".read": "auth != null && root.child('tn/mem').child(auth.uid).child('d').val() === $d && (root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 'p')",
+          "$uid": {
+            ".write": "(auth != null && auth.uid === $uid && root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('d').val() === $d) || (auth != null && root.child('tn/top').child(auth.uid).val() === true && !newData.exists())",
+            ".validate": "newData.hasChildren(['f','m','a','t'])",
+            "f": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4"
+            },
+            "m": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "a": {
+              ".validate": "newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-1][0-9]-[0-3][0-9]$/)"
+            },
+            "t": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
       "tv": {
         "$d": {
           ".read": "auth != null && root.child('tn/mem').child(auth.uid).child('d').val() === $d && (root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 'p')",

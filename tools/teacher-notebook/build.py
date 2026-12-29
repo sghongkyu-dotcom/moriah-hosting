@@ -140,11 +140,16 @@ if(n===9)b.innerHTML='<h1>수첩이 아직 안 열려요</h1><p class="lead" id=
 document.getElementById('wait').textContent=y.online?'다시 열기를 눌러 주세요. 그래도 안 열리면 로그아웃했다가 다시 로그인해 주세요.':'인터넷 연결을 확인하고 다시 열기를 눌러 주세요. 타운이라면 F5로 새로고침한 뒤 열어 주세요.';document.getElementById('wc').textContent='계속 안 열리면 이 화면을 찍어 보내 주세요. 확인: '+y.code+(err?', '+err:'')},1000)})()</script>
 <script type="module" src="cloud.js"></script></body></html>
 '''
+html=R(html,'</style></head>','</style><link rel="stylesheet" href="today.css"></head>')
 open(O+'index.html','w',encoding='utf8').write(html)
 # 체험판: 같은 화면에 로그인 대신 demo.js 를 써요 (cloud.js 와 Firebase 를 부르지 않아요)
 demo=R(cut(re.sub(r'<script>/\* 9초.*?</script>\n','',html,flags=re.S),'<section id="gate">','<section id="teacher">',''),'<script type="module" src="cloud.js">','<script type="module" src="demo.js">')
 demo=R(R(demo,'<body data-v="gate">\n','<body data-v="teacher">\n<div id="demo" role="region" aria-label="체험판 안내"></div>\n'),'<title>모리아 교사 수첩</title>','<title>모리아 교사 수첩 체험판</title>')
 open(O+'demo.html','w',encoding='utf8').write(demo)
+# 하이브리드 수첩 미리보기: 체험판과 같은 화면에 today.js, today.css 를 입혀요
+hy=R(R(demo,'<script type="module" src="demo.js">','<script type="module" src="hybrid.js">'),'<div id="demo" role="region" aria-label="체험판 안내"></div>\n','')
+hy=R(hy,'모리아 교사 수첩 체험판</title>','하이브리드 교사 수첩 미리보기</title>')
+open(O+'hybrid.html','w',encoding='utf8').write(hy)
 # ---- js
 
 i=js.index('const LES=()=>');k=js.index('function fix(j){');mid=js[i:k]
@@ -271,4 +276,8 @@ js=R(js," // 안전\n"," const OK=S.kids.filter(k=>k.c===-1&&(k.r||!CTX.roster||
 i=js.index("$('ht2').innerHTML=");j=js.index("if(U.hk>=T.length)",i)
 js=js[:i]+"const HT=[...(sec&&!ME.all?[]:[['care','선생님 돌보기']]),['dept','부서 현황과 보고'],...(CTX.team?[['team','선생님 관리'+(CTX.team.waiting()?' '+CTX.team.waiting():'')]]:[])];if(!HT.some(x=>x[0]===U.h))U.h=HT[0][0];$('ht2').hidden=HT.length<2;$('ht2').innerHTML=HT.map(([v,n])=>chip('hh',v,U.h===v,n)).join('');document.querySelectorAll('#head [data-tab]').forEach(e=>e.hidden=e.dataset.tab!==U.h);"+js[j:]
 js=R(js,"$('ht2').hidden=sec&&!ME.all;","")
+# 하이브리드 수첩(today.js): 교사 화면을 다 그린 뒤에 자료를 넘겨요. CTX.hy 가 없으면 지금 화면 그대로예요
+js=R(js,"const GR={","const GR={home:['home'],all:['all'],")
+js=R(js,"if(ME.r==='t')sfLoad();","if(ME.r==='t')sfLoad();if(CTX.hy)U.t='home';")
+js=R(js," // 부장, 간사\n if(ME.r==='h'"," if(ME.r==='t'&&CTX.hy)CTX.hy({S,U,K,T,DEPT,un,wl,W:week(me),IC,WD,fk,jo,save});\n // 부장, 간사\n if(ME.r==='h'")
 open(O+'notebook.js','w',encoding='utf8').write("/* 모리아 교사 수첩 화면. 로그인과 저장은 cloud.js 가 맡아요 */\n"+js)

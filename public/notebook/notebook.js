@@ -32,7 +32,7 @@ const rec=(v,n,f,list,hide)=>`<div class="rec">${im(f)}<div><b>${esc(n)}</b> <sp
 const chip=(a,v,on,h)=>`<button type="button" data-${a}="${esc(v)}" aria-pressed="${on}">${h}</button>`;
 const none=t=>`<p class="s" style="padding:12px 0">${t}</p>`;
 const g=(v,t,s,b)=>$('g-'+v).innerHTML=`<div><b>${t}</b><span class="s">${s}</span></div><div class="act">${b.map(([l,a],i)=>`<button ${i?'':'class="go"'} data-do="${esc(a)}">${l}</button>`).join('')}</div>`;
-const GR={att:['att'],care:['week','new','visit','pray','safe'],cls:['les','tal','par'],mem:['mem']},LN={week:'챙길 친구',new:'새 친구 정착',visit:'학생 심방',pray:'기도 수첩',safe:'안전 메모',les:'공과 준비',tal:'말씀과 달란트',par:'부모님께 한마디'};
+const GR={home:['home'],all:['all'],att:['att'],care:['week','new','visit','pray','safe'],cls:['les','tal','par'],mem:['mem']},LN={week:'챙길 친구',new:'새 친구 정착',visit:'학생 심방',pray:'기도 수첩',safe:'안전 메모',les:'공과 준비',tal:'말씀과 달란트',par:'부모님께 한마디'};
 const NOW='2026-12-27',STEP=[['환영 연락하기','“와 줘서 고마워” 한마디면 충분해요.'],['반 친구와 이어 주기','곁에서 챙겨 줄 짝꿍을 정해 주세요.'],['부모님과 인사하기','연락해도 되는지 여쭙고 동의를 받아요.'],['등록 축하하기','반 친구들 앞에서 따뜻하게 축하해요.']];
 const al=k=>(S.sf[k.id]||{}).a||'',isNew=k=>S.nf[k.id]&&!S.nf[k.id].s.every(Boolean),nwk=k=>Math.min(4,Math.floor(gap(S.nf[k.id].d)/7)+1),tot=k=>{const t=S.tl[k.id]||{b:0};return t.b+(t.m?2:0)+(t.r?1:0)+(t.h?1:0)};
 const bday=k=>{const m=/(\d+)월 (\d+)일/.exec(k.b||'');if(!m)return 99;const a=y=>(Date.UTC(y,m[1]-1,m[2])-Date.UTC(2026,11,27))/864e5;return a(2026)>=0?a(2026):a(2027)};
@@ -113,6 +113,7 @@ function draw(){
  {const q=K.length,n=q<9?q:Math.ceil(q/Math.ceil(q/8)),m=q<6?q:Math.ceil(q/Math.ceil(q/5));$('line').style.cssText=`--n:${Math.max(n,1)};--m:${Math.max(m,1)}`}
  $('line').innerHTML=K.map(k=>`<button data-mem="${k.id}" class="${k.w==='P'||k.w==='O'?'in':''}"><img src="img/b${fk(k)}.webp" alt=""><span>${esc(k.n)}<small>${{P:'오늘 왔어요',O:'온라인 출석',A:'오늘 못 왔어요'}[k.w]||'출결 적기 전'}</small></span></button>`).join('');
  }
+ if(ME.r==='t'&&CTX.hy)CTX.hy({S,U,K,T,DEPT,un,wl,W:week(me),IC,WD,fk,jo,save});
  // 부장, 간사
  if(ME.r==='h'||ME.r==='s'){
  if(!T.length)g('head','아직 승인된 선생님이 없어요','교육위원회가 선생님을 승인하면 반이 하나씩 나타나요.',[]);
@@ -197,5 +198,5 @@ $('pcopy').onclick=()=>{const c=U.me;navigator.clipboard.writeText($('pmsg').val
 $('hf').onsubmit=e=>{e.preventDefault();if(!$('hd').value)return say('날짜를 골라 주세요');S.tv.push({id:'t'+Date.now(),k:U.hk,t:U.ht,d:$('hd').value,m:$('hm').value.trim()});$('hm').value='';save();say(T[U.hk].n+' 심방을 저장했어요');$('g-head').scrollIntoView({block:'center'})};
 
 /* 바깥(cloud.js)에서 자료를 넣고 저장을 받아 가요 */
-function open_(o){if(o.ME)ME=o.ME;if(o.T)T=o.T;if(o.DEPT!=null)DEPT=o.DEPT;if(o.REPS)REPS=o.REPS;if(o.S)S=o.S;if(o.CTX)CTX=o.CTX;U.r=ME.r==='s'?'s':'h';document.body.dataset.v={t:'teacher',h:'head',s:'head',c:'board'}[ME.r];if(o.fresh){U=U0();U.r=ME.r==='s'?'s':'h';if(ME.r==='t')sfLoad();if(ME.all)U.h='dept'}draw()}
+function open_(o){if(o.ME)ME=o.ME;if(o.T)T=o.T;if(o.DEPT!=null)DEPT=o.DEPT;if(o.REPS)REPS=o.REPS;if(o.S)S=o.S;if(o.CTX)CTX=o.CTX;U.r=ME.r==='s'?'s':'h';document.body.dataset.v={t:'teacher',h:'head',s:'head',c:'board'}[ME.r];if(o.fresh){U=U0();U.r=ME.r==='s'?'s':'h';if(ME.r==='t')sfLoad();if(CTX.hy)U.t='home';if(ME.all)U.h='dept'}draw()}
 export {open_ as show,practice,blank,DS,$,esc,im,say,draw};
