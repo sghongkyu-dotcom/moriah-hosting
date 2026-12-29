@@ -140,6 +140,8 @@ if(n===9)b.innerHTML='<h1>수첩이 아직 안 열려요</h1><p class="lead" id=
 document.getElementById('wait').textContent=y.online?'다시 열기를 눌러 주세요. 그래도 안 열리면 로그아웃했다가 다시 로그인해 주세요.':'인터넷 연결을 확인하고 다시 열기를 눌러 주세요. 타운이라면 F5로 새로고침한 뒤 열어 주세요.';document.getElementById('wc').textContent='계속 안 열리면 이 화면을 찍어 보내 주세요. 확인: '+y.code+(err?', '+err:'')},1000)})()</script>
 <script type="module" src="cloud.js"></script></body></html>
 '''
+html=html.replace(' value="2026-12-27" min="2026-12-01" max="2026-12-31"','').replace('12월에 만난 기록','만난 기록').replace('12월 27일 주일</p>','<span id="bday"></span> 주일</p>').replace(', 날짜는 12월 27일 주일로 맞춰 두었어요.','예요.').replace('아이들은 모두 가상이고예요.','아이들은 모두 가상이에요.')
+assert '12월' not in html,[html[m.start()-60:m.end()+40] for m in re.finditer('12월',html)]
 html=R(html,'</style></head>','</style><link rel="stylesheet" href="today.css"></head>')
 open(O+'index.html','w',encoding='utf8').write(html)
 # 체험판: 같은 화면에 로그인 대신 demo.js 를 써요 (cloud.js 와 Firebase 를 부르지 않아요)
@@ -280,4 +282,60 @@ js=R(js,"$('ht2').hidden=sec&&!ME.all;","")
 js=R(js,"const GR={","const GR={home:['home'],all:['all'],")
 js=R(js,"if(ME.r==='t')sfLoad();","if(ME.r==='t')sfLoad();if(CTX.hy)U.t='home';")
 js=R(js," // 부장, 간사\n if(ME.r==='h'"," if(ME.r==='t'&&CTX.hy)CTX.hy({S,U,K,T,DEPT,un,wl,W:week(me),IC,WD,fk,jo,save});\n // 부장, 간사\n if(ME.r==='h'")
+# 실제 날짜: 주일마다 새 출결이 열리고, 지난 출결은 k.h 뒤에 이어 붙여요. 고정된 12월 27일은 모두 여기서 바꿔요
+i=js.index(",DAYS=['11/22'");j=js.index(";",js.index("ISO=[",i));js=js[:i]+js[j:]
+DATE=r"""/* 날짜. SUN: 이번 주 주일(주일에는 오늘), WK: 부서 보고(rep.d)에 적는 주일. FIRST: 날짜가 고정되어 있던 때의 기록은 이 주일 것이에요 */
+const dd=(s,n)=>new Date(Date.parse(s)+n*864e5).toISOString().slice(0,10),today=()=>{const t=new Date();return new Date(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())).toISOString().slice(0,10)};
+const TODAY=today(),SUN=dd(TODAY,-new Date(TODAY).getUTCDay()),FIRST='2026-12-27',WK=SUN.replace(/-/g,''),MON=SUN.slice(0,8)+'01',DAYS=[5,4,3,2,1,0].map(n=>dd(SUN,-7*n).slice(5).split('-').map(Number).join('/'));
+const wkd=r=>/^\d{8}$/.test(r.d)?r.d.replace(/(....)(..)(..)/,'$1-$2-$3'):FIRST,ago=d=>Math.round((Date.parse(SUN)-Date.parse(d))/6048e5),hh=k=>(k.h||'').slice(-5).padStart(5,'-');
+/* 연습용 자료의 날짜를 이번 주에 맞춰요 */
+const shift=o=>JSON.parse(JSON.stringify(o).replace(/"(\d{4}-\d\d-\d\d)"/g,(_,d)=>`"${dd(d,-7*-ago(FIRST))}"`));
+const nol=()=>({t:'',p:'',v:'',vp:'',q:[],hq:'',b:'',m:[]});
+/* 주일이 바뀌었으면 새 주를 열어요. 바뀐 것이 있으면 true. 기기 날짜가 거꾸로면 아무것도 하지 않아요 */
+function roll(S){let n=ago(S.wk||FIRST);if(n<=0){if(!n)S.wk=SUN;return false}S.wk=SUN;
+ S.kids.forEach(k=>{k.h=((k.h||'').padStart(5,'-')+(k.w||'-')+'-'.repeat(n-1)).slice(-160);k.w='';delete k.nw});
+ Object.values(S.tl).forEach(t=>{t.b=(t.b||0)+(t.m?2:0)+(t.r?1:0)+(t.h?1:0);t.m=t.r=t.h=0});
+ S.les=S.les.map(l=>n>1?[nol(),nol()]:[l[1]||nol(),nol()]);S.subs=S.subs.map(()=>false);S.done={};S.sent={};return true}
+/* 진짜 명단이 들어온 반에서는 예시 공과를 비워요 */
+function real(S){if(!S.kids.some(k=>k.r))return false;const x=LES(),same=l=>x.some(e=>e.t===l.t&&e.v===l.v&&e.m.map(m=>m[0]).join()===l.m.map(m=>m[0]).join());let c=false;S.les=S.les.map(p=>p.map(l=>same(l)?(c=true,nol()):l));return c}
+"""
+js=R(js,"const LES=()=>",DATE+"const LES=()=>")
+js=R(js,"const a=[...k.h,k.w];if(!k.w)a.pop();let n=0;while(a.length&&a[a.length-1]==='A'){a.pop();n++}return{n,from:ISO[a.length]}","const a=[...(k.h||''),k.w||'-'];let n=0,from=SUN;for(let i=a.length-1;i>=0&&'A-'.includes(a[i]);i--)if(a[i]==='A'){n++;from=dd(SUN,-7*(a.length-1-i))}return{n,from}")
+js=R(js,"'PO'.includes(k.h[w])","'PO'.includes(hh(k)[w])")
+js=js.replace("k.h[4]","hh(k)[4]");js=R(js,"[...k.h,k.w].map","[...hh(k),k.w].map")
+js=R(js,"sv:S.visits.filter(v=>K.some(k=>k.id===v.k)).length","sv:S.visits.filter(v=>v.d>=MON&&K.some(k=>k.id===v.k)).length")
+js=R(js,"return{d:DEPT,enr:","return{d:WK,enr:");js=R(js,"tv:S.tv.length,","tv:S.tv.filter(v=>v.d>=MON).length,")
+js=R(js,"(Date.UTC(2026,11,27)-Date.parse(d))","(Date.parse(TODAY)-Date.parse(d))")
+js=R(js,"const NOW='2026-12-27',","const NOW=SUN,")
+js=R(js,"const a=y=>(Date.UTC(y,m[1]-1,m[2])-Date.UTC(2026,11,27))/864e5;return a(2026)>=0?a(2026):a(2027)","const Y=+TODAY.slice(0,4),a=y=>(Date.UTC(y,m[1]-1,m[2])-Date.parse(TODAY))/864e5;return a(Y)>=0?a(Y):a(Y+1)")
+js=R(js,"'12월 심방 전'","'아직 심방 전'")
+js=R(js,"'12월 심방 없음'","'심방 기록 없음'");js=R(js,"<dt>12월 심방</dt>","<dt>심방</dt>")
+js=R(js,"p.ok?0:NOW","p.ok?0:TODAY");js=R(js,"U.pk,d:NOW,m","U.pk,d:TODAY,m")
+js=R(js,"x>0?x+'일 전':'이번 주'","x>0?x+'일 전':'오늘'")
+js=R(js,"['이번 주 12월 27일','다음 주 1월 3일']","['이번 주 '+md(SUN),'다음 주 '+md(dd(SUN,7))]")
+js=R(js,"${T[me].c} · 12월 27일 주일","${T[me].c} · ${md(SUN)} 주일")
+js=R(js,"o.push(`오늘 배운 말씀\\n${A.t} (${A.p})`);","if(A.t)o.push(`오늘 배운 말씀\\n${A.t}${A.p?` (${A.p})`:''}`);")
+js=R(js,"(${A.vp})`","${A.vp?`(${A.vp})`:''}`")
+js=R(js,"<h2>${esc(A.t)}</h2><p class=\"s\">${esc(A.p)}</p>","<h2>${esc(A.t)||'공과를 적어 주세요'}</h2><p class=\"s\">${esc(A.p)||'제목과 본문, 외울 말씀을 적어 두면 부모님께 보낼 글에도 들어가요.'}</p>")
+js=R(js,"<dd class=\"verse\">${esc(A.v)}<br>","<dd class=\"verse\">${esc(A.v)||'아직 적지 않았어요.'}<br>")
+js=R(js,"<ol>${A.q.map(q=>`<li>${esc(q)}</li>`).join('')}</ol>","${A.q.length?`<ol>${A.q.map(q=>`<li>${esc(q)}</li>`).join('')}</ol>`:'아직 적지 않았어요.'}")
+js=R(js,"$('talv').innerHTML=`${esc(L0.v)}<br>","$('talv').innerHTML=`${esc(L0.v)||'공과 준비에 외울 말씀을 적으면 이곳에 보여요.'}<br>")
+js=R(js,"a.t=a.t||'제목을 적어 주세요';","")
+js=R(js,"오늘 배운 말씀으로 글을","이번 주 말씀으로 글을")
+js=R(js," 출결 날짜는 아직 12월 27일 주일로 맞춰져 있어요.'","'")
+js=R(js,"학생 심방은 ${c.sv}번","이번 달 학생 심방은 ${c.sv}번")
+# 교육위원회: 이번 주 보고만 더하고, 지난주 보고는 그래프에만 써요
+js=R(js,"R=DS.map((d,i)=>REPS[i]?{...REPS[i],d}:{d,wait:1}).filter(r=>r.d)","R=DS.map((d,i)=>REPS[i]?wkd(REPS[i])===SUN?{...REPS[i],d}:{d,wait:1,old:wkd(REPS[i]),h:REPS[i].h}:{d,wait:1}).filter(r=>r.d)")
+js=R(js,"'<p class=\"s\">부장님이 보고하면 채워져요.</p>'","`<p class=\"s\">${r.old?`지난 보고는 ${md(r.old)} 주일이에요. 이번 주 보고를 기다려요.`:'부장님이 보고하면 채워져요.'}</p>`")
+js=R(js,"const W=DAYS.map((_,i)=>G.reduce((s,r)=>s+r.h[i],0))","const W=DAYS.map((_,i)=>R.reduce((s,r)=>s+((r.h||[])[i+(r.old?ago(r.old):0)]||0),0))")
+js=R(js,"학생 심방 ${r.sv}번, 교사 심방 ${r.tv}번 했어요.","이번 달에 학생 심방 ${r.sv}번, 교사 심방 ${r.tv}번 했어요.")
+js=R(js,"'번','학생 심방']","'번','이번 달 학생 심방']");js=R(js,"'번','교사 심방']","'번','이번 달 교사 심방']")
+js=R(js,"'[교육위원회 보고] 12월 27일 주일 (연습용 자료)\\n'","`[교육위원회 보고] ${md(SUN)} 주일\\n`")
+js=R(js,"$('bttl').textContent=","$('bday').textContent=md(SUN);$('bttl').textContent=")
+# 연습용 반
+js=R(js,"filter(([k])=>k[0]==='k'));return j}","filter(([k])=>k[0]==='k'));const o=shift(j),b=dd(TODAY,2).split('-');o.wk=SUN;o.kids[6].b=+b[1]+'월 '+ +b[2]+'일';return o}")
+js=R(js,"성탄 발표를","찬양 발표를")
+js=R(js,"CTX.hy({S,","CTX.hy({sun:md(SUN),S,")
+js=R(js,"export {open_ as show,","['vd','hd'].forEach(i=>{$(i).value=$(i).max=TODAY;$(i).min=dd(TODAY,-365)});\nexport {roll,real,shift,today,TODAY,SUN,WK,wkd,open_ as show,")
+assert '2026' not in re.sub(r"'2026-\d\d-\d\d'",'',js) and not re.search('12월(?! \\d+일\')',js),[m.group(0) for m in re.finditer('.{30}(12월(?! \\d+일\')|2026(?!-)).{20}',js)][:9]
 open(O+'notebook.js','w',encoding='utf8').write("/* 모리아 교사 수첩 화면. 로그인과 저장은 cloud.js 가 맡아요 */\n"+js)
