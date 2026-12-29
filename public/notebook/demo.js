@@ -10,6 +10,8 @@ import { calendar } from './cal.js';
 import { leaders } from './care.js';
 import { team } from './team.js';
 
+/* 학생으로 가입한 기기에서는 체험판도 열지 않아요 */
+try { if (JSON.parse(localStorage.getItem('moriahMe') || '{}').role === '학생') location.replace('/notebook/'); } catch (_) {}
 const Q = new URLSearchParams(location.search), inside = Q.has('in') && window.parent !== window;
 /* 초등부 선생님들. 부장 화면의 ‘선생님 관리’에서 승인하면 반이 하나씩 늘어요 */
 const ROOMS = { d4: Object.fromEntries(['소망반', '믿음반', '사랑반', '은혜반'].map((n, i) => ['c' + i, { n, o: i }])) };
