@@ -9,7 +9,7 @@
 
 ## tools/
 
-- `teacher-notebook/build.py`: `draft.html`에서 `public/notebook/index.html`과 `notebook.js`를 만들어요. 두 파일을 직접 고쳤다면 다시 실행할 때 덮어써요. `demo.html`(체험판 화면)과 `hybrid.html`도 함께 만들어져요. `cloud.js`, `demo.js`(체험판), `setup.js`(초기 세팅), `cal.js`(캘린더), `care.js`(부장·간사 돌봄), `team.js`(부장·간사의 선생님 관리), `today.js`와 `today.css`(하이브리드 수첩의 오늘 화면, 메뉴, 컨디션. 아직 미리보기 `hybrid.html`에서만 써요), `hybrid.js`(그 미리보기), `themes.js`(하이브리드 수첩의 풍경 테마), `scene.js`(캘린더 배경 그림), `design.js`는 직접 고치는 파일이에요.
+- `teacher-notebook/build.py`: `draft.html`에서 `public/notebook/index.html`과 `notebook.js`를 만들어요. 두 파일을 직접 고쳤다면 다시 실행할 때 덮어써요. `demo.html`(체험판 화면)과 `hybrid.html`도 함께 만들어져요. `cloud.js`, `demo.js`(체험판), `setup.js`(초기 세팅), `cal.js`(캘린더), `care.js`(부장·간사 돌봄), `team.js`(부장·간사의 선생님 관리), `today.js`와 `today.css`(교사의 오늘 화면, 메뉴, 컨디션, 부장 화면의 기도 부탁), `themes.js`(풍경 테마), `hybrid.js`(교사 화면만 보는 미리보기 `hybrid.html`), `scene.js`(캘린더 배경 그림), `design.js`는 직접 고치는 파일이에요.
 - `teacher-notebook/character-source/`: 수첩 캐릭터 그림의 3D 원본.
 - `teacher-notebook/cover-source/`: 수첩 표지 사진(`public/notebook/img/nb-*.webp`)을 굽는 도구. 그림은 `public/notebook/design.js`에 있어요.
 - `teacher-notebook/theme-source/`: 풍경 테마 그림(`public/notebook/img/th-*.webp`)을 3D로 빚어 굽는 도구. `pip install bpy` 뒤 이 폴더에서 `python3 lake.py x`(확인용 작은 그림은 `x q`)로 `/tmp/fb/th/`에 굽고, `python3 web.py`로 WebP를 만들어요.

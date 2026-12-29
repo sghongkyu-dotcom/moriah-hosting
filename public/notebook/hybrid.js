@@ -13,6 +13,7 @@ const look = () => applyLook(design);
 function open(s) { S = s; show({ S, fresh: true, DEPT: '초등부', T: [{ n: '한결 선생님', c: '소망반', f: 13 }], ME: { r: 't', n: '한결' }, CTX: { save: v => { S = v; }, hy: paint } }); cal.stop(); cal.start(); }
 
 const bar = document.createElement('div'); bar.id = 'ydemo'; bar.className = 'w'; bar.innerHTML = '<b>미리보기</b><span>적은 내용은 저장되지 않아요</span><button id="yre">처음부터</button>'; document.body.prepend(bar);
+$('out').hidden = true;
 $('yre').onclick = () => { days = events(); open(sample()); say('처음 모습으로 되돌렸어요'); };
 $('fnote').textContent = '미리보기예요. 아이들과 선생님은 모두 가상이고, 출결 날짜는 12월 27일 주일로 맞춰 두었어요.';
 const dz = document.createElement('dialog'); dz.id = 'dz'; dz.setAttribute('aria-label', '수첩 테마'); document.body.append(dz);

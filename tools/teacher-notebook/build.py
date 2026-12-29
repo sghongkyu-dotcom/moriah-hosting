@@ -140,6 +140,7 @@ if(n===9)b.innerHTML='<h1>수첩이 아직 안 열려요</h1><p class="lead" id=
 document.getElementById('wait').textContent=y.online?'다시 열기를 눌러 주세요. 그래도 안 열리면 로그아웃했다가 다시 로그인해 주세요.':'인터넷 연결을 확인하고 다시 열기를 눌러 주세요. 타운이라면 F5로 새로고침한 뒤 열어 주세요.';document.getElementById('wc').textContent='계속 안 열리면 이 화면을 찍어 보내 주세요. 확인: '+y.code+(err?', '+err:'')},1000)})()</script>
 <script type="module" src="cloud.js"></script></body></html>
 '''
+html=R(html,'</style></head>','</style><link rel="stylesheet" href="today.css"></head>')
 open(O+'index.html','w',encoding='utf8').write(html)
 # 체험판: 같은 화면에 로그인 대신 demo.js 를 써요 (cloud.js 와 Firebase 를 부르지 않아요)
 demo=R(cut(re.sub(r'<script>/\* 9초.*?</script>\n','',html,flags=re.S),'<section id="gate">','<section id="teacher">',''),'<script type="module" src="cloud.js">','<script type="module" src="demo.js">')
@@ -147,7 +148,7 @@ demo=R(R(demo,'<body data-v="gate">\n','<body data-v="teacher">\n<div id="demo" 
 open(O+'demo.html','w',encoding='utf8').write(demo)
 # 하이브리드 수첩 미리보기: 체험판과 같은 화면에 today.js, today.css 를 입혀요
 hy=R(R(demo,'<script type="module" src="demo.js">','<script type="module" src="hybrid.js">'),'<div id="demo" role="region" aria-label="체험판 안내"></div>\n','')
-hy=R(R(hy,'모리아 교사 수첩 체험판</title>','하이브리드 교사 수첩 미리보기</title>'),'</style></head>','</style><link rel="stylesheet" href="today.css"></head>')
+hy=R(hy,'모리아 교사 수첩 체험판</title>','하이브리드 교사 수첩 미리보기</title>')
 open(O+'hybrid.html','w',encoding='utf8').write(hy)
 # ---- js
 

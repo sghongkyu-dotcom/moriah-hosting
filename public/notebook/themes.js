@@ -19,7 +19,7 @@ const fx = ({ fx: [k, n], c }) => Array.from({ length: n }, (_, i) => { const r 
 
 let now;
 export function applyLook(id) {
-  const t = theme(id), b = document.getElementById('yb'), old = document.getElementById('ysc'); applyDesign(t || id); now = t;
+  const t = theme(id), b = document.getElementById('yb'), old = document.getElementById('ysc'); if (!b) return applyDesign(id); applyDesign(t || id); now = t;
   old?.remove(); b.classList.toggle('th', !!t); if (!t) return;
   const e = document.createElement('div'); e.id = 'ysc'; e.style.setProperty('--at', t.at + '%');
   e.innerHTML = `${layer(`<img class="fix" src="img/th-${t.id}.webp" alt="">`)}<u></u>${layer(fx(t))}${pause('data-g="still"')}`; e.lastElementChild.previousElementSibling.classList.add('yfx'); b.prepend(e);
