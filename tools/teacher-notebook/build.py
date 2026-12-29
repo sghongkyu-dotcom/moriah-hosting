@@ -143,7 +143,10 @@ document.getElementById('wait').textContent=y.online?'다시 열기를 눌러 �
 html=R(html,'body[data-v=board].set #board>.w>:not(','body[data-v=board].set #board>.w:not(#yh,#ball)>:not(')
 html=html.replace(' value="2026-12-27" min="2026-12-01" max="2026-12-31"','').replace('12월에 만난 기록','만난 기록').replace('12월 27일 주일</p>','<span id="bday"></span> 주일</p>').replace(', 날짜는 12월 27일 주일로 맞춰 두었어요.','예요.').replace('아이들은 모두 가상이고예요.','아이들은 모두 가상이에요.')
 assert '12월' not in html,[html[m.start()-60:m.end()+40] for m in re.finditer('12월',html)]
-html=R(html,'</style></head>','</style><link rel="stylesheet" href="today.css"></head>')
+# 주소 뒤 번호는 today.css 내용에서 나와요. 내용이 바뀌면 브라우저가 예전 모양을 쓰지 않고 새로 받아요
+import hashlib
+cssv=hashlib.md5(open(O+'today.css','rb').read()).hexdigest()[:8]
+html=R(html,'</style></head>',f'</style><link rel="stylesheet" href="today.css?v={cssv}"></head>')
 open(O+'index.html','w',encoding='utf8').write(html)
 # 체험판: 같은 화면에 로그인 대신 demo.js 를 써요 (cloud.js 와 Firebase 를 부르지 않아요)
 demo=R(cut(re.sub(r'<script>/\* 9초.*?</script>\n','',html,flags=re.S),'<section id="gate">','<section id="teacher">',''),'<script type="module" src="cloud.js">','<script type="module" src="demo.js">')

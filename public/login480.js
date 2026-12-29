@@ -85,8 +85,8 @@ export function loginMenu({ net, must = false }) {
     yes() { answer?.(true); }, no() { answer?.(false); }, out() { mode = 'out'; draw(); }, stay() { mode = ''; draw(); },
     async bye() { await net.Au.signOut(net.auth); location.reload(); }, outside: openOutside, book() { location.href = '/notebook/'; } };
   // 승인된 분께는 '열기', 내 정보에 교회학교나 교육위원회 직분을 적은 분께는 '신청하기'를 보여 줘요
-  const look = async () => { const u = user(); if (!isGoogle(u)) return; const get = p => net.D.get(net.D.ref(net.db, p + '/' + u.uid)).then(s => s.val(), () => null), [m, p] = await Promise.all([get('tn/mem'), get('profile')]);
-    teacher = m ? 'open' : ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'].includes(p?.role) ? 'new' : ''; draw(); };
+  const look = async () => { const u = user(); if (!isGoogle(u)) return; const get = p => net.D.get(net.D.ref(net.db, p + '/' + u.uid)).then(s => s.val(), () => null), [m, p, k] = await Promise.all([get('tn/mem'), get('profile'), get('tn/stu')]);
+    teacher = m ? 'open' : k === true ? '' : ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'].includes(p?.role) ? 'new' : ''; draw(); };
   box.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) act[b.dataset.l](); });
   if (must) enter.hidden = true;
   net.ready.then(() => { draw(); if (net.ok === true) look(); });

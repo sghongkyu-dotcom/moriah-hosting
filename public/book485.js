@@ -21,11 +21,12 @@ export function initBook({ net, app, ME, ask }) {
     menu.textContent = '📒 ' + t + (state === 'wait' ? ' (승인 대기)' : ''); bag.innerHTML = `<span>📒</span><div><b>${t}</b><i>${d}</i></div>`;
   };
   async function refresh() {
-    const mine = ROLES.includes(ME.d.role) ? 'new' : ''; let m = null, a = null;
-    if (net.ok === true && isGoogle()) { const get = p => net.D.get(net.D.ref(net.db, `tn/${p}/${net.auth.currentUser.uid}`)).then(s => s.val(), () => null); [m, a] = await Promise.all([get('mem'), get('apply')]); }
-    state = m ? 'open' : a ? 'wait' : mine; draw();
+    const mine = ROLES.includes(ME.d.role) ? 'new' : ''; let m = null, a = null, k = null;
+    if (net.ok === true && isGoogle()) { const get = p => net.D.get(net.D.ref(net.db, `tn/${p}/${net.auth.currentUser.uid}`)).then(s => s.val(), () => null); [m, a, k] = await Promise.all([get('mem'), get('apply'), get('stu')]); }
+    state = m ? 'open' : k === true || ME.d.role === '학생' ? '' : a ? 'wait' : mine; draw();
   }
   async function open() {
+    if (!state) return;   // 학생에게는 열리지 않아요
     $('mMenu').classList.remove('open'); if (ME.open) ME.close();
     if (!isGoogle()) { app.menuOpen = false; if (await ask('교사 수첩은 구글 로그인이 필요해요.\n시작 화면으로 가서 로그인할까요?', { ok: '시작 화면으로', no: '나중에' })) location.reload(); return; }
     const f = document.createElement('iframe'); f.src = '/notebook/'; f.title = '교사 수첩'; box.append(f); box.classList.add('show'); app.menuOpen = true; box.querySelector('button').focus();

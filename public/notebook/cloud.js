@@ -11,7 +11,7 @@ import { calendar } from './cal.js';
 import { leaders } from './care.js';
 import { team as crew } from './team.js';
 import { scene, high, layer, pause, flip } from './scene.js';
-import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=486';
+import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=488';
 
 const CFG = { apiKey: 'AIzaSyBBi4knpiuJzxgm_LuTi2n7-28bNEjmA7o', authDomain: 'sipuna-moriah.firebaseapp.com', databaseURL: 'https://sipuna-moriah-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'sipuna-moriah', appId: '1:326714319977:web:3693c5c6962a0f5687eef8' };
 const FB = n => `https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}.js`;
@@ -26,7 +26,7 @@ const at = p => D.ref(db, 'tn/' + p);
 const bad = new Set(); let online = false;   // bad: 읽지 못한 곳
 const listen = (p, f, q) => { offs.push(D.onValue(q || at(p), s => { bad.delete(p); f(s.val()); }, e => { console.warn(p, e.code); bad.add(p); f(null, e); })); };
 /* 수첩이 오래 안 열릴 때 index.html 의 안내에 붙는 확인 번호. 이름이나 계정은 넣지 않아요 */
-window.tnWhy = () => ({ online, code: [online ? '연결됨' : '연결 안 됨', user ? '로그인됨' : auth ? '로그인 확인 중' : '준비 중', user ? [['회원', gotM], ['위원', gotA], ['관리', gotT], ['신청', gotP], ['정보', gotF]].filter(x => !x[1]).map(x => x[0] + ' 기다림').join(' ') : '', mem ? '역할 ' + mem.r : '', [...bad].map(p => p.split('/')[0] + ' 막힘').join(' ')].filter(Boolean).join(', ') });
+window.tnWhy = () => ({ online, code: [online ? '연결됨' : '연결 안 됨', user ? '로그인됨' : auth ? '로그인 확인 중' : '준비 중', user ? [['회원', gotM], ['위원', gotA], ['관리', gotT], ['신청', gotP], ['정보', gotF], ['학생', gotS]].filter(x => !x[1]).map(x => x[0] + ' 기다림').join(' ') : '', mem ? '역할 ' + mem.r : '', [...bad].map(p => p.split('/')[0] + ' 막힘').join(' ')].filter(Boolean).join(', ') });
 const stop = () => { offs.forEach(f => f()); offs = []; };
 const DS0 = [...DS]; let rooms = {};   // DS0: 처음 부서 이름 (게임의 소속과 같아요), rooms: 교육위원회가 만든 반
 const taken = (d, k) => vals(people).some(([, a]) => a.r === 't' && a.d === d && a.k === k);
@@ -153,15 +153,21 @@ async function claim() {
 
 /* ---------- 역할에 맞는 수첩 열기 ---------- */
 /* isAdmin: 교육위원, isTop: 그중 최고관리자(승인, 권한 거두기, 초기 세팅). 새 규칙을 게시하기 전(older)에는 예전처럼 모든 교육위원이 해요 */
-let applied, isAdmin, isTop, older, gotM, gotA, gotT, gotP, gotF, opened = '';
+let applied, isAdmin, isTop, older, gotM, gotA, gotT, gotP, gotF, gotS, stu = null, opened = '';
+/* 학생으로 가입한 계정: 신청서도 체험판도 보여 주지 않아요. stu 가 false 면 최고관리자가 풀어 준 선생님이에요 */
+const isKid = () => stu === true || (stu !== false && prof.kid);
+function kidGate() {
+  demoEnd(); gate(`<h1>선생님만 쓰는 수첩이에요</h1><p class="lead">학생 계정으로는 열 수 없어요. 모리아 타운에서 만나요!</p>${window.parent === window ? '<p style="margin-top:20px;text-align:center"><button class="go" data-g="town">모리아 타운으로 가기</button></p>' : ''}<p class="note">선생님인데 학생으로 가입했다면 교육위원회에 말씀해 주세요. 풀어 드리면 신청할 수 있어요.</p><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
+}
 function route() {
-  if (!gotM || !gotA || !gotT || !gotP || !gotF) return;
+  if (!gotM || !gotA || !gotT || !gotP || !gotF || !gotS) return;
   if (older) isTop = isAdmin;
   const lost = !isAdmin && mem?.r === 'c', key = isAdmin ? 'c' + (isTop ? '!' : '') : mem && !lost ? [mem.r, mem.d, mem.c, mem.k, mem.n, mem.f, DS[+(mem.d || 'd0')[1]]].join('|') : '';
   if (key && key === opened) return;
   if (opened) { opened = ''; return enter(); }     // 권한이 바뀌면 처음부터 다시 연결
   if (key) { if (demoEnd()) { history.back(); setTimeout(() => say('승인됐어요. 이제 진짜 내 수첩이에요'), 300); } calOn(); pics({}); again = () => {}; photoOn(); opened = key; form = null; $('dlg').open && $('dlg').close(); return isAdmin ? committee() : mem.r === 't' ? teacher() : leader(); }
   if (lost) return lostSeat();
+  if (isKid()) { form = null; return kidGate(); }
   if (applied && !form) waiting(applied); else applyForm();
 }
 const take = u => { const v = u && !u.isAnonymous ? u : null; if (v && user && v.uid === user.uid) return; user = v; form = null; enter(); };   // 게임 손님(익명)은 로그인 전으로 봐요
@@ -175,15 +181,16 @@ function calOn() {
 }
 function enter() {
   document.body.classList.remove('set'); end();
-  stop(); cal.stop(); mem = applied = null; bad.clear(); isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = false; prof = {}; opened = chosen = ''; photos = {}; asked.clear(); later.clear(); canPic = false; onPhoto(null); pics({});
+  stop(); cal.stop(); mem = applied = null; bad.clear(); isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = gotS = false; stu = null; prof = {}; opened = chosen = ''; photos = {}; asked.clear(); later.clear(); canPic = false; onPhoto(null); pics({});
   if (!user) { setDesign(); return login(); }
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
-  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(chosen = v.nb || ''); const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); gotF = true; route(); };
+  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(chosen = v.nb || ''); const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); prof.kid = v.role === '학생'; if (prof.kid) prof.r = undefined; gotF = true; route(); };
   D.get(D.ref(db, 'profile/' + u.uid)).then(seen, () => seen()); setTimeout(seen, 3000);
   listen('room', v => { rooms = v || {}; if (form && $('af')) { keep(); applyForm(); } else if (isTop && tool) { tool.refresh(); admin(); } else if (opened) tm.rooms(); });
   listen('admins/' + user.uid, v => { isAdmin = v === true; gotA = true; route(); });
   listen('top/' + user.uid, (v, e) => { older = !!e; isTop = v === true; gotT = true; route(); });
   listen('mem/' + user.uid, v => { mem = v; gotM = true; route(); });
+  listen('stu/' + user.uid, v => { if (gotS && stu === true && v !== true) return enter(); stu = v; gotS = true; route(); });   // 풀리면 반 목록부터 다시 읽어요
   listen('apply/' + user.uid, v => { applied = v; gotP = true; route(); });
 }
 const fail = e => { console.warn(e); say('저장하지 못했어요. 인터넷 연결을 확인해 주세요'); };
@@ -281,6 +288,7 @@ function leader() {
 }
 
 /* 교육위원회: 한꺼번에 승인하고, 부서별 숫자를 봐요 */
+let locks = {}, kidN = {}, openKids = false;   // 학생으로 가입한 계정과 그 이름
 let tops = {}, tool = null, kids = null, locked = false, tab = 'now', ask = {}, people = {}, off = new Set(), names = '', openList = false, armed = '';
 const known = a => names.split('\n').some(l => { const x = l.replace(/\s/g, ''); return x.includes(a.n.replace(/\s/g, '')) && (a.r === 'c' || x.includes(same(DS[+a.d[1]]))); });
 const row = (u, a, extra) => `${im(face(u, a.f))}<div><b>${esc(a.n)}</b><span class="s">${esc(roleText(a))}</span></div>${extra}`;
@@ -290,8 +298,8 @@ function admin() {
   const keepNames = $('names') && document.activeElement === $('names') ? $('names').value : null;
   $('admin').innerHTML = `<div class="card"><div class="head"><div><h2>승인을 기다리는 선생님</h2><p class="s">${L.length ? '빼고 싶은 분은 체크를 풀어 주세요.' : '새로 신청하면 이곳에 바로 나타나요.'}</p></div>${L.length ? `<button class="go" data-g="approve" ${n ? '' : 'disabled'}>${n}명 한꺼번에 승인하기</button>` : ''}</div>${groups.map(([g, l]) => `<div class="gp"><h3>${g} ${l.length}명</h3>${l.map(([u, a]) => `<label class="ap"><input type="checkbox" data-u="${esc(u)}" ${off.has(u) ? '' : 'checked'}>${row(u, a, `${names ? `<span class="tag ${known(a) ? '' : 'no'}">${known(a) ? '명단과 맞아요' : '명단에 없어요'}</span>` : ''}${a.r === 't' ? '' : `<span class="tag no">${ROLE[a.r]} 권한</span>`}${a.r === 't' && a.k && taken(a.d, a.k) ? '<span class="tag no">담임이 이미 있어요</span>' : ''}`)}</label>`).join('')}</div>`).join('')}
 <details id="dl" ${openList ? 'open' : ''}><summary>선생님 명단과 초대 링크</summary><label class="fld"><b>선생님 명단</b><textarea id="names" rows="5" maxlength="6000" placeholder="한 줄에 한 분씩 적어 주세요. 예: 초등부 홍길동">${esc(keepNames ?? names)}</textarea></label><div class="act" style="margin-top:10px"><button data-g="names">명단 저장하기</button></div><p class="s" style="margin:16px 0 8px">부서를 누르면 부서가 미리 골라진 초대 링크를 복사해요.</p><div class="chips">${DS.map((x, i) => x && `<button data-g="link:${i + 1}">${esc(x)}</button>`).join('')}</div><label class="ck"><input type="checkbox" id="kk" ${cfg.kakao ? 'checked' : ''}><span><b>카카오 로그인 버튼 보이기</b><span class="s">카카오 연결을 마친 뒤에 켜 주세요.</span></span></label></details>
-<details id="dm"><summary>승인한 선생님 ${M.length}명</summary>${M.map(([u, a]) => `<div class="ap" style="cursor:auto">${row(u, a, tops[u] || u === user.uid ? (older ? '' : '<span class="tag">최고관리자</span>') : `<button data-g="revoke:${esc(u)}">${armed === u ? '정말 거두기' : '권한 거두기'}</button>`)}</div>`).join('') || '<p class="s">아직 없어요.</p>'}</details></div>`;
-  if (keepNames != null) $('names').focus(); if (armed) $('dm').open = true;
+<details id="dm"><summary>승인한 선생님 ${M.length}명</summary>${M.map(([u, a]) => `<div class="ap" style="cursor:auto">${row(u, a, tops[u] || u === user.uid ? (older ? '' : '<span class="tag">최고관리자</span>') : `<button data-g="revoke:${esc(u)}">${armed === u ? '정말 거두기' : '권한 거두기'}</button>`)}</div>`).join('') || '<p class="s">아직 없어요.</p>'}</details>${kidList()}</div>`;
+  if (keepNames != null) $('names').focus(); if (armed) $(armed[0] === 'k' && locks[armed.slice(1)] ? 'dk' : 'dm').open = true; $('dk').ontoggle = () => { openKids = $('dk').open; if (openKids) kidNames(); };
 }
 /* 부장님, 간사님을 돌본 기록: 교육위원이 함께 보고, 고치기와 지우기는 적은 사람만 해요 */
 let notes = {};
@@ -306,6 +314,7 @@ function committee() {
   if (!older) { notes = {}; lead.reset(); listen('care', v => { notes = v || {}; lead.refresh(); }); }
   listen('mem', v => { people = v || {}; admin(); if (!older) lead.refresh(); if (isTop && tab === 'set') tool.refresh(); loadFaces(Object.keys(people), () => { admin(); if (!older) lead.refresh(); }); });
   if (!isTop) return;
+  locks = {}; listen('stu', v => { locks = v || {}; if (openKids) kidNames(); admin(); });
   tool = tool || setup({ rooms: () => rooms, kids: () => kids || {}, ready: () => !!kids || locked, people: () => people, ask: () => ask, denied: () => locked, save: up => D.update(at(''), up) });
   if (applied) { const { t, ...m } = applied; D.update(at(''), { ['mem/' + user.uid]: m, ['apply/' + user.uid]: null }).catch(fail); }   // 콘솔에서 등록한 첫 위원의 신청 정리
   listen('apply', v => { const was = ask; ask = v || {}; if (names) vals(ask).forEach(([u, a]) => { if (!was[u] && !known(a)) off.add(u); }); view(); loadFaces(Object.keys(ask), admin); });
@@ -345,6 +354,15 @@ async function approve() {
   if (!n) return say(no);
   try { await D.update(at(''), up); say(`${n}명을 승인했어요${no ? '. ' + no : ''}`); } catch (e) { fail(e); }
 }
+/* 학생으로 가입한 계정. 잘못 고른 선생님만 풀어 줘요 */
+const kidList = () => { const K = vals(locks).filter(([, v]) => v === true).map(([u]) => [u, kidN[u]]).sort((a, b) => String(a[1]?.n || '').localeCompare(b[1]?.n || '', 'ko'));
+  return `<details id="dk" ${openKids ? 'open' : ''}><summary>학생으로 가입한 계정 ${K.length}명</summary><p class="s" style="margin-bottom:8px">학생은 교사 수첩을 신청하거나 볼 수 없어요. 선생님이 잘못 고른 경우에만 풀어 주세요.</p>${K.map(([u, p]) => `<div class="ap" style="cursor:auto">${im(faces[u] >= 0 ? faces[u] : 13)}<div><b>${esc(p?.n || '이름 없음')}</b><span class="s">${esc(p?.dept || '')} 학생</span></div><button data-g="unkid:${esc(u)}">${armed === 'k' + u ? '정말 풀기' : '선생님으로 풀기'}</button></div>`).join('') || '<p class="s">아직 없어요.</p>'}</details>`; };
+function kidNames() { const L = Object.keys(locks).filter(u => locks[u] === true && !(u in kidN)); L.forEach(u => { kidN[u] = null; }); if (!L.length) return;
+  Promise.all(L.map(u => D.get(D.ref(db, 'profile/' + u)).then(s => { const v = s.val() || {}; kidN[u] = { n: String(v.n || ''), dept: String(v.dept || '') }; faces[u] = CHARS.indexOf(v.c); }, () => {}))).then(admin); }
+async function unkid(u) {
+  if (armed !== 'k' + u) { armed = 'k' + u; admin(); say('한 번 더 누르면 이 계정이 교사 수첩을 신청할 수 있어요'); setTimeout(() => { if (armed === 'k' + u) { armed = ''; admin(); } }, 6000); return; }
+  armed = ''; try { await D.set(at('stu/' + u), false); say('풀었어요. 이제 교사 수첩을 신청할 수 있어요'); } catch (e) { fail(e); }
+}
 async function revoke(u) {
   if (armed !== u) { armed = u; admin(); say('한 번 더 누르면 권한과 그 선생님이 적은 기록이 지워져요'); setTimeout(() => { if (armed === u) { armed = ''; admin(); } }, 6000); return; }
   armed = ''; const a = people[u], up = { ['mem/' + u]: null, ['priv/' + u]: null }; if (a.r === 'c') up['admins/' + u] = null; if (a.r === 't') { up[`dept/${a.d}/${u}`] = null; up[`cls/${a.d}/${u}`] = null; }
@@ -355,7 +373,7 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 /* ---------- 누르기 ---------- */
 const ACT = {
   google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); },
-  again: () => location.reload(), demo, dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke,
+  again: () => location.reload(), demo, dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke, unkid, town: () => { location.href = '/'; },
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
 };
