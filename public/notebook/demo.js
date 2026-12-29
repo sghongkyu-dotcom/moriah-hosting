@@ -1,10 +1,11 @@
 /* 모리아 교사 수첩 체험판: 등록하기 전에 눌러 보고 적어 보는 예시 수첩 (demo.html)
    로그인과 데이터베이스를 아예 불러오지 않아요. 아이들과 선생님은 모두 가상이고, 적은 내용은 이 창에만 있다가 사라져요.
    수첩 안에서 열면(?in=1) ‘나가기’가 원래 화면으로 돌아가고, 주소로 바로 열면 로그인 화면으로 가요. */
-import { show, practice, shift, WK, $, say } from './notebook.js';
+import { pics, PIC, show, practice, shift, WK, $, say, draw } from './notebook.js';
 import { cover, picker, applyDesign } from './design.js';
 import { applyLook, looks } from './themes.js';
-import { start, end, paint as today, hugs } from './today.js';
+import { start, end, paint as today, hugs, onPhoto } from './today.js';
+import { url, pick } from './photo.js';
 import { calendar } from './cal.js';
 import { leaders } from './care.js';
 import { team } from './team.js';
@@ -15,7 +16,7 @@ const ROOMS = { d4: Object.fromEntries(['소망반', '믿음반', '사랑반', '
 const crew0 = () => ({ mem: { u0: { n: '한결', r: 't', d: 'd4', c: '소망반', k: 'c0', f: 13 }, u1: { n: '온유', r: 't', d: 'd4', c: '믿음반', k: 'c1', f: 16 }, u2: { n: '다온', r: 't', d: 'd4', c: '사랑반', k: 'c2', f: 15 } }, apply: { u3: { n: '새봄', r: 't', d: 'd4', c: '은혜반', f: 16, t: 1 } }, pre: { p1: { n: '새봄', c: '은혜반', k: 'c3' }, p2: { n: '나린', c: '보조 교사' } } });
 let crew = crew0(), T = [];
 const seats = () => { T = Object.entries(crew.mem).map(([u, a]) => ({ n: a.n + ' 선생님', c: a.c, f: a.f })); T.forEach((_, i) => { if (S.subs[i] == null) { S.subs[i] = false; S.les[i] = JSON.parse(JSON.stringify(S.les[0])); } }); };
-const tm = team({ d: () => 'd4', rooms: () => ROOMS, mem: () => crew.mem, ask: () => crew.apply, pre: () => crew.pre, face: (u, f) => f, link: () => say('체험판에서는 초대 링크를 복사하지 않아요'), save: async up => { Object.entries(up).forEach(([p, v]) => { const [a, b, c] = p.split('/'); if (a === 'dept') return; const id = a === 'pre' ? c : b; if (v) crew[a][id] = v; else delete crew[a][id]; }); seats(); setTimeout(() => show({ T, S })); } });
+const tm = team({ d: () => 'd4', rooms: () => ROOMS, mem: () => crew.mem, ask: () => crew.apply, pre: () => crew.pre, rename: () => true, face: (u, f) => f, link: () => say('체험판에서는 초대 링크를 복사하지 않아요'), save: async up => { Object.entries(up).forEach(([p, v]) => { const [a, b, c] = p.split('/'); const f = p.split('/')[3]; if (a === 'room') { ROOMS.d4[c].n = v; return; } if (a === 'dept') return; const id = a === 'pre' ? c : b; if (a === 'mem' && c) { crew.mem[b].c = v; return; } if (f) { crew.pre[c].c = v; return; } if (v) crew[a][id] = v; else delete crew[a][id]; }); seats(); setTimeout(() => show({ T, S })); } });
 
 /* ---------- 예시 자료 ---------- */
 const MORE = [[1, '하람', 'PPPPA', 'A', '4월 2일', 17], [1, '나래', 'APPAP', 'P', '8월 19일', 14], [1, '도담', 'PPPAP', 'P', '10월 5일', 9], [1, '마루', 'PPAPP', 'P', '2월 11일', 18], [1, '보람', 'PAPPP', 'O', '6월 24일', 10], [1, '시온', 'APPPP', 'P', '3월 30일', 11], [2, '라온', 'PPPAA', 'A', '9월 17일', 9], [2, '로아', 'PPAPP', 'P', '5월 1일', 10], [2, '슬기', 'PPAPP', 'P', '1월 22일', 14], [2, '해솔', 'PAPPP', 'P', '11월 13일', 18], [2, '이든', 'PPPPP', 'P', '8월 6일', 12]];
@@ -49,6 +50,10 @@ function memos() {
   const t = Date.now(), a = n => { const d = new Date(t - n * 864e5); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); }, o = (u, n, how, m, x, w, wn) => ({ n: PEOPLE[u].n, d: PEOPLE[u].d, r: PEOPLE[u].r, t: how, a: a(n), m, x, w, wn, at: t - n * 864e5 });
   return { l1: o('u1', 3, '만남', '발표회를 마치고 많이 지쳐 보였어요. 차를 마시며 수고에 감사를 전했어요.', '새해 첫 주에 식사하기', 'w2', '다솜'), l2: o('u3', 12, '전화', '새 선생님을 찾는 일이 고민이래요. 함께 기도하기로 했어요.', '교사 추천받아 전하기', 'me', '나루'), l3: o('u4', 41, '방문', '이사한 집을 찾아가 예배드리고 축복했어요.', '', 'w2', '다솜') };
 }
+/* 사진도 이 창에만 있어요 */
+const mine = {}, NOTE = '체험판이라 사진은 어디에도 저장되지 않고, 창을 닫으면 사라져요.';
+const photo = async (i, n) => { const v = await pick({ title: n + ' 사진', note: NOTE, has: !!PIC[i] }); if (v === undefined) return false; pics({ ...PIC, [i]: url(v) }); draw(); say(v ? n + ' 사진을 넣었어요' : '사진을 지웠어요'); return true; };
+onPhoto(async () => { const v = await pick({ title: '내 프로필 사진', note: NOTE, has: !!mine[role] }); if (v === undefined) return; mine[role] = url(v); if (role === 't') crew.mem.u0.f = mine.t || 13; open(role); say(v ? '프로필 사진을 바꿨어요' : '사진을 지웠어요'); });
 let S = sample(), days = events(), notes = memos(), role = '';
 const NAME = { t: '교사', h: '부장', c: '교육위원회' };
 const cal = calendar({ data: () => days, denied: () => false, me: () => ({ n: '체험', d: role === 'c' ? '' : 'd4', board: role === 'c' }), save: async up => { Object.entries(up).forEach(([p, v]) => { const [s, id] = p.split('/'); days[s] = days[s] || {}; if (v) days[s][id] = v; else delete days[s][id]; }); } });
@@ -64,7 +69,7 @@ function open(r) {
   end(); start(r); paint(); tab('now');
   seats(); if (r === 'h') { tm.reset(); hugs(S.cd ? Object.entries(S.cd).filter(([, c]) => c.s).slice(-1).map(([a, c]) => ({ i: 0, n: T[0].n, c: T[0].c, f: T[0].f, o: { ...c.s, a } })) : [], true); }
   // save 는 화면의 안내 글만 바꿔요. 저장하는 곳은 없어요
-  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, f: r === 'h' ? 15 : 20, n: r === 't' ? crew.mem.u0.n : r === 'h' ? '가온' : '나루' }, CTX: { save: v => { S = v; hint(); }, team: r === 'h' ? tm : null, hy: today, tab } });
+  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, f: mine[r] || (r === 'h' ? 15 : 20), n: r === 't' ? crew.mem.u0.n : r === 'h' ? '가온' : '나루' }, CTX: { demo: 1, photo, save: v => { S = v; hint(); }, team: r === 'h' ? tm : null, hy: today, tab } });
   if (r === 'c') lead.reset(); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
 }
 function tab(k) {
@@ -80,7 +85,7 @@ $('demo').innerHTML = `<div class="w"><p><b>체험판</b><span>적은 내용은 
 $('demo').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.r) open(b.dataset.r);
-  else if ('r0' in b.dataset) { S = sample(); days = events(); notes = memos(); crew = crew0(); open(role); say('처음 모습으로 되돌렸어요'); }
+  else if ('r0' in b.dataset) { S = sample(); days = events(); notes = memos(); crew = crew0(); pics({}); ['t', 'h', 'c'].forEach(k => delete mine[k]); open(role); say('처음 모습으로 되돌렸어요'); }
   else if (inside) window.parent.postMessage('tn-demo-exit', location.origin);
   else location.href = './';
 };
