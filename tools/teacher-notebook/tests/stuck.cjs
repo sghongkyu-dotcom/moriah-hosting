@@ -1,0 +1,16 @@
+const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const P=path.join(__dirname,'../../../public');
+const mt={'.html':'text/html','.js':'text/javascript','.webp':'image/webp'};http.createServer((q,r)=>{let f=P+q.url.split('?')[0];if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(5055);
+const NS='sipuna-moriah-default-rtdb',adm=(m,p,v)=>fetch(`http://127.0.0.1:9000/${p}.json?ns=${NS}`,{method:m,headers:{Authorization:'Bearer owner'},body:JSON.stringify(v)}).then(r=>r.json());
+(async()=>{await adm('PUT','tn',null);await adm('PUT','admins',null);const b=await chromium.launch();const U='http://localhost:5055/notebook/';
+const mk=async(n,o={})=>{const c=await b.newContext({viewport:{width:1100,height:850},permissions:['clipboard-read','clipboard-write'],...o});await c.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'text/javascript',path:''+__dirname+'/node_modules/firebase/'+path.basename(r.request().url())}));const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>console.log('ERR',n,e.message));p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/fonts|ERR_|WebChannel/.test(m.text()))console.log('  로그',n,m.text().slice(0,160))});return p};
+const sh=(p,n,f=true)=>p.screenshot({path:`s_${n}.png`,fullPage:f}),V=p=>p.evaluate(()=>document.body.dataset.v),tx=async(p,s)=>(await p.innerText(s)).replace(/\n+/g,' / ').slice(0,230);
+const signin=async(p,id,nm,q='')=>{await p.goto(U+q);await p.waitForSelector('[data-g=google]');if(id==='a'){await p.evaluate(()=>guest());global.gu=await p.evaluate(()=>uidNow())}await p.evaluate(([a,b])=>testLogin(a,b),[id,nm]);await p.waitForSelector('#af')};
+const ap=async(p,role,cls,dept)=>{await p.click(`[data-f="r:${role}"]`);if(dept)await p.click(`[data-f="d:${dept}"]`);if(cls)await p.fill('#ac',cls);await p.click('#af .go');await p.waitForSelector('[data-g=edit]')};
+const phone={viewport:{width:360,height:780},colorScheme:'dark',isMobile:true,hasTouch:true};
+const st=async(p,n,w=5000)=>{await p.waitForTimeout(w);console.log('##',n,await V(p),'|',await p.isVisible('#box')?(await tx(p,'#box')).slice(0,70):await tx(p,'#bt').catch(()=>''))};
+const A=await mk('가');await signin(A,'ca','가온');const a=await A.evaluate(()=>uidNow());
+await adm('PUT','tn',{admins:{z:true},mem:{[a]:{n:'가온',r:'c',f:13}}});await A.reload();await st(A,'회원은 위원인데 위원 표시 없음',1500);await sh(A,'lost',false);
+await adm('PUT','tn/admins/'+a,true);await st(A,'위원 표시가 뒤늦게 옴',2000);
+await adm('PUT','tn/mem/'+a,{n:'가온',r:'h',f:13,d:'d4'});await adm('PUT','tn/admins/'+a,null);await A.reload();await st(A,'부장',2000);
+await A.routeWebSocket(/.*/,()=>{});await A.route(/127.0.0.1:9000/,r=>r.abort());await A.reload();await st(A,'데이터베이스에 연결 안 됨',11000);await sh(A,'wait',false);await A.unrouteAll();await A.route(/gstatic/,r=>r.fulfill({contentType:'text/javascript',path:'node_modules/firebase/'+path.basename(r.request().url())}));
+const C=await mk('파일');await C.route(/cal\.js/,r=>r.fulfill({status:404,body:''}));await C.goto(U);await st(C,'화면 파일을 못 읽음',11000);await b.close();process.exit()})().catch(e=>{console.log('멈춤',e.message.slice(0,400));process.exit(1)});
