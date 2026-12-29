@@ -29,9 +29,10 @@ body[data-v=gate] header.top{display:none}body[data-v=gate] #gate{display:block}
 .door{min-height:100vh;background:linear-gradient(var(--sky),var(--sky2) 60%);position:relative;padding-bottom:210px;overflow:hidden}.door>svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:230px}.door .box{position:relative;background:var(--card);border-radius:28px;max-width:560px;margin:0 auto;padding:clamp(22px,5vw,38px);box-shadow:0 10px 30px #1e2f4522;z-index:1}.door .hey{width:150px;margin:0 auto -16px;position:relative;z-index:2;padding-top:26px}.door h1{font-size:clamp(30px,6vw,40px);text-align:center}.door .lead{text-align:center;margin-top:10px}
 .door .cast{position:absolute;left:0;right:0;bottom:14px;margin:0}.door .cast img{width:clamp(66px,11vw,120px)}
 .log{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;font-size:18px;margin-top:12px;border:1.5px solid #c9d3de;background:#fff;color:#1f1f1f}.log svg{width:22px;height:22px;margin:0}.log.k{background:#fee500;border-color:#fee500;color:#191600}.note{background:var(--soft);border-radius:16px;padding:13px 16px;margin-top:18px;font-size:15px}.err{background:var(--warm);color:var(--warmT);border-radius:16px;padding:13px 16px;margin-top:16px;font-weight:600}
-.door form .go{width:100%;min-height:56px;font-size:18px;margin-top:26px}.faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.faces button{padding:6px;border:2px solid transparent}.faces [aria-pressed=true]{background:var(--ctint);border-color:var(--c)}.faces img{border-radius:50%;background:var(--face)}
+.door form .go{width:100%;min-height:56px;font-size:18px;margin-top:26px}
 .ap{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1.5px solid var(--line);cursor:pointer}.ap input{width:24px;height:24px;min-height:24px;flex:none;accent-color:var(--c)}.ap img{width:48px;height:48px;border-radius:50%;background:var(--face)}.ap div{flex:1}.ap b{display:block;line-height:1.35}.gp{margin-top:18px}.gp h3{margin-bottom:6px}details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;padding:8px 0}
-@media(max-width:640px){.tbar b{font-size:17px;white-space:nowrap}.tbar img{width:40px;height:40px}.tbar{gap:8px}.door{padding-bottom:150px}.door>svg{height:160px}.ap{flex-wrap:wrap}.ap .tag{order:3}}
+#dz{border:0;border-radius:24px;padding:24px;background:var(--card);color:var(--ink);width:min(560px,calc(100vw - 24px))}#dz::backdrop{background:#0b1726a0}#dz .go{width:100%;margin-top:18px}.covers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.covers button{padding:10px 4px 8px;border:2px solid transparent;font-size:15px;line-height:1.3}.covers [aria-pressed=true]{background:var(--ctint);border-color:var(--c);color:var(--ct)}.covers .cover{display:block;width:min(100%,84px);height:auto;margin:0 auto 6px}.tbar #dzb{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 8px}.tbar #dzb .cover{width:26px;height:34px;margin:0}.mychar{display:flex;align-items:center;gap:12px;margin-top:22px}.mychar img{width:64px;height:64px;border-radius:50%;background:var(--face);flex:none}
+@media(max-width:640px){.covers{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.tbar #dzb span{display:none}.tbar #dzb{padding:4px 10px}.tbar b{font-size:17px;white-space:nowrap}.tbar img{width:40px;height:40px}.tbar{gap:8px}.door{padding-bottom:150px}.door>svg{height:160px}.ap{flex-wrap:wrap}.ap .tag{order:3}}
 '''
 css=cut(css,'section{display:none}','.guide{','section{display:none}body[data-v=teacher] #teacher,body[data-v=head] #head,body[data-v=board] #board{display:block}\n')
 html='''<!DOCTYPE html>
@@ -41,7 +42,7 @@ html='''<!DOCTYPE html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>'''+css+'''</style></head><body data-v="gate">
 <div id="off" role="status" hidden>인터넷 연결이 끊겼어요. 다시 연결되면 자동으로 저장돼요.</div>
-<header class="top"><div class="w tbar"><img src="img/f20.webp" alt=""><b>모리아 교사 수첩</b><p class="s" id="who"></p><button id="out">로그아웃</button></div></header>
+<header class="top"><div class="w tbar"><img src="img/f20.webp" alt=""><b>모리아 교사 수첩</b><p class="s" id="who"></p><button id="dzb" aria-label="수첩 디자인 바꾸기"></button><button id="out">로그아웃</button></div></header>
 <section id="gate"><div class="door"><svg viewBox="0 0 1200 230" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90Q260 20 560 70T1200 30V230H0z" fill="var(--hill)"/><path d="M0 150Q340 90 700 140T1200 120V230H0z" fill="var(--hill2)"/></svg><img class="hey" src="img/b20.webp" alt=""><div class="w"><div class="box" id="box"><p class="lead">수첩을 여는 중이에요.</p></div></div><div class="cast" aria-hidden="true"><img src="img/b17.webp" alt=""><img src="img/b10.webp" alt=""><img src="img/b9.webp" alt=""><img src="img/b11.webp" alt=""><img src="img/b14.webp" alt=""></div></div></section>
 '''+body+'''<footer><div class="w"><p>강의 연습용 수첩이에요. 처음 보이는 아이들은 모두 가상이고, 날짜는 12월 27일 주일로 맞춰 두었어요. 실제 아이들의 이름이나 사정은 적지 마세요.</p></div></footer>
 <dialog id="dlg" aria-label="자세히 보기"></dialog><div id="msg" role="status"><span></span><button hidden>되돌리기</button></div>
@@ -144,6 +145,9 @@ js=R(js,"$('ht2').hidden=sec;","$('ht2').hidden=sec&&!ME.all;$('hf').parentNode.
 js=R(js,"(sec?'dept':U.h)","(sec&&!ME.all?'dept':U.h)")
 js=R(js,"T[v.k].f,'tv')","T[v.k].f,sec?'':'tv')")
 js=R(js,"fk(kid(v.k)),'',1)","fk(kid(v.k)),'',!ME.all)")
+# 캐릭터 그림: 9~20은 수첩용 그림, 나머지는 게임의 캐릭터 그림
+js=R(js,"im=n=>`<img src=\"img/f${n}.webp\" alt=\"\">`;","pic=(k,n)=>n>8&&n<21?`img/${k}${n}.webp`:`../assets/portraits404/${k}${n}.png`,im=n=>`<img src=\"${pic('f',n)}\" alt=\"\">`;")
+js=R(js,'<img src="img/b${T[me].f}.webp" alt=""><div><h1>','<img src="${pic(\'b\',T[me].f)}" alt=""><div><h1>')
 i=js.index("$('reset').onclick");js=js[:i]
 js=js.replace("${T[k.c].c}","${esc(T[k.c].c)}").replace("${T[c].c}</span>","${esc(T[c].c)}</span>").replace("<h1>${T[me].c}</h1><p class=\"j\">${T[me].n}</p>","<h1>${esc(T[me].c)}</h1><p class=\"j\">${esc(T[me].n)}</p>").replace("im(t.f)+t.n)","im(t.f)+esc(t.n))").replace("${c.c} · ${x[1]}주째","${esc(c.c)} · ${x[1]}주째").replace("<b>${r.d}</b>에","<b>${esc(r.d)}</b>에").replace("<h3>${r.d}</h3>","<h3>${esc(r.d)}</h3>")
 # extra(): 교사 쪽과 부장 쪽 나누기

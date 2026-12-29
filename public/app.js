@@ -20862,7 +20862,7 @@ const ME = { d: { dept: '', role: '', intro: '', since: 0 }, tab: 'info', open: 
     net.ready.then(ok => { if (!ok || !net.uid) return; net.D.get(net.D.ref(net.db, 'profile/' + net.uid)).then(s => { const v = s.val(); if (v) { Object.assign(this.d, v); this.saveLocal(); } else this.save(); }).catch(() => {}); }); },
   saveLocal() { try { localStorage.setItem('moriahMe', JSON.stringify(this.d)); } catch (_) {} },
   save() { this.saveLocal(); const v = { dept: this.d.dept.slice(0, 20), role: this.d.role.slice(0, 10), intro: this.d.intro.slice(0, 40), bday: (this.d.bday || '').slice(0, 5), since: this.d.since, bc: Object.keys(INV.d.bd).length, b: (BADGES.find(b => b.id === INV.d.rep && INV.d.bd[b.id]) || {}).em || '', c: net.char || '', n: net.name || '' };
-    if (net.ok === true && net.uid) net.D.set(net.D.ref(net.db, 'profile/' + net.uid), v).catch(e => console.warn('프로필 저장 실패', e)); },
+    if (net.ok === true && net.uid) net.D.update(net.D.ref(net.db, 'profile/' + net.uid), v).catch(e => console.warn('프로필 저장 실패', e)); },
   toggle() { this.open ? this.close() : this.show(); },
   show(tab) { if (tab) this.tab = tab; this.open = true; BAG.open = this.tab === 'bag'; makeCharThumbs(); $('prof').classList.add('show'); BOARD.close(); SOC.close(); setPanel(false); this.render(); this.pvStart(); },
   close() { this.open = false; BAG.open = false; BAG.giftTo = null; $('prof').classList.remove('show'); this.pvStop(); },
