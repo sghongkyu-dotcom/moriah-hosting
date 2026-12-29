@@ -10,7 +10,7 @@ const phone={viewport:{width:360,height:780},colorScheme:'dark',isMobile:true,ha
 const PW='EmuTestKey-2026';
 const [C,A,B,H,N]=await Promise.all([mk('위원'),mk('교사1'),mk('교사2'),mk('부장'),mk('교사3',phone)]);
 await Promise.all([signin(C,'c','김위원'),signin(A,'a1','한결'),signin(H,'h','가온')]);
-await adm('PUT','adminKey',PW);await adm('PUT','admins/'+await C.evaluate(()=>uidNow()),PW);await C.click('[data-f="r:c"]');await C.click('#af .go');await C.waitForSelector('#admin .card');
+await adm('PUT','adminKey',PW);await adm('PUT','admins/'+await C.evaluate(()=>uidNow()),PW);await C.click('[data-f="r:c"]');await C.click('#af .go');await C.click('[data-g="tab:ask"]');await C.waitForSelector('#admin .card');
 await Promise.all([ap(A,'t','소망반','d4'),ap(H,'h',null,'d4')]);await C.waitForFunction(()=>document.querySelectorAll('[data-u]').length===2);await C.click('[data-g=approve]');await A.waitForSelector('#line button');
 // 교사1: 직접 추가한 아이와 기록
 await A.fill('#newkid','이바다');await A.click('#addf .go');await A.click('[data-tg=att]');await A.click('[data-w^="k1"]:has-text("왔어요")');await A.waitForTimeout(300);
@@ -29,7 +29,7 @@ await C.click('[data-s=many]');await C.fill('#stx','이바다\n강솔');await C.
 // 신청서에서 반 고르기
 await signin(N,'n','온유');await N.click('[data-f="d:d4"]');console.log('반 고르기',await N.$$eval('[data-f^="k:"]',a=>a.map(x=>x.innerText)),'적기 칸',await N.isVisible('#ac'));await sh(N,'setN');await N.click('[data-f^="k:c"]:has-text("믿음반")');await N.click('#af .go');await N.waitForSelector('[data-g=edit]');
 await C.waitForTimeout(300);await signin(B,'b2','새론');await B.click('[data-f="d:d4"]');await B.click('[data-f^="k:c"]:has-text("믿음반")');await B.click('#af .go');await B.waitForSelector('[data-g=edit]');
-await C.click('[data-g="tab:now"]');await C.waitForFunction(()=>document.querySelectorAll('[data-u]').length===2);await C.click('[data-g=approve]');await C.waitForTimeout(500);console.log('겹친 반',await C.innerText('#msg'),'|',await tx(C,'#admin .gp'));await N.waitForSelector('#line button');console.log('교사3',await kids(N),await N.evaluate(()=>document.documentElement.scrollWidth));
+await C.click('[data-g="tab:ask"]');await C.waitForFunction(()=>document.querySelectorAll('[data-u]').length===2);await C.click('[data-g=approve]');await C.waitForTimeout(500);console.log('겹친 반',await C.innerText('#msg'),'|',await tx(C,'#admin .gp'));await N.waitForSelector('#line button');console.log('교사3',await kids(N),await N.evaluate(()=>document.documentElement.scrollWidth));
 console.log('부장',await tx(H,'#classes'));console.log('부장이 숨긴 아이 보나',/소망이|기쁨이/.test(await H.evaluate(()=>document.getElementById('head').innerHTML)));
 // 담임 바꾸기
 await C.click('[data-g="tab:set"]');await C.click('[data-s="d:d4"]');await C.locator('[data-bs]').nth(1).selectOption({index:0});await N.waitForFunction(()=>!document.querySelector('#line button'));console.log('담임 비움: 교사3 아이',await kids(N));await C.waitForTimeout(300);await C.locator('[data-bs]').nth(1).selectOption({label:'온유'});await N.waitForSelector('#line button');console.log('다시 맡음',await kids(N));
