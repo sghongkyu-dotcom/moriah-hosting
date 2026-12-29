@@ -271,7 +271,7 @@ ${free.length ? `<div class="need"><p><b>선생님이 신청하며 적은 반이
       armed = ''; const n = X.rooms()[d][c].n; dirty = false; if (await run({ [`room/${d}/${c}`]: null, [`kids/${d}/${c}`]: null }, n + '을 없앴어요')) { open = ''; draw(); }
     },
   };
-  $('setup').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const [a, v] = b.dataset.s.split(':'); S[a](v); });
+  $('setup').addEventListener('click', e => { if (e.target.closest('#big > summary')) big = !$('big').open; const b = e.target.closest('[data-s]'); if (!b) return; const [a, v] = b.dataset.s.split(':'); S[a](v); });
   $('setup').addEventListener('input', e => {
     if (e.target.id === 'stx') txt = e.target.value;
     if (e.target.dataset.k) { const [i, f] = e.target.dataset.k.split(':'); rows[i][f] = e.target.value; dirty = true; const k = $('setup').querySelector('[data-s=keep]'); if (k) k.disabled = false; }
