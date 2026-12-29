@@ -114,15 +114,20 @@ html='''<!DOCTYPE html>
 <style>'''+css+'''</style></head><body data-v="gate">
 <div id="off" role="status" hidden>인터넷 연결이 끊겼어요. 다시 연결되면 자동으로 저장돼요.</div>
 <header class="top"><svg class="art" viewBox="0 0 300 400" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"></svg><div class="w tbar"><img src="img/f20.webp" alt=""><b>모리아 교사 수첩</b><p class="s" id="who"></p><button id="calb" data-k="open" aria-pressed="false" aria-label="캘린더 열기" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.500v5M16 2.500v5M8 14h.010M12 14h.010M16 14h.010M8 17.500h.010M12 17.500h.010"/></svg><span>캘린더</span></button><button id="dzb" aria-label="수첩 디자인 바꾸기"></button><button id="out">로그아웃</button></div></header>
-<section id="gate"><div class="door"><div id="gsc" class="gsc"></div><img class="hey" src="img/b20.webp" alt=""><div class="w"><div class="box" id="box"><p class="lead">수첩을 여는 중이에요.</p></div></div><div class="cast" aria-hidden="true"><img src="img/b17.webp" alt=""><img src="img/b10.webp" alt=""><img src="img/b9.webp" alt=""><img src="img/b11.webp" alt=""><img src="img/b14.webp" alt=""></div></div></section>
+<section id="gate"><div class="door"><div id="gsc" class="gsc"></div><img class="hey" src="img/b20.webp" alt=""><div class="w"><div class="box" id="box"><p class="lead" id="wait">수첩을 여는 중이에요.</p></div></div><div class="cast" aria-hidden="true"><img src="img/b17.webp" alt=""><img src="img/b10.webp" alt=""><img src="img/b9.webp" alt=""><img src="img/b11.webp" alt=""><img src="img/b14.webp" alt=""></div></div></section>
 '''+body+'''<section id="cal"></section>
 <footer><div class="w"><p id="fnote">강의 연습용 수첩이에요. 처음 보이는 아이들은 모두 가상이고, 날짜는 12월 27일 주일로 맞춰 두었어요. 실제 아이들의 이름이나 사정은 적지 마세요.</p></div></footer>
 <dialog id="dlg" aria-label="자세히 보기"></dialog><div id="msg" role="status"><span></span><button hidden>되돌리기</button></div>
+<script>/* 9초가 지나도 그대로면 무엇을 하면 되는지 알려 줘요. cloud.js 가 아예 안 열릴 때도 보이도록 여기에 두었어요 */
+(function(){var err='',n=0;addEventListener('error',function(e){if(e.message)err=e.message.slice(0,80)});addEventListener('unhandledrejection',function(e){err=String(e.reason&&(e.reason.code||e.reason.message)||e.reason).slice(0,80)});
+var t=setInterval(function(){var w=document.getElementById('wait');if(!w||document.body.dataset.v!=='gate')return clearInterval(t);if(++n<9)return;var y=window.tnWhy?tnWhy():{online:navigator.onLine,code:'화면 파일을 못 읽음'},b=document.getElementById('box');
+if(n===9)b.innerHTML='<h1>수첩이 아직 안 열려요</h1><p class="lead" id="wait"></p><div class="act" style="justify-content:center;margin-top:18px"><button class="go" id="wr">다시 열기</button></div><p class="note" id="wc"></p>',document.getElementById('wr').onclick=function(){location.reload()};
+document.getElementById('wait').textContent=y.online?'다시 열기를 눌러 주세요. 그래도 안 열리면 로그아웃했다가 다시 로그인해 주세요.':'인터넷 연결을 확인하고 다시 열기를 눌러 주세요. 타운이라면 F5로 새로고침한 뒤 열어 주세요.';document.getElementById('wc').textContent='계속 안 열리면 이 화면을 찍어 보내 주세요. 확인: '+y.code+(err?', '+err:'')},1000)})()</script>
 <script type="module" src="cloud.js"></script></body></html>
 '''
 open(O+'index.html','w',encoding='utf8').write(html)
 # 체험판: 같은 화면에 로그인 대신 demo.js 를 써요 (cloud.js 와 Firebase 를 부르지 않아요)
-demo=R(cut(html,'<section id="gate">','<section id="teacher">',''),'<script type="module" src="cloud.js">','<script type="module" src="demo.js">')
+demo=R(cut(re.sub(r'<script>/\* 9초.*?</script>\n','',html,flags=re.S),'<section id="gate">','<section id="teacher">',''),'<script type="module" src="cloud.js">','<script type="module" src="demo.js">')
 demo=R(R(demo,'<body data-v="gate">\n','<body data-v="teacher">\n<div id="demo" role="region" aria-label="체험판 안내"></div>\n'),'<title>모리아 교사 수첩</title>','<title>모리아 교사 수첩 체험판</title>')
 open(O+'demo.html','w',encoding='utf8').write(demo)
 # ---- js

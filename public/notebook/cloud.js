@@ -19,7 +19,10 @@ const want = +new URLSearchParams(location.search).get('d');   // 초대 링크�
 
 let Au, D, auth, db, user = null, cfg = {}, offs = [], mem = null, form = null, failed = '', prof = {};
 const at = p => D.ref(db, 'tn/' + p);
-const listen = (p, f) => { offs.push(D.onValue(at(p), s => f(s.val()), e => { console.warn(p, e.code); f(null, e); })); };
+const bad = new Set(); let online = false;   // bad: 읽지 못한 곳
+const listen = (p, f) => { offs.push(D.onValue(at(p), s => { bad.delete(p); f(s.val()); }, e => { console.warn(p, e.code); bad.add(p); f(null, e); })); };
+/* 수첩이 오래 안 열릴 때 index.html 의 안내에 붙는 확인 번호. 이름이나 계정은 넣지 않아요 */
+window.tnWhy = () => ({ online, code: [online ? '연결됨' : '연결 안 됨', user ? '로그인됨' : auth ? '로그인 확인 중' : '준비 중', user ? [['회원', gotM], ['위원', gotA], ['관리', gotT], ['신청', gotP], ['정보', gotF]].filter(x => !x[1]).map(x => x[0] + ' 기다림').join(' ') : '', mem ? '역할 ' + mem.r : '', [...bad].map(p => p.split('/')[0] + ' 막힘').join(' ')].filter(Boolean).join(', ') });
 const stop = () => { offs.forEach(f => f()); offs = []; };
 const DS0 = [...DS]; let rooms = {};   // DS0: 처음 부서 이름 (게임의 소속과 같아요), rooms: 교육위원회가 만든 반
 const taken = (d, k) => vals(people).some(([, a]) => a.r === 't' && a.d === d && a.k === k);
@@ -107,7 +110,16 @@ function applyForm(old) {
 const keep = () => { if ($('an')) form.n = $('an').value.trim(); if ($('ac')) form.c = $('ac').value.trim(); };
 const roleText = a => a.r === 'c' ? '교육위원회' : `${DS[+a.d[1]] || '부서'} ${a.r === 't' ? a.c + ' ' : ''}${ROLE[a.r]}`;
 function waiting(a) {
-  gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><ol class="stp"><li class="ok"><i>✓</i><b>신청을 보냈어요</b></li><li class="on" aria-current="step"><i></i><b>교육위원회가 확인하고 있어요</b></li><li><i></i><b>내 수첩이 열려요</b></li></ol><p class="note">승인되면 이 화면이 저절로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p>${TRY.replace('먼저 써 보고 싶으신가요?', '기다리는 동안 써 볼까요?')}<div class="act" style="justify-content:center;margin-top:16px"><button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? `<details${first ? ' open' : ''}><summary>교육위원회 첫 번째 분이신가요?</summary><p class="s">모리아 타운 운영자 비밀번호를 넣으면 기다리지 않고 바로 열려요. 맨 처음 한 분만 쓸 수 있어요.</p><form id="cf" class="act" style="margin-top:10px"><input id="cp" type="password" autocomplete="off" aria-label="운영자 비밀번호" style="flex:1 1 180px;width:auto"><button class="go">바로 열기</button></form></details>` : ''}`, book(a.n, tag(a), faces[user.uid], 1));
+  gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><ol class="stp"><li class="ok"><i>✓</i><b>신청을 보냈어요</b></li><li class="on" aria-current="step"><i></i><b>교육위원회가 확인하고 있어요</b></li><li><i></i><b>내 수첩이 열려요</b></li></ol><p class="note">승인되면 이 화면이 저절로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p>${TRY.replace('먼저 써 보고 싶으신가요?', '기다리는 동안 써 볼까요?')}<div class="act" style="justify-content:center;margin-top:16px"><button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? CLAIM(first) : ''}`, book(a.n, tag(a), faces[user.uid], 1));
+  claimForm();
+}
+/* 회원 명단에는 교육위원으로 있는데 교육위원 권한이 없을 때: 부장 화면을 열려다 멈추지 않게 알려 줘요 */
+function lostSeat() {
+  gate(`<h1>교육위원 권한이 꺼져 있어요</h1><p class="lead">다시 승인받으면 수첩이 열려요.</p><p class="note">최고관리자가 수첩의 ‘선생님 승인’ 탭에서 이 계정의 ‘권한 거두기’를 누르면 이 화면이 신청서로 바뀌어요. 신청한 뒤 승인받으면 돼요.</p><div class="act" style="justify-content:center;margin-top:16px"><button data-g="again">다시 열기</button><button data-g="out">로그아웃</button></div>${CLAIM(false)}`, book(mem.n, '교육위원회', faces[user.uid]));
+  claimForm();
+}
+const CLAIM = open => `<details${open ? ' open' : ''}><summary>교육위원회 첫 번째 분이신가요?</summary><p class="s">모리아 타운 운영자 비밀번호를 넣으면 기다리지 않고 바로 열려요. 맨 처음 한 분만 쓸 수 있어요.</p><form id="cf" class="act" style="margin-top:10px"><input id="cp" type="password" autocomplete="off" aria-label="운영자 비밀번호" style="flex:1 1 180px;width:auto"><button class="go">바로 열기</button></form></details>`;
+function claimForm() {
   eye($('cp'));
   if ($('cf')) $('cf').onsubmit = async e => {
     e.preventDefault(); const p = $('cp').value; if (!p) return say('운영자 비밀번호를 적어 주세요');
@@ -130,10 +142,11 @@ let applied, isAdmin, isTop, older, gotM, gotA, gotT, gotP, gotF, opened = '';
 function route() {
   if (!gotM || !gotA || !gotT || !gotP || !gotF) return;
   if (older) isTop = isAdmin;
-  const key = isAdmin ? 'c' + (isTop ? '!' : '') : mem ? [mem.r, mem.d, mem.c, mem.k, mem.n, mem.f, DS[+(mem.d || 'd0')[1]]].join('|') : '';
+  const lost = !isAdmin && mem?.r === 'c', key = isAdmin ? 'c' + (isTop ? '!' : '') : mem && !lost ? [mem.r, mem.d, mem.c, mem.k, mem.n, mem.f, DS[+(mem.d || 'd0')[1]]].join('|') : '';
   if (key && key === opened) return;
   if (opened) { opened = ''; return enter(); }     // 권한이 바뀌면 처음부터 다시 연결
   if (key) { if (demoEnd()) { history.back(); setTimeout(() => say('승인됐어요. 이제 진짜 내 수첩이에요'), 300); } calOn(); opened = key; form = null; $('dlg').open && $('dlg').close(); return isAdmin ? committee() : mem.r === 't' ? teacher() : leader(); }
+  if (lost) return lostSeat();
   if (applied && !form) waiting(applied); else applyForm();
 }
 const take = u => { const v = u && !u.isAnonymous ? u : null; if (v && user && v.uid === user.uid) return; user = v; form = null; enter(); };   // 게임 손님(익명)은 로그인 전으로 봐요
@@ -147,7 +160,7 @@ function calOn() {
 }
 function enter() {
   document.body.classList.remove('set');
-  stop(); cal.stop(); mem = applied = null; isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = false; prof = {}; opened = '';
+  stop(); cal.stop(); mem = applied = null; bad.clear(); isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = false; prof = {}; opened = '';
   if (!user) { setDesign(); return login(); }
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
   const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(v.nb); const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); gotF = true; route(); };
@@ -292,7 +305,7 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 /* ---------- 누르기 ---------- */
 const ACT = {
   google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); },
-  demo, dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke,
+  again: () => location.reload(), demo, dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke,
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
 };
@@ -316,7 +329,7 @@ if (window.top !== window) document.head.insertAdjacentHTML('beforeend', '<style
     const [A, U, B] = await Promise.all([import(FB('app')), import(FB('auth')), import(FB('database'))]); Au = U; D = B;
     const app = A.initializeApp(CFG); auth = Au.getAuth(app); db = D.getDatabase(app); auth.languageCode = 'ko';
     if (LOCAL) { Au.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, '127.0.0.1', 9000); window.testLogin = (sub, name) => { window.testCred = Au.GoogleAuthProvider.credential(JSON.stringify({ sub, email: sub + '@example.com', email_verified: true, name })); return sign('google'); }; window.guest = () => Au.signInAnonymously(auth); window.uidNow = () => auth.currentUser?.uid; }
-    let was = false; D.onValue(D.ref(db, '.info/connected'), s => { const on = !!s.val(); if (on) was = true; $('off').hidden = on || !was; });
+    let was = false; D.onValue(D.ref(db, '.info/connected'), s => { const on = online = !!s.val(); if (on) was = true; $('off').hidden = on || !was; });
     D.onValue(at('cfg'), s => { cfg = s.val() || {};
       const dn = cfg.dn || {}, now = DS0.map((n, i) => dn['d' + i] ?? n); for (let i = DS0.length; i < 10; i++) if (dn['d' + i]) now[i] = dn['d' + i];
       const old = DS.join('|'); DS.splice(0, DS.length, ...Array.from(now, n => n || ''));
