@@ -241,7 +241,7 @@ function leader() {
       Object.assign(S.nf, ren(j.nf, i)); Object.assign(S.sf, ren(j.sf, i)); Object.assign(S.tl, ren(j.tl, i)); S.les[i] = j.les[0]; S.subs[i] = !!j.subs[0];
     });
     S.tv = tv.map(v => ({ ...v, k: ids.indexOf(v.u) })); S.rep = rep && wkd(rep) === SUN ? { ...rep, d: WK } : null;
-    show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([u, t]) => ({ n: t.n + ' 선생님', c: t.c, f: face(u, t.f) })), CTX: { save, real: S.kids.some(k => k.r), team: canTeam ? tm : null } }); first = false; hug();
+    show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, f: face(user.uid, mem.f), t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([u, t]) => ({ n: t.n + ' 선생님', c: t.c, f: face(u, t.f) })), CTX: { save, real: S.kids.some(k => k.r), team: canTeam ? tm : null, hy: paint } }); first = false; hug();
   };
   let ho = {}; const hug = () => hugs(ids.map((u, i) => ({ i, n: team[u].n + ' 선생님', c: team[u].c, f: face(u, team[u].f), o: ho[u] })).filter(x => x.o), h);
   const save = S => {
@@ -250,7 +250,7 @@ function leader() {
     if (S.rep && JSON.stringify(S.rep) !== JSON.stringify(rep)) { rep = S.rep; up['rep/' + d] = S.rep; }
     if (Object.keys(up).length) D.update(at(''), up).catch(fail);
   };
-  head('', `${dept} ${ROLE[mem.r]}`); hugs([]); if (h || all) listen('ask/' + d, v => { ho = v || {}; if (ids.length) hug(); });
+  head('', `${dept} ${ROLE[mem.r]}`); start('h'); setDesign(chosen || 'lake'); hugs([]); if (h || all) listen('ask/' + d, v => { ho = v || {}; if (ids.length) hug(); });
   // 부장, 간사: 우리 부서 교사 승인, 미리 적어 두기, 고치기. 새 규칙을 게시하기 전에는 탭이 보이지 않아요
   if (!all) {
     const only = p => D.query(at(p), D.orderByChild('d'), D.equalTo(d)); mates = {}; asks = {}; pre = {}; tm.reset();
@@ -282,8 +282,8 @@ let notes = {};
 const lead = leaders({ data: () => notes, people: () => people, face: (u, f) => face(u, f), me: () => ({ id: user.uid, n: mem?.n || '' }), now: () => D.serverTimestamp(), save: (id, o) => D.set(at('care/' + id), o) });
 function committee() {
   const reps = []; let first = true, claimed = null;
-  const view = () => { const n = vals(ask).length; $('bt').innerHTML = [['now', '부서 현황'], ...(older ? [] : [['plan', '위원회 일정'], ['ld', '부장·간사 돌봄']]), ...(isTop ? [['ask', '선생님 승인' + (n ? ` ${n}` : '')], ['set', '초기 세팅']] : [])].map(([k, n]) => `<button data-g="tab:${k}" aria-pressed="${tab === k}">${n}</button>`).join(''); mark(); show({ S: blank(), fresh: first, ME: { r: 'c', n: mem?.n || '' }, T: [], REPS: reps, CTX: { pending: n } }); first = false; admin(); };
-  head('', isTop && !older ? '최고관리자' : '교육위원회'); off.clear(); tab = 'now'; kids = null; locked = false; ask = {}; people = {}; tops = {}; names = ''; $('admin').innerHTML = $('topc').innerHTML = '';
+  const view = () => { const n = vals(ask).length; $('bt').innerHTML = [['now', '부서 현황'], ...(older ? [] : [['plan', '위원회 일정'], ['ld', '부장·간사 심방']]), ...(isTop ? [['ask', '선생님 승인' + (n ? ` ${n}` : '')], ['set', '초기 세팅']] : [])].map(([k, n]) => `<button data-g="tab:${k}" aria-pressed="${tab === k}">${n}</button>`).join(''); mark(); show({ S: blank(), fresh: first, ME: { r: 'c', n: mem?.n || '', f: face(user.uid, mem?.f), top: isTop && !older }, T: [], REPS: reps, CTX: { pending: n, hy: paint, tab: pickTab } }); first = false; admin(); };
+  start('c'); setDesign(chosen || 'lake'); head('', isTop && !older ? '최고관리자' : '교육위원회'); off.clear(); tab = 'now'; kids = null; locked = false; ask = {}; people = {}; tops = {}; names = ''; $('admin').innerHTML = $('topc').innerHTML = '';
   listen('rep', v => { DS.forEach((_, i) => { reps[i] = (v || {})['d' + i]; }); view(); });
   if (!older) listen('top', v => { tops = v || {}; admin(); if (!isTop && claimed !== !!v) { claimed = !!v; claimBox(claimed); } });
   if (!older) { notes = {}; lead.reset(); listen('care', v => { notes = v || {}; lead.refresh(); }); }

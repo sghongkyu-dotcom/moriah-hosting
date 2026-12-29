@@ -61,14 +61,14 @@ const hint = () => {
 function open(r) {
   role = r; $('dlg').open && $('dlg').close(); $('who').textContent = r === 'c' ? '교육위원회' : r === 'h' ? '초등부 부장' : '초등부 소망반';
   const reps = REPS.map((x, i) => i === 4 ? S.rep : x);
-  end(); if (r === 't') start(); paint();
+  end(); start(r); paint(); tab('now');
   seats(); if (r === 'h') { tm.reset(); hugs(S.cd ? Object.entries(S.cd).filter(([, c]) => c.s).slice(-1).map(([a, c]) => ({ i: 0, n: T[0].n, c: T[0].c, f: T[0].f, o: { ...c.s, a } })) : [], true); }
   // save 는 화면의 안내 글만 바꿔요. 저장하는 곳은 없어요
-  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, n: r === 't' ? crew.mem.u0.n : r === 'h' ? '가온' : '나루' }, CTX: { save: v => { S = v; hint(); }, team: r === 'h' ? tm : null, hy: r === 't' ? today : null } });
-  tab('now'); if (r === 'c') lead.reset(); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
+  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, f: r === 'h' ? 15 : 20, n: r === 't' ? crew.mem.u0.n : r === 'h' ? '가온' : '나루' }, CTX: { save: v => { S = v; hint(); }, team: r === 'h' ? tm : null, hy: today, tab } });
+  if (r === 'c') lead.reset(); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
 }
 function tab(k) {
-  $('bt').innerHTML = [['now', '부서 현황'], ['plan', '위원회 일정'], ['ld', '부장·간사 돌봄']].map(([x, n]) => `<button data-b="${x}" aria-pressed="${x === k}">${n}</button>`).join('');
+  $('bt').innerHTML = [['now', '부서 현황'], ['plan', '위원회 일정'], ['ld', '부장·간사 심방']].map(([x, n]) => `<button data-b="${x}" aria-pressed="${x === k}">${n}</button>`).join('');
   document.body.dataset.b = k; document.body.classList.toggle('set', role === 'c' && k !== 'now');
 }
 $('bt').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { tab(b.dataset.b); $('bt').querySelector('[aria-pressed=true]').focus(); } };
