@@ -37,15 +37,16 @@ export function spread(ev, from, to) {
   return out;
 }
 
-/* X: {data(), denied(), me(): {n, d, admin}, save(어디, 번호, 내용)} */
+/* X: {data(), denied(), me(): {n, d, admin, board}, save({'어디/번호': 내용})}
+   어디: all 교회학교 전체, d0~d9 부서, c 교육위원회(위원만 보여요). admin 은 모두 고치고, board(교육위원)는 전체와 위원회 것을 고쳐요 */
 export function calendar(X) {
   let y = 0, m = 0, sel = 0, on = null, ed = null;
   /* 배경 그림: 화면에 보일 때만 움직여요 */
   const eye = new IntersectionObserver(L => L.forEach(e => e.target.querySelector('.sc').classList.toggle('away', !e.isIntersecting)));
-  const me = () => X.me(), scopes = () => [['all', '교회학교 전체'], ...DS.map((n, i) => ['d' + i, n]).filter(x => x[1])], name = s => s === 'all' ? '교회학교 전체' : DS[+s[1]] || '부서', can = s => !X.denied() && (me().admin || s === me().d);
+  const me = () => X.me(), scopes = () => [...(me().board ? [['c', '교육위원회']] : []), ['all', '교회학교 전체'], ...DS.map((n, i) => ['d' + i, n]).filter(x => x[1])], name = s => s === 'all' ? '교회학교 전체' : s === 'c' ? '교육위원회' : DS[+s[1]] || '부서', can = s => !X.denied() && (me().admin || s === me().d || (!!me().board && (s === 'all' || s === 'c')));
   const list = (from, to, S) => [...S].flatMap(s => vals((X.data() || {})[s]).flatMap(([id, ev]) => spread(ev, from, to).map(o => ({ ...o, s, id, ev })))).sort((p, q) => p.a - q.a || (q.b - q.a) - (p.b - p.a) || (p.ev.h || '').localeCompare(q.ev.h || '') || (p.s === 'all' ? -1 : 0));
-  const bar = (s, cls, st) => `class="${cls}ev${s === 'all' ? ' all' : ''}" style="${s === 'all' ? '' : `--h:${hues[+s[1]]};`}${st}"`, hues = [18, 48, 88, 140, 190, 235, 285, 335, 110, 262], tone = s => bar(s, '', '');
-  const reset = () => { on = new Set(me().admin && !me().d ? scopes().map(x => x[0]) : ['all', me().d].filter(Boolean)); const t = today(); y = D(t).getUTCFullYear(); m = D(t).getUTCMonth() + 1; sel = t; };
+  const bar = (s, cls, st) => `class="${cls}ev${s === 'all' ? ' all' : s === 'c' ? ' com' : ''}" style="${s === 'all' || s === 'c' ? '' : `--h:${hues[+s[1]]};`}${st}"`, hues = [18, 48, 88, 140, 190, 235, 285, 335, 110, 262], tone = s => bar(s, '', '');
+  const reset = () => { on = new Set((me().admin || me().board) && !me().d ? scopes().map(x => x[0]) : ['all', me().d].filter(Boolean)); const t = today(); y = D(t).getUTCFullYear(); m = D(t).getUTCMonth() + 1; sel = t; };
   const rep = ev => ev.r === 'w' ? `매주 ${WD[wd(num(ev.a))]}요일` : ev.r === 'm' ? `매달 ${D(num(ev.a)).getUTCDate()}일` : ev.r === 'n' ? `매달 ${['첫째', '둘째', '셋째', '넷째', '다섯째'][Math.ceil(D(num(ev.a)).getUTCDate() / 7) - 1]} ${WD[wd(num(ev.a))]}요일` : '';
   const item = o => `<div class="ce"><i ${tone(o.s)}></i><div><b>${esc(o.ev.t)}</b><p class="s">${esc(name(o.s))}${o.b > o.a ? ` · ${say1(o.a)}부터 ${say1(o.b)}까지` : ''}${o.ev.h ? ' · ' + clock(o.ev.h) : ''}${o.ev.p ? ' · ' + esc(o.ev.p) : ''}${rep(o.ev) ? ' · ' + rep(o.ev) : ''}</p>${o.ev.m ? `<p>${esc(o.ev.m)}</p>` : ''}</div>${can(o.s) ? `<button data-k="edit:${o.s}:${o.id}" aria-label="${esc(o.ev.t)} 고치기">고치기</button>` : ''}</div>`;
 
@@ -68,21 +69,30 @@ ${X.denied() ? '<p class="warn">새 권한 규칙을 게시하면 일정을 적�
   }
   /* 수첩 첫 화면에 보이는 한 줄: 2주 안의 우리 부서와 전체 일정 */
   function soon() {
-    const T = today(), M = me(), S = new Set(['all', ...(M.d ? [M.d] : [])]), L = X.data() ? list(T, T + 14, S).slice(0, 3) : [];
+    const T = today(), M = me(), S = new Set(['all', ...(M.board ? ['c'] : []), ...(M.d ? [M.d] : [])]), L = X.data() ? list(T, T + 14, S).slice(0, 3) : [];
+    if (M.board) agenda(T);
     document.querySelectorAll('[data-soon]').forEach(e => { e.hidden = !L.length; e.innerHTML = L.length ? `<button data-k="open"><b>다가오는 일정</b>${L.map(o => `<span><i ${tone(o.s)}></i>${o.a <= T ? '오늘' : `${say1(o.a)}(${WD[wd(o.a)]})`} ${esc(o.ev.t)}</span>`).join('')}</button>` : ''; });
+  }
+  /* 교육위원회 수첩의 ‘위원회 일정’: 우리끼리 보는 일정과 함께 보는 일정. 반복 일정은 다음 한 번만 보여요 */
+  function agenda(T) {
+    const next = S => { const was = new Set(); return list(T, T + 60, S).filter(o => o.b >= T && !was.has(o.s + o.id) && was.add(o.s + o.id)); }, A = next(['c']), B = next(scopes().map(x => x[0]).filter(s => s !== 'c')).slice(0, 8);
+    const day = o => `<div class="dy"><p>${o.a <= T ? '오늘' : `${say1(o.a)} ${WD[wd(o.a)]}요일`}</p>${item(o)}</div>`, no = '<p class="s" style="padding:16px 0">앞으로 두 달 안에 적어 둔 일정이 없어요.</p>';
+    $('plan').innerHTML = `<div class="two"><div class="card"><div class="head"><div><h2>교육위원회 일정</h2><p class="s">교육위원끼리만 보고 함께 고쳐요.</p></div><button class="go" data-k="add:c">일정 적기</button></div>${A.map(day).join('') || no}</div><div class="card"><div class="head"><div><h2>교회학교와 부서 일정</h2><p class="s">선생님들도 함께 보는 일정이에요.</p></div><button data-k="open">달력으로 보기</button></div>${B.map(day).join('') || no}</div></div>`;
   }
   const isOpen = () => document.body.classList.contains('cal');
   const show = v => { document.body.classList.toggle('cal', v); $('calb').setAttribute('aria-pressed', v); $('calb').lastChild.textContent = v ? '수첩으로' : '캘린더'; $('calb').setAttribute('aria-label', v ? '수첩으로 돌아가기' : '캘린더 열기'); if (v) draw(); else $('cal').innerHTML = ''; scrollTo(0, 0); };
 
   /* ---------- 적기 ---------- */
   const dg = document.createElement('dialog'); dg.id = 'cd'; dg.setAttribute('aria-label', '일정 적기'); document.body.append(dg);
+  const memo = s => s === 'c' ? '교육위원만 볼 수 있어요.' : '다른 부서 선생님도 볼 수 있으니 아이 이름이나 사정은 적지 말아 주세요.';
   function form(s, id) {
+    if (!on) reset();
     const ev = id ? X.data()[s][id] : { a: iso(sel) }, W = scopes().filter(([x]) => can(x)); ed = { s: s || (me().d && can(me().d) ? me().d : W[0][0]), id, from: s };
     const op = [['', '반복 안 함'], ['w', '매주 같은 요일'], ['m', '매달 같은 날짜'], ['n', '매달 같은 주 같은 요일']];
     dg.innerHTML = `<h2>${id ? '일정 고치기' : '일정 적기'}</h2><form id="cf2"><fieldset><legend>어느 캘린더인가요?</legend><div class="chips">${W.map(([x, n]) => `<button type="button" data-k="to:${x}" aria-pressed="${x === ed.s}"><i ${tone(x)}></i>${esc(n)}</button>`).join('')}</div></fieldset>
 <label class="fld"><b>제목</b><input name="t" maxlength="30" required value="${esc(ev.t || '')}"></label><div class="chips p">${['교사 회의', '생일 축하', '야외 예배', '성경학교', '찬양 연습'].map(t => `<button type="button" data-k="ph:${t}">${t}</button>`).join('')}</div>
 <div class="duo"><label class="fld"><b>날짜</b><input type="date" name="a" required value="${ev.a}"></label><label class="fld"><b>끝나는 날</b><input type="date" name="b" value="${ev.b || ''}"></label><label class="fld"><b>시각</b><input type="time" name="h" value="${ev.h || ''}"></label><label class="fld"><b>장소</b><input name="p" maxlength="20" value="${esc(ev.p || '')}"></label><label class="fld"><b>반복</b><select name="r">${op.map(([v, n]) => `<option value="${v}" ${v === (ev.r || '') ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="fld"><b>반복이 끝나는 날</b><input type="date" name="e" value="${ev.e || ''}"></label></div>
-<label class="fld"><b>메모</b><textarea name="m" rows="2" maxlength="200">${esc(ev.m || '')}</textarea></label><p class="s" style="margin-top:12px">하루 일정이면 끝나는 날은 비워 두세요.${id && ev.r ? ' 반복 일정은 모두 함께 바뀌어요.' : ''} 다른 부서 선생님도 볼 수 있으니 아이 이름이나 사정은 적지 말아 주세요.</p>
+<label class="fld"><b>메모</b><textarea name="m" rows="2" maxlength="200">${esc(ev.m || '')}</textarea></label><p class="s" style="margin-top:12px">하루 일정이면 끝나는 날은 비워 두세요.${id && ev.r ? ' 반복 일정은 모두 함께 바뀌어요.' : ''} <span id="cdn">${memo(ed.s)}</span></p>
 <div class="act" style="margin-top:18px"><button class="go">저장하기</button>${id ? '<button type="button" data-k="del">지우기</button>' : ''}<button type="button" data-k="shut">닫기</button></div>${id && ev.n ? `<p class="s" style="margin-top:12px">마지막으로 적은 분: ${esc(ev.n)}</p>` : ''}</form>`;
     dg.showModal(); dg.scrollTop = 0; if (!id) dg.querySelector('[name=t]').focus();
     $('cf2').onsubmit = async e => {
@@ -90,16 +100,17 @@ ${X.denied() ? '<p class="warn">새 권한 규칙을 게시하면 일정을 적�
       if (!v.t) return say('제목을 적어 주세요'); if (v.b && v.b < v.a) return say('끝나는 날이 시작하는 날보다 빨라요'); if (v.b === v.a) delete v.b; if (v.b && num(v.b) - num(v.a) > 60) return say('한 일정은 60일까지 적을 수 있어요');
       if (!v.r) delete v.e; if (v.e && v.e < v.a) return say('반복이 끝나는 날을 확인해 주세요'); if (v.r === 'w' && v.b && num(v.b) - num(v.a) > 6) return say('매주 반복은 7일보다 짧은 일정만 돼요'); if (me().n) v.n = me().n.slice(0, 12);
       const k = ed.id || 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), up = { [`${ed.s}/${k}`]: v }; if (ed.id && ed.from !== ed.s) up[`${ed.from}/${k}`] = null;
-      try { await X.save(up); dg.close(); on.add(ed.s); sel = num(v.a); y = D(sel).getUTCFullYear(); m = D(sel).getUTCMonth() + 1; draw(); say('일정을 저장했어요'); } catch (x) { console.warn(x); say('저장하지 못했어요. 인터넷 연결을 확인해 주세요'); }
+      try { await X.save(up); dg.close(); on.add(ed.s); sel = num(v.a); y = D(sel).getUTCFullYear(); m = D(sel).getUTCMonth() + 1; again(); say('일정을 저장했어요'); } catch (x) { console.warn(x); say('저장하지 못했어요. 인터넷 연결을 확인해 주세요'); }
     };
   }
   const K = {
     open() { show(!isOpen()); }, still() { flip($('cal')); }, day(n) { sel = +n; const d = D(sel); y = d.getUTCFullYear(); m = d.getUTCMonth() + 1; draw(); }, now() { K.day(today()); },
     go(v) { m += +v; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } const t = D(today()); sel = t.getUTCFullYear() === y && t.getUTCMonth() + 1 === m ? today() : ymd(y, m, 1); draw(); },
     sc(s) { on.has(s) ? on.delete(s) : on.add(s); draw(); }, every() { on = new Set(scopes().map(x => x[0])); draw(); }, mine() { on = new Set([me().d]); draw(); },
-    add() { form(); }, edit(s, id) { form(s, id); }, to(s) { ed.s = s; dg.querySelectorAll('[data-k^="to:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'to:' + s)); }, ph(t) { dg.querySelector('[name=t]').value = t; }, shut() { dg.close(); },
-    async del() { const { from: s, id } = ed, was = X.data()[s][id]; try { await X.save({ [`${s}/${id}`]: null }); dg.close(); draw(); say('일정을 지웠어요', () => X.save({ [`${s}/${id}`]: was }).catch(() => say('되돌리지 못했어요'))); } catch (_) { say('지우지 못했어요'); } },
+    add(s) { form(s); }, edit(s, id) { form(s, id); }, to(s) { ed.s = s; $('cdn').textContent = memo(s); dg.querySelectorAll('[data-k^="to:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'to:' + s)); }, ph(t) { dg.querySelector('[name=t]').value = t; }, shut() { dg.close(); },
+    async del() { const { from: s, id } = ed, was = X.data()[s][id]; try { await X.save({ [`${s}/${id}`]: null }); dg.close(); again(); say('일정을 지웠어요', () => X.save({ [`${s}/${id}`]: was }).then(again).catch(() => say('되돌리지 못했어요'))); } catch (_) { say('지우지 못했어요'); } },
   };
-  document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b || !(b.closest('#cal,#cd,[data-soon]') || b.id === 'calb')) return; const k = b.dataset.k, [a, ...v] = k.split(':'); K[a](...v); if (!dg.open && isOpen()) $('cal').querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); });
-  return { refresh() { soon(); if (isOpen()) draw(); }, start() { on = null; $('calb').hidden = false; soon(); }, stop() { on = null; if (isOpen()) show(false); if (dg.open) dg.close(); $('calb').hidden = true; } };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b || !(b.closest('#cal,#cd,#plan,[data-soon]') || b.id === 'calb')) return; const k = b.dataset.k, [a, ...v] = k.split(':'); K[a](...v); if (!dg.open && isOpen()) $('cal').querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); });
+  const again = () => { soon(); if (isOpen()) draw(); };
+  return { refresh: again, start() { on = null; $('calb').hidden = false; soon(); }, stop() { on = null; if (isOpen()) show(false); if (dg.open) dg.close(); $('calb').hidden = true; } };
 }

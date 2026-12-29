@@ -5,7 +5,7 @@ const anon=async()=>{const r=await post(A+'/accounts:signUp?key=x',{returnSecure
 const rq=(m,p,v,u)=>fetch(`${D}/${p}.json?ns=${NS}${u&&u.t?'&auth='+u.t:''}`,{method:m,headers:u==='admin'?{Authorization:'Bearer owner'}:{},body:v===undefined?undefined:JSON.stringify(v)}).then(r=>r.status===200);
 const T=async(n,exp,p)=>{const r=await p;if(r===exp)ok++;else{bad++;console.log('실패:',n,'기대',exp,'결과',r)}},now={'.sv':'timestamp'};
 (async()=>{const[c,t1,t2,h,p,x]=await Promise.all(['rc','r1','r2','rh','rp','rx'].map(goog)),an=await anon(),K1='tn/kids/d4/caaaaaa',K2='tn/kids/d4/cbbbbbb',m=(r,k,cc)=>({n:'이름',r,f:13,d:'d4',...(r==='t'?{c:cc||'소망반'}:{}),...(k?{k}:{})});
-await rq('PUT','tn',null,'admin');await rq('PUT','tn/admins/'+c.uid,true,'admin');
+await rq('PUT','tn',null,'admin');await rq('PUT','tn/admins/'+c.uid,true,'admin');await rq('PUT','tn/top/'+c.uid,true,'admin');
 for(const[who,u]of[['교사',t1],['손님',an],['남',x]]){await T(who+' 반 만들기 불가',false,rq('PUT','tn/room/d4/caaaaaa',{n:'소망반',o:1},u));await T(who+' 부서 이름 불가',false,rq('PUT','tn/cfg/dn/d4','가',u))}
 await T('없는 반에 명단 불가',false,rq('PUT',K1,'[]',c));await T('반과 명단 함께',true,rq('PATCH','tn',{'room/d4/caaaaaa':{n:'소망반',o:1},'kids/d4/caaaaaa':'[]'},c));await T('반2',true,rq('PUT','tn/room/d4/cbbbbbb',{n:'믿음반',o:2},c));await T('명단2',true,rq('PUT',K2,'[1]',c));
 await T('긴 반 이름',false,rq('PUT','tn/room/d4/cbbbbbb',{n:'가'.repeat(11),o:2},c));await T('다른 칸',false,rq('PUT','tn/room/d4/cbbbbbb',{n:'가',o:2,z:1},c));await T('d10',false,rq('PUT','tn/cfg/dn/d10','가',c));await T('d8',true,rq('PUT','tn/cfg/dn/d8','새부서',c));await T('감추기',true,rq('PUT','tn/cfg/dn/d0','',c));

@@ -25,6 +25,7 @@ const REPS = [rep(12, [9, 10, 8, 10, 11, 10], 0, 4, 2, 1, 0), rep(15, [12, 11, 1
 function events() {   // 언제 열어도 이번 달과 다음 달에 일정이 보이도록 오늘을 기준으로 잡아요
   const now = new Date(), base = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()), sun = (7 - now.getDay()) % 7, d = n => new Date(base + n * 864e5).toISOString().slice(0, 10);
   return {
+    c: { b1: { t: '교육위원회 정기 회의', a: d(sun), h: '15:00', p: '소회의실', r: 'n', m: '부서별 보고를 함께 살펴봐요.' }, b2: { t: '새해 예산안 정리', a: d(3), h: '19:00' }, b3: { t: '성경학교 답사', a: d(sun + 6), p: '수양관' } },
     all: { a1: { t: '교사 전체 모임', a: d(sun), h: '13:30', p: '교육관 2층', r: 'n' }, a2: { t: '연합 성경학교', a: d(sun + 12), b: d(sun + 14), p: '수양관' } },
     d2: { c1: { t: '유치부 발표회', a: d(sun + 7), h: '11:00' } },
     d4: { e1: { t: '초등부 찬양 연습', a: d(sun - 1), h: '14:00', p: '초등부실', r: 'w' }, e2: { t: '생일 축하 잔치', a: d(sun + 7), h: '10:30', m: '케이크는 부장님이 준비해요.' }, e3: { t: '초등부 교사 회의', a: d(2), h: '19:30' } },
@@ -35,9 +36,9 @@ function events() {   // 언제 열어도 이번 달과 다음 달에 일정이 
 /* ---------- 역할 바꾸기: 교사가 적은 것이 부장, 교육위원회 화면으로 이어져요 ---------- */
 let S = sample(), days = events(), role = '';
 const NAME = { t: '교사', h: '부장', c: '교육위원회' };
-const cal = calendar({ data: () => days, denied: () => false, me: () => ({ n: '체험', d: role === 'c' ? '' : 'd4', admin: role === 'c' }), save: async up => { Object.entries(up).forEach(([p, v]) => { const [s, id] = p.split('/'); days[s] = days[s] || {}; if (v) days[s][id] = v; else delete days[s][id]; }); } });
+const cal = calendar({ data: () => days, denied: () => false, me: () => ({ n: '체험', d: role === 'c' ? '' : 'd4', board: role === 'c' }), save: async up => { Object.entries(up).forEach(([p, v]) => { const [s, id] = p.split('/'); days[s] = days[s] || {}; if (v) days[s][id] = v; else delete days[s][id]; }); } });
 const hint = () => {
-  const x = { t: S.subs[0] ? '제출했어요! 이제 ‘부장’을 누르면 방금 적은 출결이 보여요.' : '출결을 눌러 보고 부장님께 제출해 보세요.', h: S.rep ? '보고했어요! ‘교육위원회’를 누르면 초등부 숫자가 보여요.' : '반마다 모인 출결을 보고 교육위원회에 보고해 보세요.', c: '교육위원회에는 이름과 이야기 없이 부서별 숫자만 보여요.' }[role];
+  const x = { t: S.subs[0] ? '제출했어요! 이제 ‘부장’을 누르면 방금 적은 출결이 보여요.' : '출결을 눌러 보고 부장님께 제출해 보세요.', h: S.rep ? '보고했어요! ‘교육위원회’를 누르면 초등부 숫자가 보여요.' : '반마다 모인 출결을 보고 교육위원회에 보고해 보세요.', c: '부서별 숫자를 보고, ‘위원회 일정’에 우리끼리 보는 일정도 적어 보세요.' }[role];
   if ($('dmh').textContent !== x) $('dmh').textContent = x;
   document.querySelectorAll('[data-r]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.r === role); b.classList.toggle('nxt', (role === 't' && S.subs[0] && b.dataset.r === 'h') || (role === 'h' && !!S.rep && b.dataset.r === 'c')); });
 };
@@ -45,9 +46,14 @@ function open(r) {
   role = r; $('dlg').open && $('dlg').close(); $('who').textContent = r === 'c' ? '교육위원회' : r === 'h' ? '초등부 부장' : '초등부 소망반';
   const reps = REPS.map((x, i) => i === 4 ? S.rep : x);
   // save 는 화면의 안내 글만 바꿔요. 저장하는 곳은 없어요
-  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, n: r === 't' ? '한결' : r === 'h' ? '가온' : '' }, CTX: { save: v => { S = v; hint(); } } });
-  cal.stop(); cal.start(); hint(); scrollTo(0, 0);
+  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, n: r === 't' ? '한결' : r === 'h' ? '가온' : '나루' }, CTX: { save: v => { S = v; hint(); } } });
+  tab('now'); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
 }
+function tab(k) {
+  $('bt').innerHTML = [['now', '부서 현황'], ['plan', '위원회 일정']].map(([x, n]) => `<button data-b="${x}" aria-pressed="${x === k}">${n}</button>`).join('');
+  document.body.dataset.b = k; document.body.classList.toggle('set', role === 'c' && k !== 'now');
+}
+$('bt').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { tab(b.dataset.b); $('bt').querySelector('[aria-pressed=true]').focus(); } };
 
 /* ---------- 체험판 띠 ---------- */
 $('fnote').textContent = '체험판이에요. 아이들과 선생님은 모두 가상이고, 적은 내용은 어디에도 저장되지 않아요. 날짜는 12월 27일 주일로 맞춰 두었어요.';

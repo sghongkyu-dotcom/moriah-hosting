@@ -20,7 +20,7 @@ await sh(p,'d_t2',false);
 await p.click('[data-r=h]');ok(await V(p)==='head','부장 화면');await sh(p,'d_h',false);
 await p.click('[data-hh=dept]');ok((await p.innerText('#classes')).split('제출했어요').length===4,'세 반이 모두 제출');await p.click('#report');
 await p.click('[data-r=c]');const dt=await p.innerText('#depts');ok(/초등부/.test(dt)&&!/99명/.test(dt)&&(dt.match(/기다리는 중/g)||[]).length===1,'초등부 숫자가 보고돼요');await sh(p,'d_c');
-await p.click('#calb');ok(await p.isVisible('.month'),'캘린더');await p.click('[data-k=add]');await p.fill('#cf2 [name=t]','시험 일정');await p.click('#cf2 .go');await p.waitForFunction(()=>/시험 일정/.test(document.querySelector('#cal').innerText));ok(/시험 일정\s*교회학교 전체/.test(await p.innerText('#cal')),'교육위원의 새 일정은 전체 캘린더에');await sh(p,'d_cal',false);
+await p.click('#calb');ok(await p.isVisible('.month'),'캘린더');await p.click('[data-k=add]');await p.fill('#cf2 [name=t]','시험 일정');await p.click('#cf2 .go');await p.waitForFunction(()=>/시험 일정/.test(document.querySelector('#cal').innerText));ok(/시험 일정\s*교육위원회/.test(await p.innerText('#cal')),'교육위원의 새 일정은 위원회 캘린더에');await sh(p,'d_cal',false);
 await p.click('[data-r=t]');ok(await p.isHidden('.month')&&await p.evaluate(()=>/출결을 모두 적으|제출했어요/.test(document.body.innerText)),'교사로 돌아와도 적은 내용이 남아요');
 await p.click('#dzb');await p.click('#dz [data-z=wine]');await p.click('[data-dzx]');
 await p.click('[data-r0]');ok(/7명만|만 더 적으면/.test(await tx(p,'#g-teacher')),'처음부터');
@@ -38,7 +38,7 @@ const u=await p.evaluate(()=>uidNow()),was=await all();await p.waitForTimeout(50
 await adm('PATCH','tn',{['mem/'+u]:{n:'가람쌤',r:'t',d:'d4',c:'은하반',f:13},['apply/'+u]:null,['dept/d4/'+u]:{n:'가람쌤',c:'은하반',f:13}});
 await p.waitForSelector('#dmf',{state:'detached'});await p.waitForFunction(()=>/은하반/.test(document.querySelector('#hero').innerText));await p.waitForTimeout(600);ok(/승인됐어요/.test(await tx(p,'#msg'))&&!/제출/.test(await tx(p,'#dmh').catch(()=>''))&&await V(p)==='teacher','승인되면 진짜 수첩이 열려요')}
 // 진짜 교육위원도 부서를 고르지 않으면 전체 캘린더에 적혀요
-{const p=await mk('위원');await signin(p,'c1','다온');const u=await p.evaluate(()=>uidNow());await adm('PATCH','tn',{['admins/'+u]:true,['mem/'+u]:{n:'다온',r:'c',f:13}});await p.waitForSelector('#bt button');await p.click('#calb');await p.click('[data-k=add]');await p.fill('#cf2 [name=t]','위원 일정');await p.click('#cf2 .go');await p.waitForTimeout(500);const c=await adm('GET','tn/cal');ok(Object.keys(c||{}).join()==='all','교육위원 일정 저장 위치')}
+{const p=await mk('위원');await signin(p,'c1','다온');const u=await p.evaluate(()=>uidNow());await adm('PATCH','tn',{['admins/'+u]:true,['mem/'+u]:{n:'다온',r:'c',f:13}});await p.waitForSelector('#bt button');await p.click('#calb');await p.click('[data-k=add]');await p.fill('#cf2 [name=t]','위원 일정');await p.click('#cf2 .go');await p.waitForTimeout(500);const c=await adm('GET','tn/cal');const cc=await adm('GET','tn/ccal');ok(!c&&Object.keys(cc||{}).length===1,'교육위원 일정 저장 위치')}
 // 4. 휴대폰
 for(const[n,o]of[['폰',phone],['폰밝',{...phone,colorScheme:'light'}]]){const p=await mk(n,o);await p.goto(U+'demo.html');for(const r of['h','c','t']){await p.click(`[data-r=${r}]`);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),n+r+' 넘침 없음');await sh(p,`d_${n}_${r}`,false)}await p.click('[data-tg=att]');await p.click('#allp');await p.click('[data-do=submit]');await sh(p,`d_${n}_s`,false)}
 console.log(bad?'실패 '+bad:'모두 통과');await b.close();process.exit(bad?1:0)})().catch(e=>{console.log('멈춤',e.message.slice(0,400));process.exit(1)});

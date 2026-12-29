@@ -133,6 +133,7 @@ function draw(){
  hview();}
  // 교육위원회
  if(ME.r!=='c')return;
+ $('bttl').textContent=ME.n?ME.n+' 위원님':'교육위원회';
  const R=DS.map((d,i)=>REPS[i]?{...REPS[i],d}:{d,wait:1}).filter(r=>r.d),G=R.filter(r=>!r.wait),t=f=>G.reduce((s,r)=>s+f(r),0),enr=t(r=>r.enr),att=t(r=>r.h[5]),P=CTX.pending||0;
  if(P)g('board',`승인을 기다리는 선생님이 ${P}명 있어요`,'이름과 부서를 확인하고 한꺼번에 승인해 주세요.',[['승인하러 가기','pend']]);
  else if(!G.length)g('board','부서 보고를 기다리고 있어요','부장님이 보고하면 숫자가 바로 나타나요.',[]);
@@ -156,7 +157,7 @@ const N={done(i){S.done[i]=!S.done[i];save();if(S.done[i])say(kid(i).n+' 챙김�
  tl(i,f){const t=S.tl[i];t[f]=t[f]?0:1;save()},co(i,n){const t=S.tl[i];t.b=Math.max(0,t.b+ +n);save()},pa(i){lset({pa:i})},po(f){lset({po:{...U.po,[f]:U.po[f]?0:1}})},fresh(){lset({})},
  edit(){const a=S.les[U.me][U.lw],F=[['t','제목',30],['p','본문',30],['v','함께 외울 말씀',150],['vp','외울 말씀의 위치',30],['q','나눔 질문 (한 줄에 하나씩)',300],['hq','가정에서 나눌 질문',100],['b','아이들이 가져올 것',60]];$('dlg').innerHTML=`<h2>공과 내용 고치기</h2><form id="lf">${F.map(([k,n,m])=>`<label class="fld"><b>${n}</b>${k==='q'||k==='v'?`<textarea name="${k}" rows="3" maxlength="${m}">${esc(k==='q'?a.q.join('\n'):a.v)}</textarea>`:`<input name="${k}" maxlength="${m}" value="${esc(a[k])}">`}</label>`).join('')}<div class="act" style="margin-top:20px"><button class="go">저장하기</button><button type="button" data-close>닫기</button></div></form>`;$('lf').onsubmit=e=>{e.preventDefault();const f=e.target.elements;F.forEach(([k])=>a[k]=k==='q'?f.q.value.split('\n').map(x=>x.trim()).filter(Boolean):f[k].value.trim());a.t=a.t||'제목을 적어 주세요';$('dlg').close();save();say('공과 내용을 저장했어요')};$('dlg').showModal();$('dlg').scrollTop=0}};
 const act={tab(t){U.t=t;draw();$('tt').scrollIntoView({block:'start'})},safe(i){U.t='safe';U.sk=i;sfLoad();draw();$('sff').scrollIntoView({block:'start'});$('sfa').focus({preventScroll:true})},
- submit(){S.subs[U.me]=true;save();say('부장님께 보냈어요. 수고하셨어요!')},report(){S.rep=sum();save();say('교육위원회에 숫자만 보고했어요')},pend(){$('admin').scrollIntoView({block:'start'})},look(){$('look').scrollIntoView({block:'center'})},
+ submit(){S.subs[U.me]=true;save();say('부장님께 보냈어요. 수고하셨어요!')},report(){S.rep=sum();save();say('교육위원회에 숫자만 보고했어요')},pend(){document.querySelector('[data-g="tab:ask"]').click()},look(){$('look').scrollIntoView({block:'center'})},
  cls(i){const c=cls(+i);$('dlg').innerHTML=`<h2>${esc(c.c)}</h2><p class="s">${esc(T[i].n)} · 열람만 할 수 있어요${S.subs[i]?'':' · 아직 적는 중이에요'}</p><div style="margin:12px 0">${of(+i).map(k=>{const v=S.visits.filter(v=>v.k===k.id).sort(by)[0],n=streak(k).n;return`<div class="rec">${im(fk(k))}<div class="head" style="align-items:center"><div><b>${esc(k.n)}</b><p class="s">${n>1?n+'주째 못 왔어요. ':''}${v?md(v.d)+' 심방':'12월 심방 없음'}</p>${al(k)?`<p class="s">${esc(al(k))} 알레르기가 있어요.</p>`:''}</div><span class="tag ${k.w==='A'?'no':''}">${WD[k.w]||'적기 전'}</span></div></div>`}).join('')}</div><button data-close>닫기</button>`;$('dlg').showModal();$('dlg').scrollTop=0},
  kid(i){U.t='att';look=i;draw();$('c-'+i).scrollIntoView({block:'center'});$('c-'+i).querySelector('.pick button').focus({preventScroll:true})},
  visit(i){U.t='visit';U.k=i;draw();$('vf').scrollIntoView({block:'start'});$('vm').focus({preventScroll:true})},tv(i){U.h='care';U.hk=+i;draw();$('hf').scrollIntoView({block:'start'});$('hm').focus({preventScroll:true})}};
