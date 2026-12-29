@@ -5,7 +5,7 @@ import { show, practice, blank, DS, $, esc, im, say, draw } from './notebook.js'
 import { cover, picker, applyDesign } from './design.js';
 import { setup, merge, shown, roomsOf, key as same } from './setup.js';
 import { calendar } from './cal.js';
-import { scene, layer, pause, flip } from './scene.js';
+import { scene, high, layer, pause, flip } from './scene.js';
 import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=486';
 
 const CFG = { apiKey: 'AIzaSyBBi4knpiuJzxgm_LuTi2n7-28bNEjmA7o', authDomain: 'sipuna-moriah.firebaseapp.com', databaseURL: 'https://sipuna-moriah-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'sipuna-moriah', appId: '1:326714319977:web:3693c5c6962a0f5687eef8' };
@@ -30,7 +30,7 @@ const K = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191600" d="M
 /* 로그인과 신청 화면. 뒤에는 이번 달 풍경이 움직이고, 카드 왼쪽에는 고른 수첩이 이름표와 함께 보여요 */
 const gate = (h, side = '') => {
   document.body.dataset.v = 'gate'; $('box').className = 'box' + (side ? ' two' : ''); $('box').innerHTML = side ? `<div class="side">${side}</div><div class="fm">${h}</div>` : h;
-  if (!$('gsc').firstChild) { const S = scene(new Date().getMonth() + 1); $('gsc').style.background = S.sky; $('gsc').classList.toggle('dk', S.dark); $('gsc').innerHTML = layer(S.html) + pause('data-g="still"'); }
+  if (!$('gsc').firstChild) { const mo = new Date().getMonth() + 1, S = scene(mo); $('gsc').style.background = S.sky; $('gsc').classList.toggle('dk', S.dark); $('gsc').innerHTML = layer(high(mo)).replace('"sc ', '"sc up ') + layer(S.html) + pause('data-g="still"'); }
 };
 const tag = a => a.r === 'c' ? '교육위원회' : [DS[+(a.d || 'dx')[1]], a.r === 't' ? (a.k && (rooms[a.d] || {})[a.k]?.n) || a.c : ROLE[a.r]].filter(Boolean).join(' ') || '우리 반';
 const book = (n, t, f, sent) => `<div class="bk ${sent ? 'sent' : ''}">${cover(design)}<div class="tagp"><small id="bt2">${esc(t)}</small><b id="bn">${esc(n || '이름')}</b></div>${sent ? '<span class="seal">승인 대기</span>' : ''}</div>${f >= 0 ? `<div class="mychar">${im(f)}<p>타운에서 고른 캐릭터가 수첩에도 나와요</p></div>` : ''}`;

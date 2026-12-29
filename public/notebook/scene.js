@@ -75,6 +75,9 @@ const M = [
 ];
 export const scene = m => { const [a, b, dark, draw] = M[m - 1]; seed = m * 131 + 7; return { sky: `linear-gradient(${a},${b})`, dark: !!dark, html: draw() }; };
 
+/* 신청 화면처럼 하늘이 높은 곳에서 풍경 위쪽을 채워요: 밤에는 별과 별똥별, 낮에는 구름 */
+export const high = m => { seed = m * 57 + 3; const c = M[m - 1][1]; return M[m - 1][2] ? stars(52, 196) + [[60, 40, 0], [420, 20, 9]].map(([x, y, d]) => mv(x, y, [-70, -3, 4, 3], P('M-70 0L0-1.300A1.300 1.300 0 0 1 0 1.300z', '#fff', 'opacity=".7"'), 'shoot', 18, { d })).join('') : cloud(470, 70, 1.200, '#fff', 58) + cloud(120, 120, .9, '#fff', 50) + cloud(-200, 60, 1.300, '#fff', 66) + (c ? birds(300, 150, '#6b8a96', 44) : ''); };
+
 /* 배경 움직임 멈추기. 캘린더와 신청 화면이 함께 쓰고, 이 기기에 기억해 둬요 */
 let off = false; try { off = localStorage.getItem('tn-still') === '1'; } catch (_) { /* 저장을 막은 브라우저 */ }
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
