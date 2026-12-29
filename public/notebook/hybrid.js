@@ -10,7 +10,7 @@ const sample = () => { const S = practice(); S.cd = {}; [[6, 3], [5, 2], [4, 2],
 let S, days = events(), design = 'lake';
 const cal = calendar({ data: () => days, denied: () => false, me: () => ({ n: '체험', d: 'd4' }), save: async up => { Object.entries(up).forEach(([p, v]) => { const [s, id] = p.split('/'); days[s] = days[s] || {}; if (v) days[s][id] = v; else delete days[s][id]; }); } });
 const look = () => applyLook(design);
-function open(s) { S = s; show({ S, fresh: true, DEPT: '초등부', T: [{ n: '한결 선생님', c: '소망반', f: 13 }], ME: { r: 't', n: '한결' }, CTX: { save: v => { S = v; }, hy: paint } }); cal.stop(); cal.start(); }
+function open(s) { S = s; show({ S, fresh: true, DEPT: '초등부', T: [{ n: '한결 선생님', c: '소망반', f: 13 }], ME: { r: 't', n: '한결' }, CTX: { demo: 1, save: v => { S = v; }, hy: paint } }); cal.stop(); cal.start(); }
 
 const bar = document.createElement('div'); bar.id = 'ydemo'; bar.className = 'w'; bar.innerHTML = '<b>미리보기</b><span>적은 내용은 저장되지 않아요</span><button id="yre">처음부터</button>'; document.body.prepend(bar);
 $('out').hidden = true;

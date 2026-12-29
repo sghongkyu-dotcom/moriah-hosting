@@ -146,7 +146,8 @@ assert '12월' not in html,[html[m.start()-60:m.end()+40] for m in re.finditer('
 # 주소 뒤 번호는 today.css 내용에서 나와요. 내용이 바뀌면 브라우저가 예전 모양을 쓰지 않고 새로 받아요
 import hashlib
 cssv=hashlib.md5(open(O+'today.css','rb').read()).hexdigest()[:8]
-html=R(html,'</style></head>',f'</style><link rel="stylesheet" href="today.css?v={cssv}"></head>')
+rwv=hashlib.md5(open(O+'reward.css','rb').read()).hexdigest()[:8]
+html=R(html,'</style></head>',f'</style><link rel="stylesheet" href="today.css?v={cssv}"><link rel="stylesheet" href="reward.css?v={rwv}"></head>')
 open(O+'index.html','w',encoding='utf8').write(html)
 # 체험판: 같은 화면에 로그인 대신 demo.js 를 써요 (cloud.js 와 Firebase 를 부르지 않아요)
 demo=R(cut(re.sub(r'<script>/\* 9초.*?</script>\n','',html,flags=re.S),'<section id="gate">','<section id="teacher">',''),'<script type="module" src="cloud.js">','<script type="module" src="demo.js">')
@@ -356,4 +357,9 @@ js=cut(js,'const KA={kedit(i)',' async kout(i)',card)
 i=js.index(" if(D.mem){const k=kid(D.mem),");e="$('dlg').showModal()}\n";j=js.index(e,i)+len(e);js=js[:i]+" if(D.mem)memd(D.mem);\n"+js[j:]
 js=R(js,"알레르기가 있어요.</p>`:''}</div><span class=\"tag ${k.w==='A'","알레르기가 있어요.</p>`:''}${pfl(k).length?`<p class=\"s\">${pfl(k).map(x=>esc(x[1])).join(' · ')}</p>`:''}</div><span class=\"tag ${k.w==='A'")
 js=R(js,"export {roll,","export {pics,PIC,roll,")
-open(O+'notebook.js','w',encoding='utf8').write("/* 모리아 교사 수첩 화면. 로그인과 저장은 cloud.js 가 맡아요 */\n"+js)
+# 달란트 보상 (reward.js): 출결을 제출할 때와 심방을 저장할 때 받을 선물을 정하고, 기록과 함께 저장한 뒤 장면을 보여 줘요
+js=R(js,"const save=()=>{CTX.save&&CTX.save(S);draw()};","const save=r=>{CTX.save&&CTX.save(S,r);draw()},gain=(w,k)=>earn(w,{S,K:of(U.me).map(k=>({...k,fk:fk(k)})),k,week:SUN,demo:CTX.demo});")
+js=R(js,"submit(){S.subs[U.me]=true;save();say('부장님께 보냈어요. 수고하셨어요!')}","submit(){const r=gain('att');S.subs[U.me]=true;save(r);r?r.show():say('부장님께 보냈어요. 수고하셨어요!')}")
+js=R(js,"$('vs').checked=false;save();say(","$('vs').checked=false;const r=gain('visit',kid(U.k));save(r);say(")
+js=R(js,"$('g-teacher').scrollIntoView({block:'center'})};","$('g-teacher').scrollIntoView({block:'center'});r&&r.show()};")
+open(O+'notebook.js','w',encoding='utf8').write("/* 모리아 교사 수첩 화면. 로그인과 저장은 cloud.js 가 맡아요 */\nimport { earn } from './reward.js';\n"+js)
