@@ -36,10 +36,22 @@ const tag = a => a.r === 'c' ? '교육위원회' : [DS[+(a.d || 'dx')[1]], a.r =
 const book = (n, t, f, sent) => `<div class="bk ${sent ? 'sent' : ''}">${cover(design)}<div class="tagp"><small id="bt2">${esc(t)}</small><b id="bn">${esc(n || '이름')}</b></div>${sent ? '<span class="seal">승인 대기</span>' : ''}</div>${f >= 0 ? `<div class="mychar">${im(f)}<p>타운에서 고른 캐릭터가 수첩에도 나와요</p></div>` : ''}`;
 const head = (n, r) => { $('who').textContent = r; $('who').hidden = !r; };
 
+/* ---------- 체험판 ---------- 등록 전에 예시 수첩을 덮어서 보여 줘요. demo.js 는 로그인과 기록을 전혀 쓰지 않아요 */
+const TRY = `<div class="try"><p><b>먼저 써 보고 싶으신가요?</b>예시 수첩에 마음껏 눌러 보고 적어 보세요.</p><button type="button" data-g="demo">체험판 열기</button></div>`;
+let dm = null;
+function demo() {
+  if (dm) return; const r = form?.r || applied?.r || 't';
+  dm = document.createElement('iframe'); dm.id = 'dmf'; dm.title = '교사 수첩 체험판'; dm.src = `demo.html?in=1&z=${design}&r=${{ t: 't', c: 'c' }[r] || 'h'}`;
+  document.body.append(dm); document.body.classList.add('dmo'); $('gate').inert = true; dm.focus(); history.pushState({ demo: 1 }, '');   // 휴대폰의 뒤로 가기로도 나올 수 있어요
+}
+function demoEnd() { if (!dm) return false; dm.remove(); dm = null; document.body.classList.remove('dmo'); $('gate').inert = false; document.querySelector('[data-g=demo]')?.focus({ preventScroll: true }); return true; }
+window.addEventListener('popstate', demoEnd);
+window.addEventListener('message', e => { if (dm && e.source === dm.contentWindow && e.data === 'tn-demo-exit') history.back(); });
+
 /* ---------- 로그인 ---------- */
 function login() {
-  if (INAPP) return gate(`<h1>브라우저에서 열어 주세요</h1><p class="lead">${TALK ? '카카오톡' : '이 앱'} 안에서는 로그인이 막혀 있어요.</p>${TALK ? '<button class="log k" data-g="outside">크롬이나 사파리로 열기</button>' : ''}<p class="note">버튼이 안 되면 화면의 메뉴(점 세 개나 공유 버튼)에서 ‘다른 브라우저로 열기’를 눌러 주세요.</p>`);
-  gate(`<h1>선생님, 반가워요</h1><p class="lead">로그인하면 내 반 수첩이 열려요.</p><div style="margin-top:22px">${cfg.kakao ? `<button class="log k" data-g="kakao">${K}카카오 로그인</button>` : ''}<button class="log" data-g="google">${G}Google 계정으로 로그인</button></div>${failed ? `<p class="err" role="alert">${failed}</p>` : ''}<p class="note">수첩에는 신청할 때 적은 이름과 부서만 저장해요. 비밀번호는 저희에게 보이지 않아요.</p>`, `<div class="fan">${['olive', 'sky', 'cherry'].map(cover).join('')}</div>`);
+  if (INAPP) return gate(`<h1>브라우저에서 열어 주세요</h1><p class="lead">${TALK ? '카카오톡' : '이 앱'} 안에서는 로그인이 막혀 있어요.</p>${TALK ? '<button class="log k" data-g="outside">크롬이나 사파리로 열기</button>' : ''}<p class="note">버튼이 안 되면 화면의 메뉴(점 세 개나 공유 버튼)에서 ‘다른 브라우저로 열기’를 눌러 주세요.</p>${TRY}`);
+  gate(`<h1>선생님, 반가워요</h1><p class="lead">로그인하면 내 반 수첩이 열려요.</p><div style="margin-top:22px">${cfg.kakao ? `<button class="log k" data-g="kakao">${K}카카오 로그인</button>` : ''}<button class="log" data-g="google">${G}Google 계정으로 로그인</button></div>${failed ? `<p class="err" role="alert">${failed}</p>` : ''}<p class="note">수첩에는 신청할 때 적은 이름과 부서만 저장해요. 비밀번호는 저희에게 보이지 않아요.</p>${TRY}`, `<div class="fan">${['olive', 'sky', 'cherry'].map(cover).join('')}</div>`);
 }
 async function sign(kind) {
   failed = '';
@@ -79,7 +91,7 @@ function applyForm(old) {
   form = form || { r: prof.r || 't', d: want >= 1 && DS[want - 1] ? 'd' + (want - 1) : prof.d || '', f: 13, k: '', n: (prof.n || user.displayName || user.providerData[0]?.displayName || '').slice(0, 12), c: '', ...(old || {}) };
   const RM = form.d ? roomsOf(rooms, form.d) : []; if (form.k && !RM.some(([c]) => c === form.k)) form.k = '';
   const cls = RM.length ? `${chips('k', [...RM.map(([c, o]) => [c, esc(o.n)]), ['-', '여기에 없어요']], form.k || (form.c ? '-' : ''))}${form.k === '-' || (!form.k && form.c) ? '<div style="height:10px"></div>' : ''}` : '';
-  gate(`<h1>내 수첩을 만들어요</h1><p class="lead">처음 한 번만 적으면 돼요.</p><form id="af"><fieldset><legend>이름</legend><input id="an" maxlength="12" autocomplete="name" aria-label="이름" value="${esc(form.n)}"></fieldset><fieldset><legend>맡은 일</legend>${roles(form.r)}</fieldset>${form.r === 'c' ? '' : `<fieldset><legend>부서</legend>${depts(form.d)}</fieldset>`}${form.r === 't' ? `<fieldset><legend>${RM.length ? '맡은 반' : '반 이름'}</legend>${cls}<input id="ac" ${RM.length && form.k !== '-' && (form.k || !form.c) ? 'hidden' : ''} maxlength="10" aria-label="반 이름" placeholder="예: 소망반" value="${esc(form.c)}"></fieldset>` : ''}<fieldset><legend>수첩 디자인<span>나중에 바꿀 수 있어요</span></legend>${picker(design)}</fieldset><button class="go">신청하기</button></form><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`, book(form.n, tag(form), faces[user.uid]));
+  gate(`<h1>내 수첩을 만들어요</h1><p class="lead">처음 한 번만 적으면 돼요.</p>${TRY}<form id="af"><fieldset><legend>이름</legend><input id="an" maxlength="12" autocomplete="name" aria-label="이름" value="${esc(form.n)}"></fieldset><fieldset><legend>맡은 일</legend>${roles(form.r)}</fieldset>${form.r === 'c' ? '' : `<fieldset><legend>부서</legend>${depts(form.d)}</fieldset>`}${form.r === 't' ? `<fieldset><legend>${RM.length ? '맡은 반' : '반 이름'}</legend>${cls}<input id="ac" ${RM.length && form.k !== '-' && (form.k || !form.c) ? 'hidden' : ''} maxlength="10" aria-label="반 이름" placeholder="예: 소망반" value="${esc(form.c)}"></fieldset>` : ''}<fieldset><legend>수첩 디자인<span>나중에 바꿀 수 있어요</span></legend>${picker(design)}</fieldset><button class="go">신청하기</button></form><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`, book(form.n, tag(form), faces[user.uid]));
   $('an').oninput = () => { $('bn').textContent = $('an').value.trim() || '이름'; }; if ($('ac')) $('ac').oninput = () => { $('bt2').textContent = tag({ ...form, k: '', c: $('ac').value.trim() }); };
   $('af').onsubmit = async e => {
     e.preventDefault(); keep();
@@ -94,7 +106,7 @@ function applyForm(old) {
 const keep = () => { if ($('an')) form.n = $('an').value.trim(); if ($('ac')) form.c = $('ac').value.trim(); };
 const roleText = a => a.r === 'c' ? '교육위원회' : `${DS[+a.d[1]] || '부서'} ${a.r === 't' ? a.c + ' ' : ''}${ROLE[a.r]}`;
 function waiting(a) {
-  gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><ol class="stp"><li class="ok"><i>✓</i><b>신청을 보냈어요</b></li><li class="on" aria-current="step"><i></i><b>교육위원회가 확인하고 있어요</b></li><li><i></i><b>내 수첩이 열려요</b></li></ol><p class="note">승인되면 이 화면이 저절로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p><div class="act" style="justify-content:center;margin-top:16px"><button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? `<details${first ? ' open' : ''}><summary>교육위원회 첫 번째 분이신가요?</summary><p class="s">모리아 타운 운영자 비밀번호를 넣으면 기다리지 않고 바로 열려요. 맨 처음 한 분만 쓸 수 있어요.</p><form id="cf" class="act" style="margin-top:10px"><input id="cp" type="password" autocomplete="off" aria-label="운영자 비밀번호" style="flex:1 1 180px;width:auto"><button class="go">바로 열기</button></form></details>` : ''}`, book(a.n, tag(a), faces[user.uid], 1));
+  gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><ol class="stp"><li class="ok"><i>✓</i><b>신청을 보냈어요</b></li><li class="on" aria-current="step"><i></i><b>교육위원회가 확인하고 있어요</b></li><li><i></i><b>내 수첩이 열려요</b></li></ol><p class="note">승인되면 이 화면이 저절로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p>${TRY.replace('먼저 써 보고 싶으신가요?', '기다리는 동안 써 볼까요?')}<div class="act" style="justify-content:center;margin-top:16px"><button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? `<details${first ? ' open' : ''}><summary>교육위원회 첫 번째 분이신가요?</summary><p class="s">모리아 타운 운영자 비밀번호를 넣으면 기다리지 않고 바로 열려요. 맨 처음 한 분만 쓸 수 있어요.</p><form id="cf" class="act" style="margin-top:10px"><input id="cp" type="password" autocomplete="off" aria-label="운영자 비밀번호" style="flex:1 1 180px;width:auto"><button class="go">바로 열기</button></form></details>` : ''}`, book(a.n, tag(a), faces[user.uid], 1));
   eye($('cp'));
   if ($('cf')) $('cf').onsubmit = async e => {
     e.preventDefault(); const p = $('cp').value; if (!p) return say('운영자 비밀번호를 적어 주세요');
@@ -115,7 +127,7 @@ function route() {
   const key = isAdmin ? 'c' : mem ? [mem.r, mem.d, mem.c, mem.k, mem.n, mem.f, DS[+(mem.d || 'd0')[1]]].join('|') : '';
   if (key && key === opened) return;
   if (opened) { opened = ''; return enter(); }     // 권한이 바뀌면 처음부터 다시 연결
-  if (key) { calOn(); opened = key; form = null; $('dlg').open && $('dlg').close(); return isAdmin ? committee() : mem.r === 't' ? teacher() : leader(); }
+  if (key) { if (demoEnd()) { history.back(); setTimeout(() => say('승인됐어요. 이제 진짜 내 수첩이에요'), 300); } calOn(); opened = key; form = null; $('dlg').open && $('dlg').close(); return isAdmin ? committee() : mem.r === 't' ? teacher() : leader(); }
   if (applied && !form) waiting(applied); else applyForm();
 }
 const take = u => { const v = u && !u.isAnonymous ? u : null; if (v && user && v.uid === user.uid) return; user = v; form = null; enter(); };   // 게임 손님(익명)은 로그인 전으로 봐요
@@ -250,7 +262,7 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 /* ---------- 누르기 ---------- */
 const ACT = {
   google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); },
-  dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke,
+  demo, dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke,
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
 };

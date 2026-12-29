@@ -77,7 +77,7 @@ ${X.denied() ? '<p class="warn">새 권한 규칙을 게시하면 일정을 적�
   /* ---------- 적기 ---------- */
   const dg = document.createElement('dialog'); dg.id = 'cd'; dg.setAttribute('aria-label', '일정 적기'); document.body.append(dg);
   function form(s, id) {
-    const ev = id ? X.data()[s][id] : { a: iso(sel) }, W = scopes().filter(([x]) => can(x)); ed = { s: s || (can(me().d) ? me().d : W[0][0]), id, from: s };
+    const ev = id ? X.data()[s][id] : { a: iso(sel) }, W = scopes().filter(([x]) => can(x)); ed = { s: s || (me().d && can(me().d) ? me().d : W[0][0]), id, from: s };
     const op = [['', '반복 안 함'], ['w', '매주 같은 요일'], ['m', '매달 같은 날짜'], ['n', '매달 같은 주 같은 요일']];
     dg.innerHTML = `<h2>${id ? '일정 고치기' : '일정 적기'}</h2><form id="cf2"><fieldset><legend>어느 캘린더인가요?</legend><div class="chips">${W.map(([x, n]) => `<button type="button" data-k="to:${x}" aria-pressed="${x === ed.s}"><i ${tone(x)}></i>${esc(n)}</button>`).join('')}</div></fieldset>
 <label class="fld"><b>제목</b><input name="t" maxlength="30" required value="${esc(ev.t || '')}"></label><div class="chips p">${['교사 회의', '생일 축하', '야외 예배', '성경학교', '찬양 연습'].map(t => `<button type="button" data-k="ph:${t}">${t}</button>`).join('')}</div>

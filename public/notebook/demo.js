@@ -1,0 +1,71 @@
+/* 모리아 교사 수첩 체험판: 등록하기 전에 눌러 보고 적어 보는 예시 수첩 (demo.html)
+   로그인과 데이터베이스를 아예 불러오지 않아요. 아이들과 선생님은 모두 가상이고, 적은 내용은 이 창에만 있다가 사라져요.
+   수첩 안에서 열면(?in=1) ‘나가기’가 원래 화면으로 돌아가고, 주소로 바로 열면 로그인 화면으로 가요. */
+import { show, practice, $, say } from './notebook.js';
+import { cover, picker, applyDesign } from './design.js';
+import { calendar } from './cal.js';
+
+const Q = new URLSearchParams(location.search), inside = Q.has('in') && window.parent !== window;
+const T = [{ n: '한결 선생님', c: '소망반', f: 13 }, { n: '온유 선생님', c: '믿음반', f: 16 }, { n: '다온 선생님', c: '사랑반', f: 15 }];
+
+/* ---------- 예시 자료 ---------- */
+const MORE = [[1, '하람', 'PPPPA', 'A', '4월 2일', 17], [1, '나래', 'APPAP', 'P', '8월 19일', 14], [1, '도담', 'PPPAP', 'P', '10월 5일', 9], [1, '마루', 'PPAPP', 'P', '2월 11일', 18], [1, '보람', 'PAPPP', 'O', '6월 24일', 10], [1, '시온', 'APPPP', 'P', '3월 30일', 11], [2, '라온', 'PPPAA', 'A', '9월 17일', 9], [2, '로아', 'PPAPP', 'P', '5월 1일', 10], [2, '슬기', 'PPAPP', 'P', '1월 22일', 14], [2, '해솔', 'PAPPP', 'P', '11월 13일', 18], [2, '이든', 'PPPPP', 'P', '8월 6일', 12]];
+function sample() {
+  const S = practice();
+  MORE.forEach(([c, n, h, w, b, a], i) => { const id = 'x' + i; S.kids.push({ id, c, n, h, w, b, a }); S.tl[id] = { b: 6 + i }; });
+  S.visits.push({ id: 'w1', k: 'x0', t: '전화', d: '2026-12-22', m: '독감이 나아 가고 있어요. 목소리가 밝았어요.', n: '다음 주일에 반갑게 맞이하기', s: 0 }, { id: 'w2', k: 'x2', t: '방문', d: '2026-12-08', m: '집안일로 마음이 무거웠어요.', n: '함께 기도하기', s: 1 }, { id: 'w3', k: 'x8', t: '문자', d: '2026-12-15', m: '성탄 찬양을 열심히 연습하고 있어요.', n: '', s: 0 });
+  S.pr.push({ id: 'q1', k: 'x0', d: '2026-12-22', m: '독감이 빨리 낫도록', s: 1, ok: 0 });
+  S.sf.x4 = { a: '달걀', p: '어머니, 이모', m: '' };
+  S.tv = [{ id: 't1', k: 1, t: '만남', d: '2026-12-13', m: '새 학기 반 운영에 대한 고민을 들었어요.' }, { id: 't2', k: 2, t: '전화', d: '2026-12-20', m: '성탄 행사 준비로 수고했다고 격려했어요.' }];
+  S.subs = [false, true, true]; S.les = [0, 1, 2].map(() => JSON.parse(JSON.stringify(S.les[0])));
+  return S;
+}
+const rep = (enr, h, on, sv, tv, care, un) => ({ enr, h, on, sv, tv, care, un });
+const REPS = [rep(12, [9, 10, 8, 10, 11, 10], 0, 4, 2, 1, 0), rep(15, [12, 11, 13, 12, 12, 13], 1, 5, 2, 1, 1), rep(18, [14, 15, 13, 16, 15, 16], 0, 6, 3, 2, 0), rep(21, [16, 17, 17, 15, 18, 17], 1, 7, 2, 2, 1), null, rep(24, [17, 18, 16, 18, 17, 19], 2, 8, 3, 4, 2), null];
+function events() {   // 언제 열어도 이번 달과 다음 달에 일정이 보이도록 오늘을 기준으로 잡아요
+  const now = new Date(), base = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()), sun = (7 - now.getDay()) % 7, d = n => new Date(base + n * 864e5).toISOString().slice(0, 10);
+  return {
+    all: { a1: { t: '교사 전체 모임', a: d(sun), h: '13:30', p: '교육관 2층', r: 'n' }, a2: { t: '연합 성경학교', a: d(sun + 12), b: d(sun + 14), p: '수양관' } },
+    d2: { c1: { t: '유치부 발표회', a: d(sun + 7), h: '11:00' } },
+    d4: { e1: { t: '초등부 찬양 연습', a: d(sun - 1), h: '14:00', p: '초등부실', r: 'w' }, e2: { t: '생일 축하 잔치', a: d(sun + 7), h: '10:30', m: '케이크는 부장님이 준비해요.' }, e3: { t: '초등부 교사 회의', a: d(2), h: '19:30' } },
+    d5: { f1: { t: '중등부 겨울 여행', a: d(sun + 5), b: d(sun + 6) } },
+  };
+}
+
+/* ---------- 역할 바꾸기: 교사가 적은 것이 부장, 교육위원회 화면으로 이어져요 ---------- */
+let S = sample(), days = events(), role = '';
+const NAME = { t: '교사', h: '부장', c: '교육위원회' };
+const cal = calendar({ data: () => days, denied: () => false, me: () => ({ n: '체험', d: role === 'c' ? '' : 'd4', admin: role === 'c' }), save: async up => { Object.entries(up).forEach(([p, v]) => { const [s, id] = p.split('/'); days[s] = days[s] || {}; if (v) days[s][id] = v; else delete days[s][id]; }); } });
+const hint = () => {
+  const x = { t: S.subs[0] ? '제출했어요! 이제 ‘부장’을 누르면 방금 적은 출결이 보여요.' : '출결을 눌러 보고 부장님께 제출해 보세요.', h: S.rep ? '보고했어요! ‘교육위원회’를 누르면 초등부 숫자가 보여요.' : '반마다 모인 출결을 보고 교육위원회에 보고해 보세요.', c: '교육위원회에는 이름과 이야기 없이 부서별 숫자만 보여요.' }[role];
+  if ($('dmh').textContent !== x) $('dmh').textContent = x;
+  document.querySelectorAll('[data-r]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.r === role); b.classList.toggle('nxt', (role === 't' && S.subs[0] && b.dataset.r === 'h') || (role === 'h' && !!S.rep && b.dataset.r === 'c')); });
+};
+function open(r) {
+  role = r; $('dlg').open && $('dlg').close(); $('who').textContent = r === 'c' ? '교육위원회' : r === 'h' ? '초등부 부장' : '초등부 소망반';
+  const reps = REPS.map((x, i) => i === 4 ? S.rep : x);
+  // save 는 화면의 안내 글만 바꿔요. 저장하는 곳은 없어요
+  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, n: r === 't' ? '한결' : r === 'h' ? '가온' : '' }, CTX: { save: v => { S = v; hint(); } } });
+  cal.stop(); cal.start(); hint(); scrollTo(0, 0);
+}
+
+/* ---------- 체험판 띠 ---------- */
+$('fnote').textContent = '체험판이에요. 아이들과 선생님은 모두 가상이고, 적은 내용은 어디에도 저장되지 않아요. 날짜는 12월 27일 주일로 맞춰 두었어요.';
+$('out').hidden = true;
+$('demo').innerHTML = `<div class="w"><p><b>체험판</b><span>적은 내용은 저장되지 않아요</span></p><div class="rl" role="group" aria-label="둘러볼 역할">${Object.entries(NAME).map(([k, n]) => `<button data-r="${k}">${n}</button>`).join('')}</div><div class="ex"><button data-r0>처음부터</button><button data-x>${inside ? '나가기' : '로그인하기'}</button></div><p id="dmh" role="status"></p></div>`;
+$('demo').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.r) open(b.dataset.r);
+  else if ('r0' in b.dataset) { S = sample(); days = events(); open(role); say('처음 모습으로 되돌렸어요'); }
+  else if (inside) window.parent.postMessage('tn-demo-exit', location.origin);
+  else location.href = './';
+};
+
+/* ---------- 수첩 디자인도 골라 볼 수 있어요 ---------- */
+let design = Q.get('z') || 'sky';
+const paint = () => { applyDesign(design); $('dzb').innerHTML = cover(design) + '<span>디자인</span>'; };
+const dz = document.createElement('dialog'); dz.id = 'dz'; dz.setAttribute('aria-label', '수첩 디자인'); document.body.append(dz);
+$('dzb').onclick = () => { dz.innerHTML = `<h2>수첩 디자인</h2><p class="s">누르면 바로 바뀌어요.</p>${picker(design)}<button class="go" data-dzx>다 골랐어요</button>`; dz.showModal(); };
+dz.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!b.dataset.z) return dz.close(); design = b.dataset.z; paint(); dz.querySelectorAll('[data-z]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+
+paint(); open(NAME[Q.get('r')] ? Q.get('r') : 't');
