@@ -74,3 +74,10 @@ const M = [
   ['#1b2950', '#4a5c93', 1, () => stars(44) + mv(470, 44, [-46, -46, 46, 90], C(0, 0, 44, '#ffdf8c', 'opacity=".12"') + C(0, 0, 26, '#ffdf8c', 'opacity=".16"') + P('M-2 0L2 0L13 88L-13 88z', '#ffdf8c', 'opacity=".2"') + star(26, '#ffdf8c'), 'glow', 6) + still(hill(140, '#3a4c80', 14, .2) + treeline(-330, 320, 156, ['#345a63', '#2a4b55'], 27) + hill(160, '#5a6da3', 9, -.3)) + still(pine(372, 172, 1.200, '#3f7566', '#2f5c50', 1) + pine(410, 176, .85, '#4d8574', '#3a6a5c', 1) + pine(566, 174, 1.400, '#3f7566', '#2f5c50', 1) + church(478, 176, 1.100, '#7a4a34', '#d9a878')) + mv(478, 176, [-60, -60, 60, 20], C(0, -12, 40, '#ffd98a', 'opacity=".1"') + C(0, -10, 24, '#ffd98a', 'opacity=".16"'), 'glow', 5) + still(hill(182, '#eef3fb', 8, .3)) + fall(30, 5, FLAKE, [11, 20])],
 ];
 export const scene = m => { const [a, b, dark, draw] = M[m - 1]; seed = m * 131 + 7; return { sky: `linear-gradient(${a},${b})`, dark: !!dark, html: draw() }; };
+
+/* 배경 움직임 멈추기. 캘린더와 신청 화면이 함께 쓰고, 이 기기에 기억해 둬요 */
+let off = false; try { off = localStorage.getItem('tn-still') === '1'; } catch (_) { /* 저장을 막은 브라우저 */ }
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+export const layer = h => `<div class="sc ${off ? 'off' : ''}" aria-hidden="true" style="--t:${(performance.now() / 1000).toFixed(2)}s">${h}</div>`;
+export const pause = attr => { if (calm.matches) return ''; const t = off ? '배경 그림 움직이기' : '배경 그림 멈추기'; return `<button class="sc-p" type="button" ${attr} aria-label="${t}" title="${t}"><svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="${off ? 'M3 1l10 6l-10 6z' : 'M2 1h3.500v12H2zM8.500 1H12v12H8.500z'}"/></svg></button>`; };
+export function flip(box, attr) { off = !off; try { localStorage.setItem('tn-still', off ? '1' : ''); } catch (_) { /* 이번에만 멈춰요 */ } box.querySelector('.sc').classList.toggle('off', off); box.querySelector('.sc-p').outerHTML = pause(attr); box.querySelector('.sc-p').focus(); }
