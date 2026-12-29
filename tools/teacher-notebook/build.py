@@ -350,19 +350,10 @@ js=R(js,"if(CTX.hy)U.t='home';if(ME.all)U.h='dept'","if(ME.all)U.h='dept';if(CTX
 # 프로필과 사진. PIC: 학생 사진 주소(photo.js), k.pf: 선생님이 적은 프로필
 js=R(js,"fk=k=>k.a||","PIC={},pics=o=>{Object.keys(PIC).forEach(k=>delete PIC[k]);Object.assign(PIC,o)},fk=k=>PIC[k.id]||k.a||")
 js=R(js,"pic=(k,n)=>n>8","pic=(k,n)=>typeof n==='string'?n:n>8")
-js=R(js,"const KA={kedit(i)","""const PF=[['s','학교와 학년',20,'예: 새빛초등학교 3학년'],['l','좋아하는 것',40,'예: 축구, 공룡 그림책'],['g','잘하는 것',40,'예: 노래, 친구 챙기기'],['y','가족 이야기',40,'예: 동생이 유아부에 있어요'],['t','세례','',['유아세례를 받았어요','세례를 받았어요','입교했어요','아직 받지 않았어요']],['m','기억할 점',100,'예: 낯을 가려서 먼저 인사해 주면 좋아해요']],pfl=k=>PF.filter(([f])=>(k.pf||{})[f]).map(([f,n])=>[n,k.pf[f]]);
-const KA={async kpic(i){const k=kid(i);if(await CTX.photo(i,k.n)&&$('dlg').open)memd(i)},kedit(i)""")
-js=R(js,"<h2>이름과 생일 고치기</h2>","<h2>${esc(k.n)} 프로필</h2>")
-js=R(js,"value=\"${esc(k.b||'')}\"></label><div class=\"act\"","value=\"${esc(k.b||'')}\"></label>${PF.map(([f,t,m,h])=>`<label class=\"fld\"><b>${t}</b>${m?`<input name=\"${f}\" maxlength=\"${m}\" placeholder=\"${h}\" value=\"${esc((k.pf||{})[f]||'')}\">`:`<select name=\"${f}\"><option value=\"\">아직 몰라요</option>${h.map(x=>`<option ${(k.pf||{})[f]===x?'selected':''}>${x}</option>`).join('')}</select>`}</label>`).join('')}<p class=\"s\" style=\"margin-top:14px\">${CTX.demo?'체험판이라 저장되지 않아요.':'우리 부서 부장님, 간사님, 담당교역자님도 볼 수 있어요. 전화번호와 주소는 적지 마세요.'}</p><div class=\"act\"")
-js=R(js,"if(!$('dlg').open)$('dlg').showModal();\n $('kf')","if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;\n $('kf')")
-js=R(js,"if(CTX.roster&&k.r&&await RO(","if(CTX.roster&&k.r&&(n!==k.n||b!==(k.b||''))&&await RO(")
-js=R(js,"c.n=n;c.b=b;save();","c.n=n;c.b=b;c.pf=Object.fromEntries(PF.map(([x])=>[x,f[x].value.trim()]).filter(x=>x[1]));if(!Object.keys(c.pf).length)delete c.pf;save();")
-i=js.index(" if(D.mem){const k=kid(D.mem),");e="$('dlg').showModal()}\n";j=js.index(e,i)+len(e);body=js[i:j]
-body=body.replace(" if(D.mem){const k=kid(D.mem),","function memd(i){const k=kid(i),").replace("$('dlg').showModal()}","if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}")
-body=R(body,"</span></div></div><dl>","</span></div>${CTX.photo?`<button data-do=\"kpic:${k.id}\">${PIC[k.id]?'사진 바꾸기':'사진 넣기'}</button>`:''}</div><dl>")
-body=R(body,"</dd><dt>보호자 동의</dt>","</dd>${pfl(k).map(([n,v])=>`<dt>${n}</dt><dd>${esc(v)}</dd>`).join('')}<dt>보호자 동의</dt>")
-body=R(body,"이름과 생일 고치기","프로필 적기")
-js=js[:i]+" if(D.mem)memd(D.mem);\n"+js[j:];js=R(js,"const PF=[",body+"const PF=[")
+# 학생 프로필 카드와 고치기는 profile-card.js 에 있어요
+card=open(os.path.join(H,'profile-card.js'),encoding='utf8').read()
+js=cut(js,'const KA={kedit(i)',' async kout(i)',card)
+i=js.index(" if(D.mem){const k=kid(D.mem),");e="$('dlg').showModal()}\n";j=js.index(e,i)+len(e);js=js[:i]+" if(D.mem)memd(D.mem);\n"+js[j:]
 js=R(js,"알레르기가 있어요.</p>`:''}</div><span class=\"tag ${k.w==='A'","알레르기가 있어요.</p>`:''}${pfl(k).length?`<p class=\"s\">${pfl(k).map(x=>esc(x[1])).join(' · ')}</p>`:''}</div><span class=\"tag ${k.w==='A'")
 js=R(js,"export {roll,","export {pics,PIC,roll,")
 open(O+'notebook.js','w',encoding='utf8').write("/* 모리아 교사 수첩 화면. 로그인과 저장은 cloud.js 가 맡아요 */\n"+js)

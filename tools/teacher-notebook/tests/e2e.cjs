@@ -34,7 +34,7 @@ await B.click('[data-y=att]');await B.click('#allp');await B.click('#submit');aw
 // 새로고침 저장 확인 + 다른 기기
 await Promise.all([A.reload(),H.reload()]);await A.waitForSelector('#ya .yk>div>button');await A.click('[data-y=care]');await A.click('[data-tt=pray]');console.log('저장됨',/비밀기도/.test(await A.innerText('#pr0')),(await adm('GET','tn/cls/d4').then(JSON.stringify)).includes('비밀'));
 await H.click('#ynav [data-y=care]');await H.waitForSelector('#hvisits .rec');console.log('부장 저장됨',await tx(H,'#hvisits'));
-const A2=await mk('교사1폰',phone);await A2.goto(U);await A2.waitForSelector('[data-g=google]');await A2.evaluate(()=>testLogin('a','한결'));await A2.waitForSelector('#ya .yk>div>button');await A2.click('[data-mem=k1]');await A2.click('#dlg [data-close]:last-child');await A2.click('[data-y=att]');await A2.click('[data-w="k1:A"]');await A.click('[data-y=att]');await A.waitForFunction(()=>document.querySelector('[data-w="k1:A"]').getAttribute('aria-pressed')==='true');console.log('두 기기 맞음');
+const A2=await mk('교사1폰',phone);await A2.goto(U);await A2.waitForSelector('[data-g=google]');await A2.evaluate(()=>testLogin('a','한결'));await A2.waitForSelector('#ya .yk>div>button');await A2.click('[data-mem=k1]');await A2.click('#dlg .px');await A2.click('[data-y=att]');await A2.click('[data-w="k1:A"]');await A.click('[data-y=att]');await A.waitForFunction(()=>document.querySelector('[data-w="k1:A"]').getAttribute('aria-pressed')==='true');console.log('두 기기 맞음');
 // 폭 확인
 for(const g of ['home','att','care','all']){await A2.click(`#ynav [data-y=${g}]`);const w=await A2.evaluate(()=>document.documentElement.scrollWidth);if(w>360)console.log('넓음',g,w)}
 // 권한 거두기
