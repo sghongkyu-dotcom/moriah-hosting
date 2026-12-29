@@ -107,8 +107,6 @@
   #settings select option{background:#11161d}
   #settings input[type=range]{width:120px;accent-color:var(--accent)}
   #fps{color:var(--text)}
-  #elevBtn{position:absolute;right:16px;top:50%;transform:translateY(-50%);padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700}
-  #elevBtn svg{width:26px;height:26px}
   #help{position:absolute;right:16px;bottom:16px;padding:12px 14px;font-size:12px;color:#cfd8e0;line-height:1.85}
   #help b{display:inline-block;min-width:54px;font-family:"Space Grotesk";color:var(--text);font-weight:700}
   #prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);padding:10px 16px;font-size:14px;display:none;align-items:center;gap:10px;pointer-events:auto}
@@ -281,7 +279,6 @@
   /* v238: 운전중 이름표 */ .tag.drvTag{background:rgba(31,95,191,.88);border-color:rgba(255,255,255,.5);font-size:12.5px;padding:4px 11px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
   /* v234: 탈것 */
   /* v275: 미니맵 */
-  #hsBtn{display:none;position:fixed;right:16px;top:220px;z-index:11;width:44px;height:44px;border-radius:50%;border:0;background:rgba(30,36,40,.78);font-size:22px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}#hsBtn.show{display:block}body.touch #hsBtn{right:10px;top:176px;width:40px;height:40px;font-size:20px}
   #hsP{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:42;width:min(420px,92vw);background:rgba(250,252,249,.97);color:#21302a;border-radius:18px;padding:14px;box-shadow:0 12px 34px rgba(0,0,0,.4);font-size:14px}#hsP.show{display:block}#hsP>b{display:block;font-size:18px;color:#7a3a5a;margin-bottom:6px}#hsP>b small{font-size:12px;color:#8a8a8a;font-weight:600}
   .hsSolo{margin-top:10px;padding:9px 10px;background:#eef3fa;border-radius:12px}.hsSolo>b{font-size:13.5px;color:#2f4a7a}#hsP .hsSolo .row{margin-top:6px}
   #hsP p{margin:6px 2px;line-height:1.5}.hsM{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hsM span{background:#f2eef6;border-radius:999px;padding:5px 10px;font-size:13px}.hsR{display:block;color:#7a877f;font-size:11.5px;line-height:1.5;margin-top:8px}
@@ -942,7 +939,7 @@
   #elvG{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#elvG button,#elvP .er button{height:38px;border-radius:50%;border:2px solid #8a8378;background:radial-gradient(circle at 40% 35%,#fbfaf6,#d9d6cd);font:700 14px sans-serif;color:#3a3630;cursor:pointer;aspect-ratio:1}
   #elvG button.on{border-color:#ff8a24;box-shadow:0 0 10px #ffa24a,inset 0 0 6px #ffcf96;color:#c0560a}#elvP .er{display:flex;justify-content:space-around}#elvP .er button{font-size:12px}
   #elvX{display:none;height:40px;border:0;border-radius:10px;background:#2f5a46;color:#fff;font:700 15px inherit;cursor:pointer}#elvX.show{display:block}#elvOut{height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.55);font-size:12px;cursor:pointer;color:#3a3630}
-  body.riding #bJump,body.riding #bUse,body.riding #elevBtn{display:none!important}
+  body.riding #bJump,body.riding #bUse{display:none!important}
   @media (max-width:640px){#elvP{width:128px;right:8px;padding:9px 8px}#elvG button,#elvP .er button{height:33px}}
   #fade{position:fixed;inset:0;background:#000;z-index:45;opacity:0;pointer-events:none;transition:opacity .35s}
   #fade.on{opacity:1}
@@ -1055,7 +1052,7 @@
   /* 모바일 간결 HUD · 주문 호출기 */
   #mMenuBtn,#mMenu,#mActivity,#orderChip,#seatUi{display:none}
   #seatUi{pointer-events:auto;touch-action:manipulation}
-  body.touch #compass,body.touch #talChip,body.touch #me,body.touch #topR,body.touch #elevBtn{display:none!important}
+  body.touch #compass,body.touch #talChip,body.touch #me,body.touch #topR{display:none!important}
   body.touch #where{left:max(10px,env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));max-width:calc(100vw - 76px);border-radius:18px;padding:9px 12px;gap:8px;min-width:0}
   body.touch #where .lv{font-size:21px;min-width:36px}body.touch #where .nm{font-size:13px}body.touch #where .sb{font-size:10.5px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #mStats{display:none;font-size:11px;color:#d9e4e8;margin-top:3px}
@@ -1113,7 +1110,6 @@
     #where .lv{font-size:21px;min-width:38px}
     #where .nm{font-size:13px}
     #leftCol{left:10px;top:10px;gap:6px}
-    #elevBtn{top:auto;bottom:190px;transform:none;padding:10px}
   }
   @media (prefers-reduced-motion:reduce){#bUse.spark,#orderChip.ready,#bUse.spark::before,#bUse.spark::after{animation:none!important}}
 </style>
@@ -1176,7 +1172,7 @@
 @media (max-width:520px){#shop.gd364 .mHead b small,#shop .gdBal em{display:none}#shop.gd364{padding:14px 12px 12px}.gdGrid{grid-template-columns:1fr 1fr;gap:8px}}
 </style>
 <link rel="preload" as="image" href="/assets/title/title457.webp" type="image/webp" fetchpriority="high">
-<link rel="modulepreload" href="app.js?v=488">
+<link rel="modulepreload" href="app.js?v=490">
 <style>
 #loader.compact404:not(.err){top:auto;bottom:0;height:44px;padding:4px 0;gap:4px;pointer-events:none;background:#102421eb}
 #loader.compact404:not(.err) .brand{display:none}
@@ -1355,10 +1351,6 @@ body.enter404>*:not(#gl):not(#hold461){opacity:0!important;transition:none!impor
     <small>박수·공부·성경 읽기 같은 좌석 활동은 자리에 앉으면 열려요.</small>
   </div>
   <div id="orderChip" class="panel">🔔 주문 준비 중</div>
-  <button id="elevBtn" class="panel" aria-label="층 이동">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M12 2.5v19"/><path d="M7 9l1.5-2L10 9M14 15l1.5 2 1.5-2"/></svg>
-    층 이동
-  </button>
   <div id="help" class="panel">
     <div><b>WASD</b>이동</div><div><b>Shift</b>달리기</div><div><b>Space</b>점프</div><div><b>E</b>엘리베이터</div><div><b>F</b>인사</div><div><b>Enter</b>채팅</div><div><b>드래그</b>시점 회전 · <b>휠</b> 줌</div>
   </div>
@@ -1535,6 +1527,6 @@ body.enter404>*:not(#gl):not(#hold461){opacity:0!important;transition:none!impor
 
 <script src="install.js?v=300" defer></script>
 <script src="icon464.js?v=464" defer></script>
-<script type="module" src="app.js?v=488"></script>
+<script type="module" src="app.js?v=490"></script>
 </body>
 </html>

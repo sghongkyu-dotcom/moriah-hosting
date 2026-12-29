@@ -24,7 +24,7 @@ export function createHome450(D, J) {
   const H = {
     on: false, step: '', cam: false, wait: 0, park: {}, doors: [],
     CSS: `
-body.jbIn #elevBtn,body.jbIn #prompt{display:none!important}
+body.jbIn #prompt{display:none!important}
 #jbD{display:none;position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:40;width:min(560px,94vw);text-align:center}#jbD.show{display:block}
 #jbD .m{display:inline-block;background:rgba(16,32,52,.92);color:#fff;border-radius:14px;padding:9px 15px;font-size:14px;font-weight:700;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.3)}#jbD .m small{display:block;font-size:12px;color:#a9c8e6;font-weight:600}
 #jbD .b{display:flex;gap:9px;justify-content:center;margin-top:9px}#jbD button{flex:1;max-width:180px;border:0;border-radius:16px;padding:11px 6px;background:#fff;color:#154a85;font:inherit;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3);touch-action:manipulation}#jbD button i{display:block;font-style:normal;font-size:27px;line-height:1.25}#jbD button.pri{background:#1c5fa8;color:#fff}#jbD kbd{font-size:11px;opacity:.6;margin-left:4px}body.touch #jbD kbd{display:none}
