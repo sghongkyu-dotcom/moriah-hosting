@@ -1,7 +1,8 @@
 /* 하이브리드 수첩: 크림색 바탕, 흰 카드, 왼쪽(컴퓨터)과 아래쪽(휴대폰) 메뉴. today.js 와 짝이에요 */
 body.hy{--bg:light-dark(#f7f4ec,#1b1f26);background:var(--bg);padding-left:112px}
 body.hy .w{max-width:1200px}
-body.hy header.top,body.hy #room,body.hy #teacher .guide,body.hy #teacher>.w>.soon,body.hy #tt{display:none!important}
+body.hy header.top,body.hy #room,body.hy .guide,body.hy :is(#teacher,#head)>.w>.soon,body.hy #tt,body.hy #ht2,body.hy #bt,body.hy :is(#httl,#irolet,#bttl,#bsub){display:none!important}
+body:not(.hy) :is(#phome,#pall,#bhome,#ball){display:none}#bhome[hidden],#ball[hidden]{display:none}
 body.hy .card{border-radius:22px;border-color:light-dark(#e9e4d8,#353c48);padding:clamp(18px,2.2vw,26px)}
 body.hy h2{font-size:22px}
 /* 메뉴 */
@@ -58,11 +59,11 @@ body.hy #dz .dzf{position:sticky;bottom:calc(-1*clamp(18px,3vw,32px));background
 /* 줄 */
 .yr{display:flex;align-items:center;gap:11px;padding:9px 0}.yr+.yr,.yd+.yd{border-top:1px solid var(--line)}.yr img{width:42px;height:42px;border-radius:50%;background:var(--face)}.yr p{flex:1;line-height:1.35}.yr small,.yd small{display:block;font-size:14px;font-weight:400;color:var(--mute)}.yr button{font-size:15px;padding:6px 12px;min-height:44px;flex:none}
 .yd{display:flex;align-items:center;gap:12px;width:100%;background:none;border-radius:0;padding:8px 0;text-align:left;line-height:1.35}.yd:disabled{opacity:1}.yd span{flex:1}.yd>i{width:24px;height:24px;border-radius:8px;border:1.5px solid var(--mute);display:grid;place-items:center;flex:none}.yd .i{margin:0;width:16px;height:16px;color:var(--mute)}.yd.on>i{background:var(--c);border-color:var(--c)}.yd.on>i .i{color:#fff}.yd.on b{color:var(--mute);font-weight:500}
-#yhome .soon button{border:0;padding:0;margin:0;background:none;flex-direction:column;gap:0}#yhome .soon b{display:none}#yhome .soon span{display:flex;gap:10px;padding:12px 0;width:100%}#yhome .soon span+span{border-top:1px solid var(--line)}.soon:not([hidden])+.yno{display:none}
+:is(#yhome,#phome) .soon button{border:0;padding:0;margin:0;background:none;flex-direction:column;gap:0}:is(#yhome,#phome) .soon b{display:none}:is(#yhome,#phome) .soon span{display:flex;gap:10px;padding:12px 0;width:100%}:is(#yhome,#phome) .soon span+span{border-top:1px solid var(--line)}.soon:not([hidden])+.yno{display:none}
 /* 부장님 화면의 기도 부탁 */
 #yhug .card{margin-bottom:16px}#yhug .yr{flex-wrap:wrap}#yhug .yr>p{flex:1 1 130px}.yh2{display:flex;align-items:center;gap:10px;flex:3 1 260px;line-height:1.45}.yh2 .fc{width:36px;flex:none}.yh2 b{display:block;font-size:15px}
 /* 전체 */
-#yall h2{margin:26px 0 10px}.ytile{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ytile button{text-align:left;padding:18px;border-radius:20px;background:light-dark(oklch(.95 .032 var(--h)),oklch(.34 .04 var(--h)));line-height:1.35}.ytile svg{display:block;width:28px;height:28px;margin:0 0 16px;color:light-dark(oklch(.45 .1 var(--h)),oklch(.85 .08 var(--h)))}.ytile b{display:block;font-size:18px}.ytile small{font-size:14px;font-weight:400;color:light-dark(#4f4b43,#c9ced8)}
+.yall h2{margin:26px 0 10px}.ytile{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ytile button{text-align:left;padding:18px;border-radius:20px;background:light-dark(oklch(.95 .032 var(--h)),oklch(.34 .04 var(--h)));line-height:1.35}.ytile svg{display:block;width:28px;height:28px;margin:0 0 16px;color:light-dark(oklch(.45 .1 var(--h)),oklch(.85 .08 var(--h)))}.ytile b{display:block;font-size:18px}.ytile small{font-size:14px;font-weight:400;color:light-dark(#4f4b43,#c9ced8)}
 .ykl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:6px}.ykl button{display:flex;align-items:center;gap:12px;text-align:left;background:light-dark(#faf8f2,#2a313d);border-radius:16px;padding:10px 12px;line-height:1.35}.ykl img{width:48px;height:48px;border-radius:50%;background:var(--face)}.ykl small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
 #ydemo{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding-top:14px;font-size:15px}#ydemo b{background:light-dark(#3f2f08,#f1d687);color:light-dark(#fff,#2b2108);border-radius:8px;padding:2px 10px}#ydemo span{flex:1}#ydemo button{background:none;color:var(--ct);min-height:44px;padding:6px 4px}
 @media(max-width:1100px){.ygrid .card,.ygrid .ya{grid-column:span 3}.ygrid .ya{grid-column:1/-1}}
@@ -77,3 +78,10 @@ body.hy h2{font-size:20px}}
 @media(min-width:761px) and (max-width:960px){.yk{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:400px){.yk span button{padding:4px 6px}.yk>div>button{gap:6px}.yk img{width:34px;height:34px}}
 #ts [data-tt=visit]{order:-1;border-left:0}#ts [data-tt=visit]~button,#ts [data-tt=week]{border-left:1px solid var(--line)}
+
+/* 부장, 교육위원회 화면. 안내 글(#g-head, #g-board)은 맨 위 그림 아래로 옮겨 써요 */
+body.hy .say{margin:14px 0 0;box-shadow:none;border-radius:18px}body.hy .say::before,body.hy .say::after{display:none}
+#yhug[hidden]{display:none}#phome>#yhug{margin-top:16px}#phome #yhug .card{margin:0}body.hy .soon{border-radius:18px}
+.pcl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pcl button{display:flex;align-items:center;gap:10px;text-align:left;background:light-dark(#faf8f2,#2a313d);border-radius:16px;padding:9px 12px;line-height:1.35}.pcl .on{background:var(--ctint)}.pcl img{width:42px;height:42px;border-radius:50%;background:var(--face)}.pcl span{flex:1;min-width:0}.pcl span b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pcl small{display:block;font-size:14px;font-weight:400;color:var(--mute)}.pcl em{font-style:normal;font-size:15px;font-weight:400;text-align:right;flex:none}.pcl em b{font-size:20px}
+.yr .tag{flex:none}
+@media(max-width:1100px){.pcl{grid-template-columns:minmax(0,1fr)}}

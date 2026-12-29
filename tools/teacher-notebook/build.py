@@ -140,6 +140,7 @@ if(n===9)b.innerHTML='<h1>수첩이 아직 안 열려요</h1><p class="lead" id=
 document.getElementById('wait').textContent=y.online?'다시 열기를 눌러 주세요. 그래도 안 열리면 로그아웃했다가 다시 로그인해 주세요.':'인터넷 연결을 확인하고 다시 열기를 눌러 주세요. 타운이라면 F5로 새로고침한 뒤 열어 주세요.';document.getElementById('wc').textContent='계속 안 열리면 이 화면을 찍어 보내 주세요. 확인: '+y.code+(err?', '+err:'')},1000)})()</script>
 <script type="module" src="cloud.js"></script></body></html>
 '''
+html=R(html,'body[data-v=board].set #board>.w>:not(','body[data-v=board].set #board>.w:not(#yh,#ball)>:not(')
 html=html.replace(' value="2026-12-27" min="2026-12-01" max="2026-12-31"','').replace('12월에 만난 기록','만난 기록').replace('12월 27일 주일</p>','<span id="bday"></span> 주일</p>').replace(', 날짜는 12월 27일 주일로 맞춰 두었어요.','예요.').replace('아이들은 모두 가상이고예요.','아이들은 모두 가상이에요.')
 assert '12월' not in html,[html[m.start()-60:m.end()+40] for m in re.finditer('12월',html)]
 html=R(html,'</style></head>','</style><link rel="stylesheet" href="today.css"></head>')
@@ -338,4 +339,9 @@ js=R(js,"성탄 발표를","찬양 발표를")
 js=R(js,"CTX.hy({S,","CTX.hy({sun:md(SUN),S,")
 js=R(js,"export {open_ as show,","['vd','hd'].forEach(i=>{$(i).value=$(i).max=TODAY;$(i).min=dd(TODAY,-365)});\nexport {roll,real,shift,today,TODAY,SUN,WK,wkd,open_ as show,")
 assert '2026' not in re.sub(r"'2026-\d\d-\d\d'",'',js) and not re.search('12월(?! \\d+일\')',js),[m.group(0) for m in re.finditer('.{30}(12월(?! \\d+일\')|2026(?!-)).{20}',js)][:9]
+# 부장, 교육위원회의 새 화면 (today.js): 자료를 넘기고, ‘오늘’과 ‘전체’ 쪽을 더해요
+js=R(js,"const HT=[...(sec&&!ME.all?[]:[['care','선생님 돌보기']])","const HT=[...(CTX.hy?[['home','오늘'],['all','전체']]:[]),...(sec&&!ME.all?[]:[['care','선생님 심방']])")
+js=R(js," hview();}"," hview();if(CTX.hy)CTX.hy({sun:md(SUN),S,U,T,DEPT,ME,C,L,HT,IC,fk,jo,gap,isNew,nwk,same,any,miss,sec,due:T.map((_,i)=>of(i).filter(k=>!k.w).length),far:C.flatMap((_,i)=>careOf(i).map(x=>({...x,i}))),wait:CTX.team?CTX.team.waiting():0})}")
+js=R(js,"say('이 브라우저에서는 복사할 수 없어요'))};\n}","say('이 브라우저에서는 복사할 수 없어요'))};\n if(CTX.hy)CTX.hy({ME,R,G,P,IC,tab:CTX.tab});\n}")
+js=R(js,"if(CTX.hy)U.t='home';if(ME.all)U.h='dept'","if(ME.all)U.h='dept';if(CTX.hy)U.t=U.h='home'")
 open(O+'notebook.js','w',encoding='utf8').write("/* 모리아 교사 수첩 화면. 로그인과 저장은 cloud.js 가 맡아요 */\n"+js)

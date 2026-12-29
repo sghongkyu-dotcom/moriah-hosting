@@ -137,7 +137,7 @@ function draw(){
  else if(!same)g('head',S.rep?'보고한 뒤에 바뀐 내용이 있어요':miss?`${T.length}개 반 중 ${T.length-miss}개 반이 제출했어요`:'모든 반의 출결이 모였어요',miss?'지금 보고하면 제출한 반만 더해져요. 나중에 다시 보고해도 돼요.':'이름과 이야기는 빼고 숫자만 보내요.',[['교육위원회에 보고하기','report']]);
  else g('head','보고를 잘 마쳤어요','선생님들과 아이들을 돌봐 주셔서 고맙습니다.',[]);
  $('httl').textContent=`${DEPT} ${ME.n} ${ME.t||(sec?'간사님':'부장님')}`;$('irolet').textContent=ME.all?'우리 부서의 출결, 심방, 기도, 교사 심방을 모두 볼 수 있어요. 고치거나 보고할 수는 없어요.':sec?'우리 부서 모든 반의 현황을 볼 수 있어요. 고치거나 보고할 수는 없어요.':'우리 부서 모든 반의 현황을 보고, 교사 심방을 적고 보고할 수 있어요.';
- $('hf').parentNode.hidden=sec;$('report').parentNode.hidden=sec;const HT=[...(sec&&!ME.all?[]:[['care','선생님 돌보기']]),['dept','부서 현황과 보고'],...(CTX.team?[['team','선생님 관리'+(CTX.team.waiting()?' '+CTX.team.waiting():'')]]:[])];if(!HT.some(x=>x[0]===U.h))U.h=HT[0][0];$('ht2').hidden=HT.length<2;$('ht2').innerHTML=HT.map(([v,n])=>chip('hh',v,U.h===v,n)).join('');document.querySelectorAll('#head [data-tab]').forEach(e=>e.hidden=e.dataset.tab!==U.h);if(U.hk>=T.length)U.hk=0;
+ $('hf').parentNode.hidden=sec;$('report').parentNode.hidden=sec;const HT=[...(CTX.hy?[['home','오늘'],['all','전체']]:[]),...(sec&&!ME.all?[]:[['care','선생님 심방']]),['dept','부서 현황과 보고'],...(CTX.team?[['team','선생님 관리'+(CTX.team.waiting()?' '+CTX.team.waiting():'')]]:[])];if(!HT.some(x=>x[0]===U.h))U.h=HT[0][0];$('ht2').hidden=HT.length<2;$('ht2').innerHTML=HT.map(([v,n])=>chip('hh',v,U.h===v,n)).join('');document.querySelectorAll('#head [data-tab]').forEach(e=>e.hidden=e.dataset.tab!==U.h);if(U.hk>=T.length)U.hk=0;
  $('hk').innerHTML=T.map((t,i)=>chip('hk',i,U.hk===i,im(t.f)+esc(t.n))).join('');$('ht').innerHTML=['만남','전화','방문','문자'].map(t=>chip('ht',t,U.ht===t,ic(t)+t)).join('');
  $('tlist').innerHTML=T.map((t,i)=>{const x=L[i]?gap(L[i]):null;return`<div class="rec">${im(t.f)}<div class="head" style="align-items:center"><div><b>${esc(t.n)}</b><p class="s">${esc(t.c)}${L[i]?' · '+md(L[i]):''}</p></div><span class="tag ${x>30?'no':''}">${x==null?'아직 만나기 전':x>0?x+'일 전':'오늘'}</span></div></div>`}).join('')||none('승인된 선생님이 없어요.');
  $('hvisits').innerHTML=[...S.tv].filter(v=>T[v.k]).sort(by).map(v=>rec(v,T[v.k].n,T[v.k].f,sec?'':'tv')).join('')||none('아직 적은 심방이 없어요.');
@@ -146,7 +146,7 @@ function draw(){
  $('hmemo').innerHTML=[...S.visits].sort(by).map(v=>rec(v,kid(v.k).n+' ('+T[kid(v.k).c].c+')',fk(kid(v.k)),'',!ME.all)).join('')||none('아직 적은 심방이 없어요.');
  $('report').disabled=!any||same;$('report').textContent=same?'교육위원회에 보고했어요':S.rep?'바뀐 내용 다시 보고하기':'교육위원회에 보고하기';
  $('hstat').textContent=sec?'교육위원회 보고는 부장님이 해요.':!any?'한 반이라도 출결을 제출하면 보고할 수 있어요.':miss?`${miss}개 반은 아직 적고 있어요. 지금 보고하면 제출한 반만 더해져요.`:'이름과 이야기는 빼고 숫자만 보내요.';
- hview();}
+ hview();if(CTX.hy)CTX.hy({sun:md(SUN),S,U,T,DEPT,ME,C,L,HT,IC,fk,jo,gap,isNew,nwk,same,any,miss,sec,due:T.map((_,i)=>of(i).filter(k=>!k.w).length),far:C.flatMap((_,i)=>careOf(i).map(x=>({...x,i}))),wait:CTX.team?CTX.team.waiting():0})}
  // 교육위원회
  if(ME.r!=='c')return;
  $('bday').textContent=md(SUN);$('bttl').textContent=ME.n?ME.n+' 위원님':'교육위원회';
@@ -161,6 +161,7 @@ function draw(){
  $('cols').innerHTML=W.map((v,i)=>`<div class="">${v}<i style="height:${v/mx*165}px"></i><span>${DAYS[i]}</span></div>`).join('');$('cnote').textContent=G.length&&G.length<R.length?'보고한 부서만 더한 수예요.':'';
  $('look').innerHTML=G.filter(r=>r.un).map(r=>`<div class="need"><p><b>${esc(r.d)}</b>에 2주 이상 못 온 친구가 ${r.care}명 있어요. 그중 ${r.un}명에게는 아직 안부를 전하지 못했어요.</p></div>`).join('')||none(G.length?'오래 못 온 친구를 모두 만났어요.':'보고가 모이면 알려 드릴게요.');
  $('copy').onclick=()=>{const x=`[교육위원회 보고] ${md(SUN)} 주일\n`+R.map(r=>r.wait?`${r.d}: 보고 전`:`${r.d}: 재적 ${r.enr}명, 출석 ${r.h[5]}명(온라인 ${r.on}명), 출석률 ${pct(r.h[5],r.enr)}%, 학생 심방 ${r.sv}번, 교사 심방 ${r.tv}번, 2주 이상 결석 ${r.care}명`).join('\n');navigator.clipboard.writeText(x).then(()=>say('보고 글을 복사했어요'),()=>say('이 브라우저에서는 복사할 수 없어요'))};
+ if(CTX.hy)CTX.hy({ME,R,G,P,IC,tab:CTX.tab});
 }
 const DS=['영아부','유아부','유치부','유년부','초등부','중등부','고등부'],nr=r=>JSON.stringify([r.d,r.enr,r.h,r.on,r.sv,r.tv,r.care,r.un]);
 const ph=(i,to,a)=>$(i).innerHTML=a.map(x=>`<button type="button" data-ph="${to}">${x}</button>`).join('');
@@ -212,6 +213,6 @@ $('pcopy').onclick=()=>{const c=U.me;navigator.clipboard.writeText($('pmsg').val
 $('hf').onsubmit=e=>{e.preventDefault();if(!$('hd').value)return say('날짜를 골라 주세요');S.tv.push({id:'t'+Date.now(),k:U.hk,t:U.ht,d:$('hd').value,m:$('hm').value.trim()});$('hm').value='';save();say(T[U.hk].n+' 심방을 저장했어요');$('g-head').scrollIntoView({block:'center'})};
 
 /* 바깥(cloud.js)에서 자료를 넣고 저장을 받아 가요 */
-function open_(o){if(o.ME)ME=o.ME;if(o.T)T=o.T;if(o.DEPT!=null)DEPT=o.DEPT;if(o.REPS)REPS=o.REPS;if(o.S)S=o.S;if(o.CTX)CTX=o.CTX;U.r=ME.r==='s'?'s':'h';document.body.dataset.v={t:'teacher',h:'head',s:'head',c:'board'}[ME.r];if(o.fresh){U=U0();U.r=ME.r==='s'?'s':'h';if(ME.r==='t')sfLoad();if(CTX.hy)U.t='home';if(ME.all)U.h='dept'}draw()}
+function open_(o){if(o.ME)ME=o.ME;if(o.T)T=o.T;if(o.DEPT!=null)DEPT=o.DEPT;if(o.REPS)REPS=o.REPS;if(o.S)S=o.S;if(o.CTX)CTX=o.CTX;U.r=ME.r==='s'?'s':'h';document.body.dataset.v={t:'teacher',h:'head',s:'head',c:'board'}[ME.r];if(o.fresh){U=U0();U.r=ME.r==='s'?'s':'h';if(ME.r==='t')sfLoad();if(ME.all)U.h='dept';if(CTX.hy)U.t=U.h='home'}draw()}
 ['vd','hd'].forEach(i=>{$(i).value=$(i).max=TODAY;$(i).min=dd(TODAY,-365)});
 export {roll,real,shift,today,TODAY,SUN,WK,wkd,open_ as show,practice,blank,DS,$,esc,im,say,draw};
