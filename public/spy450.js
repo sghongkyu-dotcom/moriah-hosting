@@ -49,7 +49,7 @@ export function createSpy450({ quiet = () => { }, app, scene, $, ui, net, WAL, I
   /* ══ 화면 ══ */
   function dom() {
     if ($('sp450')) return; const s = document.createElement('style'); s.textContent = `
-body.spy450 #hud>*:not(#touch),body.spy450 #bUse,body.spy450 #recPl,body.spy450 #cr416I,body.spy450 #raceInv,body.spy450 #k446I,body.spy450 #hsBtn,body.spy450 #hsWatch,body.spy450 #hsLive,body.spy450 #hsHud,body.spy450 #hsAct,body.spy450 #rideBtn,body.spy450 #drvBtn,body.spy450 #csBtn,body.spy450 #evp356,body.spy450 #att,body.spy450 #nbNear,body.spy450 #clnBtn,body.spy450 #vitBar,body.spy450>button:not([id^=sp450]){display:none!important}body.spy450 .nbTag{pointer-events:none!important}
+body.spy450 #hud>*:not(#touch),body.spy450 #bUse,body.spy450 #recPl,body.spy450 #cr416I,body.spy450 #raceInv,body.spy450 #k446I,body.spy450 #hsWatch,body.spy450 #hsLive,body.spy450 #hsHud,body.spy450 #hsAct,body.spy450 #rideBtn,body.spy450 #drvBtn,body.spy450 #csBtn,body.spy450 #evp356,body.spy450 #att,body.spy450 #nbNear,body.spy450 #clnBtn,body.spy450 #vitBar,body.spy450>button:not([id^=sp450]){display:none!important}body.spy450 .nbTag{pointer-events:none!important}
 .sp450{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#fff;--card:rgba(24,20,14,.82);--gold:#ffd873}
 #sp450{position:fixed;inset:0;z-index:27;pointer-events:none;display:none}#sp450.on{display:block}#sp450 button{pointer-events:auto;font-family:inherit;cursor:pointer}
 #sp450 .top{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:7px 14px;white-space:nowrap}

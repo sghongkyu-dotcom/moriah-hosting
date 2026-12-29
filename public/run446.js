@@ -84,7 +84,7 @@ export function createRun446({ app, scene, $, ui, net, WAL, INV, GAMES, RA, Remo
   /* ── 화면 ── */
   function dom() {
     if ($('k446')) return; const s = document.createElement('style'); s.textContent = `
-body.run446 #hud>*:not(#touch),body.run446 #bUse,body.run446 #bRun,body.run446 #bJump,body.run446 #recPl,body.run446 #cr416I,body.run446 #raceInv,body.run446 #hsBtn,body.run446 #hsWatch,body.run446 #hsLive,body.run446 #mmap,body.run446 #rideBtn,body.run446 #drvBtn,body.run446 #csBtn,body.run446 #toast,body.run446 #evp356,body.run446 #att{display:none!important}
+body.run446 #hud>*:not(#touch),body.run446 #bUse,body.run446 #bRun,body.run446 #bJump,body.run446 #recPl,body.run446 #cr416I,body.run446 #raceInv,body.run446 #hsWatch,body.run446 #hsLive,body.run446 #mmap,body.run446 #rideBtn,body.run446 #drvBtn,body.run446 #csBtn,body.run446 #toast,body.run446 #evp356,body.run446 #att{display:none!important}
 #k446.pre .top,#k446.pre .trk,#k446.pre .sta{display:none}#k446 .cd small{word-break:keep-all}#k446.pre .cd small{display:table;margin:6px auto 0;padding:8px 16px;border-radius:14px;background:rgba(12,18,26,.78);text-shadow:none}
 .k446{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#fff}
 #k446{position:fixed;inset:0;z-index:27;pointer-events:none;display:none}#k446.on{display:block}
