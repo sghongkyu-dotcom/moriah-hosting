@@ -26,6 +26,7 @@ import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점
 import { createTitleBgm } from './title476.js?v=476';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
 import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=488';   // v480: 구글 로그인
+import * as NEWS489 from './news489.js?v=489';   // v489: 접속 소식창 (새해맞이)
 import { initBook as initBook485 } from './book485.js?v=488';   // v485: 타운 안에서 교사 수첩
 import { createWhere477 } from './where477.js?v=477';   // v477: 접속자 목록의 「어디에서 무엇을 하는 중」
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
@@ -18281,6 +18282,7 @@ const GAMES = {
     return this.pending;
   },
   async open(tab) { try { (await this.load()).open(tab); } catch (_) {} },
+  async act(k) { try { (await this.load()).act(k); } catch (_) {} },
   close() { this.loaded?.close(); },
   tick(dt) { this.loaded?.tick(dt); },
   bar(v, max) { return this.loaded?.bar(v, max) || ''; },
@@ -24589,49 +24591,28 @@ Object.assign(REC, {
   setHc(i) { i = Math.max(0, Math.min(HS_COLS.length - 1, i | 0)); this.d().hc = i; WAL.save(); this.hpPeek = performance.now(); try { CLN.snd('ok'); } catch (_) {} ui.toast(`🎧 헤드셋 색을 「${HS_COLS[i].n}」(으)로 바꿨어요`); this.render(); } });
 
 /* =========================================================
-   v356: 🎄 접속 팝업 (성탄 주간 카페 세일 + 💿 모리아 레코드 오픈) · 📮 모리아 레코드 신청곡 엽서
-   - 접속하면 출석 도장 창이 끝난 뒤 한 번 예쁜 팝업 · 「오늘 하루 그만 보기」 · 길 안내 버튼 (카페 · 레코드) · ?evp=1 이면 언제나
+   v356: 🌅 접속 소식창 (내용과 모양은 news489.js) · 📮 모리아 레코드 신청곡 엽서
+   - 접속하면 출석 도장 창이 끝난 뒤 한 번 · 「오늘 하루 그만 보기」 · ?evp=1 이면 언제나
    - 신청곡: 레코드 가게 창 「📮 신청곡」 탭 · 가게 앞 빨간 우체통 · 곡 제목 · 가수 · 유튜브 링크(선택) · 사연 · 누구에게
      저장: board/recreq/{id} = { uid, name, title(곡), body(사연), ar, yt, to, t, likes:{uid:true}, st:'ok'(운영자: 들어왔어요), rp(운영자 한마디) }
      (게시판과 같은 규칙 · 새 DB 규칙 배포 필요 없음) · 🙋 나도 듣고 싶어요(공감) 순으로 인기 신청곡 · 진열된 곡이면 바로 보러 가기
      운영자: ✅ 들어왔어요 · 💿 이 링크로 발매 준비(앨범 관리에 링크를 채워 줘요) · 🗑 지우기 · 신청한 사람은 들어오면 알림
    ========================================================= */
 const EVP356 = { shown: false,
-  sale() { return typeof CAFE_SALE !== 'undefined' && CAFE_SALE; },
-  recWeek() { try { if (/[?&]evp=1/.test(location.search)) return true; } catch (_) {} const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() >= 17; },
-  want() { if (this.shown) return false; try { if (/[?&]evp=1/.test(location.search)) return true; if (localStorage.getItem('moriahEvp371') === dayKey()) return false; } catch (_) {} return this.sale() || this.recWeek(); },
+  want() { if (this.shown) return false; try { if (/[?&]evp=1/.test(location.search)) return true; if (localStorage.getItem(NEWS489.KEY) === dayKey()) return false; } catch (_) {} return NEWS489.inSeason(); },
   /* 입장 후: 내려오는 연출 · 출석 도장 창이 끝나고 다른 창이 없을 때 */
   queue() { if (!this.want()) return; const t0 = performance.now(), step = () => { if (this.shown || app.state !== 'play') return; const el = performance.now() - t0;
       const attBusy = $('att')?.classList.contains('show') || (el < 6000 && !WAL.askedToday && !WAL.stamped());
       if (el > 2600 && !TT.swoop && !attBusy && !app.menuOpen) return this.show(); if (el < 300000) setTimeout(step, 400); };
     setTimeout(step, 2600); REC.load?.(); },
-  show() { if (this.shown) return; this.shown = true; this.bind(); const P = $('evp356'), sale = this.sale(), dr = DRINKS.slice(0, 7);
-    const jk = (REC.list || []).filter(a => REC.sold(a)).slice(0, 5);
-    const snow = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 47) % 100}%;animation-delay:${-(i * 0.73) % 6}s;animation-duration:${5 + (i * 1.3) % 4}s;font-size:${8 + (i * 5) % 9}px">❄</i>`).join('');
-    P.innerHTML = `<div class="evpC" role="dialog" aria-label="성탄 주간 소식"><div class="evpSnow">${snow}</div><button class="evpX" data-ex="1" aria-label="닫기">✕</button>
-      <div class="evpTop"><small>MORIAH CHRISTMAS WEEK</small><h2>🎄 모리아의 성탄 주간</h2><p>따뜻한 음료 한 잔 들고, 새로 연 운전학원과 레코드 가게에 들러 봐요</p></div>
-      <section class="evpS evpDrv"><div class="evpTag new">12/19 NEW</div><h3>🚗 모리아 운전학원 오픈!</h3>
-        <div class="evpSteps"><span>📝<b>수강 등록</b></span><i>›</i><span>📚<b>학과 교육</b></span><i>›</i><span>✍️<b>학과 시험</b></span><i>›</i><span>🚙<b>기능 시험</b></span><i>›</i><span>🪪<b>면허증</b></span></div>
-        <ul><li>📍 버스정류장 건너편 · 카케어 옆 건물 1층 (노란 간판)</li><li>📚 그림으로 배우는 학과 교육 <b>8단원</b> · 학과 시험 20문항</li><li>🚙 경사로 · 직각주차 · 신호 교차로 · 돌발 · 가속이 있는 <b>기능 연습장</b></li><li>🪪 내 캐릭터 사진이 들어간 <b>운전면허증</b> · 합격하면 학원 <b>명예의 전당</b>에 사진이 걸려요</li></ul>
-        <button class="evpGo" data-ego="drv">🧭 모리아 운전학원으로 길 안내</button></section>
-      <section class="evpS evpUp"><h3>✨ 이것도 새로워졌어요</h3>
-        <ul><li>🎄 <b>1층 로비 LED</b>가 눈 내리는 성탄 창문 화면으로 바뀌었어요</li><li>☕ <b>바리스타 알바</b> · 포터필터를 거꾸로 털면 커피 퍽이 툭 · 추출하면 컵에 커피가 차오르고, 스팀하면 우유 거품이 소복이</li></ul></section>
-      ${sale ? `<section class="evpS evpCafe"><div class="evpTag">~ 12월 25일</div><h3>☕ 성탄 주간 음료 할인</h3><p class="evpBig">카페 모리아 <b>모든 음료 30%</b> 할인</p>
-        <div class="evpDr">${dr.map(m => `<span><em>${m.em}</em><b>${esc(m.name)}</b><s>${m.p0 ? fmtT(m.p0) : ''}</s><i>${fmtT(m.p)}</i></span>`).join('')}</div>
-        <button class="evpGo" data-ego="cafe">🧭 카페 모리아로 길 안내</button></section>` : ''}
-      <section class="evpS evpRec"><div class="evpTag new">NEW OPEN</div><h3>💿 모리아 레코드 오픈!</h3>
-        <div class="evpJk">${jk.length ? jk.map((a, i) => `<span style="background-image:url(${a.jkUrl});--r:${(i - (jk.length - 1) / 2) * 7}deg"></span>`).join('') : '<span class="ph">💿</span><span class="ph">🎧</span><span class="ph">🎄</span>'}</div>
-        <ul><li>📍 인헌동 골목 · 김창일스시 바로 옆</li><li>🎧 곡마다 30초 미리듣기 · CD 20~40 달란트</li><li>📮 <b>신청곡</b>을 받아요 · 듣고 싶은 찬양을 엽서에 적어 우체통에 쏙</li></ul>
-        <div class="evpBtns"><button class="evpGo" data-ego="rec">🧭 레코드 가게로 길 안내</button><button class="evpGo alt" data-ego="req">📮 신청곡 남기기</button></div></section>
-      <div class="evpF"><label><input type="checkbox" id="evpNo"> 오늘 하루 그만 보기</label><button data-ex="1">확인</button></div></div>`;
-    P.classList.add('show'); app.menuOpen = true; app.input?.keys?.clear?.();
-    if (!jk.length) REC.load?.().then(() => { const L = (REC.list || []).filter(a => REC.sold(a)).slice(0, 5), box = P.querySelector('.evpJk'); if (box && L.length && P.classList.contains('show')) box.innerHTML = L.map((a, i) => `<span style="background-image:url(${a.jkUrl});--r:${(i - (L.length - 1) / 2) * 7}deg"></span>`).join(''); }); },
-  close() { const P = $('evp356'); if (!P?.classList.contains('show')) return; try { if ($('evpNo')?.checked) localStorage.setItem('moriahEvp371', dayKey()); } catch (_) {} P.classList.remove('show'); app.menuOpen = false; },
+  show() { if (this.shown) return; this.shown = true; this.bind(); const P = $('evp356'); P.innerHTML = NEWS489.html(); P.classList.add('show'); app.menuOpen = true; app.input?.keys?.clear?.(); },
+  close() { const P = $('evp356'); if (!P?.classList.contains('show')) return; try { if ($('evpNo')?.checked) localStorage.setItem(NEWS489.KEY, dayKey()); } catch (_) {} P.classList.remove('show'); app.menuOpen = false; },
   poi(k) { return MMAP.POI().find(p => p.n.includes(k)); },
   click(e) { const b = e.target.closest('button'); if (!b) { if (e.target.id === 'evp356') this.close(); return; } const ds = b.dataset;
     if (ds.ex) return this.close();
-    if (ds.ego) { this.close(); if (ds.ego === 'req') return RQ356.openRemote(); const P = this.poi(ds.ego === 'cafe' ? '카페 모리아' : ds.ego === 'drv' ? '모리아 운전학원' : '모리아 레코드'); if (P) MMAP.go(P); } },
-  bind() { if (this.bound) return; this.bound = 1; const st = document.createElement('style'); st.textContent = EVP_CSS356; document.head.appendChild(st);
+    if (ds.egm) { this.close(); return GAMES.act(ds.egm); }
+    if (ds.epoi) { this.close(); const P = this.poi(ds.epoi); if (P) MMAP.go(P); } },
+  bind() { if (this.bound) return; this.bound = 1; const st = document.createElement('style'); st.textContent = NEWS489.CSS + RQ_CSS356; document.head.appendChild(st);
     const P = document.createElement('div'); P.id = 'evp356'; document.body.appendChild(P); P.onclick = e => this.click(e);
     addEventListener('keydown', e => { if (e.code === 'Escape' && P.classList.contains('show')) { e.preventDefault(); e.stopImmediatePropagation(); this.close(); } }, true); } };
 
@@ -24727,29 +24708,7 @@ const RQ356 = { all: [], sort: 'hot', form: false, f: { t: '', ar: '', yt: '', b
   boxFx() { const e = this.env; if (!e) return; e.visible = true; e.position.y = 1.2; const t0 = performance.now(), f = () => { const k = (performance.now() - t0) / 700; e.position.y = 1.2 - Math.min(1, k) * 0.16; e.scale.y = 1 - Math.max(0, k - 0.6) * 2.4; if (k < 1) requestAnimationFrame(f); else { e.visible = false; e.scale.y = 1; } }; f(); } };
 setInterval(() => { try { RQ356.start(); RQ356.box(); } catch (e) { console.warn('[RQ]', e); } }, 2500);
 
-const EVP_CSS356 = `#evp356{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(8,14,24,.58);backdrop-filter:blur(3px);padding:14px}
-#evp356.show{display:flex;animation:evpIn .35s ease}@keyframes evpIn{from{opacity:0}to{opacity:1}}
-.evpC{position:relative;width:min(440px,100%);max-height:calc(100vh - 28px);overflow:auto;border-radius:22px;background:linear-gradient(180deg,#123b2c 0,#0f2f25 150px,#fbf6ec 150px);box-shadow:0 22px 60px rgba(0,0,0,.45),0 0 0 3px #e4c06a inset;font-family:inherit;color:#2a2622;animation:evpPop .45s cubic-bezier(.2,1.4,.4,1)}
-@keyframes evpPop{from{transform:translateY(24px) scale(.94)}to{transform:none}}
-.evpSnow{position:absolute;inset:0 0 auto;height:150px;overflow:hidden;pointer-events:none}.evpSnow i{position:absolute;top:-14px;color:rgba(255,255,255,.75);font-style:normal;animation:evpFall linear infinite}
-@keyframes evpFall{to{transform:translate(18px,170px) rotate(160deg)}}
-.evpX{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:15px;cursor:pointer;z-index:2}
-.evpTop{position:relative;text-align:center;color:#fff;padding:22px 20px 18px}.evpTop small{letter-spacing:.24em;font-size:10.5px;color:#e4c06a;font-weight:700}
-.evpTop h2{margin:6px 0 4px;font-size:23px}.evpTop p{margin:0;font-size:13px;opacity:.85}
-.evpS{position:relative;margin:12px 14px;padding:14px 14px 13px;border-radius:16px;background:#fff;box-shadow:0 3px 14px rgba(60,40,20,.12)}
-.evpS h3{margin:0 0 6px;font-size:16.5px}.evpTag{position:absolute;top:-9px;right:12px;background:#c8202f;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;box-shadow:0 2px 6px rgba(200,32,47,.4)}.evpTag.new{background:#1f3a30;color:#e4c06a}
-.evpCafe{border:2px dashed #e7b9a6;background:linear-gradient(135deg,#fff 0,#fff5ef 100%)}.evpBig{margin:0 0 9px;font-size:14px}.evpBig b{color:#c8202f;font-size:18px}
-.evpDr{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-bottom:10px}.evpDr span{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #f0dcd2;border-radius:10px;padding:5px 7px;font-size:12px}
-.evpDr em{font-style:normal}.evpDr b{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.evpDr s{opacity:.45;font-size:10.5px}.evpDr i{font-style:normal;font-weight:800;color:#c8202f}
-.evpJk{display:flex;justify-content:center;gap:0;margin:6px 0 10px;height:78px}.evpJk span{width:min(70px,17vw);height:min(70px,17vw);border-radius:6px;background:#222 center/cover;margin:0 -7px;box-shadow:0 5px 12px rgba(0,0,0,.3);transform:rotate(var(--r,0deg));border:2px solid #fff}
-.evpJk span.ph{display:flex;align-items:center;justify-content:center;font-size:30px;background:#1f3a30}
-.evpRec ul{margin:0 0 10px;padding:0 0 0 2px;list-style:none;font-size:13px;line-height:1.75}.evpRec li b{color:#c8202f}
-.evpDrv{border:2px solid #f2c230;background:linear-gradient(135deg,#fff 0,#fffaeb 100%)}.evpDrv ul,.evpUp ul{margin:0 0 10px;padding:0 0 0 2px;list-style:none;font-size:13px;line-height:1.75}.evpDrv li b,.evpUp li b{color:#1f6b47}.evpDrv .evpGo{width:100%;background:#1f6b47}.evpUp ul{margin:0}.evpUp h3{font-size:15px}
-.evpSteps{display:flex;align-items:center;justify-content:space-between;gap:2px;margin:4px 0 9px;padding:8px 6px;border-radius:12px;background:#1f3a30}.evpSteps span{display:flex;flex-direction:column;align-items:center;font-size:17px;line-height:1.2}.evpSteps b{font-size:10.5px;color:#f2c230;font-weight:800;white-space:nowrap}.evpSteps i{color:#e4c06a;font-style:normal;opacity:.7}
-.evpBtns{display:flex;gap:7px;flex-wrap:wrap}.evpGo{flex:1;min-width:150px;border:0;border-radius:12px;padding:10px 12px;font-weight:800;font-size:13.5px;cursor:pointer;background:#1f3a30;color:#fff}.evpGo.alt{background:#c8202f}.evpCafe .evpGo{width:100%;background:#8a3b22}
-.evpF{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 16px;font-size:12.5px;color:#6b6258}.evpF label{display:flex;align-items:center;gap:5px;cursor:pointer}
-.evpF button{border:0;border-radius:10px;background:#2a2622;color:#fff;font-weight:800;padding:9px 22px;cursor:pointer}
-.rcTabs button.rqT{background:#c8202f!important;color:#fff!important;border-color:#c8202f!important}
+const RQ_CSS356 = `.rcTabs button.rqT{background:#c8202f!important;color:#fff!important;border-color:#c8202f!important}
 .rqHead{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#3a1a20,#232a3a);border:1px solid #5a2a32;border-radius:14px;padding:11px 13px;margin:6px 0 10px}
 .rqBox{font-size:34px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.rqHead h3{margin:0 0 2px;font-size:16px}.rqHead h3 small{opacity:.6;font-weight:500;font-size:12px}.rqHead p{margin:0;font-size:12px;opacity:.82;line-height:1.5}.rqHead>div:nth-child(2){flex:1}
 .rqWrite{border:0;border-radius:12px;background:#c8202f;color:#fff;font-weight:800;padding:9px 12px;cursor:pointer;white-space:nowrap}
