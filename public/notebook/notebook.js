@@ -1,4 +1,5 @@
 /* 모리아 교사 수첩 화면. 로그인과 저장은 cloud.js 가 맡아요 */
+import { earn } from './reward.js';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* 날짜. SUN: 이번 주 주일(주일에는 오늘), WK: 부서 보고(rep.d)에 적는 주일. FIRST: 날짜가 고정되어 있던 때의 기록은 이 주일 것이에요 */
 const dd=(s,n)=>new Date(Date.parse(s)+n*864e5).toISOString().slice(0,10),today=()=>{const t=new Date();return new Date(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())).toISOString().slice(0,10)};
@@ -34,7 +35,7 @@ const jo=(w,a,b)=>{const c=(w.charCodeAt(w.length-1)-44032);return esc(w)+(c>=0&
 const md=d=>{const[,m,x]=d.split('-');return +m+'월 '+ +x+'일'},gap=d=>Math.round((Date.parse(TODAY)-Date.parse(d))/864e5),pct=(a,b)=>b?Math.round(a/b*100):0;
 const U0=()=>({t:'mem',h:'care',k:'k0',vt:'전화',hk:0,ht:'만남',me:0,r:'h',pk:'all',sk:'k0',pa:'all',lw:0,po:{v:1,q:1,b:1},pt:null});let S=blank(),U=U0(),look=null,tm,undo;
 
-const save=()=>{CTX.save&&CTX.save(S);draw()};
+const save=r=>{CTX.save&&CTX.save(S,r);draw()},gain=(w,k)=>earn(w,{S,K:of(U.me).map(k=>({...k,fk:fk(k)})),k,week:SUN,demo:CTX.demo});
 const say=(t,u)=>{const m=$('msg');undo=u;m.firstChild.textContent=t;m.lastChild.hidden=!u;m.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>m.classList.remove('on'),u?6000:3000)};
 const streak=k=>{const a=[...(k.h||''),k.w||'-'];let n=0,from=SUN;for(let i=a.length-1;i>=0&&'A-'.includes(a[i]);i--)if(a[i]==='A'){n++;from=dd(SUN,-7*(a.length-1-i))}return{n,from}};
 const by=(a,b)=>b.d<a.d?-1:b.d>a.d?1:0,kid=id=>S.kids.find(k=>k.id===id);
@@ -204,7 +205,7 @@ const KA={async kpic(i){const k=kid(i);if(!await CTX.photo(i,k.n)||!$('dlg').ope
  async kout(i){const k=kid(i);if(CTX.roster&&k.r){if(await RO(l=>l.filter(x=>x.id!==k.r))<1)return}else{k.c=-1;save()}say(k.n+' 이름을 명단에서 뺐어요. 기록은 남아 있어요',()=>KA.kin(i))},
  async kin(i){const k=kid(i);if(twin(k.n,i))return say('같은 이름이 이미 있어요');if(CTX.roster&&k.r){if(await RO(l=>l.some(x=>x.id===k.r)?l:[...l,{id:k.r,n:k.n,b:k.b||''}])<1)return}else{k.c=U.me;S.subs[U.me]=false;save()}say(k.n+' 이름을 다시 넣었어요')}};
 const act={...KA,tab(t){U.t=t;draw();$('tt').scrollIntoView({block:'start'})},safe(i){U.t='safe';U.sk=i;sfLoad();draw();$('sff').scrollIntoView({block:'start'});$('sfa').focus({preventScroll:true})},
- submit(){S.subs[U.me]=true;save();say('부장님께 보냈어요. 수고하셨어요!')},report(){S.rep=sum();save();say('교육위원회에 숫자만 보고했어요')},pend(){document.querySelector('[data-g="tab:ask"]').click()},look(){$('look').scrollIntoView({block:'center'})},
+ submit(){const r=gain('att');S.subs[U.me]=true;save(r);r?r.show():say('부장님께 보냈어요. 수고하셨어요!')},report(){S.rep=sum();save();say('교육위원회에 숫자만 보고했어요')},pend(){document.querySelector('[data-g="tab:ask"]').click()},look(){$('look').scrollIntoView({block:'center'})},
  cls(i){const c=cls(+i);$('dlg').innerHTML=`<h2>${esc(c.c)}</h2><p class="s">${esc(T[i].n)} · 열람만 할 수 있어요${S.subs[i]?'':' · 아직 적는 중이에요'}</p><div style="margin:12px 0">${of(+i).map(k=>{const v=S.visits.filter(v=>v.k===k.id).sort(by)[0],n=streak(k).n;return`<div class="rec">${im(fk(k))}<div class="head" style="align-items:center"><div><b>${esc(k.n)}</b><p class="s">${n>1?n+'주째 못 왔어요. ':''}${v?md(v.d)+' 심방':'심방 기록 없음'}</p>${al(k)?`<p class="s">${esc(al(k))} 알레르기가 있어요.</p>`:''}${pfl(k).length?`<p class="s">${pfl(k).map(x=>esc(x[1])).join(' · ')}</p>`:''}</div><span class="tag ${k.w==='A'?'no':''}">${WD[k.w]||'적기 전'}</span></div></div>`}).join('')}</div><button data-close>닫기</button>`;$('dlg').showModal();$('dlg').scrollTop=0},
  kid(i){U.t='att';look=i;draw();$('c-'+i).scrollIntoView({block:'center'});$('c-'+i).querySelector('.pick button').focus({preventScroll:true})},
  visit(i){U.t='visit';U.k=i;draw();$('vf').scrollIntoView({block:'start'});$('vm').focus({preventScroll:true})},tv(i){U.h='care';U.hk=+i;draw();$('hf').scrollIntoView({block:'start'});$('hm').focus({preventScroll:true})}};
@@ -226,7 +227,7 @@ $('addf').onsubmit=async e=>{e.preventDefault();const n=$('newkid').value.trim()
  let id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ok=0;if(CTX.roster){ok=await RO(l=>[...l,{id,n,b}]);if(!ok)return}
  const k=ok>0&&S.kids.find(k=>k.r===id);if(k)id=k.id;else if(ok<1){id='k'+Date.now();S.kids.push({id,c:U.me,n,h:'-----',w:'',b,f:S.kids.length%6,nw:1});S.subs[U.me]=false}
  S.nf[id]=S.nf[id]||nf0(NOW,[0,0,0,0]);S.tl[id]=S.tl[id]||{b:0};$('newkid').value=$('newbd').value='';save();say(n+' 친구를 추가했어요. 출결도 적어 주세요')};
-$('vf').onsubmit=e=>{e.preventDefault();if(!$('vd').value)return say('날짜를 골라 주세요');const sosWas=careOf(U.me).filter(x=>!x.v).map(x=>x.k.id);S.visits.push({id:'v'+Date.now(),k:U.k,t:U.vt,d:$('vd').value,m:$('vm').value.trim(),n:$('vn').value.trim(),s:$('vs').checked?1:0});$('vm').value=$('vn').value='';$('vs').checked=false;save();say(kid(U.k).n+' 심방을 저장했어요'+(sosWas.includes(U.k)&&!careOf(U.me).some(x=>!x.v&&x.k.id===U.k)?'. 긴급 알림을 껐어요':''));$('g-teacher').scrollIntoView({block:'center'})};
+$('vf').onsubmit=e=>{e.preventDefault();if(!$('vd').value)return say('날짜를 골라 주세요');const sosWas=careOf(U.me).filter(x=>!x.v).map(x=>x.k.id);S.visits.push({id:'v'+Date.now(),k:U.k,t:U.vt,d:$('vd').value,m:$('vm').value.trim(),n:$('vn').value.trim(),s:$('vs').checked?1:0});$('vm').value=$('vn').value='';$('vs').checked=false;const r=gain('visit',kid(U.k));save(r);say(kid(U.k).n+' 심방을 저장했어요'+(sosWas.includes(U.k)&&!careOf(U.me).some(x=>!x.v&&x.k.id===U.k)?'. 긴급 알림을 껐어요':''));$('g-teacher').scrollIntoView({block:'center'});r&&r.show()};
 $('prf').onsubmit=e=>{e.preventDefault();const m=$('prm').value.trim();if(!m)return say('기도 제목을 적어 주세요');S.pr.push({id:'p'+Date.now(),k:U.pk==='all'?'c'+U.me:U.pk,d:TODAY,m,s:$('prs').checked?1:0,ok:0});$('prm').value='';$('prs').checked=false;save();say('기도 제목을 저장했어요')};
 $('sff').onsubmit=e=>{e.preventDefault();const o=S.sf[U.sk],[a,p,m]=['sfa','sfp','sfm'].map(i=>$(i).value.trim()),i=U.sk;if(a||p||m)S.sf[i]={a,p,m};else delete S.sf[i];save();say(kid(i).n+(a||p||m?' 안전 메모를 저장했어요':' 안전 메모를 비웠어요'),()=>{if(o)S.sf[i]=o;else delete S.sf[i];sfLoad();save()});$('sfl').parentNode.scrollIntoView({block:'nearest'})};
 $('mf').onsubmit=e=>{e.preventDefault();const n=$('matn').value.trim();if(!n)return say('준비물 이름을 적어 주세요');S.les[U.me][U.lw].m.push([n,0]);$('matn').value='';save();$('matn').focus()};

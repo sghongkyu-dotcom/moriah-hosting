@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),P=process.argv[2]||'../../../public',U=process.argv[3]||'/notebook/hybrid.html';
 const M={js:'text/javascript',html:'text/html;charset=utf-8',css:'text/css',webp:'image/webp'};let bad=0;const ok=(c,n)=>{if(!c)bad++;console.log(c?'통과':'실패',n)};
-const s=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);try{const b=fs.readFileSync(P+u);r.setHeader('content-type',M[u.split('.').pop()]||'application/octet-stream');r.end(b)}catch{r.statusCode=404;r.end()}}).listen(5057,async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1300,height:900}});p.setDefaultTimeout(5000);
+const s=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);try{const b=fs.readFileSync(P+u);r.setHeader('content-type',M[u.split('.').pop()]||'application/octet-stream');r.end(b)}catch{r.statusCode=404;r.end()}}).listen(5057,async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1300,height:900}});await p.addLocatorHandler(p.locator('#rw[open] [data-rw]'),x=>x.click());p.setDefaultTimeout(5000);
 p.on('pageerror',e=>{bad++;console.log('오류',e.message)});p.on('response',r=>r.status()>399&&console.log('없음',r.url()));
 try{await p.goto('http://localhost:5057'+U);await p.waitForSelector('#ya .yk');await p.waitForTimeout(900);await p.screenshot({path:'/tmp/h1.png',fullPage:true});
 ok(await p.isDisabled('#ya .go'),'다 적기 전에는 제출 못 해요');

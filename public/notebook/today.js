@@ -3,6 +3,7 @@
    notebook.js 의 draw() 가 끝날 때 CTX.hy(자료) 를 불러 줘요. 모양은 today.css 에 있어요.
    컨디션: S.cd = { '2026-12-29': { f 얼굴 0~4, m 한 줄, s 부장님께 보낸 그대로의 {f, m} } } */
 import { $, esc, im, say, draw } from './notebook.js';
+import { warm, reached } from './reward.js';
 
 const two = n => String(n).padStart(2, '0'), key = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }, WD = '일월화수목금토';
 const I = {
@@ -70,6 +71,7 @@ function menu() {
 export function paint(a) {
   A = a; if (!$('ynav')) return; if (role === 'h') return leader(a); if (role === 'c') return board(); const { sun, S, U, K, T, DEPT, un, wl, W, IC, WD: AT, fk, jo } = a, t = U.t, p = group(t), sub = S.subs[U.me], left = K.filter(k => !k.w).length;
   menu(); if (was !== t) { if (was) scrollTo(0, 0); was = t; }
+  warm(K.length < 2 ? '' : t === 'visit' ? 'flower' : !sub && left < 3 ? 'gift' : ''); if (t === 'visit' && K.length > 1 && K.length - reached(S, K).length < 2) warm('garden');   // 곧 볼 보상 장면을 미리 받아요
   $('yhome').hidden = t !== 'home'; $('yall').hidden = t !== 'all'; $('ymem').hidden = t !== 'mem'; $('yh').hidden = t === 'home';
   $('yh').innerHTML = `${p === 'all' && t !== 'all' ? `<button data-y="all">${i('back')}전체</button>` : ''}<h1>${PAGE[t] || '심방'}</h1><p class="s">${esc(DEPT)} ${esc(T[U.me].c)}</p>`;
   if (t === 'mem') $('ymem').innerHTML = `<div class="card"><div class="yt"><h2>우리 반 친구 ${K.length}명</h2></div><div class="ykl">${K.map(k => `<button data-mem="${k.id}">${im(fk(k))}<span><b>${esc(k.n)}</b><small>${esc([k.b && '생일 ' + k.b, k.pf?.s].filter(Boolean).join(' · ') || '프로필을 적어 주세요')}</small></span></button>`).join('')}</div></div>`;

@@ -197,13 +197,13 @@ const fail = e => { console.warn(e); say('저장하지 못했어요. 인터넷 �
 
 /* 교사: 부장님이 보는 부분(cls)과 나와 담당교역자만 보는 부분(priv)을 나눠 저장해요 */
 function split(S) {
-  const p = { v: {}, pr: S.pr.filter(x => !x.s) };
+  const p = { v: {}, pr: S.pr.filter(x => !x.s), ...(S.rw ? { rw: S.rw } : {}) };   // rw: 달란트를 받은 기록 (reward.js)
   const visits = S.visits.map(v => { if (!v.s) return v; p.v[v.id] = [v.m, v.n]; return { ...v, m: '', n: '' }; });
   return [JSON.stringify({ wk: S.wk, kids: S.kids, visits, pr: S.pr.filter(x => x.s), nf: S.nf, sf: S.sf, tl: S.tl, les: S.les, done: S.done, sent: S.sent, subs: S.subs }), JSON.stringify(p)];
 }
 function join(a, b) {
   const j = { ...blank(), ...a }, p = b || { v: {}, pr: [] };
-  j.visits = j.visits.map(v => p.v[v.id] ? { ...v, m: p.v[v.id][0], n: p.v[v.id][1] } : v); j.pr = [...j.pr, ...p.pr]; return j;
+  j.visits = j.visits.map(v => p.v[v.id] ? { ...v, m: p.v[v.id][0], n: p.v[v.id][1] } : v); j.pr = [...j.pr, ...p.pr]; if (p.rw) j.rw = p.rw; return j;
 }
 /* 기기의 날짜가 서버와 12시간 넘게 다르면 주를 넘기지 않아요. 출결이 엉뚱한 주일로 밀리지 않게요 */
 let skew = 0, told = false; const turn = S => { if (Math.abs(skew) < 432e5) return roll(S); if (!told) say('이 기기의 날짜가 맞지 않아요. 날짜와 시간을 자동으로 맞춘 뒤 다시 열어 주세요'); told = true; return false; };
@@ -221,7 +221,13 @@ function teacher() {
     if (j !== z && (z || j !== '{}')) { z = j; D.set(at('mood/' + uid), j).catch(fail); }
     if (q !== sent && (q || sent.includes(k))) D.set(at(`ask/${mem.d}/${uid}`), s ? { f: s.f, m: s.m || '', a: k, t: D.serverTimestamp() } : null).catch(fail); sent = q;
   };
-  const put = S => { feel(S); const [x, y] = split(S), up = {}; if (x !== a) up[pc] = { j: x, t: D.serverTimestamp() }; if (y !== b) up[pp] = y; if (!Object.keys(up).length) return; a = x; b = y; D.update(at(''), up).catch(fail); };
+  /* 달란트(r)는 기록과 함께 한 번에 보내요. 달란트만 막히면 기록은 그대로 저장하고, 받은 표시를 지워 다음에 다시 드려요 */
+  const send = (up, r, S) => {
+    const all = Object.fromEntries(vals(up).map(([k, v]) => ['tn/' + k, v])); r?.gifts.forEach(g => { all[`gifts/${uid}/${D.push(D.ref(db, 'gifts/' + uid)).key}`] = { id: 'tal', a: g.a, n: '수첩 곰이', w: 'g', m: g.m, t: D.serverTimestamp() }; });
+    D.update(D.ref(db), all).catch(e => { if (!r?.gifts.length) return fail(e); console.warn('달란트', e.code || e); r.undo(); const [x, y] = split(S); a = x; b = y; view(S);   // 막히면 화면이 저장하기 전으로 돌아가 있어서, 적은 그대로 다시 보여 줘요
+      D.update(at(''), { [pc]: { j: x, t: D.serverTimestamp() }, [pp]: y }).then(() => say('기록은 저장했어요. 달란트는 다음에 다시 드릴게요'), fail); });
+  };
+  const put = (S, r) => { feel(S); const [x, y] = split(S), up = {}; if (x !== a) up[pc] = { j: x, t: D.serverTimestamp() }; if (y !== b) up[pp] = y; if (!Object.keys(up).length) return; a = x; b = y; send(up, r, S); };
   const got = () => {
     if (A === undefined || B === undefined || C === undefined) return;
     let S, first = !A;
