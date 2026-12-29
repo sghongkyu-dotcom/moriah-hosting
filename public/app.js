@@ -27,7 +27,7 @@ import { createTitleBgm } from './title476.js?v=476';   // v476: 메인화면에
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
 import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=488';   // v480: 구글 로그인
 import * as NEWS489 from './news489.js?v=489';   // v489: 접속 소식창 (새해맞이)
-import { initBook as initBook485 } from './book485.js?v=488';   // v485: 타운 안에서 교사 수첩
+import { initBook as initBook485 } from './book485.js?v=490';   // v485: 타운 안에서 교사 수첩
 import { createWhere477 } from './where477.js?v=477';   // v477: 접속자 목록의 「어디에서 무엇을 하는 중」
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
@@ -15775,7 +15775,7 @@ const HS = { G: 'room', HIDE: 60, SEEK: 300, HINT: 120, BOX: { x1: -75, x2: 105,
   /* 화면 */
   bind() { if (this.bound) return; this.bound = 1; this.flOn = true; this.radA = 0; this.radPing = 0; this.radCd = 0; this.radBlips = new Map();
     const mk = (tag, id, h) => { const e = document.createElement(tag); e.id = id; if (h) e.innerHTML = h; document.body.appendChild(e); return e; };
-    mk('button', 'hsBtn', '🙈').onclick = () => this.toggle(); mk('button', 'hsWatch', '📺 중계 · 📹 CCTV').onclick = () => SPEC.openPip('live'); mk('div', 'hsP'); mk('div', 'hsHud'); mk('div', 'hsBlind'); mk('div', 'hsVig'); mk('div', 'hsCatch'); mk('div', 'hsReveal');
+    mk('button', 'hsWatch', '📺 중계 · 📹 CCTV').onclick = () => SPEC.openPip('live'); mk('div', 'hsP'); mk('div', 'hsHud'); mk('div', 'hsBlind'); mk('div', 'hsVig'); mk('div', 'hsCatch'); mk('div', 'hsReveal');
     const R = mk('div', 'hsRadar', '<canvas width="260" height="260"></canvas><div class="rdInfo">📡 레이더 대기 중</div><button class="rdPing">📡 레이더 스캔 [R]</button>');
     R.querySelector('.rdPing').onclick = () => this.radarScan();
     const A = mk('div', 'hsAct'); A.innerHTML = '<button id="hsCr">🧎 웅크리기 <kbd>C</kbd></button><button id="hsFl" class="on">🔦 후레시 <kbd>F</kbd></button><button id="hsTag"></button>';
@@ -16154,7 +16154,6 @@ const HS = { G: 'room', HIDE: 60, SEEK: 300, HINT: 120, BOX: { x1: -75, x2: 105,
     if (!this.seeker() || this.ph() !== 'seek') return; for (const r of net.others.values()) if (r.chibi === C && this.L().includes(r.id) && !this.isFound(r.id)) { this.ripple(r.d.x, r.d.z, 'snz'); ui.toast('🤧 어디선가 재채기 소리가!'); } },
   beat(v) { const ac = RA.ac(); if (!ac) return; const t = ac.currentTime; RA.tone(58, t, 0.12, 'sine', 0.22 * v); RA.tone(52, t + 0.17, 0.14, 'sine', 0.16 * v); const g = $('hsVig'); if (g) { g.style.opacity = (0.25 + v * 0.55).toFixed(2); clearTimeout(this._vg); this._vg = setTimeout(() => g.style.opacity = '0', 260); } },
   tick(dt) { this.watch(); if (!this.bound) return; const pl = app.player, p = this.ph(), play = app.state === 'play'; { const w = $('hsWatch'); if (w) w.classList.toggle('show', play && SPEC.ok() && !SPEC.on && !SPEC.pip); }
-    $('hsBtn').classList.toggle('show', play && (app.bld.current === 1 || this.lockActive()));
     this.build(); if (this.built && app.bld.current === 1) this.inBuild();
     for (const S of this.S || []) if (S.o && S.shk > 0) { S.shk -= dt; S.o.rotation.z = Math.sin(S.shk * 40) * 0.06 * S.shk; }
     this.radarTick(dt); this.syncFpFlash();
@@ -23076,7 +23075,6 @@ function openElevator() {
   $('elev').classList.add('show'); app.input.enabled = false; app.input.keys.clear();
 }
 function closeElevator() { $('elev').classList.remove('show'); if (app.state === 'play') app.input.enabled = true; }
-$('elevBtn').addEventListener('click', () => { const p = app.player.pos; if (app.state === 'play' && app.world.nearElevator(p) && app.world.inside(p.x, p.z)) ELV.board(); else openElevator(); });
 $('elevClose').addEventListener('click', closeElevator);
 $('elev').addEventListener('click', e => { if (e.target.id === 'elev') closeElevator(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeElevator(); });
