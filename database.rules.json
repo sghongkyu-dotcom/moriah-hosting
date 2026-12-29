@@ -535,7 +535,7 @@
         }
       },
       "mem": {
-        ".read": "auth != null && root.child('tn/top').child(auth.uid).val() === true",
+        ".read": "auth != null && root.child('tn/admins').child(auth.uid).val() === true",
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
           ".write": "auth != null && root.child('tn/top').child(auth.uid).val() === true && ($uid === auth.uid || !root.child('tn/top').child($uid).exists())",
@@ -711,6 +711,46 @@
             ".validate": true
           },
           "n": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "care": {
+        ".read": "auth != null && root.child('tn/admins').child(auth.uid).val() === true",
+        "$id": {
+          ".write": "auth != null && root.child('tn/admins').child(auth.uid).val() === true && (!data.exists() || data.child('w').val() === auth.uid)",
+          ".validate": "$id.matches(/^l[a-z0-9]{6,20}$/) && newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('d').isString() && newData.child('d').val().matches(/^d[0-9]$/) && newData.child('r').isString() && newData.child('r').val().matches(/^[hs]$/) && newData.child('t').isString() && newData.child('t').val().length >= 1 && newData.child('t').val().length <= 6 && newData.child('a').isString() && newData.child('a').val().matches(/^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/) && newData.child('m').isString() && newData.child('m').val().length >= 1 && newData.child('m').val().length <= 600 && (!newData.child('x').exists() || (newData.child('x').isString() && newData.child('x').val().length >= 1 && newData.child('x').val().length <= 60)) && newData.child('w').val() === auth.uid && newData.child('wn').val() === root.child('tn/mem').child(auth.uid).child('n').val() && newData.child('at').val() === now",
+          "n": {
+            ".validate": true
+          },
+          "d": {
+            ".validate": true
+          },
+          "r": {
+            ".validate": true
+          },
+          "t": {
+            ".validate": true
+          },
+          "a": {
+            ".validate": true
+          },
+          "m": {
+            ".validate": true
+          },
+          "x": {
+            ".validate": true
+          },
+          "w": {
+            ".validate": true
+          },
+          "wn": {
+            ".validate": true
+          },
+          "at": {
             ".validate": true
           },
           "$other": {

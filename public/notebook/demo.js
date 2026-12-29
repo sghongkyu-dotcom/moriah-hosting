@@ -4,6 +4,7 @@
 import { show, practice, $, say } from './notebook.js';
 import { cover, picker, applyDesign } from './design.js';
 import { calendar } from './cal.js';
+import { leaders } from './care.js';
 
 const Q = new URLSearchParams(location.search), inside = Q.has('in') && window.parent !== window;
 const T = [{ n: '한결 선생님', c: '소망반', f: 13 }, { n: '온유 선생님', c: '믿음반', f: 16 }, { n: '다온 선생님', c: '사랑반', f: 15 }];
@@ -34,11 +35,18 @@ function events() {   // 언제 열어도 이번 달과 다음 달에 일정이 
 }
 
 /* ---------- 역할 바꾸기: 교사가 적은 것이 부장, 교육위원회 화면으로 이어져요 ---------- */
-let S = sample(), days = events(), role = '';
+/* 부장님, 간사님을 돌본 기록 (교육위원회 화면) */
+const PEOPLE = { u1: { n: '가온', d: 'd4', r: 'h', f: 15 }, u2: { n: '바름', d: 'd4', r: 's', f: 16 }, u3: { n: '새길', d: 'd2', r: 'h', f: 13 }, u4: { n: '은새', d: 'd5', r: 'h', f: 16 }, u5: { n: '참빛', d: 'd6', r: 's', f: 15 } };
+function memos() {
+  const t = Date.now(), a = n => { const d = new Date(t - n * 864e5); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); }, o = (u, n, how, m, x, w, wn) => ({ n: PEOPLE[u].n, d: PEOPLE[u].d, r: PEOPLE[u].r, t: how, a: a(n), m, x, w, wn, at: t - n * 864e5 });
+  return { l1: o('u1', 3, '만남', '성탄 행사를 마치고 많이 지쳐 보였어요. 차를 마시며 수고에 감사를 전했어요.', '새해 첫 주에 식사하기', 'w2', '다솜'), l2: o('u3', 12, '전화', '새 선생님을 찾는 일이 고민이래요. 함께 기도하기로 했어요.', '교사 추천받아 전하기', 'me', '나루'), l3: o('u4', 41, '방문', '이사한 집을 찾아가 예배드리고 축복했어요.', '', 'w2', '다솜') };
+}
+let S = sample(), days = events(), notes = memos(), role = '';
 const NAME = { t: '교사', h: '부장', c: '교육위원회' };
 const cal = calendar({ data: () => days, denied: () => false, me: () => ({ n: '체험', d: role === 'c' ? '' : 'd4', board: role === 'c' }), save: async up => { Object.entries(up).forEach(([p, v]) => { const [s, id] = p.split('/'); days[s] = days[s] || {}; if (v) days[s][id] = v; else delete days[s][id]; }); } });
+const lead = leaders({ data: () => notes, people: () => PEOPLE, face: (u, f) => f, me: () => ({ id: 'me', n: '나루' }), now: () => Date.now(), save: async (id, o) => { if (o) notes[id] = o; else delete notes[id]; } });
 const hint = () => {
-  const x = { t: S.subs[0] ? '제출했어요! 이제 ‘부장’을 누르면 방금 적은 출결이 보여요.' : '출결을 눌러 보고 부장님께 제출해 보세요.', h: S.rep ? '보고했어요! ‘교육위원회’를 누르면 초등부 숫자가 보여요.' : '반마다 모인 출결을 보고 교육위원회에 보고해 보세요.', c: '부서별 숫자를 보고, ‘위원회 일정’에 우리끼리 보는 일정도 적어 보세요.' }[role];
+  const x = { t: S.subs[0] ? '제출했어요! 이제 ‘부장’을 누르면 방금 적은 출결이 보여요.' : '출결을 눌러 보고 부장님께 제출해 보세요.', h: S.rep ? '보고했어요! ‘교육위원회’를 누르면 초등부 숫자가 보여요.' : '반마다 모인 출결을 보고 교육위원회에 보고해 보세요.', c: '부서별 숫자를 보고, 위원회 일정과 부장님, 간사님을 돌본 기록도 적어 보세요.' }[role];
   if ($('dmh').textContent !== x) $('dmh').textContent = x;
   document.querySelectorAll('[data-r]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.r === role); b.classList.toggle('nxt', (role === 't' && S.subs[0] && b.dataset.r === 'h') || (role === 'h' && !!S.rep && b.dataset.r === 'c')); });
 };
@@ -47,10 +55,10 @@ function open(r) {
   const reps = REPS.map((x, i) => i === 4 ? S.rep : x);
   // save 는 화면의 안내 글만 바꿔요. 저장하는 곳은 없어요
   show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, n: r === 't' ? '한결' : r === 'h' ? '가온' : '나루' }, CTX: { save: v => { S = v; hint(); } } });
-  tab('now'); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
+  tab('now'); if (r === 'c') lead.reset(); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
 }
 function tab(k) {
-  $('bt').innerHTML = [['now', '부서 현황'], ['plan', '위원회 일정']].map(([x, n]) => `<button data-b="${x}" aria-pressed="${x === k}">${n}</button>`).join('');
+  $('bt').innerHTML = [['now', '부서 현황'], ['plan', '위원회 일정'], ['ld', '부장·간사 돌봄']].map(([x, n]) => `<button data-b="${x}" aria-pressed="${x === k}">${n}</button>`).join('');
   document.body.dataset.b = k; document.body.classList.toggle('set', role === 'c' && k !== 'now');
 }
 $('bt').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { tab(b.dataset.b); $('bt').querySelector('[aria-pressed=true]').focus(); } };
@@ -62,7 +70,7 @@ $('demo').innerHTML = `<div class="w"><p><b>체험판</b><span>적은 내용은 
 $('demo').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.r) open(b.dataset.r);
-  else if ('r0' in b.dataset) { S = sample(); days = events(); open(role); say('처음 모습으로 되돌렸어요'); }
+  else if ('r0' in b.dataset) { S = sample(); days = events(); notes = memos(); open(role); say('처음 모습으로 되돌렸어요'); }
   else if (inside) window.parent.postMessage('tn-demo-exit', location.origin);
   else location.href = './';
 };

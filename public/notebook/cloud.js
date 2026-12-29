@@ -5,6 +5,7 @@ import { show, practice, blank, DS, $, esc, im, say, draw } from './notebook.js'
 import { cover, picker, applyDesign } from './design.js';
 import { setup, merge, shown, roomsOf, key as same } from './setup.js';
 import { calendar } from './cal.js';
+import { leaders } from './care.js';
 import { scene, high, layer, pause, flip } from './scene.js';
 import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=486';
 
@@ -230,17 +231,21 @@ function admin() {
 <details id="dm"><summary>승인한 선생님 ${M.length}명</summary>${M.map(([u, a]) => `<div class="ap" style="cursor:auto">${row(u, a, tops[u] || u === user.uid ? (older ? '' : '<span class="tag">최고관리자</span>') : `<button data-g="revoke:${esc(u)}">${armed === u ? '정말 거두기' : '권한 거두기'}</button>`)}</div>`).join('') || '<p class="s">아직 없어요.</p>'}</details></div>`;
   if (keepNames != null) $('names').focus(); if (armed) $('dm').open = true;
 }
+/* 부장님, 간사님을 돌본 기록: 교육위원이 함께 보고, 고치기와 지우기는 적은 사람만 해요 */
+let notes = {};
+const lead = leaders({ data: () => notes, people: () => people, face: (u, f) => face(u, f), me: () => ({ id: user.uid, n: mem?.n || '' }), now: () => D.serverTimestamp(), save: (id, o) => D.set(at('care/' + id), o) });
 function committee() {
   const reps = []; let first = true, claimed = null;
-  const view = () => { const n = vals(ask).length; $('bt').innerHTML = [['now', '부서 현황'], ...(older ? [] : [['plan', '위원회 일정']]), ...(isTop ? [['ask', '선생님 승인' + (n ? ` ${n}` : '')], ['set', '초기 세팅']] : [])].map(([k, n]) => `<button data-g="tab:${k}" aria-pressed="${tab === k}">${n}</button>`).join(''); mark(); show({ S: blank(), fresh: first, ME: { r: 'c', n: mem?.n || '' }, T: [], REPS: reps, CTX: { pending: n } }); first = false; admin(); };
+  const view = () => { const n = vals(ask).length; $('bt').innerHTML = [['now', '부서 현황'], ...(older ? [] : [['plan', '위원회 일정'], ['ld', '부장·간사 돌봄']]), ...(isTop ? [['ask', '선생님 승인' + (n ? ` ${n}` : '')], ['set', '초기 세팅']] : [])].map(([k, n]) => `<button data-g="tab:${k}" aria-pressed="${tab === k}">${n}</button>`).join(''); mark(); show({ S: blank(), fresh: first, ME: { r: 'c', n: mem?.n || '' }, T: [], REPS: reps, CTX: { pending: n } }); first = false; admin(); };
   head('', isTop && !older ? '최고관리자' : '교육위원회'); off.clear(); tab = 'now'; kids = null; locked = false; ask = {}; people = {}; tops = {}; names = ''; $('admin').innerHTML = $('topc').innerHTML = '';
   listen('rep', v => { DS.forEach((_, i) => { reps[i] = (v || {})['d' + i]; }); view(); });
   if (!older) listen('top', v => { tops = v || {}; admin(); if (!isTop && claimed !== !!v) { claimed = !!v; claimBox(claimed); } });
+  if (!older) { notes = {}; lead.reset(); listen('care', v => { notes = v || {}; lead.refresh(); }); }
+  listen('mem', v => { people = v || {}; admin(); if (!older) lead.refresh(); if (isTop && tab === 'set') tool.refresh(); loadFaces(Object.keys(people), () => { admin(); if (!older) lead.refresh(); }); });
   if (!isTop) return;
   tool = tool || setup({ rooms: () => rooms, kids: () => kids || {}, ready: () => !!kids || locked, people: () => people, ask: () => ask, denied: () => locked, save: up => D.update(at(''), up) });
   if (applied) { const { t, ...m } = applied; D.update(at(''), { ['mem/' + user.uid]: m, ['apply/' + user.uid]: null }).catch(fail); }   // 콘솔에서 등록한 첫 위원의 신청 정리
   listen('apply', v => { const was = ask; ask = v || {}; if (names) vals(ask).forEach(([u, a]) => { if (!was[u] && !known(a)) off.add(u); }); view(); loadFaces(Object.keys(ask), admin); });
-  listen('mem', v => { people = v || {}; admin(); if (tab === 'set') tool.refresh(); loadFaces(Object.keys(people), admin); });
   listen('roster', v => { names = v || ''; if (names) vals(ask).forEach(([u, a]) => known(a) ? off.delete(u) : off.add(u)); admin(); });
 }
 /* 최고관리자 등록: 교육위원 가운데 모리아 타운 운영자 비밀번호를 아는 분만 될 수 있어요 (규칙이 지켜요). 누가 최고관리자인지는 코드에 적지 않아요 */
