@@ -51,3 +51,4 @@ body.hy h2{font-size:20px}}
 .yk b{overflow:hidden;text-overflow:ellipsis}
 @media(min-width:761px) and (max-width:960px){.yk{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:400px){.yk span button{padding:4px 6px}.yk>div>button{gap:6px}.yk img{width:34px;height:34px}}
+#ts [data-tt=visit]{order:-1;border-left:0}#ts [data-tt=visit]~button,#ts [data-tt=week]{border-left:1px solid var(--line)}

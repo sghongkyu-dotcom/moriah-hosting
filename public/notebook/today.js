@@ -15,7 +15,7 @@ const i = (k, X) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k
 const FEEL = ['힘들어요', '지쳤어요', '괜찮아요', '좋아요', '기뻐요'], HUE = [262, 305, 85, 140, 45];
 const KIND = ['오늘도 자리를 지켜 주셔서 고마워요. 혼자 안고 계시지 않아도 돼요.', '수고 많으셨어요. 오늘은 조금 쉬어 가도 괜찮아요.', '잔잔한 하루도 참 귀해요.', '좋은 마음이 아이들에게도 전해질 거예요.', '기쁜 날이네요. 함께 감사해요!'];
 const face = f => `<svg class="fc" viewBox="0 0 48 48" aria-hidden="true" style="--h:${HUE[f]}"><circle cx="24" cy="24" r="22"/><path d="${['M14 21l6-2.500M34 21l-6-2.500', 'M14 21h6M28 21h6', 'M17 19v3M31 19v3', 'M17 19v3M31 19v3', 'M13 21q3.500-5 7 0M28 21q3.500-5 7 0'][f]}M${['16 35Q24 26 32 35', '18 33Q24 30 30 33', '18 32H30', '16 29Q24 38 32 29', '14 28Q24 42 34 28z'][f]}"/></svg>`;
-const NAV = [['home', '오늘'], ['att', '출결'], ['care', '돌봄'], ['cal', '캘린더'], ['all', '전체']];
+const NAV = [['home', '오늘'], ['att', '출결'], ['care', '심방'], ['cal', '캘린더'], ['all', '전체']];
 const PAGE = { att: '출결', all: '전체', mem: '우리 반 명단', les: '반 운영', tal: '반 운영', par: '반 운영' };
 const group = t => ['home', 'att', 'all'].includes(t) ? t : ['mem', 'les', 'tal', 'par'].includes(t) ? 'all' : 'care';
 
@@ -36,7 +36,7 @@ function go(p) {
   const open = document.body.classList.contains('cal');
   if (p === 'cal') { if (!open) $('calb').click(); return; }
   if (open) $('calb').click();
-  A.U.t = p === 'care' ? 'week' : p; draw(); scrollTo(0, 0);
+  A.U.t = p === 'care' ? 'visit' : p; draw(); scrollTo(0, 0);
   if (!$('ynav').contains(document.activeElement)) $('ynav').querySelector('[aria-current]')?.focus({ preventScroll: true });
 }
 const keep = () => { const c = today(); if (!c) return; if (wrote != null) c.m = wrote.trim(); wrote = null; A.save(); };
@@ -56,9 +56,9 @@ export function paint(a) {
   A = a; const { S, U, K, T, DEPT, un, wl, W, IC, WD: AT, fk, jo } = a, t = U.t, p = group(t), sub = S.subs[U.me], left = K.filter(k => !k.w).length;
   menu(); if (was !== t) { if (was) scrollTo(0, 0); was = t; }
   $('yhome').hidden = t !== 'home'; $('yall').hidden = t !== 'all'; $('ymem').hidden = t !== 'mem'; $('yh').hidden = t === 'home';
-  $('yh').innerHTML = `${p === 'all' && t !== 'all' ? `<button data-y="all">${i('back')}전체</button>` : ''}<h1>${PAGE[t] || '돌봄'}</h1><p class="s">${esc(DEPT)} ${esc(T[U.me].c)}</p>`;
+  $('yh').innerHTML = `${p === 'all' && t !== 'all' ? `<button data-y="all">${i('back')}전체</button>` : ''}<h1>${PAGE[t] || '심방'}</h1><p class="s">${esc(DEPT)} ${esc(T[U.me].c)}</p>`;
   if (t === 'mem') $('ymem').innerHTML = `<div class="card"><div class="yt"><h2>우리 반 친구 ${K.length}명</h2></div><div class="ykl">${K.map(k => `<button data-mem="${k.id}">${im(fk(k))}<span><b>${esc(k.n)}</b><small>${esc(k.b ? '생일 ' + k.b : '생일을 아직 몰라요')}</small></span></button>`).join('')}</div></div>`;
-  if (t === 'all') $('yall').innerHTML = [['우리 반', [['mem', '우리 반 명단', '친구를 추가하고 고쳐요', 235, I.mem], ['les', '공과 준비', '말씀과 준비물을 챙겨요', 85, IC.les], ['tal', '말씀과 달란트', '암송과 달란트를 적어요', 45, IC.tal], ['par', '부모님께 한마디', '보낼 글을 써 두었어요', 335, IC.par]]], ['돌봄', [['visit', '학생 심방', '만난 이야기를 적어요', 140, IC.visit], ['pray', '기도 수첩', '기도 제목을 모아요', 285, IC.pray], ['safe', '안전 메모', '알레르기와 보호자', 18, IC.safe], ['new', '새 친구 정착', '4주 동안 함께해요', 110, IC.new]]], ['내 수첩', [['dz', '수첩 디자인', '표지와 색을 골라요', 190, I.book]]]].map(([h, L]) => `<h2>${h}</h2><div class="ytile">${L.map(([k, n, s, c, x]) => `<button data-y="${k}" style="--h:${c}">${i('', x)}<b>${n}</b><small>${s}</small></button>`).join('')}</div>`).join('');
+  if (t === 'all') $('yall').innerHTML = [['우리 반', [['mem', '우리 반 명단', '친구를 추가하고 고쳐요', 235, I.mem], ['les', '공과 준비', '말씀과 준비물을 챙겨요', 85, IC.les], ['tal', '말씀과 달란트', '암송과 달란트를 적어요', 45, IC.tal], ['par', '부모님께 한마디', '보낼 글을 써 두었어요', 335, IC.par]]], ['심방', [['visit', '학생 심방', '만난 이야기를 적어요', 140, IC.visit], ['pray', '기도 수첩', '기도 제목을 모아요', 285, IC.pray], ['safe', '안전 메모', '알레르기와 보호자', 18, IC.safe], ['new', '새 친구 정착', '4주 동안 함께해요', 110, IC.new]]], ['내 수첩', [['dz', '수첩 디자인', '표지와 색을 골라요', 190, I.book]]]].map(([h, L]) => `<h2>${h}</h2><div class="ytile">${L.map(([k, n, s, c, x]) => `<button data-y="${k}" style="--h:${c}">${i('', x)}<b>${n}</b><small>${s}</small></button>`).join('')}</div>`).join('');
   if (t !== 'home') { $('ya').innerHTML = ''; return; }
 
   const d = new Date(), hr = d.getHours();
@@ -70,8 +70,8 @@ export function paint(a) {
   $('yc').innerHTML = `<h2>오늘 내 마음은 어때요?</h2><p class="s">부장님께 보내기 전에는 나만 볼 수 있어요.</p><div class="yf" role="group" aria-label="오늘 컨디션">${FEEL.map((n, f) => `<button data-y="feel:${f}" aria-pressed="${c?.f === f}">${face(f)}<span>${n}</span></button>`).join('')}</div>${c ? `<p class="ykind" role="status">${KIND[c.f]}</p><form id="ycf"><input id="ycm" maxlength="60" aria-label="오늘 마음 한 줄" placeholder="한 줄 남기기 (안 적어도 돼요)" value="${esc(txt)}"><button>적기</button></form>${c.s ? `<div class="ysent"><p class="s">부장님께는 이렇게 보여요</p><div>${face(c.s.f)}<p><b>${esc(T[U.me].n)}이 기도를 부탁했어요</b>${esc(c.s.m || FEEL[c.s.f])}</p></div><div class="act">${same ? '' : '<button data-y="send">바뀐 내용 다시 보내기</button>'}<button data-y="unsend">부탁 거두기</button></div></div>` : '<button class="yask" data-y="send">부장님께 기도 부탁하기</button>'}` : ''}<div class="yw7" aria-label="지난 7일 컨디션">${[6, 5, 4, 3, 2, 1, 0].map(n => { const x = S.cd[key(n)], g = new Date(); g.setDate(g.getDate() - n); return `<div title="${x ? FEEL[x.f] : '적지 않은 날'}">${x ? face(x.f) : '<i></i>'}<small>${n ? WD[g.getDay()] : '오늘'}</small></div>`; }).join('')}</div>`;
   if (typing >= 0 && $('ycm')) { $('ycm').focus({ preventScroll: true }); $('ycm').setSelectionRange(typing, typing); }
 
-  $('yw').innerHTML = `<div class="yt"><h2>이번 주 돌볼 친구</h2><button data-y="care">모두 보기</button></div>${W.map(x => `<div class="yr">${im(fk(x.k))}<p><b>${esc(x.k.n)}</b><small>${x.on ? '챙겨 주셨어요' : x.R.join(', ')}</small></p><button data-do="visit:${x.k.id}">${x.on ? '더 적기' : '심방 적기'}</button></div>`).join('') || '<p class="s">모두 잘 지내고 있어요.</p>'}`;
+  $('yw').innerHTML = `<div class="yt"><h2>이번 주 심방할 친구</h2><button data-y="week">모두 보기</button></div>${W.map(x => `<div class="yr">${im(fk(x.k))}<p><b>${esc(x.k.n)}</b><small>${x.on ? '챙겨 주셨어요' : x.R.join(', ')}</small></p><button data-do="visit:${x.k.id}">${x.on ? '더 적기' : '심방 적기'}</button></div>`).join('') || '<p class="s">모두 잘 지내고 있어요.</p>'}`;
   const m = S.les[U.me][0].m, md = m.filter(x => x[1]).length;
-  const L = [['att', '출결 적기', left ? left + '명 남았어요' : '모두 적었어요', !left && K.length], ['home', '부장님께 제출하기', sub ? '보냈어요' : left ? '출결을 다 적으면 보낼 수 있어요' : '바로 보낼 수 있어요', sub], ['care', '돌볼 친구 챙기기', wl.length ? wl.length + '명 남았어요' : '모두 챙겼어요', !wl.length], ['les', '공과 준비물', m.length ? `${m.length}개 중 ${md}개 챙겼어요` : '적어 둔 것이 없어요', md === m.length], ['par', '부모님께 한마디', S.sent[U.me] ? '글을 복사했어요' : '보낼 글을 써 두었어요', !!S.sent[U.me]]];
+  const L = [['att', '출결 적기', left ? left + '명 남았어요' : '모두 적었어요', !left && K.length], ['home', '부장님께 제출하기', sub ? '보냈어요' : left ? '출결을 다 적으면 보낼 수 있어요' : '바로 보낼 수 있어요', sub], ['week', '심방할 친구 챙기기', wl.length ? wl.length + '명 남았어요' : '모두 챙겼어요', !wl.length], ['les', '공과 준비물', m.length ? `${m.length}개 중 ${md}개 챙겼어요` : '적어 둔 것이 없어요', md === m.length], ['par', '부모님께 한마디', S.sent[U.me] ? '글을 복사했어요' : '보낼 글을 써 두었어요', !!S.sent[U.me]]];
   $('yt').innerHTML = `<div class="yt"><h2>이번 주 할 일</h2><span class="s">${L.length}개 중 ${L.filter(x => x[3]).length}개 했어요</span></div>${L.map(([k, n, s, o]) => `<button class="yd ${o ? 'on' : ''}" ${k === 'home' ? `data-do="submit" ${left || sub ? 'disabled' : ''}` : `data-y="${k}"`}><i>${o ? i('ok') : ''}</i><span><b>${n}</b><small>${s}</small></span>${k === 'home' ? '' : i('go')}</button>`).join('')}`;
 }
