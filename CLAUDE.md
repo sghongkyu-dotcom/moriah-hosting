@@ -13,6 +13,7 @@
 - `teacher-notebook/character-source/`: 수첩 캐릭터 그림의 3D 원본.
 - `teacher-notebook/cover-source/`: 수첩 표지 사진(`public/notebook/img/nb-*.webp`)을 굽는 도구. 그림은 `public/notebook/design.js`에 있어요.
 - `teacher-notebook/theme-source/`: 풍경 테마 그림(`public/notebook/img/th-*.webp`)을 3D로 빚어 굽는 도구. `pip install bpy` 뒤 이 폴더에서 `python3 lake.py x`(확인용 작은 그림은 `x q`)로 `/tmp/fb/th/`에 굽고, `python3 web.py`로 WebP를 만들어요.
+- `teacher-notebook/opening-source/`: 수첩을 여는 동안 나오는 장면 다섯 가지. 움직임과 모양은 `opening.js`, `opening.css`를 고치고 `build.py`를 실행하세요. 곰이 그림은 `pip install bpy` 뒤 `python3 opening.py book`(cocoa, doze, scarf)로 굽고, 친구들은 `character-source`에서 `node shoot.cjs a17,u17,w17,a10,u10,w10,a9,u9,w9,a11,u11,w11,a14,u14,w14 280 32 /tmp/fb/kid`로 구운 뒤 `python3 web.py`로 `public/notebook/img/op/`에 모아요. 주소 뒤에 `?op=doze`처럼 붙이면 그 장면만 볼 수 있어요.
 - `teacher-notebook/reward-source/`: 달란트 보상 장면(`public/notebook/img/reward/`)을 3D로 빚어 굽는 도구. `pip install bpy` 뒤 이 폴더에서 `python3 gift.py`(출결), `flower.py`(심방), `garden.py`(우리 반 모두), `coins.py`(달란트와 꽃 그림)를 돌리고 `python3 web.py`로 영상을 만들어요. 한 장면에 30분쯤 걸려요. 모습만 볼 때는 `python3 gift.py q 6 84 26`처럼 작게 몇 장만 구워요.
 - `teacher-notebook/tests/`: 수첩과 게임 로그인 시험. Playwright, Firebase 에뮬레이터(인증 9099, 데이터베이스 9000)와 `tests/node_modules/firebase`가 필요해요. `rules.test.cjs`는 `/tmp/fb/emu/rules.json`을 읽으니, 그 자리에 `database.rules.json`을 복사해 두세요.
 - `icons/`: 앱 아이콘 원본. 작업 폴더로 `/tmp/ic`를 써요.

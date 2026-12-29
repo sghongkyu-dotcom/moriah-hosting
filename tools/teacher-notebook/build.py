@@ -10,6 +10,11 @@ def R(t,a,b,n=1):
 def cut(t,a,b,new):
     i=t.index(a);j=t.index(b,i);return t[:i]+new+t[j:]
 # ---- html
+# 수첩을 여는 동안 나오는 장면(opening-source)은 가장 먼저 보여야 해서 화면 안에 바로 넣어요. 그림이 바뀌면 주소 뒤 번호도 바뀌어요
+import hashlib
+OP=os.path.join(H,'opening-source','');OPC=open(OP+'opening.css',encoding='utf8').read();OPJ=open(OP+'opening.js',encoding='utf8').read()
+OPV=hashlib.md5(b''.join(open(O+'img/op/'+n+'.webp','rb').read() for n in ('book','cocoa','doze','scarf','kids'))).hexdigest()[:8]
+OPJ=R(OPJ,"V=''","V='?v="+OPV+"'")
 KID0=r'''/* 우리 반 명단. CTX.roster 가 있으면(교육위원회가 만든 반) 반 명단에 적고, 없으면 내 수첩에만 적어요 */
 const BD=s=>{const m=(s.match(/\d+/g)||[]).slice(-2).map(Number);return!s.trim()?'':m.length>1&&m[0]>0&&m[0]<13&&m[1]>0&&m[1]<32?m[0]+'월 '+m[1]+'일':null},twin=(n,i)=>S.kids.some(k=>k.c===U.me&&k.id!==i&&k.n.replace(/\s/g,'')===n.replace(/\s/g,''));
 const RO=async f=>{try{await CTX.roster(f);return 1}catch(e){console.warn(e.code||e);const p=/PERMISSION/i.test(e.code||e.message);say(p?'새 권한 규칙을 게시한 뒤에 할 수 있어요':'저장하지 못했어요. 인터넷 연결을 확인해 주세요');return p?-1:0}};
@@ -129,7 +134,7 @@ html='''<!DOCTYPE html>
 <style>'''+css+'''</style></head><body data-v="gate">
 <div id="off" role="status" hidden>인터넷 연결이 끊겼어요. 다시 연결되면 자동으로 저장돼요.</div>
 <header class="top"><svg class="art" viewBox="0 0 300 400" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"></svg><div class="w tbar"><img src="img/f20.webp" alt=""><b>모리아 교사 수첩</b><p class="s" id="who"></p><button id="calb" data-k="open" aria-pressed="false" aria-label="캘린더 열기" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.500v5M16 2.500v5M8 14h.010M12 14h.010M16 14h.010M8 17.500h.010M12 17.500h.010"/></svg><span>캘린더</span></button><button id="dzb" aria-label="수첩 디자인 바꾸기"></button><button id="out">로그아웃</button></div></header>
-<section id="gate"><div class="door"><div id="gsc" class="gsc"></div><img class="hey" src="img/b20.webp" alt=""><div class="w"><div class="box" id="box"><p class="lead" id="wait">수첩을 여는 중이에요.</p></div></div><div class="cast" aria-hidden="true"><img src="img/b17.webp" alt=""><img src="img/b10.webp" alt=""><img src="img/b9.webp" alt=""><img src="img/b11.webp" alt=""><img src="img/b14.webp" alt=""></div></div></section>
+<section id="gate"><div class="door"><div id="gsc" class="gsc"></div><img class="hey" src="img/b20.webp" alt=""><div class="w"><div class="box" id="box"><p class="lead" id="wait">수첩을 여는 중이에요.</p></div></div><div class="cast" aria-hidden="true"><img src="img/b17.webp" alt=""><img src="img/b10.webp" alt=""><img src="img/b9.webp" alt=""><img src="img/b11.webp" alt=""><img src="img/b14.webp" alt=""></div></div><style>'''+OPC+'''</style><script>'''+OPJ+'''</script></section>
 '''+body+'''<section id="cal"></section>
 <footer><div class="w"><p id="fnote">강의 연습용 수첩이에요. 처음 보이는 아이들은 모두 가상이고, 날짜는 12월 27일 주일로 맞춰 두었어요. 실제 아이들의 이름이나 사정은 적지 마세요.</p></div></footer>
 <dialog id="dlg" aria-label="자세히 보기"></dialog><div id="msg" role="status"><span></span><button hidden>되돌리기</button></div>
