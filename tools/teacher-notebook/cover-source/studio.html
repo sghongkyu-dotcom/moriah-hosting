@@ -1,0 +1,38 @@
+<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=block">
+<body style="margin:0;background:transparent"><script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { DESIGNS, art } from '/notebook/design.js';
+const W=720,H=940,re=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});re.setSize(W,H);re.toneMapping=T.NeutralToneMapping;re.toneMappingExposure=1;re.shadowMap.enabled=true;re.shadowMap.type=T.PCFSoftShadowMap;document.body.append(re.domElement);
+/* 사진관처럼 밝은 천과 조명판을 둘러 세워 금박에 빛이 비치게 해요 */
+const room=new T.Scene();room.background=new T.Color('#8d867c');[[0,7,3,9,3,9],[-7,2,4,3,8,7],[6,-1,6,2,8,2.500],[0,-6,5,9,2,1.200],[0,2,9,7,2.500,5]].forEach(([x,y,z,w,h,p])=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(p,p*.97,p*.92),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)});
+const env=new T.PMREMGenerator(re).fromScene(room,.03).texture,FO='#c9a25a',S=5;
+await document.fonts.load('700 40px "Gowun Batang"','교사 수첩MORIAH');
+const img=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src='data:image/svg+xml,'+encodeURIComponent(s)});
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
+const tex=(c,srgb)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
+async function face(d,mask){const[c,x]=cv(300*S,400*S);x.fillStyle=mask?'#000':d.cov;x.fillRect(0,0,c.width,c.height);let a=art(d.id);if(mask)a=a.replace(/#[0-9a-f]{3,6}/g,m=>m===FO?'#fff':'#000');
+ x.drawImage(await img(`<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}" viewBox="0 0 300 400">${a}</svg>`),0,0);
+ x.scale(S,S);const[u,v]=d.tt,mid=u===150,ink=d.dk?d.on:FO;x.fillStyle=mask?(d.dk?'#000':'#fff'):ink;x.textAlign=mid?'center':'left';x.font='700 27px "Gowun Batang"';x.letterSpacing='1px';x.fillText('교사 수첩',u,v);x.font='700 9.5px "Gowun Batang"';x.letterSpacing='3px';x.fillText('MORIAH',u+1,v+18);return c}
+function weave(kind,flat){const[c,x]=cv(1500,2000),im=x.createImageData(1500,2000),D=im.data;let s=3;const r=()=>(s=s*16807%2147483647)/2147483647,rows=[...Array(2000)].map(r),cols=[...Array(1500)].map(r);
+ for(let j=0;j<2000;j++)for(let i=0;i<1500;i++){let v;if(kind==='linen'){const p=8,a=Math.floor(i/p),b=Math.floor(j/p),o=(a+b)&1,u=(i%p)/p,w=(j%p)/p;v=(o?Math.sin(u*3.14):Math.sin(w*3.14))*.6+.25*(o?cols[a]:rows[b])+.15*r()}else{v=.7}const q=(j*1500+i)*4;D[q]=D[q+1]=D[q+2]=v*255;D[q+3]=255}x.putImageData(im,0,0);
+ if(kind!=='linen'){x.lineWidth=2;for(let n=0;n<26000;n++){const X=r()*1500,Y=r()*2000,q=5+r()*9;x.fillStyle=`rgba(255,255,255,${.25+r()*.4})`;x.beginPath();x.ellipse(X,Y,q,q*.75,r()*3,0,7);x.fill();x.strokeStyle='rgba(0,0,0,.35)';x.stroke()}}x.globalCompositeOperation='lighten';x.globalAlpha=.8;x.drawImage(flat,0,0,1500,2000);return tex(c)}
+const RR=(w,h,r,l)=>{const s=new T.Shape(),x=-w/2,y=-h/2;l=l??r;s.moveTo(x+l,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+l,y+h);s.quadraticCurveTo(x,y+h,x,y+h-l);s.lineTo(x,y+l);s.quadraticCurveTo(x,y,x+l,y);return s};
+const uv=(g,w,h)=>{const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/w+.5,p.getY(i)/h+.5);return g};
+window.render=async i=>{const d=DESIGNS[i],sc=new T.Scene;sc.environment=env;sc.environmentIntensity=.55;const b=new T.Group;sc.add(b);
+ const m=tex(await face(d),1),k=tex(await face(d,1)),bp=weave(d.mat,await face(d,1)),col=new T.Color(d.cov);
+ const[rc,rx]=cv(1500,2000);rx.fillStyle=d.mat==='linen'?'#f0f0f0':'#8c8c8c';rx.fillRect(0,0,1500,2000);rx.globalCompositeOperation='difference';const kk=await face(d,1);rx.globalAlpha=d.mat==='linen'?.68:.32;rx.drawImage(kk,0,0,1500,2000);
+ const front=new T.MeshStandardMaterial({map:m,metalnessMap:k,metalness:1,roughnessMap:tex(rc),roughness:1,bumpMap:bp,bumpScale:d.mat==='linen'?2.2:1.6}),side=new T.MeshStandardMaterial({color:col,roughness:.8});
+ const ex=(w,h,t,r,mt,l)=>{const g=new T.ExtrudeGeometry(RR(w,h,r,l),{depth:t,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:5,curveSegments:12});uv(g,w,h);const o=new T.Mesh(g,mt);o.castShadow=o.receiveShadow=true;b.add(o);return o};
+ const fr=ex(3,4,.05,.13,[front,front],.03);fr.position.z=.27;ex(3,4,.05,.13,side,.03).position.z=-.32;
+ const[pc,px]=cv(8,256);for(let j=0;j<256;j++){px.fillStyle=j%5?'#f4ecdb':'#d8ccb4';px.fillRect(0,j,8,1)}const pt=tex(pc,1);pt.wrapS=pt.wrapT=T.RepeatWrapping;
+ const pg=new T.Mesh(new T.BoxGeometry(2.95,3.93,.56),new T.MeshStandardMaterial({color:'#f6eedd',roughness:.95}));pg.position.set(0,0,0);b.add(pg);pg.receiveShadow=true;
+ for(let j=0;j<13;j++){const o=new T.Mesh(new T.BoxGeometry(2.958,3.938,.008),new T.MeshStandardMaterial({color:'#cbbd9f',roughness:1}));o.position.set(0,0,-.24+j*.04);b.add(o)}
+ const sp=new T.Mesh(new T.CylinderGeometry(.345,.345,4,32,1,false,Math.PI,Math.PI),side);sp.scale.x=.35;sp.position.set(-1.5,0,0);sp.castShadow=true;b.add(sp);
+ const gr=new T.Mesh(new T.PlaneGeometry(.03,4),new T.MeshStandardMaterial({color:'#000',transparent:true,opacity:.2}));gr.position.set(-1.27,0,.349);b.add(gr);
+ const rb=new T.Mesh(new T.BoxGeometry(.13,.5,.012),new T.MeshStandardMaterial({color:d.id==='wine'||d.id==='night'?'#b8904a':d.dk?'#a8503f':'#e2cfa6',roughness:.5}));rb.position.set(.75,-2.2,.1);rb.rotation.z=.05;rb.castShadow=true;b.add(rb);
+ b.rotation.set(-.2,-.42,.015);b.position.set(-.02,.2,0);
+ const s=new T.DirectionalLight('#fff4e4',1.85);s.position.set(-3.6,4.6,6.5);s.castShadow=true;s.shadow.mapSize.set(2048,2048);s.shadow.radius=9;s.shadow.blurSamples=24;Object.assign(s.shadow.camera,{left:-4,right:4,top:4,bottom:-4});s.shadow.bias=-.0006;s.shadow.normalBias=.02;sc.add(s);sc.add(new T.HemisphereLight('#fff','#cbbfae',.55));
+ const ca=new T.PerspectiveCamera(24,W/H,.1,50);ca.position.set(0,0,12.5);re.render(sc,ca);return d.id};
+window.N=DESIGNS.length;window.ready=1;
+</script>

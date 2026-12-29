@@ -22,6 +22,7 @@ body=R(body,'<div class="card"><div class="head"><div><h2 id="bh">','<div id="ad
 body=R(body,'부장님, 간사님과 함께 기도할래요','부장님, 간사님, 담당교역자님과 함께 기도할래요')
 body=R(body,'나와 부장님, 간사님이 볼 수 있어요.','나와 부장님, 간사님, 담당교역자님이 볼 수 있어요.')
 body=R(body,'적은 내용은 나만 볼 수 있어요. 함께 기도하고 싶을 때만 나눠 주세요.','적은 내용은 나와 담당교역자님만 볼 수 있어요. 부장님, 간사님과도 함께 기도하고 싶으면 나눠 주세요.')
+body=R(body,'<div style="position:relative"><svg class="hills"','<div class="top1"><svg class="art" viewBox="0 0 300 400" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"></svg><svg class="hills"')
 css+='''
 header.top .tbar{display:flex;align-items:center;gap:12px;padding-top:14px}.tbar img{width:48px;height:48px;border-radius:50%;background:var(--face)}.tbar b{font:400 22px/1.2 Jua,sans-serif;flex:1}.tbar .s{color:var(--ink);text-align:right;line-height:1.35}.tbar button{background:var(--card);font-size:15px;min-height:44px;padding:6px 14px}
 body[data-v=gate] header.top{display:none}body[data-v=gate] #gate{display:block}body[data-v=gate] footer{display:none}.ttl{font-size:34px;margin-top:20px}
@@ -29,20 +30,54 @@ body[data-v=gate] header.top{display:none}body[data-v=gate] #gate{display:block}
 .door{min-height:100vh;background:linear-gradient(var(--sky),var(--sky2) 60%);position:relative;padding-bottom:210px;overflow:hidden}.door>svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:230px}.door .box{position:relative;background:var(--card);border-radius:28px;max-width:560px;margin:0 auto;padding:clamp(22px,5vw,38px);box-shadow:0 10px 30px #1e2f4522;z-index:1}.door .hey{width:150px;margin:0 auto -16px;position:relative;z-index:2;padding-top:26px}.door h1{font-size:clamp(30px,6vw,40px);text-align:center}.door .lead{text-align:center;margin-top:10px}
 .door .cast{position:absolute;left:0;right:0;bottom:14px;margin:0}.door .cast img{width:clamp(66px,11vw,120px)}
 .log{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;font-size:18px;margin-top:12px;border:1.5px solid #c9d3de;background:#fff;color:#1f1f1f}.log svg{width:22px;height:22px;margin:0}.log.k{background:#fee500;border-color:#fee500;color:#191600}.note{background:var(--soft);border-radius:16px;padding:13px 16px;margin-top:18px;font-size:15px}.err{background:var(--warm);color:var(--warmT);border-radius:16px;padding:13px 16px;margin-top:16px;font-weight:600}
-.door form .go{width:100%;min-height:56px;font-size:18px;margin-top:26px}.faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.faces button{padding:6px;border:2px solid transparent}.faces [aria-pressed=true]{background:var(--ctint);border-color:var(--c)}.faces img{border-radius:50%;background:var(--face)}
+.door form .go{width:100%;min-height:56px;font-size:18px;margin-top:26px}
 .ap{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1.5px solid var(--line);cursor:pointer}.ap input{width:24px;height:24px;min-height:24px;flex:none;accent-color:var(--c)}.ap img{width:48px;height:48px;border-radius:50%;background:var(--face)}.ap div{flex:1}.ap b{display:block;line-height:1.35}.gp{margin-top:18px}.gp h3{margin-bottom:6px}details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;padding:8px 0}
-@media(max-width:640px){.tbar b{font-size:17px;white-space:nowrap}.tbar img{width:40px;height:40px}.tbar{gap:8px}.door{padding-bottom:150px}.door>svg{height:160px}.ap{flex-wrap:wrap}.ap .tag{order:3}}
+#dz{border:0;border-radius:24px;padding:24px;background:var(--card);color:var(--ink);width:min(560px,calc(100vw - 24px))}#dz::backdrop{background:#0b1726a0}#dz .go{width:100%;margin-top:18px}.covers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.covers button{padding:10px 4px 8px;border:2px solid transparent;font-size:15px;line-height:1.3}.covers [aria-pressed=true]{background:var(--ctint);border-color:var(--c);color:var(--ct)}.covers .cover{display:block;width:min(100%,84px);height:auto;margin:0 auto 6px}.tbar #dzb{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 8px}.tbar #dzb .cover{width:26px;height:34px;margin:0}.mychar{display:flex;align-items:center;gap:12px;margin-top:22px}.mychar img{width:64px;height:64px;border-radius:50%;background:var(--face);flex:none}
+@media(max-width:640px){.covers{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.tbar #dzb span{display:none}.tbar #dzb{padding:4px 10px}.tbar b{font-size:17px;white-space:nowrap}.tbar img{width:40px;height:40px}.tbar{gap:8px}.door{padding-bottom:150px}.door>svg{height:160px}.ap{flex-wrap:wrap}.ap .tag{order:3}}
 '''
 css=cut(css,'section{display:none}','.guide{','section{display:none}body[data-v=teacher] #teacher,body[data-v=head] #head,body[data-v=board] #board{display:block}\n')
+css=css.replace('Jua,"IBM Plex Sans KR",sans-serif;font-weight:400','"Gowun Batang","Nanum Myeongjo",serif;font-weight:700')
+css=re.sub(r'font:400 ([^;{}]*?)Jua,sans-serif',r'font:700 \1"Gowun Batang","Nanum Myeongjo",serif',css)
+assert 'Jua' not in css
+css+='''/* ---------- 수첩다운 모습: 천 표지, 종이 속지, 색인 탭 ---------- */
+body{background:var(--sky2);--dot:radial-gradient(circle,color-mix(in oklab,var(--ink) 13%,transparent) .9px,transparent 1.100px)}
+h1,h2,h3,.j,legend{letter-spacing:-.02em}h2{font-size:25px;line-height:1.35}
+header.top,.room,.door{--weave:repeating-linear-gradient(0deg,#ffffff0d 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#0000000d 0 1px,transparent 1px 3px);background:var(--weave),var(--cov);color:var(--on);position:relative;isolation:isolate}
+.art{position:absolute;z-index:-1;pointer-events:none;right:max(0px,calc(50% - 600px));top:0;height:100%;overflow:visible}
+header.top{overflow:hidden}header.top .art{height:112%}body[data-v=teacher] header.top .art,.room.min .art{display:none}
+body[data-v=head] header.top,body[data-v=board] header.top{padding-bottom:112px}
+header.top .tbar{padding-top:16px}.tbar b{font:700 20px/1.2 "Gowun Batang","Nanum Myeongjo",serif}.tbar img{background:none;width:42px;height:42px;border-radius:0}.tbar .s{color:inherit}
+.tbar button{background:color-mix(in oklab,var(--cov) 78%,var(--ov));color:inherit;border:1px solid color-mix(in oklab,var(--on) 35%,transparent);border-radius:10px;font-weight:500}.tbar #dzb .cover{width:26px;height:34px;object-fit:contain;transform:scale(1.25)}
+.tbar :focus-visible,.room :focus-visible{outline-color:currentColor}
+.room{display:flow-root;overflow:clip}.room>.w{z-index:2}.room>.top1{isolation:isolate;z-index:1}.top1 .art{clip-path:inset(-400px 0 0)}.room>.w,.room>div{position:relative}.hills,.door>svg.h{display:none}
+.hero{justify-content:start;padding-top:26px;gap:clamp(14px,3vw,36px)}.hero img{width:clamp(128px,19vw,214px);margin-bottom:-34px;filter:drop-shadow(0 6px 8px #0003)}.hero>div{padding-bottom:clamp(26px,4vw,48px)}
+.hero h1{font-size:clamp(46px,8.200vw,88px);line-height:1.100}.hero .j{font-size:clamp(21px,3vw,31px)}.hero p.s{color:inherit;font-size:16px;max-width:25em}
+.ground{background:var(--dot) 0 0/22px 22px,var(--sky2);color:var(--ink);padding:54px 0 10px;box-shadow:0 -10px 24px #0000001f;border-radius:22px 22px 0 0}
+.line span{background:none;font-size:18px;padding-top:9px;font-weight:600}.line small{font-weight:400}.line small:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1.500px;border:1.500px solid var(--mute)}.line .in small:before{background:var(--c);border-color:var(--c)}.line .in small{font-weight:600}.line button:hover{transform:translateY(-3px)}
+#teacher>.w,#head>.w,#board>.w{position:relative}
+.sos{background:var(--card);color:var(--ink);border-radius:16px;padding:16px 20px;box-shadow:0 10px 28px #0000002e;border-left:8px solid light-dark(#c3372f,#e0675c)}.sos h2{color:light-dark(#b32b24,#ff9d92);font-size:19px}.sos h2 svg{width:24px;height:24px}.sos .it+.it{border-color:var(--line)}.sos .who img{border:0;width:60px;height:60px}.sos .who b{font-size:20px}.sos button{background:light-dark(#b9322a,#c4473d);color:#fff}
+.card{border:1px solid var(--line);border-radius:16px;box-shadow:none;padding:clamp(20px,3vw,32px)}.say{border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px #0000000f}.say:before{bottom:27px;filter:drop-shadow(-1px 0 0 var(--line))}.say b{font-size:19px}
+button{border-radius:11px}input,textarea{border-width:1px;border-radius:11px}.chips button{border-width:1px}.chips.f button,.chips.p button{border-radius:99px}
+.kid,.wk article{border-width:1px;border-radius:14px}.kid.on,.wk article.on{box-shadow:0 0 0 1px var(--c)}.need,.warn,.ck,.note,.err,.verse{border-radius:12px}
+.rec,.row,.ap,.mat,.tal{border-top-width:1px}.bar,.prog{height:8px}
+.tabs{gap:4px;border-bottom:1px solid var(--line);padding-inline:6px;margin-top:28px}.tabs button{border:1px solid transparent;border-bottom:0;border-radius:12px 12px 0 0;margin-bottom:-1px;padding:10px 20px;color:var(--mute);font-weight:500}.tabs [aria-pressed=true]{background:var(--card);border-color:var(--line);color:var(--ct);font-weight:700;box-shadow:inset 0 3px var(--c)}
+.sub{gap:0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}.sub button{border:0;border-radius:0;background:none;outline-offset:-4px}.sub button+button{border-left:1px solid var(--line)}
+.fig{gap:0;border-top:1px solid var(--line);padding-top:20px}.fig div{background:none;border-radius:0;padding:2px 20px}.fig div:first-child{padding-left:0}.fig div+div{border-left:1px solid var(--line)}.fig b{font-size:44px;letter-spacing:-.03em}
+.tag{border-radius:7px;padding:2px 10px;font-size:14px}.ttl{font-size:36px;margin-top:26px}
+dialog,#dz{border-radius:20px}
+.door{background:var(--weave),linear-gradient(var(--cov) 0 400px,transparent 0),var(--sky2);padding-bottom:180px}.door .art{height:400px;clip-path:inset(0)}.door .box{color:var(--ink);border-radius:20px;border:1px solid var(--line);box-shadow:0 18px 44px #00000026}.door:after{content:"";position:absolute;z-index:-1;inset:400px 0 0;background:var(--dot) 0 0/22px 22px,var(--sky2)}
+#dz{width:min(820px,calc(100vw - 24px));padding:clamp(18px,3vw,32px);background:var(--sky2)}.covers{gap:8px 14px;margin-top:16px}.covers button{background:none;border:0;border-radius:14px;padding:8px 6px 12px;font-weight:500}.covers .cover{width:100%;max-width:170px;margin-bottom:4px;transition:transform .2s}.covers button:hover{filter:none}.covers button:hover .cover{transform:translateY(-4px)}.covers [aria-pressed=true]{background:var(--ctint);box-shadow:inset 0 0 0 2px var(--c);font-weight:700}
+@media(max-width:640px){header.top .art{opacity:.5}.room .art{height:78%;top:-6%;opacity:.3}#who{display:none}.tbar b{font-size:18px}.door .art{height:300px;opacity:.75}.covers{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.covers button{padding:4px 2px 8px;font-size:13px}.box .covers{margin-inline:-10px}.fig{gap:18px 0}.fig div:nth-child(odd){padding-left:0;border:0}.tabs{padding-inline:0}.tabs button{padding:9px 11px}.sub button:nth-child(4){border-left:0}.sub button:nth-child(n+4){border-top:1px solid var(--line)}.sos{padding:14px 16px}.sos button{width:100%}.ground{padding-top:44px}.hero{padding-top:18px}.hero p.s{font-size:15px}}
+'''
 html='''<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><base href="/notebook/"><title>모리아 교사 수첩</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="icon" href="img/f20.webp">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>'''+css+'''</style></head><body data-v="gate">
 <div id="off" role="status" hidden>인터넷 연결이 끊겼어요. 다시 연결되면 자동으로 저장돼요.</div>
-<header class="top"><div class="w tbar"><img src="img/f20.webp" alt=""><b>모리아 교사 수첩</b><p class="s" id="who"></p><button id="out">로그아웃</button></div></header>
-<section id="gate"><div class="door"><svg viewBox="0 0 1200 230" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90Q260 20 560 70T1200 30V230H0z" fill="var(--hill)"/><path d="M0 150Q340 90 700 140T1200 120V230H0z" fill="var(--hill2)"/></svg><img class="hey" src="img/b20.webp" alt=""><div class="w"><div class="box" id="box"><p class="lead">수첩을 여는 중이에요.</p></div></div><div class="cast" aria-hidden="true"><img src="img/b17.webp" alt=""><img src="img/b10.webp" alt=""><img src="img/b9.webp" alt=""><img src="img/b11.webp" alt=""><img src="img/b14.webp" alt=""></div></div></section>
+<header class="top"><svg class="art" viewBox="0 0 300 400" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"></svg><div class="w tbar"><img src="img/f20.webp" alt=""><b>모리아 교사 수첩</b><p class="s" id="who"></p><button id="dzb" aria-label="수첩 디자인 바꾸기"></button><button id="out">로그아웃</button></div></header>
+<section id="gate"><div class="door"><svg class="art" viewBox="0 0 300 400" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"></svg><svg class="h" viewBox="0 0 1200 230" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90Q260 20 560 70T1200 30V230H0z" fill="var(--hill)"/><path d="M0 150Q340 90 700 140T1200 120V230H0z" fill="var(--hill2)"/></svg><img class="hey" src="img/b20.webp" alt=""><div class="w"><div class="box" id="box"><p class="lead">수첩을 여는 중이에요.</p></div></div><div class="cast" aria-hidden="true"><img src="img/b17.webp" alt=""><img src="img/b10.webp" alt=""><img src="img/b9.webp" alt=""><img src="img/b11.webp" alt=""><img src="img/b14.webp" alt=""></div></div></section>
 '''+body+'''<footer><div class="w"><p>강의 연습용 수첩이에요. 처음 보이는 아이들은 모두 가상이고, 날짜는 12월 27일 주일로 맞춰 두었어요. 실제 아이들의 이름이나 사정은 적지 마세요.</p></div></footer>
 <dialog id="dlg" aria-label="자세히 보기"></dialog><div id="msg" role="status"><span></span><button hidden>되돌리기</button></div>
 <script type="module" src="cloud.js"></script></body></html>
@@ -144,6 +179,9 @@ js=R(js,"$('ht2').hidden=sec;","$('ht2').hidden=sec&&!ME.all;$('hf').parentNode.
 js=R(js,"(sec?'dept':U.h)","(sec&&!ME.all?'dept':U.h)")
 js=R(js,"T[v.k].f,'tv')","T[v.k].f,sec?'':'tv')")
 js=R(js,"fk(kid(v.k)),'',1)","fk(kid(v.k)),'',!ME.all)")
+# 캐릭터 그림: 9~20은 수첩용 그림, 나머지는 게임의 캐릭터 그림
+js=R(js,"im=n=>`<img src=\"img/f${n}.webp\" alt=\"\">`;","pic=(k,n)=>n>8&&n<21?`img/${k}${n}.webp`:`../assets/portraits404/${k}${n}.png`,im=n=>`<img src=\"${pic('f',n)}\" alt=\"\">`;")
+js=R(js,'<img src="img/b${T[me].f}.webp" alt=""><div><h1>','<img src="${pic(\'b\',T[me].f)}" alt=""><div><h1>')
 i=js.index("$('reset').onclick");js=js[:i]
 js=js.replace("${T[k.c].c}","${esc(T[k.c].c)}").replace("${T[c].c}</span>","${esc(T[c].c)}</span>").replace("<h1>${T[me].c}</h1><p class=\"j\">${T[me].n}</p>","<h1>${esc(T[me].c)}</h1><p class=\"j\">${esc(T[me].n)}</p>").replace("im(t.f)+t.n)","im(t.f)+esc(t.n))").replace("${c.c} · ${x[1]}주째","${esc(c.c)} · ${x[1]}주째").replace("<b>${r.d}</b>에","<b>${esc(r.d)}</b>에").replace("<h3>${r.d}</h3>","<h3>${esc(r.d)}</h3>")
 # extra(): 교사 쪽과 부장 쪽 나누기

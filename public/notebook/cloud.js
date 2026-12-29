@@ -2,11 +2,14 @@
    게임(모리아 타운)과 같은 로그인을 써요. 게임에 손님으로 들어온 상태면 그 캐릭터에 계정을 이어 붙여요.
    데이터 위치는 tn/ 아래이고, 누가 읽고 쓰는지는 database.rules.json 의 tn 규칙이 지켜요. */
 import { show, practice, blank, DS, $, esc, im, say, draw } from './notebook.js';
+import { cover, picker, applyDesign } from './design.js';
 import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=486';
 
 const CFG = { apiKey: 'AIzaSyBBi4knpiuJzxgm_LuTi2n7-28bNEjmA7o', authDomain: 'sipuna-moriah.firebaseapp.com', databaseURL: 'https://sipuna-moriah-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'sipuna-moriah', appId: '1:326714319977:web:3693c5c6962a0f5687eef8' };
 const FB = n => `https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}.js`;
-const ROLE = { t: '교사', s: '간사', h: '부장', p: '담당교역자', c: '교육위원' }, FACES = [13, 16, 15, 19];
+const ROLE = { t: '교사', s: '간사', h: '부장', p: '담당교역자', c: '교육위원' };
+// 모리아 타운 캐릭터 순서 (app.js 의 portraitIds404 와 같아요)
+const CHARS = 'k-david k-pastor k-mirror k-058 k-sport k-line k-duck k-yum k-mile c-min c-seo c-do c-ji c-joon c-ha c-hj c-ms c-jh c-jm c-gp c-bear c-peng'.split(' ');
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const want = +new URLSearchParams(location.search).get('d');   // 초대 링크의 부서 (1~7)
 
@@ -33,11 +36,27 @@ async function sign(kind) {
   catch (e) { console.warn(e.code || e); failed = why(e); login(); }
 }
 
+/* ---------- 수첩 디자인과 캐릭터 ---------- */
+let design = 'sky'; const faces = {};   // faces: 모리아 타운에서 고른 캐릭터 번호 (uid별)
+function setDesign(id) { design = id || 'sky'; applyDesign(design); $('dzb').innerHTML = cover(design) + '<span>디자인</span>'; $('dzb').hidden = !user; }
+function pickDesign(id) {
+  setDesign(id); document.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === id));
+  D.set(D.ref(db, `profile/${user.uid}/nb`), id).catch(fail);
+}
+const dz = document.createElement('dialog'); dz.id = 'dz'; dz.setAttribute('aria-label', '수첩 디자인'); document.body.append(dz);
+$('dzb').onclick = () => { dz.innerHTML = `<h2>수첩 디자인</h2><p class="s">누르면 바로 바뀌고 저장돼요.</p>${picker(design)}<button class="go" data-g="dzx">다 골랐어요</button>`; dz.showModal(); };
+/* 다른 선생님의 얼굴도 타운 캐릭터로 보여 줘요. 처음 보는 분만 읽고, 다 읽으면 다시 그려요 */
+function loadFaces(ids, done) {
+  const L = ids.filter(u => faces[u] === undefined); if (!L.length) return; L.forEach(u => { faces[u] = -1; });
+  Promise.all(L.map(u => D.get(D.ref(db, `profile/${u}/c`)).then(s => { faces[u] = CHARS.indexOf(s.val()); }, () => {}))).then(done);
+}
+const face = (u, f) => faces[u] >= 0 ? faces[u] : f;
+
 /* ---------- 부서 신청 ---------- */
 const chips = (k, list, on) => `<div class="chips">${list.map(([v, n]) => `<button type="button" data-f="${k}:${v}" aria-pressed="${on === v}">${n}</button>`).join('')}</div>`;
 function applyForm(old) {
   form = form || { r: prof.r || 't', d: want >= 1 && want <= 7 ? 'd' + (want - 1) : prof.d || '', f: 13, n: (prof.n || user.displayName || user.providerData[0]?.displayName || '').slice(0, 12), c: '', ...(old || {}) };
-  gate(`<h1>수첩을 신청해요</h1><p class="lead">처음 한 번만 적으면 돼요.</p><form id="af"><fieldset><legend>이름</legend><input id="an" maxlength="12" autocomplete="name" aria-label="이름" value="${esc(form.n)}"></fieldset><fieldset><legend>맡은 일</legend>${chips('r', vals(ROLE), form.r)}</fieldset>${form.r === 'c' ? '' : `<fieldset><legend>부서</legend>${chips('d', DS.map((n, i) => ['d' + i, n]), form.d)}</fieldset>`}${form.r === 't' ? `<fieldset><legend>반 이름</legend><input id="ac" maxlength="10" aria-label="반 이름" placeholder="예: 소망반" value="${esc(form.c)}"></fieldset>` : ''}<fieldset><legend>내 캐릭터</legend><div class="faces">${FACES.map((f, i) => `<button type="button" data-f="f:${f}" aria-pressed="${form.f === f}" aria-label="캐릭터 ${i + 1}">${im(f)}</button>`).join('')}</div></fieldset><button class="go">신청하기</button></form><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
+  gate(`<h1>수첩을 신청해요</h1><p class="lead">처음 한 번만 적으면 돼요.</p><form id="af"><fieldset><legend>이름</legend><input id="an" maxlength="12" autocomplete="name" aria-label="이름" value="${esc(form.n)}"></fieldset><fieldset><legend>맡은 일</legend>${chips('r', vals(ROLE), form.r)}</fieldset>${form.r === 'c' ? '' : `<fieldset><legend>부서</legend>${chips('d', DS.map((n, i) => ['d' + i, n]), form.d)}</fieldset>`}${form.r === 't' ? `<fieldset><legend>반 이름</legend><input id="ac" maxlength="10" aria-label="반 이름" placeholder="예: 소망반" value="${esc(form.c)}"></fieldset>` : ''}<fieldset><legend>수첩 디자인<span>나중에 바꿀 수 있어요</span></legend>${picker(design)}</fieldset>${faces[user.uid] >= 0 ? `<div class="mychar">${im(faces[user.uid])}<p class="s">캐릭터는 모리아 타운에서 고른 모습 그대로 나와요.</p></div>` : ''}<button class="go">신청하기</button></form><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
   $('af').onsubmit = async e => {
     e.preventDefault(); keep();
     if (!form.n) return say('이름을 적어 주세요');
@@ -77,9 +96,9 @@ function route() {
 const take = u => { const v = u && !u.isAnonymous ? u : null; if (v && user && v.uid === user.uid) return; user = v; form = null; enter(); };   // 게임 손님(익명)은 로그인 전으로 봐요
 function enter() {
   stop(); mem = applied = null; isAdmin = gotM = gotA = gotP = gotF = false; prof = {}; opened = '';
-  if (!user) return login();
+  if (!user) { setDesign(); return login(); }
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
-  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}, dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS.indexOf(dept); if (i >= 0) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); gotF = true; route(); };
+  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(v.nb); const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS.indexOf(dept); if (i >= 0) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); gotF = true; route(); };
   D.get(D.ref(db, 'profile/' + u.uid)).then(seen, () => seen()); setTimeout(seen, 3000);
   listen('admins/' + user.uid, v => { isAdmin = v === true; gotA = true; route(); });
   listen('mem/' + user.uid, v => { mem = v; gotM = true; route(); });
@@ -105,7 +124,7 @@ function teacher() {
     if (!A) { if (ready) return; const S = practice(); ready = true; view(S, true); put(S); return; }
     a = A.j; b = B || ''; view(join(parse(a) || {}, parse(b)), !ready); ready = true;
   };
-  const view = (S, fresh) => show({ S, fresh, ME: { r: 't', n: mem.n }, DEPT: dept, T: [{ n: mem.n + ' 선생님', c: mem.c, f: mem.f }], CTX: { save: put } });
+  const view = (S, fresh) => show({ S, fresh, ME: { r: 't', n: mem.n }, DEPT: dept, T: [{ n: mem.n + ' 선생님', c: mem.c, f: face(uid, mem.f) }], CTX: { save: put } });
   head('', `${dept} ${mem.c}`);
   // 내가 방금 저장한 것은 다시 그리지 않아요
   listen(pc, (v, e) => { if (e) return; A = v; if (!ready || (v && v.j !== a)) got(); }); listen(pp, (v, e) => { if (e) return; B = v; if (!ready || (v || '') !== (b || '')) got(); });
@@ -126,7 +145,7 @@ function leader() {
       Object.assign(S.nf, ren(j.nf, i)); Object.assign(S.sf, ren(j.sf, i)); Object.assign(S.tl, ren(j.tl, i)); S.les[i] = j.les[0]; S.subs[i] = !!j.subs[0];
     });
     S.tv = tv.map(v => ({ ...v, k: ids.indexOf(v.u) })); S.rep = rep;
-    show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([, t]) => ({ n: t.n + ' 선생님', c: t.c, f: t.f })), CTX: { save } }); first = false;
+    show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([u, t]) => ({ n: t.n + ' 선생님', c: t.c, f: face(u, t.f) })), CTX: { save } }); first = false;
   };
   const save = S => {
     if (!h) return; const t = S.tv.map(({ k, ...v }) => ({ ...v, u: v.u || ids[k] })), up = {};
@@ -137,14 +156,14 @@ function leader() {
   head('', `${dept} ${ROLE[mem.r]}`);
   // 비공개 기록은 선생님마다 따로 있어서 한 분씩 연결해요
   const watch = () => vals(team).forEach(([u]) => { if (on.has(u)) return; on.add(u); listen('priv/' + u, (v, e) => { if (e) on.delete(u); priv[u] = v || ''; build(); }); });
-  listen('dept/' + d, (v, e) => { if (e) return; team = v; if (all) watch(); build(); }); listen('cls/' + d, (v, e) => { if (e) return; docs = v; build(); });
+  listen('dept/' + d, (v, e) => { if (e) return; team = v; if (all) watch(); build(); loadFaces(Object.keys(v || {}), build); }); listen('cls/' + d, (v, e) => { if (e) return; docs = v; build(); });
   listen('rep/' + d, (v, e) => { if (e) return; rep = v; build(); }); if (h || all) listen('tv/' + d, (v, e) => { if (e && h) return; tv = parse(v) || []; build(); });
 }
 
 /* 교육위원회: 한꺼번에 승인하고, 부서별 숫자를 봐요 */
 let ask = {}, people = {}, off = new Set(), names = '', openList = false, armed = '';
 const known = a => names.split('\n').some(l => { const x = l.replace(/\s/g, ''); return x.includes(a.n.replace(/\s/g, '')) && (a.r === 'c' || x.includes(DS[+a.d[1]])); });
-const row = (u, a, extra) => `${im(a.f)}<div><b>${esc(a.n)}</b><span class="s">${esc(roleText(a))}</span></div>${extra}`;
+const row = (u, a, extra) => `${im(face(u, a.f))}<div><b>${esc(a.n)}</b><span class="s">${esc(roleText(a))}</span></div>${extra}`;
 function admin() {
   const L = vals(ask).sort((x, y) => x[1].t - y[1].t), groups = [...DS.map((n, i) => [n, L.filter(([, a]) => a.d === 'd' + i)]), ['교육위원회', L.filter(([, a]) => a.r === 'c')]].filter(g => g[1].length), n = L.filter(([u]) => !off.has(u)).length, M = vals(people);
   const keepNames = $('names') && document.activeElement === $('names') ? $('names').value : null;
@@ -159,8 +178,8 @@ function committee() {
   head('', '교육위원회'); off.clear();
   if (applied) { const { t, ...m } = applied; D.update(at(''), { ['mem/' + user.uid]: m, ['apply/' + user.uid]: null }).catch(fail); }   // 콘솔에서 등록한 첫 위원의 신청 정리
   listen('rep', v => { DS.forEach((_, i) => { reps[i] = (v || {})['d' + i]; }); view(); });
-  listen('apply', v => { const was = ask; ask = v || {}; if (names) vals(ask).forEach(([u, a]) => { if (!was[u] && !known(a)) off.add(u); }); view(); });
-  listen('mem', v => { people = v || {}; admin(); });
+  listen('apply', v => { const was = ask; ask = v || {}; if (names) vals(ask).forEach(([u, a]) => { if (!was[u] && !known(a)) off.add(u); }); view(); loadFaces(Object.keys(ask), admin); });
+  listen('mem', v => { people = v || {}; admin(); loadFaces(Object.keys(people), admin); });
   listen('roster', v => { names = v || ''; if (names) vals(ask).forEach(([u, a]) => known(a) ? off.delete(u) : off.add(u)); admin(); });
 }
 async function approve() {
@@ -178,14 +197,15 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 /* ---------- 누르기 ---------- */
 const ACT = {
   google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); },
-  outside: openOutside, approve, revoke,
+  dzx: () => dz.close(), outside: openOutside, approve, revoke,
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
 };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-g],[data-f]'); if (!b) return;
+  const b = e.target.closest('[data-g],[data-f],[data-z]'); if (!b) return;
+  if (b.dataset.z) return pickDesign(b.dataset.z);
   if (b.dataset.g) { const [a, v] = b.dataset.g.split(':'); ACT[a](v); }
-  if (b.dataset.f) { const [k, v] = b.dataset.f.split(':'); keep(); form[k] = k === 'f' ? +v : v; applyForm(); document.querySelector(`[data-f="${b.dataset.f}"]`)?.focus({ preventScroll: true }); }
+  if (b.dataset.f) { const [k, v] = b.dataset.f.split(':'); keep(); form[k] = v; applyForm(); document.querySelector(`[data-f="${b.dataset.f}"]`)?.focus({ preventScroll: true }); }
 });
 document.addEventListener('change', e => {
   if (e.target.dataset.u) { const u = e.target.dataset.u; e.target.checked ? off.delete(u) : off.add(u); admin(); document.querySelector(`[data-u="${u}"]`)?.focus(); }
