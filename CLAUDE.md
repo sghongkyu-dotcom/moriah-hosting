@@ -9,7 +9,7 @@
 
 ## tools/
 
-- `teacher-notebook/build.py`: `draft.html`에서 `public/notebook/index.html`과 `notebook.js`를 만들어요. 두 파일을 직접 고쳤다면 다시 실행할 때 덮어써요. `demo.html`(체험판 화면)도 함께 만들어져요. `cloud.js`, `demo.js`(체험판), `setup.js`(초기 세팅), `cal.js`(캘린더), `care.js`(부장·간사 돌봄), `team.js`(부장·간사의 선생님 관리), `scene.js`(캘린더 배경 그림), `design.js`는 직접 고치는 파일이에요.
+- `teacher-notebook/build.py`: `draft.html`에서 `public/notebook/index.html`과 `notebook.js`를 만들어요. 두 파일을 직접 고쳤다면 다시 실행할 때 덮어써요. `demo.html`(체험판 화면)과 `hybrid.html`도 함께 만들어져요. `cloud.js`, `demo.js`(체험판), `setup.js`(초기 세팅), `cal.js`(캘린더), `care.js`(부장·간사 돌봄), `team.js`(부장·간사의 선생님 관리), `today.js`와 `today.css`(하이브리드 수첩의 오늘 화면, 메뉴, 컨디션. 아직 미리보기 `hybrid.html`에서만 써요), `hybrid.js`(그 미리보기), `scene.js`(캘린더 배경 그림), `design.js`는 직접 고치는 파일이에요.
 - `teacher-notebook/character-source/`: 수첩 캐릭터 그림의 3D 원본.
 - `teacher-notebook/cover-source/`: 수첩 표지 사진(`public/notebook/img/nb-*.webp`)을 굽는 도구. 그림은 `public/notebook/design.js`에 있어요.
 - `teacher-notebook/tests/`: 수첩과 게임 로그인 시험. Playwright, Firebase 에뮬레이터(인증 9099, 데이터베이스 9000)와 `tests/node_modules/firebase`가 필요해요. `rules.test.cjs`는 `/tmp/fb/emu/rules.json`을 읽으니, 그 자리에 `database.rules.json`을 복사해 두세요.
