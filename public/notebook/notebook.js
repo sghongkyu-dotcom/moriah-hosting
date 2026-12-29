@@ -84,6 +84,7 @@ function hview(){
  $('hpray').innerHTML=S.pr.filter(p=>(p.s||ME.all)&&pcl(p)>=0).sort(by).map(p=>prc(p)).join('')||none('함께 나눈 기도 제목이 없어요.');$('hprs').textContent=ME.all?'선생님이 적은 기도 제목이 모두 보여요.':'선생님이 나누기로 한 기도 제목만 보여요.';
 }
 function draw(){
+ if(CTX.real)$('fnote').textContent='아이들의 이름과 사정은 돌봄에만 쓰고 다른 분께 보여 주지 마세요. 출결 날짜는 아직 12월 27일 주일로 맞춰져 있어요.';
  const me=U.me,sec=U.r==='s',K=of(me),sub=S.subs[me],any=S.subs.some(Boolean),miss=S.subs.filter(x=>!x).length,C=T.map((_,i)=>cls(i)),left=K.filter(k=>!k.w),care=careOf(me),un=care.filter(x=>!x.v),now=sum(),same=S.rep&&nr(S.rep)===nr(now),L=last(),wl=week(me).filter(x=>!x.on),far=L.map(gap).findIndex(x=>x>30);
  if(ME.r==='t'){
  // 안내
@@ -101,7 +102,7 @@ function draw(){
  $('sos').hidden=!un.length;$('sos').innerHTML=`<h2><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17q2-2 2-7a5 5 0 0 1 10 0q0 5 2 7zM10 20q2 2 4 0M12 3v2"/></svg>긴급 알림</h2>`+un.sort((a,b)=>b.n-a.n).map(x=>`<div class="it"><div class="who">${im(fk(x.k))}<div><b>${jo(x.k.n,'이','가')} ${x.n}주째 못 왔어요</b>아직 안부를 전하지 못했어요. 오늘 꼭 연락해 주세요.</div></div><button data-do="visit:${x.k.id}">심방 적기</button></div>`).join('');
  extra(K,me,wl);
  const dn=K.length-left.length;$('tcnt').textContent=`${K.length}명 중 ${dn}명 적었어요`;$('tprog').style.width=pct(dn,K.length)+'%';
- $('kids').innerHTML=K.map(k=>{const s=streak(k).n;return`<div class="kid ${k.w?'on':''} ${look===k.id?'look':''}" id="c-${k.id}"><div class="who">${im(fk(k))}<div><b>${esc(k.n)}</b><span class="s">${s>1?s+'주째 못 왔어요':k.nw?'새로 온 친구예요':isNew(k)?`새 친구예요. ${nwk(k)}주째 함께해요`:k.h[4]==='A'?'지난주에 못 왔어요':k.h[4]==='O'?'지난주는 온라인으로 함께했어요':'지난주에도 만났어요'}</span>${al(k)?`<span class="tag no" style="margin-top:5px">${esc(al(k))} 알레르기</span>`:''}</div></div><div class="pick" role="group" aria-label="${esc(k.n)} 출결">${Object.entries(WD).map(([c,t])=>`<button data-w="${k.id}:${c}" aria-pressed="${k.w===c}">${ic(c)}${t}</button>`).join('')}</div></div>`}).join('');
+ $('kids').innerHTML=K.map(k=>{const s=streak(k).n;return`<div class="kid ${k.w?'on':''} ${look===k.id?'look':''}" id="c-${k.id}"><div class="who">${im(fk(k))}<div><b>${esc(k.n)}</b><span class="s">${s>1?s+'주째 못 왔어요':k.nw?'새로 온 친구예요':k.h[4]==='-'&&!isNew(k)?'출결을 적어 주세요':isNew(k)?`새 친구예요. ${nwk(k)}주째 함께해요`:k.h[4]==='A'?'지난주에 못 왔어요':k.h[4]==='O'?'지난주는 온라인으로 함께했어요':'지난주에도 만났어요'}</span>${al(k)?`<span class="tag no" style="margin-top:5px">${esc(al(k))} 알레르기</span>`:''}</div></div><div class="pick" role="group" aria-label="${esc(k.n)} 출결">${Object.entries(WD).map(([c,t])=>`<button data-w="${k.id}:${c}" aria-pressed="${k.w===c}">${ic(c)}${t}</button>`).join('')}</div></div>`}).join('');
  $('allp').hidden=!left.length;$('submit').disabled=!!left.length||sub;$('submit').textContent=sub?'부장님께 제출했어요':'부장님께 제출하기';
  $('tstat').textContent=sub?'나중에 고쳐도 괜찮아요. 부장님 수첩에 바로 반영돼요.':left.length?'잘못 눌렀다면 한 번 더 눌러 지울 수 있어요.':'모두 적으셨어요. 제출하면 부장님이 볼 수 있어요.';
  $('needs').innerHTML=care.map(x=>`<div class="need"><div class="who">${im(fk(x.k))}<div><b>${esc(x.k.n)}</b><span class="s">${x.n}주째 못 왔어요. ${x.v?md(x.v.d)+'에 만났어요.':'아직 안부를 전하지 못했어요.'}</span></div></div><button data-do="visit:${x.k.id}">${x.v?'한 번 더 적기':'심방 적기'}</button></div>`).join('')||none('모두 잘 나오고 있어요.');
@@ -132,15 +133,15 @@ function draw(){
  hview();}
  // 교육위원회
  if(ME.r!=='c')return;
- const R=DS.map((d,i)=>REPS[i]||{d,wait:1}),G=R.filter(r=>!r.wait),t=f=>G.reduce((s,r)=>s+f(r),0),enr=t(r=>r.enr),att=t(r=>r.h[5]),P=CTX.pending||0;
+ const R=DS.map((d,i)=>REPS[i]?{...REPS[i],d}:{d,wait:1}).filter(r=>r.d),G=R.filter(r=>!r.wait),t=f=>G.reduce((s,r)=>s+f(r),0),enr=t(r=>r.enr),att=t(r=>r.h[5]),P=CTX.pending||0;
  if(P)g('board',`승인을 기다리는 선생님이 ${P}명 있어요`,'이름과 부서를 확인하고 한꺼번에 승인해 주세요.',[['승인하러 가기','pend']]);
  else if(!G.length)g('board','부서 보고를 기다리고 있어요','부장님이 보고하면 숫자가 바로 나타나요.',[]);
- else g('board',G.length===7?'일곱 부서의 보고가 모두 모였어요':`일곱 부서 중 ${G.length}개 부서가 보고했어요`,'아래 숫자를 보고 관심이 필요한 부서를 도와주세요.',[['관심이 필요한 곳 보기','look']]);
+ else g('board',G.length===R.length?'모든 부서의 보고가 모였어요':`${R.length}개 부서 중 ${G.length}개 부서가 보고했어요`,'아래 숫자를 보고 관심이 필요한 부서를 도와주세요.',[['관심이 필요한 곳 보기','look']]);
  $('bh').textContent=G.length?`${enr}명 중 ${att}명이 함께했어요`:'아직 모인 보고가 없어요';
  $('figs').innerHTML=[[pct(att,enr)+'%','출석률'],[t(r=>r.sv)+'번','학생 심방'],[t(r=>r.tv)+'번','교사 심방'],[t(r=>r.care)+'명','2주 이상 결석']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
  $('depts').innerHTML=R.map(r=>`<div class="row"><header><h3>${esc(r.d)}</h3><span class="tag ${r.wait?'no':''}">${r.wait?'기다리는 중':'출석률 '+pct(r.h[5],r.enr)+'%'}</span></header>${r.wait?'<p class="s">부장님이 보고하면 채워져요.</p>':`<div class="bar"><i style="width:${pct(r.h[5],r.enr)}%"></i></div><p class="s">${r.enr}명 중 ${r.h[5]}명이 왔어요${r.on?` (온라인 ${r.on}명)`:""}.<br>학생 심방 ${r.sv}번, 교사 심방 ${r.tv}번 했어요.</p>`}</div>`).join('');
  const W=DAYS.map((_,i)=>G.reduce((s,r)=>s+r.h[i],0)),mx=Math.max(1,...W);
- $('cols').innerHTML=W.map((v,i)=>`<div class="">${v}<i style="height:${v/mx*165}px"></i><span>${DAYS[i]}</span></div>`).join('');$('cnote').textContent=G.length&&G.length<7?'보고한 부서만 더한 수예요.':'';
+ $('cols').innerHTML=W.map((v,i)=>`<div class="">${v}<i style="height:${v/mx*165}px"></i><span>${DAYS[i]}</span></div>`).join('');$('cnote').textContent=G.length&&G.length<R.length?'보고한 부서만 더한 수예요.':'';
  $('look').innerHTML=G.filter(r=>r.un).map(r=>`<div class="need"><p><b>${esc(r.d)}</b>에 2주 이상 못 온 친구가 ${r.care}명 있어요. 그중 ${r.un}명에게는 아직 안부를 전하지 못했어요.</p></div>`).join('')||none(G.length?'오래 못 온 친구를 모두 만났어요.':'보고가 모이면 알려 드릴게요.');
  $('copy').onclick=()=>{const x='[교육위원회 보고] 12월 27일 주일 (연습용 자료)\n'+R.map(r=>r.wait?`${r.d}: 보고 전`:`${r.d}: 재적 ${r.enr}명, 출석 ${r.h[5]}명(온라인 ${r.on}명), 출석률 ${pct(r.h[5],r.enr)}%, 학생 심방 ${r.sv}번, 교사 심방 ${r.tv}번, 2주 이상 결석 ${r.care}명`).join('\n');navigator.clipboard.writeText(x).then(()=>say('보고 글을 복사했어요'),()=>say('이 브라우저에서는 복사할 수 없어요'))};
 }
@@ -168,7 +169,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.vk){U.k=D.vk;draw();re('vk',D.vk)}if(D.vt){U.vt=D.vt;draw();re('vt',D.vt)}if(D.hk){U.hk=+D.hk;draw();re('hk',D.hk)}if(D.ht){U.ht=D.ht;draw();re('ht',D.ht)}
  if(D.ph){const f=$(D.ph);f.value=(f.value.trim()+(f.value.trim()?/^sf/.test(D.ph)?', ':' ':'')+b.textContent).trim().slice(0,f.maxLength)}
  if(D.del){const[l,i]=D.del.split(':'),o=S[l];S[l]=o.filter(v=>v.id!==i);save();say(l==='pr'?'기도 제목을 지웠어요':'기록을 지웠어요',()=>{S[l]=o;save()})}
- if(D.mem){const k=kid(D.mem),n=streak(k).n,v=S.visits.filter(v=>v.k===k.id).length;$('dlg').innerHTML=`<div class="who">${im(fk(k))}<div><b>${esc(k.n)}</b><span class="s">${DEPT} ${esc(T[k.c].c)}</span></div></div><dl><dt>생일</dt><dd>${esc(k.b||'아직 몰라요')}</dd><dt>보호자 동의</dt><dd>${S.nf[k.id]&&!S.nf[k.id].s[2]?'받기 전이에요':'받았어요'}</dd><dt>알레르기</dt><dd>${esc(al(k)||'적은 내용이 없어요')}</dd><dt>데려갈 보호자</dt><dd>${esc((S.sf[k.id]||{}).p||'적은 내용이 없어요')}</dd><dt>달란트</dt><dd>${tot(k)}개</dd><dt>12월 심방</dt><dd>${v?v+'번 만났어요':'아직 없어요'}</dd></dl><b>지난 6주</b><div class="dots">${[...k.h,k.w].map((x,i)=>`<div><i class="${x}" title="${WD[x]||'기록 없음'}">${ic(x)}</i>${DAYS[i]}</div>`).join('')}</div>${n>1?`<p class="s" style="margin-top:12px">${n}주째 못 왔어요.</p>`:''}<div class="act" style="margin-top:20px"><button class="go" data-close data-do="visit:${k.id}">심방 적기</button>${k.nw?`<button data-close data-rm="${k.id}">명단에서 빼기</button>`:''}<button data-close data-do="safe:${k.id}">안전 메모 적기</button><button data-close>닫기</button></div>`;$('dlg').showModal()}
+ if(D.mem){const k=kid(D.mem),n=streak(k).n,v=S.visits.filter(v=>v.k===k.id).length;$('dlg').innerHTML=`<div class="who">${im(fk(k))}<div><b>${esc(k.n)}</b><span class="s">${DEPT} ${esc(T[k.c].c)}</span></div></div><dl><dt>생일</dt><dd>${esc(k.b||'아직 몰라요')}</dd><dt>보호자 동의</dt><dd>${S.nf[k.id]?S.nf[k.id].s[2]?'받았어요':'받기 전이에요':k.r?'선생님이 확인해 주세요':'받았어요'}</dd><dt>알레르기</dt><dd>${esc(al(k)||'적은 내용이 없어요')}</dd><dt>데려갈 보호자</dt><dd>${esc((S.sf[k.id]||{}).p||'적은 내용이 없어요')}</dd><dt>달란트</dt><dd>${tot(k)}개</dd><dt>12월 심방</dt><dd>${v?v+'번 만났어요':'아직 없어요'}</dd></dl><b>지난 6주</b><div class="dots">${[...k.h,k.w].map((x,i)=>`<div><i class="${x}" title="${WD[x]||'기록 없음'}">${ic(x)}</i>${DAYS[i]}</div>`).join('')}</div>${n>1?`<p class="s" style="margin-top:12px">${n}주째 못 왔어요.</p>`:''}<div class="act" style="margin-top:20px"><button class="go" data-close data-do="visit:${k.id}">심방 적기</button>${k.nw?`<button data-close data-rm="${k.id}">명단에서 빼기</button>`:''}<button data-close data-do="safe:${k.id}">안전 메모 적기</button><button data-close>닫기</button></div>`;$('dlg').showModal()}
  if(D.rm){const o=JSON.stringify(S);S.kids=S.kids.filter(k=>k.id!==D.rm);S.visits=S.visits.filter(v=>v.k!==D.rm);S.pr=S.pr.filter(v=>v.k!==D.rm);['nf','sf','tl','done'].forEach(x=>delete S[x][D.rm]);Object.values(S.nf).forEach(f=>{if(f.b===D.rm)f.b=''});save();say('명단에서 뺐어요',()=>{S=JSON.parse(o);save()})}
  if('close'in D)$('dlg').close()});
 $('msg').lastChild.onclick=()=>{undo&&undo();$('msg').classList.remove('on')};
