@@ -1,6 +1,6 @@
 /* 부장(간사, 담당교역자)과 교육위원회 다이어리. 원본: Moria-Diary-V2
    적는 일은 모두 대시보드에서 해요. 단추를 누르면 다이어리를 덮고 대시보드의 알맞은 자리를 열어요 */
-const sections=()=>role===2?['보고','돌봄','일정','달력']:role===1?['반 현황',VM.care?'심방':'돌봄',VM.team?'관리':'선생님','달력']:['오늘','출결','심방','마음']
+const sections=()=>role===2?['달력','보고','돌봄','일정']:role===1?['달력','반 현황',VM.care?'심방':'돌봄',VM.team?'관리':'선생님']:['오늘','출결','심방','마음']
 const roleMenu=()=>'<div class=roles '+(VM.roles?'':'hidden')+' aria-label="둘러볼 역할">'+(VM.roles||[]).map(([k,n])=>'<button data-role='+k+' aria-pressed="'+(VM.k===k)+'">'+n+'</button>').join('')+'</div>'
 function setRole(k){if(!busy&&!drag&&k!==VM.k)tell('role',k)}
 let team
@@ -50,13 +50,13 @@ const classRows=()=>VM.rooms.map((c,i)=>item(E(c.c)+'　<small style="display:in
 function dept(n){
  const ok=VM.rooms.filter(c=>c.sub),far=VM.far.filter(x=>!x.ok).length,sum=k=>ok.reduce((s,c)=>s+c[k],0)
  const send=VM.write?opButton('leave:report',VM.same?'✓ 교육위원회에 보고했어요':VM.sent?'바뀐 내용 다시 보고하기':'교육위원회에 보고하기','primary'):''
- if(n===-1)return [pane(E(VM.dept)+'의 한 주','<div class=photo>'+scenery([VM.body,...VM.rooms.map(c=>c.body)])+'<div class=caption>'+E(jo(VM.name,'과','와'))+' 함께하는 '+E(VM.dept)+'</div></div>'+metrics(stat(VM.rooms.length+'명','선생님'),stat(VM.count+'명','우리 부서'),stat(ok.length+'/'+VM.rooms.length,'제출한 반'))+noteBlock('이번 주 할 일',opButton('open:0','반별 출결 확인　→')+opButton('open:1',VM.care?'선생님 심방　→':'학생 돌봄　→')+(VM.team?opButton('open:2','승인 대기 '+VM.pend.length+'명　→'):''))),
+ if(n===-1)return [pane(E(VM.dept)+'의 한 주','<div class=photo>'+scenery([VM.body,...VM.rooms.map(c=>c.body)])+'<div class=caption>'+E(jo(VM.name,'과','와'))+' 함께하는 '+E(VM.dept)+'</div></div>'+metrics(stat(VM.rooms.length+'명','선생님'),stat(VM.count+'명','우리 부서'),stat(ok.length+'/'+VM.rooms.length,'제출한 반'))+noteBlock('이번 주 할 일',opButton('open:1','반별 출결 확인　→')+opButton('open:2',VM.care?'선생님 심방　→':'학생 돌봄　→')+(VM.team?opButton('open:3','승인 대기 '+VM.pend.length+'명　→'):''))),
   pane(md(VM.sun)+' 주일',classRows()+send+noteBlock('챙길 친구 '+far+'명',opButton('watch','안부와 안전 메모 확인'))+noteBlock('다가오는 일정',eventList(upcoming(seenEvents(),VM.today,2))))]
- if(n===0)return [pane('반 현황'+(VM.write?'과 보고':''),classRows()+metrics(stat(sum('enr')+'명','제출된 반 재적'),stat(sum('here')+'명','온라인 포함 출석'))+send+'<p>'+(VM.write?VM.same?'보고를 잘 마쳤어요. 바뀐 내용이 있으면 다시 보고할 수 있어요.':'제출한 반만 더해요. 나중에 다시 보고해도 돼요.':'교육위원회 보고는 부장님이 해요.')+'</p>'),
+ if(n===1)return [pane('반 현황'+(VM.write?'과 보고':''),classRows()+metrics(stat(sum('enr')+'명','제출된 반 재적'),stat(sum('here')+'명','온라인 포함 출석'))+send+'<p>'+(VM.write?VM.same?'보고를 잘 마쳤어요. 바뀐 내용이 있으면 다시 보고할 수 있어요.':'제출한 반만 더해요. 나중에 다시 보고해도 돼요.':'교육위원회 보고는 부장님이 해요.')+'</p>'),
   pane('오래 못 온 친구',(VM.far.map(x=>item(E(x.n)+'　<small style="display:inline">'+E(x.c)+'</small>',x.w+'주째 · '+(x.ok?'안부를 전했어요':'안부 전하기 전'),x.ok?'':'<span class=tagx>확인 필요</span>',x.img)).join('')||none('모두 잘 나오고 있어요.'))+noteBlock('반별 돌봄 수첩',(VM.care?opButton('careDetail','학생 심방 · 새 친구 · 안전 메모'):'')+opButton('prayer','기도 부탁 보기')))]
  const staff=VM.staff.map(v=>item(E(v.n),E(v.w),'',v.img)).join('')||none('승인된 선생님이 없어요.')
  return [pane(VM.team?'교사 관리':'함께하는 선생님',VM.team?noteBlock('승인 대기',VM.pend.map(v=>item(E(v.n)+' 선생님',E(v.w),opButton('leave:team','승인하기'))).join('')||'<p>기다리는 분이 없어요.</p>')+noteBlock('함께하는 선생님',staff)+opButton('leave:team','＋ 교사 관리','primary'):staff),
-  pane('우리 반',VM.classes.map(c=>item(E(c.n),c.w?E(c.w):'담임 선생님을 기다려요',VM.team?opButton('leave:team','이름 수정'):'')).join('')+noteBlock('부서 일정',opButton('open:3','달력으로 보기')+eventList(upcoming(VM.ev.filter(e=>e.s===VM.mine),VM.today,6))))]
+  pane('우리 반',VM.classes.map(c=>item(E(c.n),c.w?E(c.w):'담임 선생님을 기다려요',VM.team?opButton('leave:team','이름 수정'):'')).join('')+noteBlock('부서 일정',opButton('open:0','달력으로 보기')+eventList(upcoming(VM.ev.filter(e=>e.s===VM.mine),VM.today,6))))]
 }
 
 /* ---------- 교육위원회 ---------- */
@@ -69,12 +69,13 @@ function committee(n){
  const {G,t,a,b,rate,text}=summary(),mx=Math.max(1,...VM.sums)
  const chart=VM.rows.map(r=>item(E(r.d),r.wait?'보고 대기'+(r.old?' · 지난 보고는 '+md(r.old):''):'<div class=meter><i style="width:'+pct(r.here,r.enr)+'%"></i></div>'+r.here+'/'+r.enr+'명 · 심방 '+r.sv+'회 · 장기 결석 '+r.care+'명',r.wait?'':'<strong>'+pct(r.here,r.enr)+'%</strong>')).join('')
  const graph='<div class=bars>'+VM.sums.map((v,i)=>'<div>'+v+'<i style="height:'+Math.round(v/mx*108)+'px"></i>'+VM.days[i]+'</div>').join('')+'</div>',copy=opButton('copy','보고 글 복사하기','primary')
- if(n===-1)return [pane('교육위원회','<p>'+E(VM.name)+'　·　'+md(VM.sun)+' 주일</p>'+metrics(stat(G.length+'/'+VM.rows.length,'보고 부서'),stat(b+'/'+a,'출석 / 재적'),stat(rate+'%','출석률'))+noteBlock('주일마다 함께한 인원',graph)+'<p>온라인 포함 · 보고한 부서만 더했어요.</p>'+copy+opButton('open:0','보고서 보기')+(VM.top?opButton('leave:ask','선생님 승인'+(VM.wait?' '+VM.wait+'명':'')):'')),pane('부서별 현황',chart)]
- if(n===0)return [pane('주일 보고서','<div class=reportText>'+E(text)+'</div>'+copy),pane('관심이 필요한 곳',metrics(stat(t('sv')+'회','학생 심방'),stat(t('tv')+'회','교사 심방'),stat(t('care')+'명','장기 결석'))+(G.filter(r=>r.un).map(r=>item(E(r.d),r.care+'명 중 '+r.un+'명에게 안부를 전하기 전이에요')).join('')||none(G.length?'오래 못 온 친구를 모두 만났어요.':'보고가 모이면 알려 드릴게요.'))+noteBlock('보고 대기','<p>'+(VM.rows.filter(r=>r.wait).map(r=>E(r.d)).join(' · ')||'모두 보고했어요')+'</p>')+'<p>이름과 개별 심방 내용은 들어 있지 않아요.</p>')]
- return [pane('위원회 일정',VM.plan?opButton('leave:cal','＋ 일정 적기','primary')+eventList(upcoming(VM.ev.filter(e=>e.s==='c'),VM.today)):none('새 권한 규칙을 게시하면 함께 볼 수 있어요.')),pane('교회학교와 부서',opButton('open:3','달력으로 보기')+eventList(upcoming(VM.ev.filter(e=>e.s!=='c'),VM.today)))]
+ if(n===-1)return [pane('교육위원회','<p>'+E(VM.name)+'　·　'+md(VM.sun)+' 주일</p>'+metrics(stat(G.length+'/'+VM.rows.length,'보고 부서'),stat(b+'/'+a,'출석 / 재적'),stat(rate+'%','출석률'))+noteBlock('주일마다 함께한 인원',graph)+'<p>온라인 포함 · 보고한 부서만 더했어요.</p>'+copy+opButton('open:1','보고서 보기')+(VM.top?opButton('leave:ask','선생님 승인'+(VM.wait?' '+VM.wait+'명':'')):'')),pane('부서별 현황',chart)]
+ if(n===1)return [pane('주일 보고서','<div class=reportText>'+E(text)+'</div>'+copy),pane('관심이 필요한 곳',metrics(stat(t('sv')+'회','학생 심방'),stat(t('tv')+'회','교사 심방'),stat(t('care')+'명','장기 결석'))+(G.filter(r=>r.un).map(r=>item(E(r.d),r.care+'명 중 '+r.un+'명에게 안부를 전하기 전이에요')).join('')||none(G.length?'오래 못 온 친구를 모두 만났어요.':'보고가 모이면 알려 드릴게요.'))+noteBlock('보고 대기','<p>'+(VM.rows.filter(r=>r.wait).map(r=>E(r.d)).join(' · ')||'모두 보고했어요')+'</p>')+'<p>이름과 개별 심방 내용은 들어 있지 않아요.</p>')]
+ return [pane('위원회 일정',VM.plan?opButton('leave:cal','＋ 일정 적기','primary')+eventList(upcoming(VM.ev.filter(e=>e.s==='c'),VM.today)):none('새 권한 규칙을 게시하면 함께 볼 수 있어요.')),pane('교회학교와 부서',opButton('open:0','달력으로 보기')+eventList(upcoming(VM.ev.filter(e=>e.s!=='c'),VM.today)))]
 }
 function rolePages(n){
- const pair=n===3?planner():n===1?carePages():role===1?dept(n):committee(n)
+ /* 달력은 교사 다이어리처럼 첫 장 바로 다음이에요 */
+ const pair=n===0?planner():n===2?carePages():role===1?dept(n):committee(n)
  return pair.map((s,i)=>'<section class="page management '+(i?'right':'')+'" data-num="– '+(2*n+i+3)+' –">'+s+'</section>').join('')
 }
 
@@ -94,8 +95,8 @@ async function operate(key){
   return modal('대시보드에서 적어요','<p>'+LEAVE[arg]+' 대시보드에서 적을 수 있어요. 적은 내용은 다이어리에도 바로 보여요.</p>',go,'대시보드 열기')
  }
  if(cmd==='open')return go(i,0)
- if(cmd==='watch')return go(0,1)
- if(cmd==='date'){team.date=arg;if(mobile&&side===0)return go(3,1);return paint()}
+ if(cmd==='watch')return go(1,1)
+ if(cmd==='date'){team.date=arg;if(mobile&&side===0)return go(0,1);return paint()}
  if(cmd==='month'){const m=shiftMonth(team.date.slice(0,7),i);team.date=m===VM.today.slice(0,7)?VM.today:m+'-01';return paint()}
  if(cmd==='copy'){
   const text=summary().text

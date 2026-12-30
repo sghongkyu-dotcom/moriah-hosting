@@ -151,37 +151,40 @@ function age(g,theme){
  g.restore()
 }
 
-/* 표지 글자: 금색을 칠하지 않고 가죽을 눌러 새겨요. 가죽 결은 그대로 두고, 눌린 바닥은 같은 색으로 짙게,
+/* 표지 글자: 가죽을 눌러 새기고 바닥에 오래된 금박을 얇게 입혀요. 금박 사이로 가죽 결이 비치고,
    위쪽 안벽은 그늘지게, 아래쪽 테두리는 빛을 받게 해서 글자가 읽히게 해요. 빛은 왼쪽 위에서 와요. */
 const dies=[surface(1024,340),surface(1024,340),surface(1024,340)],inkTop=960
 function ink(g,paint){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.shadowColor='transparent';g.clearRect(0,0,1024,340);paint(g);g.restore()}
 function stamp(g,theme){
  const [word,wall,lip]=dies
  ink(word,w=>{w.textAlign='center';w.lineJoin='round';w.fillStyle=w.strokeStyle='#000'
- for(let [s,y,size,bold] of [['✧   '+[...VM.year].join(' ')+'   ✧',1022,44,1.6],[VM.title.length<6?[...VM.title.replace(' ','')].join(' ').replace(/ (?=수 첩)/,'  '):VM.title,1144,VM.title.length<6?112:98,4],[VM.owner,1230,54,2]]){
+ for(let [s,y,size,bold] of [['✧   '+[...VM.year].join(' ')+'   ✧',1036,38,1.6],[VM.title.length<6?[...VM.title.replace(' ','')].join(' ').replace(/ (?=수 첩)/,'  '):VM.title,1140,VM.title.length<6?90:82,3],[VM.owner,1214,46,1.8]]){
  for(let z=size;z>24;z--){w.font=z+'px h';if(w.measureText(s).width<=880)break}
  w.lineWidth=bold;w.strokeText(s,515,y-inkTop);w.fillText(s,515,y-inkTop)}})
  const shape=word.canvas
  /* 안벽 그늘: 글자 바깥을 채운 판의 그림자가 글자 안으로 떨어지게 */
  ink(wall,w=>{w.fillStyle='#000';w.fillRect(0,0,1024,340);w.globalCompositeOperation='destination-out';w.drawImage(shape,0,0)
  const hole=surface(1024,340);hole.drawImage(w.canvas,0,0);w.globalCompositeOperation='source-over';w.clearRect(0,0,1024,340)
- w.shadowColor='#080301';w.shadowBlur=6;w.shadowOffsetX=3;w.shadowOffsetY=5;w.drawImage(hole.canvas,0,0)
+ w.shadowColor='#080301';w.shadowBlur=2;w.shadowOffsetX=1.5;w.shadowOffsetY=2.5;w.drawImage(hole.canvas,0,0)
  w.shadowColor='transparent';w.globalCompositeOperation='destination-in';w.drawImage(shape,0,0)})
  /* 빛 받는 테두리: 글자를 오른쪽 아래로 밀고 글자 자리는 비워요 */
  ink(lip,w=>{w.shadowColor='#fff0d0';w.shadowBlur=2;w.shadowOffsetX=2002;w.shadowOffsetY=3;w.drawImage(shape,-2000,0);w.shadowColor='transparent'
  w.globalCompositeOperation='destination-out';w.drawImage(shape,0,0)})
  g.save()
- /* 글자 둘레는 손때로 반들해진 자리처럼 고르게 밝혀 얼룩을 재워요 */
- g.save();g.translate(515,1130);g.scale(1,.4);const calm=g.createRadialGradient(0,0,60,0,0,480);[[0,.36],[.6,.26],[1,0]].forEach(([k,o])=>calm.addColorStop(k,polished[theme]+Math.round(o*255).toString(16).padStart(2,'0')));g.fillStyle=calm;g.fillRect(-500,-490,1000,980);g.restore()
+ /* 글자 둘레는 고르게 가라앉혀 얼룩을 재우고 금색이 떠 보이게 해요 */
+ g.save();g.translate(515,1130);g.scale(1,.4);const calm=g.createRadialGradient(0,0,60,0,0,480);[[0,.42],[.55,.3],[1,0]].forEach(([k,o])=>calm.addColorStop(k,polished[theme]+Math.round(o*255).toString(16).padStart(2,'0')));g.fillStyle=calm;g.fillRect(-500,-490,1000,980);g.restore()
  /* 눌린 둘레가 살짝 꺼진 느낌 */
- g.save();g.globalAlpha=.34;g.shadowColor='#120803';g.shadowBlur=14;g.shadowOffsetX=2000;g.shadowOffsetY=0;g.drawImage(shape,-2000,inkTop);g.restore()
- g.globalAlpha=.68;g.drawImage(lip.canvas,0,inkTop)
- ink(lip,w=>{w.drawImage(shape,0,0);w.globalCompositeOperation='source-in';w.fillStyle=burnt[theme];w.fillRect(0,0,1024,340)})
- g.globalAlpha=.95;g.globalCompositeOperation='multiply';g.drawImage(lip.canvas,0,inkTop)
- g.globalCompositeOperation='source-over';g.globalAlpha=.8;g.drawImage(wall.canvas,0,inkTop)
+ g.save();g.globalAlpha=.7;g.shadowColor='#120803';g.shadowBlur=7;g.shadowOffsetX=2000;g.shadowOffsetY=0;g.drawImage(shape,-2000,inkTop);g.restore()
+ g.globalAlpha=.34;g.drawImage(lip.canvas,0,inkTop)
+ g.globalAlpha=.75;g.drawImage(shape,0,inkTop)
+ ink(lip,w=>{w.drawImage(shape,0,0);w.globalCompositeOperation='source-in'
+ const gilt=w.createLinearGradient(200,0,830,340);[[0,'#e3b95f'],[.35,'#fadf9a'],[.6,'#e9c26c'],[1,'#f3d389']].forEach(([k,c])=>gilt.addColorStop(k,c));w.fillStyle=gilt;w.fillRect(0,0,1024,340)
+ w.globalCompositeOperation='source-atop';w.globalAlpha=.13;w.drawImage(wear.canvas,0,-inkTop)})
+ g.globalAlpha=.96;g.drawImage(lip.canvas,0,inkTop)
+ g.globalAlpha=.5;g.drawImage(wall.canvas,0,inkTop)
  g.restore()
 }
-const polished=['#8f4a4d','#b0714c','#868455','#7d8c9b'],burnt=['#6b3034','#77421f','#5c552a','#465363']
+const polished=['#3d1319','#5e3019','#33371d','#38495a']
 
 function dye(){
  const i=choice[0],g=shape
