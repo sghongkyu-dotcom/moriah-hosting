@@ -19,7 +19,7 @@ function fold(v){
 }
 function panel(){
  atelier.classList.toggle('folded',folded)
- atelier.innerHTML='<button id=foldPanel aria-expanded="'+!folded+'" aria-label="꾸미기 창 '+(folded?'보기':'숨기기')+'"><i></i><span>'+(folded?'꾸미기 창 보기':'숨기기')+'</span></button>'+roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<div class=enter><button id=coverPic>표지 사진</button><button id=decoCover>스티커 · 키링</button><button class=primary id=enter>수첩 펼치기　→</button></div><label class=first><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><div class=sub>대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>가죽 색상과 배경은 이 기기에 보관하고, 스티커와 키링은 다른 기기에서도 보여요.</div>'
+ atelier.innerHTML='<button id=foldPanel aria-expanded="'+!folded+'" aria-label="꾸미기 창 '+(folded?'보기':'숨기기')+'"><i></i><span>'+(folded?'꾸미기':'숨기기')+'</span></button>'+roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<div class=enter><button id=coverPic>표지 사진</button><button id=decoCover>스티커 · 키링</button><button class=primary id=enter>수첩 펼치기　→</button></div><label class=first><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><div class=sub>대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>가죽 색상과 배경은 이 기기에 보관하고, 스티커와 키링은 다른 기기에서도 보여요.</div>'
 }
 function rnd(n){return ()=> (n=n*16807%2147483647)/2147483647}
 function surface(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
@@ -252,13 +252,15 @@ function tone(g,x,y,w,h,c,mode,a){g.save();g.globalCompositeOperation=mode;g.glo
 function card(parent,x,y,w,h,a,z,kind,spot=0){
  const g=surface(w*2,h*2);g.scale(2,2);g.fillStyle='#fffbed';g.fillRect(0,0,w,h)
  const obj=box(parent,x,y,z,w,h,2,material(0xffffff));obj.rotation.z=a;shadePlane(parent,x+3,y+5,z-2,w,h,5,.43,2).rotation.z=a;obj.material.map=tex(g)
- return ()=>{g.fillStyle='#fffbed';g.fillRect(0,0,w,h)
+ const draw=()=>{g.fillStyle='#fffbed';g.fillRect(0,0,w,h)
  if(kind==='strip'){
- for(let j=0;j<3;j++){const x=8,y=8+j*(h-22)/3,W=w-16,H=(h-22)/3-9;cpCut(g,j+1,x,y,W,H)||cut(g,(groupOnCover()?[.2,.5,.8]:[.33,.56,.8])[j],x,y,W,H);if(coverPix.film){tone(g,x,y,W,H,'#888','saturation',1);tone(g,x,y,W,H,'#f3e3c6','multiply',.55)}}}
+ for(let j=0;j<3;j++){const x=8,y=8+j*(h-22)/3,W=w-16,H=(h-22)/3-9;const at=(groupOnCover()?[.2,.5,.8]:[.33,.56,.8])[j];if(!cpDraws(g,j+1,x,y,W,H,at)){cut(g,at,x,y,W,H);if(coverPix.film)cpFilmTone(g,x,y,W,H)}}}
  else{
- const mine=cpCut(g,spot,10,10,w-20,h-74);if(!mine)cut(g,groupOnCover()?crew.x/100:.7,10,10,w-20,h-74);tone(g,10,10,w-20,h-74,'#a08a68','saturation',mine?.12:.3);tone(g,10,10,w-20,h-74,'#ffeccb','multiply',mine?.25:.5)
+ const at=groupOnCover()?crew.x/100:.7;if(!cpDraws(g,spot,10,10,w-20,h-74,at)){cut(g,at,10,10,w-20,h-74);cpMainTone(g,10,10,w-20,h-74)}
  g.textAlign='center';g.fillStyle='#304f58';const t=kind==='note'?'우리 함께, '+VM.group:VM.group;for(let z=kind==='note'?26:22;z>9;z--){g.font=(kind==='note'?z+'px p':'bold '+z+'px h');if(g.measureText(t).width<w-20)break}g.fillText(t,w/2,h-34);g.font='italic 13px Georgia';g.fillText('our year   /   '+VM.year,w/2,h-13)}
  obj.material.map.needsUpdate=true}
+ draw.hit=(X,Y)=>{if(!parent.visible)return -1;const p=obj.worldToLocal(new T.Vector3(X,-Y,0));return Math.abs(p.x)>w/2||Math.abs(p.y)>h/2?-1:kind==='strip'?1+Math.min(2,Math.max(0,Math.floor((h/2-p.y)/h*3))):spot}
+ return draw
 }
 const cards=[card(sets[0],232,216,268,378,.037,18,'main'),card(sets[0],390,230,120,404,-.045,26,'strip'),card(sets[1],242,224,288,287,.14,22,'note'),card(sets[1],360,337,155,175,-.16,27,'main',1),card(sets[2],184,255,138,418,-.04,20,'strip')]
 const photoSource=new Image();photoSource.onload=()=>{cards.forEach(f=>f());renderSoon()};photoSource.src='../img/th-lake.webp'

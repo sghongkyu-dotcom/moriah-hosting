@@ -181,7 +181,7 @@ if(d.now!=null){s.month=VM.today.slice(0,7);return paint()}
 if(d.week!=null){s.day=d.week;s.month=s.day.slice(0,7);if(idx==1&&(!mobile||side==1))paint();else go(1,1);return}
 if(d.go==1&&d.task!=null){s.day=VM.sun;s.month=s.day.slice(0,7)}
 if(d.go==-1)return go(-1,1);if(d.go!=null)return go(+d.go,mobile&&(d.go==1||d.go==2)?1:0)
-if(b.id=='cover')return toggle()}
+if(b.id=='cover'){const i=cpHit(e);if(i<0||busy)return toggle();cpAt=i;return editCoverPics()}}
 function settleCover(ctrl,from=0,commit=true){
  const {opening,draw,complete,reduced}=ctrl
  const distance=commit?1-from:from
