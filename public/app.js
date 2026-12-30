@@ -25,7 +25,7 @@ import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
 import { createTitleBgm } from './title476.js?v=491';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기 (v491: 미리 불러오기 · 작은 카드)
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
-import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=488';   // v480: 구글 로그인
+import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=492';   // v480: 구글 로그인
 import * as NEWS489 from './news489.js?v=489';   // v489: 접속 소식창 (새해맞이)
 import { initBook as initBook485 } from './book485.js?v=490';   // v485: 타운 안에서 교사 수첩
 import { createWhere477 } from './where477.js?v=477';   // v477: 접속자 목록의 「어디에서 무엇을 하는 중」
@@ -22518,7 +22518,15 @@ function showTitle() {
   // 실시간 접속 인원
   net.ready.then(ok => { if (!ok || TT.cnt) return; TT.cnt = true; net.D.onValue(net.D.ref(net.db, 'online'), s => { const n = s.size || 0; $('tOnN').textContent = n ? `지금 ${n}명이 모리아 타운에 있어요` : '모리아 타운에 오신 걸 환영해요'; }); });
 }
-function showMenu() {
+// v492: 로그인 확인이 끝난 뒤에 메뉴를 띄워요 (떠 있는 메뉴가 바뀌지 않게). 인터넷이 느리면 6초까지만 기다려요
+let menuWait = false;
+async function showMenu() {
+  if (menuWait) return;
+  if (!net.menu.done) {
+    const t = $('tPress'), was = t.textContent; menuWait = true; t.textContent = '잠시만 기다려 주세요…';
+    await Promise.race([net.menu.ready, new Promise(r => setTimeout(r, 6000))]); menuWait = false; t.textContent = was;
+    if (app.state !== 'lobby') return;
+  }
   $('title').classList.add('hide'); $('tMenu').classList.remove('hide'); $('tTourBack').classList.add('hide');
   if (PROF && PROF.nick) { const i = CHARACTERS.findIndex(c => c[0] === PROF.char); if (i >= 0) { makeCharThumbs(); selectChar(i); $('tHiImg').src = CHAR_THUMBS[i] || ''; } $('tHiName').textContent = PROF.nick + '님'; $('tHi').style.display = ''; $('nick').value = PROF.nick; }
 }
@@ -22847,7 +22855,7 @@ async function netInit() {
 }
 net.ready = netInit();
 const NEED_LOGIN480 = false;   // true 로 바꾸면 구글 로그인을 해야 입장할 수 있어요
-loginMenu480({ net, must: NEED_LOGIN480 });
+net.menu = loginMenu480({ net, must: NEED_LOGIN480 });
 function chatLine(name, text, sys, mine = false) {
   const box = $('chatLog'), d = document.createElement('div');
   if (sys) { d.className = 'sys'; d.textContent = text; }

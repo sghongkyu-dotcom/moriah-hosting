@@ -35,10 +35,17 @@ function prepareCover(opening){
  }
  return {opening,reduced,draw,complete}
 }
+/* 손잡이를 아래로 쓸어내리면 숨기고, 위로 쓸어올리면 다시 보여요 */
+let pull=null
+atelier.addEventListener('pointerdown',e=>{pull=e.target.closest('#foldPanel')?e.clientY:null})
+addEventListener('pointerup',e=>{const d=pull===null?0:e.clientY-pull;pull=null;if(Math.abs(d)>24&&!atelier.hidden&&(d>0)!==folded){const v=d>0;fold(v);pullSkip=true;setTimeout(()=>pullSkip=false,80)}})
+let pullSkip=false
 atelier.onchange=e=>{if(e.target.id==='firstView')tell('first',e.target.checked)}
-atelier.onclick=e=>{if(busy)return;let b=e.target.closest('button');if(!b)return;if(b.dataset.role)return setRole(b.dataset.role)
+atelier.onclick=e=>{if(busy||pullSkip)return;let b=e.target.closest('button');if(!b)return;if(b.dataset.role)return setRole(b.dataset.role)
  if(b.id==='enter')return toggle()
+ if(b.id==='foldPanel')return fold(!folded)
  if(b.id==='decoCover')return openDeco()
+ if(b.id==='coverPic')return editCoverPics()
  if(b.dataset.group==null)return
  choice[+b.dataset.group]=+b.dataset.item
  try{if(VM.key)localStorage.setItem('tn-diary-look:'+VM.key,JSON.stringify(choice))}catch{}

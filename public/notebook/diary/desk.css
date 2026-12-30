@@ -68,8 +68,8 @@ body:not(:has(#atelier:not([hidden]))) #home{display:none}
 /* 휴대폰: 이름을 왼쪽에 보여 주고, 위아래 단추를 손가락에 맞게 키워요 */
 @media(max-width:599px){header{padding:5px 6px 5px 15px}#identity{flex:1;min-width:0;max-width:none;font-size:15px}#identity span{display:none}header>div:last-child{flex:none;display:flex;gap:5px;margin-left:8px}header button{font-size:12px;padding:8px 11px;min-height:42px}footer button{min-width:52px;min-height:44px}}
 /* ---------- 스티커와 키링 꾸미기 ---------- */
-#atelier .enter{display:flex;gap:10px}#atelier .enter .primary{flex:1.35}#decoCover{flex:1;border-radius:28px;background:#fffdf5;border:1.5px solid #27584466;color:#275844;font-weight:bold;min-height:48px;padding:10px 8px;white-space:nowrap}
-@media(max-width:760px),(max-aspect-ratio:1/1){#atelier .enter{grid-column:1/3}}
+#atelier .enter{display:flex;flex-wrap:wrap;gap:10px}#atelier .enter .primary{flex:1 1 100%}#decoCover,#coverPic{flex:1;border-radius:28px;background:#fffdf5;border:1.5px solid #27584466;color:#275844;font-weight:bold;min-height:48px;padding:10px 8px;white-space:nowrap}
+@media(max-width:760px),(max-aspect-ratio:1/1){#atelier .enter{grid-column:1/3;flex-wrap:nowrap;gap:7px}#atelier .enter .primary{flex:1.5 1 auto;padding:12px 8px;white-space:nowrap}#decoCover,#coverPic{flex:1 1 auto;font-size:13px}}
 footer #decoOpen{font:bold 14px sans-serif;color:#275844;background:#e3ebdc;border-radius:20px;padding:0 16px;margin-left:4px;min-height:38px;box-shadow:none}
 body.deco header,body.deco footer,body.deco #home,body.deco #msg:empty{display:none}body.deco #stage{cursor:default}body.deco #cover{pointer-events:none}
 #tray{position:fixed;left:0;right:0;bottom:0;z-index:33;background:#f9f3e6;color:#392f26;border-radius:22px 22px 0 0;box-shadow:0 -4px 22px #27160d38;padding:10px max(14px,calc(50vw - 520px)) max(10px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
@@ -88,3 +88,29 @@ body.deco header,body.deco footer,body.deco #home,body.deco #msg:empty{display:n
 .stk.new{animation:stick .28s cubic-bezier(.3,1.7,.5,1)}@keyframes stick{from{scale:1.35;opacity:0}}@media(prefers-reduced-motion:reduce){.stk.new{animation:none}}
 body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:grabbing!important}
 @media(max-width:599px){footer #decoOpen{font-size:13px;padding:0 13px}#tray .cats,#tray .tools{gap:4px}#tray .cats button,#tray .tools button{padding:0 9.5px;font-size:13px}#tray .tools button{min-width:38px}#tray .shelf button{height:80px;min-width:72px}#tray .shelf img{max-height:66px}#tray .bar .primary{padding:0 16px}#tray .bar b{font-size:17px}#tray .bar span{visibility:hidden}}
+/* 휴대폰: 아래쪽 꾸미기 창 접기 */
+#foldPanel{display:none}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #foldPanel{position:absolute;left:0;right:0;top:0;height:40px;display:grid;justify-items:center;align-content:center;gap:4px;background:none;border:0;box-shadow:none;padding:0;font:bold 12px sans-serif;color:#7d6b55;touch-action:none;cursor:pointer}
+ #foldPanel i{width:42px;height:5px;border-radius:3px;background:#b9a68a}
+ #atelier:not(.folded),body.solo #atelier:not(.folded){border-radius:22px 22px 0 0;padding-top:40px;align-content:center}
+ #atelier.folded,body.solo #atelier.folded{height:74px;padding:8px 14px 14px;display:flex;flex-direction:row;gap:10px;align-items:center;justify-content:center;background:none;box-shadow:none;overflow:visible}
+ #atelier.folded>:not(#foldPanel):not(.enter),#atelier.folded #decoCover{display:none}
+ #atelier.folded #foldPanel{position:static;height:48px;flex:1;min-width:76px;max-width:150px;border-radius:28px;background:#fffdf5;box-shadow:0 2px 8px #2915084d;color:#275844;font-size:14px}#atelier.folded #foldPanel i{width:30px;height:4px}
+ #atelier.folded .enter{flex:3;max-width:400px}#atelier.folded #coverPic{border-color:transparent;background:#fffdf5;box-shadow:0 2px 8px #2915084d;border-radius:28px;font-size:14px;height:48px}#atelier.folded .enter .primary{box-shadow:0 2px 8px #2915084d}
+}
+/* 표지 사진 고르기 */
+.cpics{display:grid;grid-template-columns:248px 104px;grid-template-rows:repeat(3,1fr);gap:7px;justify-content:center;margin:0 0 14px;background:#ece2cd;border-radius:12px;padding:10px}.cpics.n0 button:first-child{grid-row:1/4}.cpics.n1{grid-template:auto/248px 104px;align-items:end}.cpics.n2{grid-template:auto/repeat(3,104px)}
+#ops .cpics button{margin:0;padding:4px;background:#fffbed;border-radius:4px;box-shadow:0 1px 4px #29150840;min-width:0}.cpics canvas{display:block;width:100%;height:100%;object-fit:cover}#ops .cpics button[aria-pressed=true]{outline:3px solid #275844;outline-offset:1px}
+.cpkids{display:flex;gap:4px;overflow-x:auto;padding:4px 2px 10px;margin-bottom:6px;scrollbar-width:thin}#ops .cpkids button{flex:none;margin:0;padding:6px;width:68px;display:grid;justify-items:center;gap:3px;background:none;border-radius:12px}#ops .cpkids button[aria-pressed=true]{background:#e3ebdc;box-shadow:inset 0 0 0 2px #275844}.cpkids .avatar{width:46px;height:46px;margin:0}.cpkids small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ops .pick.soft{background:#edebd9;color:#275342;border-radius:8px;font-weight:bold}#ops #cpFill{width:100%;margin:0}
+@media(max-width:420px){#ops .cpics{grid-template-columns:62% 26%}.cpics.n1{grid-template-columns:62% 30%}.cpics.n2{grid-template-columns:repeat(3,1fr)}}
+/* 첫 장의 구성원 사진 */
+.entries button.mates{display:flex;justify-content:flex-start;gap:4px;width:100%;margin:6px 0 2px;padding:8px 0;background:none;box-shadow:none;border-radius:12px;color:#39372d}.mate{display:grid;justify-items:center;gap:5px;width:calc((100% - 20px)/6);min-width:0}.mate small,.mateGrid small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13px/1.3 sans-serif;color:#5b4d38}
+.mug{display:grid;place-items:center;width:54px;height:54px;overflow:hidden;border-radius:50%;background:#eee2c8;border:3px solid #fff;box-shadow:0 1px 4px #4d361f59}.mug img{width:100%;height:100%;object-fit:cover}.mug i{font:20px h,serif;color:#275342}.mate.add .mug{border:2px dashed #b9a888;background:none;box-shadow:none}
+.mateGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:4px;margin-bottom:10px}#ops .mateGrid button{margin:0;padding:7px 3px;min-width:0;display:grid;justify-items:center;gap:4px;background:none;border-radius:12px}#ops .mateGrid button[aria-pressed=true]{background:#e3ebdc;box-shadow:inset 0 0 0 2px #275844}
+#ops .mateNew{display:flex;gap:8px;align-items:center}#ops .mateNew input{flex:1;min-width:0;margin:0}#ops .mateNew button{margin:0;flex:none}.mateGroup{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}#ops .mateGroup button{margin:0}
+.photo:has(+.mates){margin:14px 9px 10px!important}.tall .management .entries button.mates{padding:8px 0}#ops label:has(.mateNew){margin-top:16px}
+.entries .bars.low{height:98px;margin-block:2px}.entries .photo:has(+.mates) .scene:not(.group){height:110px}.tall .entries .photo:has(+.mates) .scene:not(.group){height:86px}
+.quick{display:flex;gap:6px}.management .entries .quick button{flex:1 1 auto;margin:0;padding:11px 6px;white-space:nowrap}.entries .photo:has(+.mates) .scene.group{height:146px}.mates+.metrics{padding:10px 0;margin:4px 0 8px}
+#ops #crewMsg{min-height:8px}
