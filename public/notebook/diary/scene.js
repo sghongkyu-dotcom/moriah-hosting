@@ -157,16 +157,16 @@ function dye(){
  g.globalCompositeOperation='overlay';g.globalAlpha=.39;g.drawImage(grain.canvas,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'
  age(g,i);let v=g.createLinearGradient(0,0,1024,80);['#1108029c','#fff4da25','#27130528','#fff2dc08','#0c020047'].forEach((c,k)=>v.addColorStop([0,.045,.095,.61,1][k],c));g.fillStyle=v;g.fillRect(0,0,1024,1360)
  g.strokeStyle='#ffe5be7a';g.lineWidth=2;g.setLineDash([9,7]);g.beginPath();g.roundRect(22,22,980,1316,49);g.stroke();g.setLineDash([])
+ /* 표지 글자: 작게 보여도 읽히게 가죽을 살짝 눌러 어둡게 하고, 무늬 없는 밝은 금색으로 굵게 찍어요 */
  g.textAlign='center'
- for(let [s,y,font] of [['✧    '+[...VM.year].join(' ')+'    ✧',1100,'35px Georgia'],[VM.title.length<6?[...VM.title.replace(' ','')].join(' ').replace(/ (?=수 첩)/,'  '):VM.title,1195,VM.title.length<6?'76px h':'68px h'],[VM.owner,1266,'38px p']]){
- g.save();g.font=font;for(let z=parseInt(font);z>18&&g.measureText(s).width>900;z--)g.font=font.replace(/\d+px/,z+'px')
- const large=y===1195
- g.fillStyle='#fff1b9';g.fillText(s,515,y+3)
- g.strokeStyle='#331407';g.lineWidth=large?4:2;g.lineJoin='round';g.strokeText(s,515,y-1)
- const foil=g.createLinearGradient(0,y-(large?62:29),0,y+6)
- ;[[0,'#754318'],[.24,'#b77c39'],[.44,'#ffdd83'],[.53,'#fff0b0'],[.66,'#d39d49'],[1,'#a26827']].forEach(([k,c])=>foil.addColorStop(k,c))
- g.fillStyle=foil;g.fillText(s,515,y)
- if(!large){g.strokeStyle='#ffdc8d';g.lineWidth=.9;g.strokeText(s,515,y)}
+ g.save();g.translate(515,1130);g.scale(1,.42);const press=g.createRadialGradient(0,0,60,0,0,470);press.addColorStop(0,'#0d07034d');press.addColorStop(.55,'#0d070333');press.addColorStop(1,'#0d070300');g.fillStyle=press;g.fillRect(-490,-480,980,960);g.restore()
+ for(let [s,y,size,bold] of [['✧   '+[...VM.year].join(' ')+'   ✧',1022,42,1],[VM.title.length<6?[...VM.title.replace(' ','')].join(' ').replace(/ (?=수 첩)/,'  '):VM.title,1144,VM.title.length<6?112:98,3.4],[VM.owner,1230,54,1.6]]){
+ g.save();for(let z=size;z>24;z--){g.font=z+'px h';if(g.measureText(s).width<=880)break}
+ g.lineJoin='round'
+ g.save();g.shadowColor='#0b0502';g.shadowBlur=9;g.shadowOffsetY=3;g.strokeStyle=g.fillStyle='#1c0e06';g.lineWidth=bold+3;g.strokeText(s,515,y+2);g.fillText(s,515,y+2);g.restore()
+ const foil=g.createLinearGradient(0,y-size*.8,0,y+size*.12)
+ ;[[0,'#ffe9a8'],[.45,'#fff8dc'],[1,'#f2cd78']].forEach(([k,c])=>foil.addColorStop(k,c))
+ g.fillStyle=g.strokeStyle=foil;g.lineWidth=bold;g.strokeText(s,515,y);g.fillText(s,515,y)
  g.restore()}
  if(!front.map)front.map=topMat.map=tex(g);front.map.needsUpdate=true
  book.style.setProperty("--coverColor",colors[i]);back.color.set(colors[i]);thread.color.set(cords[i]);stone.color.set(jewels[i])
