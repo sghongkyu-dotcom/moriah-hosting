@@ -103,7 +103,6 @@ body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:g
 .cpics{display:grid;grid-template-columns:248px 104px;grid-template-rows:repeat(3,1fr);gap:7px;justify-content:center;margin:0 0 14px;background:#ece2cd;border-radius:12px;padding:10px}.cpics.n0 button:first-child{grid-row:1/4}.cpics.n1{grid-template:auto/248px 104px;align-items:end}.cpics.n2{grid-template:auto/repeat(3,104px)}
 #ops .cpics button{margin:0;padding:4px;background:#fffbed;border-radius:4px;box-shadow:0 1px 4px #29150840;min-width:0}.cpics canvas{display:block;width:100%;height:100%;object-fit:cover}#ops .cpics button[aria-pressed=true]{outline:3px solid #275844;outline-offset:1px}
 .cpkids{display:flex;gap:4px;overflow-x:auto;padding:4px 2px 10px;margin-bottom:6px;scrollbar-width:thin}#ops .cpkids button{flex:none;margin:0;padding:6px;width:68px;display:grid;justify-items:center;gap:3px;background:none;border-radius:12px}#ops .cpkids button[aria-pressed=true]{background:#e3ebdc;box-shadow:inset 0 0 0 2px #275844}.cpkids .avatar{width:46px;height:46px;margin:0}.cpkids small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ops .pick.soft{background:#edebd9;color:#275342;border-radius:8px;font-weight:bold}#ops #cpFill{width:100%;margin:0}
 @media(max-width:420px){#ops .cpics{grid-template-columns:62% 26%}.cpics.n1{grid-template-columns:62% 30%}.cpics.n2{grid-template-columns:repeat(3,1fr)}}
 /* 첫 장의 구성원 사진 */
 .entries button.mates{display:flex;justify-content:flex-start;gap:4px;width:100%;margin:6px 0 2px;padding:8px 0;background:none;box-shadow:none;border-radius:12px;color:#39372d}.mate{display:grid;justify-items:center;gap:5px;width:calc((100% - 20px)/6);min-width:0}.mate small,.mateGrid small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13px/1.3 sans-serif;color:#5b4d38}
@@ -114,3 +113,19 @@ body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:g
 .entries .bars.low{height:98px;margin-block:2px}.entries .photo:has(+.mates) .scene:not(.group){height:110px}.tall .entries .photo:has(+.mates) .scene:not(.group){height:86px}
 .quick{display:flex;gap:6px}.management .entries .quick button{flex:1 1 auto;margin:0;padding:11px 6px;white-space:nowrap}.entries .photo:has(+.mates) .scene.group{height:146px}.mates+.metrics{padding:10px 0;margin:4px 0 8px}
 #ops #crewMsg{min-height:8px}
+#ops h2:focus,#cpBody:focus{outline:none}
+/* 표지 사진 창: 제목과 저장하기는 늘 보이고 가운데만 넘겨요 */
+#ops[open]:has(#cpBody){display:flex;flex-direction:column;overflow:hidden;padding:0;border-radius:20px;height:auto}
+#ops:has(#cpBody)>.line{flex:none;padding:14px 14px 10px 22px;border-bottom:1px solid #e6dcc4}#ops:has(#cpBody)>.line h2{margin:0;font-size:22px}#ops:has(#cpBody)>.line button{margin:0;padding:9px 14px;background:none;box-shadow:none;color:#6b5d45}
+#cpBody{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 20px 14px;scrollbar-width:thin;scrollbar-color:#8a745459 transparent}
+#ops .cphelp{margin:0 0 10px;font-size:14px;line-height:1.5;color:#6b5d45}#cpBody .cpics{margin-bottom:12px}#ops .cpics button{transition:opacity .15s}#ops .cpics button:not([aria-pressed=true]){opacity:.82}
+#ops #cpFill{width:100%;margin:0 0 12px}
+#ops .cppane{background:#f5eedb;border-radius:14px;padding:12px 14px;margin-bottom:8px}#ops .cppane h3{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font:bold 17px h,serif}#ops .cppane h3 small{font:13px sans-serif;color:#7a6a4f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpacts{display:flex;gap:8px;margin-bottom:10px}.cppane>.cpacts:last-child{margin-bottom:0}#ops .cpacts button{margin:0;flex:none;background:#fffaf0}#ops .cppick{flex:1;text-align:center;background:#fffaf0;color:#275342;border:1.5px solid #275342;border-radius:9px;padding:10px 14px;font-weight:bold}
+#ops .cppane .cpkids button[aria-pressed=true]{background:#dfe9d8}
+#ops .cpslide{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px;font-weight:normal}#ops .cpslide input{margin:0}
+#ops .cpswitch{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid #ebe2cc;cursor:pointer;font-weight:normal}.cpswitch b{display:block;font-size:15px}.cpswitch small{font-size:13px;color:#7a6a4f}.cpswitch+.cphelp{margin:12px 0 0!important}
+#ops .cpswitch input{appearance:none;flex:none;width:46px;height:28px;margin:0;padding:0;border:0;border-radius:14px;background:#cfc4a9;position:relative;cursor:pointer;transition:background .15s}#ops .cpswitch input:before{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:translate .15s}#ops .cpswitch input:checked{background:#275844}#ops .cpswitch input:checked:before{translate:18px}#ops .cpswitch input:focus-visible{outline:3px solid #c58b45;outline-offset:2px}
+#cpFoot{flex:none;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #e6dcc4;background:#fffcf2}#ops #cpFoot p{margin:0 0 10px;font-size:14px}#ops #cpFoot #crewMsg{min-height:0}#cpFoot div{display:flex;gap:8px}#ops #cpFoot button{margin:0;padding:14px 12px;flex:1 1 auto;white-space:nowrap}#ops #cpFoot .primary{font-size:16px;border-radius:12px}
+@media(prefers-reduced-motion:reduce){#ops .cpswitch input,#ops .cpswitch input:before,#ops .cpics button{transition:none}}
+#cpBody{word-break:keep-all}@media(max-height:700px) and (max-width:600px){#cpBody .cpics.n0{grid-template-columns:50% 21%}}
