@@ -89,7 +89,10 @@ export function loginMenu({ net, must = false }) {
     teacher = m ? 'open' : k === true ? '' : ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'].includes(p?.role) ? 'new' : ''; draw(); };
   box.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) act[b.dataset.l](); });
   if (must) enter.hidden = true;
-  net.ready.then(() => { draw(); if (net.ok === true) look(); });
+  // v492: 로그인과 교사 수첩 확인이 모두 끝나면 done. 시작 메뉴는 그때 완성된 모습으로 한 번에 나와요 (app.js 의 showMenu)
+  const m = { done: false };
+  m.ready = net.ready.then(() => { draw(); if (net.ok === true) return look(); }).catch(e => console.warn('[Moriah] login480', e)).then(() => { m.done = true; });
+  return m;
 }
 
 /* 비밀번호 칸의 눈 버튼. 처음에는 가려 두고, 누를 때만 보여 줘요. 보내면 다시 가려요. */
