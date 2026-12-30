@@ -299,10 +299,11 @@ const fountain=group(scene)
 rod(fountain,0,0,0,13,434,cream);rod(fountain,0,-145,0,15,152,jade)
 for(let y of [-221,-70,217])rod(fountain,0,y,0,15,8,silver)
 wire(fountain,[[0,-218,12],[-5,-209,17],[-6,-99,16]],2,silver)
-const charms=group(scene),oval=ring(charms,0,39,0,22,2.4,gold);oval.scale.y=1.32
-ball(charms,0,39,0,21,stone).scale.y=1.32
-for(let j of [0,42])ring(charms,j,6,0,7,1.6,gold)
-ball(charms,42,23,0,11,cream).scale.y=1.24
+/* 보석과 구슬은 줄이 지나가는 고리에 하나씩 걸려 있어요. 묶음의 가운데가 줄이 지나가는 자리예요 */
+const charms=group(scene),hung=[0,1].map(()=>group(charms)),oval=ring(hung[0],0,37,5,22,2.4,gold);oval.scale.y=1.32
+ball(hung[0],0,37,5,21,stone).scale.y=1.32
+ball(hung[1],0,21,5,11,cream).scale.y=1.24
+for(const g of hung)ring(g,0,1.5,0,7.4,1.7,gold).rotation.y=pi/2-.42
 const loop=add(scene,new T.BufferGeometry(),thread),cvec=(x,y,z)=>new T.Vector3(x,-y,z)
 let prevCord=''
 function accessories(v){
@@ -318,7 +319,10 @@ function accessories(v){
  return cvec(blend(-3+s*edge,x,t),blend(320+s*12,y+down,t)+(i<5?-95:76)*hop,blend(i<5?63:-4,21,t)+hop*135)})
  let curve=new T.CatmullRomCurve3(pts,true)
  loop.geometry.dispose();loop.geometry=new T.TubeGeometry(curve,112,4.5,9,true)
- charms.position.copy(curve.getPointAt(blend([.075,.18,.31][choice[1]],.01,t)));charms.position.z+=5;charms.rotation.z=hop*.43+Math.sin(t*13)*.09
+ /* 줄의 방향을 따라 돌려서, 고리는 줄을 감싸고 보석은 줄 바깥쪽으로 늘어져요 */
+ charms.position.set(0,0,0)
+ const at=blend([.075,.18,.31][choice[1]],mobile?.012:.985,t),far=44/curve.getLength()
+ hung.forEach((g,i)=>{const u=(at+i*far)%1,d=curve.getTangentAt(u);g.position.copy(curve.getPointAt(u));g.rotation.z=Math.atan2(d.y,d.x)+(hop*.43+Math.sin(t*13)*.05)*(i?-.6:1)})
 }
 const v3pos=dense.attributes.position
 function pose(p,v){
