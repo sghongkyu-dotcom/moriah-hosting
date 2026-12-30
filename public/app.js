@@ -23,7 +23,7 @@ import { createSpy450 } from './spy450.js?v=470';   // v453: 정탐꾼과 파수
 import { store464, small464 } from './goods464.js?v=469';   // v464: 편의점 실제 상품
 import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
-import { createTitleBgm } from './title476.js?v=476';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기
+import { createTitleBgm } from './title476.js?v=492';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기 (v491: 미리 불러오기 · 작은 카드)
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
 import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=492';   // v480: 구글 로그인
 import * as NEWS489 from './news489.js?v=489';   // v489: 접속 소식창 (새해맞이)
@@ -22505,6 +22505,7 @@ function bgmStop(fade = 1.2) { if (!BGM.ctx) return; BGM.on = false; const C = B
 // v476: 메인화면 음악 = 모리아 레코드 곡 (유튜브) · 틀 수 없을 때만 위의 피아노
 const TBGM = createTitleBgm({ $, net: { get ready() { return net.ready; }, get D() { return net.D; }, get db() { return net.db; } }, defaults: () => REC_ALBUMS, valid: v => /^[\w-]{11}$/.test(v || ''), sold: A => REC.sold(A), loadYT: () => recYT(),
   piano: { on: () => BGM.on, start: () => bgmStart(), stop: f => bgmStop(f) }, inTour: () => TT.tour });
+const soundPref = () => { try { return (localStorage.getItem('moriahSound') ?? '1') === '1'; } catch (_) { return true; } };
 $('tSound').addEventListener('click', e => { e.stopPropagation(); if (MED.q) { MED.toggle(); return; } TBGM.on ? TBGM.mute() : TBGM.start(); try { localStorage.setItem('moriahSound', TBGM.on ? '1' : '0'); } catch (_) {} });
 // 저장된 프로필 (재방문 시 바로 입장)
 setTimeout(() => { try { NICK350.init(); } catch (e) { console.warn('[Moriah] nick350', e); } }, 0);   // v350
@@ -22513,6 +22514,7 @@ setTimeout(() => { try { initBook485({ net, app, ME, ask }); } catch (e) { conso
 const PROF = (() => { try { return JSON.parse(localStorage.getItem('moriahProfile') || 'null'); } catch (_) { return null; } })();
 function showTitle() {
   app.state = 'lobby'; app.preview = false; $('title').classList.remove('hide'); $('tSound').classList.remove('hide');
+  if (soundPref()) TBGM.prepare();   // v491: 첫 곡을 미리 불러와 두고, 화면을 누르면 바로 소리
   // 실시간 접속 인원
   net.ready.then(ok => { if (!ok || TT.cnt) return; TT.cnt = true; net.D.onValue(net.D.ref(net.db, 'online'), s => { const n = s.size || 0; $('tOnN').textContent = n ? `지금 ${n}명이 모리아 타운에 있어요` : '모리아 타운에 오신 걸 환영해요'; }); });
 }
@@ -22532,7 +22534,7 @@ $('tQrBtn').addEventListener('click', e => { e.preventDefault(); e.stopPropagati
 function closeTitleQr() { $('tQrD').classList.remove('show'); $('tQrD').setAttribute('aria-hidden', 'true'); }
 $('tQrX').addEventListener('click', closeTitleQr);
 $('tQrD').addEventListener('click', e => { if (e.target === $('tQrD')) closeTitleQr(); });
-$('title').addEventListener('click', () => { if (!TBGM.on) { let pref = '1'; try { pref = localStorage.getItem('moriahSound') ?? '1'; } catch (_) {} if (pref === '1') TBGM.start(); } showMenu(); });
+$('title').addEventListener('click', () => { if (!TBGM.on && soundPref()) TBGM.start(); showMenu(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('tQrD').classList.contains('show')) { closeTitleQr(); return; } if (!$('title').classList.contains('hide') && !$('tQrD').classList.contains('show') && app.state === 'lobby' && e.target.tagName !== 'INPUT') $('title').click(); });
 $('tEnter').addEventListener('click', () => { if (PROF && PROF.nick) { $('tMenu').classList.add('hide'); enter(); } else { $('tMenu').classList.add('hide'); openCharPick(); } });
 $('tChar').addEventListener('click', () => { $('tMenu').classList.add('hide'); openCharPick(); });
