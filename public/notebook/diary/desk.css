@@ -63,3 +63,5 @@ body:not(:has(#atelier:not([hidden]))) #home{display:none}
 /* 둘러볼 역할이 네 가지라 좁은 화면에서는 표지에서만 골라요 */
 @media(max-width:760px){header .roles{display:none}header>div:last-child{margin-left:auto}#atelier .roles button{padding:9px 4px;font-size:13px}}
 @media(min-width:761px){#atelier .roles button{padding:9px 4px;font-size:13px}}
+#atelier .first{display:flex;align-items:center;gap:9px;font:bold 14px sans-serif;cursor:pointer}#atelier .first input{width:20px;height:20px;margin:0;accent-color:#275844}
+@media(max-width:760px),(max-aspect-ratio:1/1){#atelier .first{grid-column:1/3;justify-content:center;font-size:13px}#atelier{height:372px}body.solo #atelier{height:322px}}

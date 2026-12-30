@@ -65,7 +65,8 @@ let S = sample(), Sm = serving(), days = events(), notes = memos(), role = '';
 const NAME = { t: '담임교사', m: MIN, h: '부장·간사', c: '교육위원회' };
 const cal = calendar({ data: () => days, denied: () => false, me: () => ({ n: '체험', d: role === 'c' ? '' : 'd4', board: role === 'c' }), save: async up => { Object.entries(up).forEach(([p, v]) => { const [s, id] = p.split('/'); days[s] = days[s] || {}; if (v) days[s][id] = v; else delete days[s][id]; }); } });
 const lead = leaders({ data: () => notes, people: () => PEOPLE, face: (u, f) => f, me: () => ({ id: 'me', n: '나루' }), now: () => Date.now(), save: async (id, o) => { if (o) notes[id] = o; else delete notes[id]; } });
-source({ days: () => days, crew: () => ({ rooms: ROOMS, d: 'd4', mem: crew.mem, ask: crew.apply, face: (u, f) => f }), notes: () => notes, people: () => PEOPLE, face: (u, f) => f, roles: Object.entries(NAME), role: r => { open(r); diary(); } });
+let firstView = '';
+source({ cal: () => cal.pen, lead: () => lead.pen, first: () => firstView, setFirst: v => { firstView = v; }, days: () => days, crew: () => ({ rooms: ROOMS, d: 'd4', mem: crew.mem, ask: crew.apply, face: (u, f) => f }), notes: () => notes, people: () => PEOPLE, face: (u, f) => f, roles: Object.entries(NAME), role: r => { open(r); diary(); } });
 const hint = () => {
   const x = { t: S.subs[0] ? '제출했어요! 이제 ‘부장·간사’를 누르면 방금 적은 출결이 보여요.' : '출결을 눌러 보고 부장님께 제출해 보세요.', h: S.rep ? '보고했어요! ‘교육위원회’를 누르면 초등부 숫자가 보여요.' : '반마다 모인 출결을 보고 교육위원회에 보고해 보세요.', m: '반을 맡지 않는 선생님의 개인 수첩이에요. 할 일과 기도 제목을 적어 보세요.', c: '부서별 숫자를 보고, 위원회 일정과 부장님, 간사님을 돌본 기록도 적어 보세요.' }[role];
   if ($('dmh').textContent !== x) $('dmh').textContent = x;

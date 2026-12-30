@@ -46,11 +46,18 @@ export const ACTS = {
   mans(i) { const x = my().p.find(x => x.i === i); if (!x) return; x.ok = x.ok ? '' : TODAY; A.save(); say(x.ok ? '응답받은 기도로 옮겼어요' : '다시 기도할 제목으로 옮겼어요'); }, mpd(i) { gone('p', i, '기도 제목을 지웠어요'); },
 };
 export const leave = () => { edit = false; };
+/* 새로 적기. 3D 다이어리(diary-write.js)도 함께 써요. 저장하면 true, 아니면 까닭 */
+const keep = {
+  v(v, g) { const m = my(); m.v = v.trim(); m.g = g.trim(); A.save(); say('적어 두었어요. 나만 볼 수 있어요'); return true; },
+  add(f, v) {
+    const m = my(), t = v.trim().replace(/\s+/g, ' '); if (!t) return '내용을 적어 주세요'; if (f === 'd' && m.d.includes(t)) return '이미 고른 일이에요';
+    if (m[f].length >= MAX[f]) return `${{ d: '맡은 일', l: '할 일', p: '기도 제목' }[f]}은 ${MAX[f]}개까지 적을 수 있어요. ${f === 'd' ? '다른 일을 빼 주세요' : '지난 것을 지워 주세요'}`;
+    if (f === 'd') m.d.push(t); else if (f === 'l') m.l.push({ i: id(), t, on: 0 }); else m.p.unshift({ i: id(), d: TODAY, m: t, ok: '' }); A.save(); return true;
+  },
+};
+export { keep as put };
 document.addEventListener('submit', e => {
-  const f = e.target.dataset?.mf; if (!f) return; e.preventDefault(); const m = my(); if (!m) return;
-  if (f === 'v') { m.v = $('mvv').value.trim(); m.g = $('mvg').value.trim(); $('mv').innerHTML = ''; edit = false; A.save(); return say('적어 두었어요. 나만 볼 수 있어요'); }
-  const box = e.target.querySelector('input'), t = box.value.trim().replace(/\s+/g, ' '); if (!t) return say('내용을 적어 주세요');
-  if (f === 'd' && m.d.includes(t)) return say('이미 고른 일이에요');
-  if (m[f].length >= MAX[f]) return say(`${{ d: '맡은 일', l: '할 일', p: '기도 제목' }[f]}은 ${MAX[f]}개까지 적을 수 있어요. ${f === 'd' ? '다른 일을 빼 주세요' : '지난 것을 지워 주세요'}`);
-  box.value = ''; if (f === 'd') m.d.push(t); else if (f === 'l') m.l.push({ i: id(), t, on: 0 }); else m.p.unshift({ i: id(), d: TODAY, m: t, ok: '' }); A.save();
+  const f = e.target.dataset?.mf; if (!f) return; e.preventDefault(); if (!my()) return;
+  if (f === 'v') { const v = $('mvv').value, g = $('mvg').value; $('mv').innerHTML = ''; edit = false; keep.v(v, g); return; }
+  const box = e.target.querySelector('input'), t = box.value; box.value = ''; const r = keep.add(f, t); if (r !== true) { box.value = t; say(r); }
 });

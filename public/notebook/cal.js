@@ -97,20 +97,40 @@ ${X.denied() ? '<p class="warn">새 권한 규칙을 게시하면 일정을 적�
     dg.showModal(); dg.scrollTop = 0; if (!id) dg.querySelector('[name=t]').focus();
     $('cf2').onsubmit = async e => {
       e.preventDefault(); const F = e.target.elements, v = {}; for (const k of ['t', 'a', 'b', 'h', 'p', 'r', 'e', 'm']) { const x = F[k].value.trim(); if (x) v[k] = x; }
-      if (!v.t) return say('제목을 적어 주세요'); if (v.b && v.b < v.a) return say('끝나는 날이 시작하는 날보다 빨라요'); if (v.b === v.a) delete v.b; if (v.b && num(v.b) - num(v.a) > 60) return say('한 일정은 60일까지 적을 수 있어요');
-      if (!v.r) delete v.e; if (v.e && v.e < v.a) return say('반복이 끝나는 날을 확인해 주세요'); if (v.r === 'w' && v.b && num(v.b) - num(v.a) > 6) return say('매주 반복은 7일보다 짧은 일정만 돼요'); if (me().n) v.n = me().n.slice(0, 12);
-      const k = ed.id || 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), up = { [`${ed.s}/${k}`]: v }; if (ed.id && ed.from !== ed.s) up[`${ed.from}/${k}`] = null;
-      try { await X.save(up); dg.close(); on.add(ed.s); sel = num(v.a); y = D(sel).getUTCFullYear(); m = D(sel).getUTCMonth() + 1; again(); say('일정을 저장했어요'); } catch (x) { console.warn(x); say('저장하지 못했어요. 인터넷 연결을 확인해 주세요'); }
+      const r = await store(ed.s, v, ed.id, ed.from); if (r !== true) return say(r);
+      dg.close(); on.add(ed.s); sel = num(v.a); y = D(sel).getUTCFullYear(); m = D(sel).getUTCMonth() + 1; again();
     };
+  }
+  /* 확인하고 저장하기. 3D 다이어리도 함께 써요. 저장하면 true, 아니면 까닭 */
+  async function store(s, v, id, from) {
+    if (!v.t) return '제목을 적어 주세요'; if (!/^\d{4}-\d\d-\d\d$/.test(v.a || '')) return '날짜를 골라 주세요'; if (v.b && v.b < v.a) return '끝나는 날이 시작하는 날보다 빨라요'; if (v.b === v.a) delete v.b; if (v.b && num(v.b) - num(v.a) > 60) return '한 일정은 60일까지 적을 수 있어요';
+    if (!v.r) delete v.e; if (v.e && v.e < v.a) return '반복이 끝나는 날을 확인해 주세요'; if (v.r === 'w' && v.b && num(v.b) - num(v.a) > 6) return '매주 반복은 7일보다 짧은 일정만 돼요'; if (me().n) v.n = me().n.slice(0, 12);
+    const k = id || 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), up = { [`${s}/${k}`]: v }; if (id && from !== s) up[`${from}/${k}`] = null;
+    try { await X.save(up); } catch (x) { console.warn(x); return '저장하지 못했어요. 인터넷 연결을 확인해 주세요'; }
+    say('일정을 저장했어요'); return true;
+  }
+  async function wipe(s, id) {
+    const was = X.data()[s][id]; try { await X.save({ [`${s}/${id}`]: null }); } catch (_) { return '지우지 못했어요'; }
+    again(); say('일정을 지웠어요', () => X.save({ [`${s}/${id}`]: was }).then(again).catch(() => say('되돌리지 못했어요'))); return true;
   }
   const K = {
     open() { show(!isOpen()); }, still() { flip($('cal')); }, day(n) { sel = +n; const d = D(sel); y = d.getUTCFullYear(); m = d.getUTCMonth() + 1; draw(); }, now() { K.day(today()); },
     go(v) { m += +v; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } const t = D(today()); sel = t.getUTCFullYear() === y && t.getUTCMonth() + 1 === m ? today() : ymd(y, m, 1); draw(); },
     sc(s) { on.has(s) ? on.delete(s) : on.add(s); draw(); }, every() { on = new Set(scopes().map(x => x[0])); draw(); }, mine() { on = new Set([me().d]); draw(); },
     add(s) { form(s); }, edit(s, id) { form(s, id); }, to(s) { ed.s = s; $('cdn').textContent = memo(s); dg.querySelectorAll('[data-k^="to:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'to:' + s)); }, ph(t) { dg.querySelector('[name=t]').value = t; }, shut() { dg.close(); },
-    async del() { const { from: s, id } = ed, was = X.data()[s][id]; try { await X.save({ [`${s}/${id}`]: null }); dg.close(); again(); say('일정을 지웠어요', () => X.save({ [`${s}/${id}`]: was }).then(again).catch(() => say('되돌리지 못했어요'))); } catch (_) { say('지우지 못했어요'); } },
+    async del() { const r = await wipe(ed.from, ed.id); if (r === true) dg.close(); else say(r); },
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b || !(b.closest('#cal,#cd,#plan,[data-soon]') || b.id === 'calb')) return; const k = b.dataset.k, [a, ...v] = k.split(':'); K[a](...v); if (!dg.open && isOpen()) $('cal').querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); });
   const again = () => { soon(); if (isOpen()) draw(); };
-  return { refresh: again, start() { on = null; $('calb').hidden = false; soon(); }, stop() { on = null; if (isOpen()) show(false); if (dg.open) dg.close(); $('calb').hidden = true; } };
+  /* 3D 다이어리에서 적기 (diary-write.js) */
+  const pen = {
+    can, scopes: () => scopes().filter(([s]) => can(s)),
+    async put({ s, id, from, v }) {
+      if (!can(s) || !scopes().some(x => x[0] === s) || id && (!can(from) || !X.data()?.[from]?.[id])) return '이 일정은 고칠 수 없어요';
+      const o = {}; for (const [k, n] of [['t', 30], ['a', 10], ['b', 10], ['h', 5], ['p', 20], ['r', 1], ['e', 10], ['m', 200]]) { const x = String(v?.[k] ?? '').trim().slice(0, n); if (x) o[k] = x; }
+      const r = await store(s, o, id, from); if (r === true) again(); return r;
+    },
+    async del({ s, id }) { return can(s) && X.data()?.[s]?.[id] ? wipe(s, id) : '이 일정은 지울 수 없어요'; },
+  };
+  return { pen, refresh: again, start() { on = null; $('calb').hidden = false; soon(); }, stop() { on = null; if (isOpen()) show(false); if (dg.open) dg.close(); $('calb').hidden = true; } };
 }
