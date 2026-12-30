@@ -95,9 +95,9 @@ body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:g
  #foldPanel i{width:42px;height:5px;border-radius:3px;background:#b9a68a}
  #atelier:not(.folded),body.solo #atelier:not(.folded){border-radius:22px 22px 0 0;padding-top:40px;align-content:center}
  #atelier.folded,body.solo #atelier.folded{height:74px;padding:8px 14px 14px;display:flex;flex-direction:row;gap:10px;align-items:center;justify-content:center;background:none;box-shadow:none;overflow:visible}
- #atelier.folded>:not(#foldPanel):not(.enter),#atelier.folded #decoCover,#atelier.folded #coverPic{display:none}
- #atelier.folded #foldPanel{position:static;height:48px;flex:1;max-width:230px;border-radius:28px;background:#fffdf5;box-shadow:0 2px 8px #2915084d;color:#275844;font-size:14px}#atelier.folded #foldPanel i{width:30px;height:4px}
- #atelier.folded .enter{flex:1.35;max-width:310px}#atelier.folded .enter .primary{box-shadow:0 2px 8px #2915084d}
+ #atelier.folded>:not(#foldPanel):not(.enter),#atelier.folded #decoCover{display:none}
+ #atelier.folded #foldPanel{position:static;height:48px;flex:1;min-width:76px;max-width:150px;border-radius:28px;background:#fffdf5;box-shadow:0 2px 8px #2915084d;color:#275844;font-size:14px}#atelier.folded #foldPanel i{width:30px;height:4px}
+ #atelier.folded .enter{flex:3;max-width:400px}#atelier.folded #coverPic{border-color:transparent;background:#fffdf5;box-shadow:0 2px 8px #2915084d;border-radius:28px;font-size:14px;height:48px}#atelier.folded .enter .primary{box-shadow:0 2px 8px #2915084d}
 }
 /* 표지 사진 고르기 */
 .cpics{display:grid;grid-template-columns:248px 104px;grid-template-rows:repeat(3,1fr);gap:7px;justify-content:center;margin:0 0 14px;background:#ece2cd;border-radius:12px;padding:10px}.cpics.n0 button:first-child{grid-row:1/4}.cpics.n1{grid-template:auto/248px 104px;align-items:end}.cpics.n2{grid-template:auto/repeat(3,104px)}
@@ -113,3 +113,4 @@ body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:g
 .photo:has(+.mates){margin:14px 9px 10px!important}.tall .management .entries button.mates{padding:8px 0}#ops label:has(.mateNew){margin-top:16px}
 .entries .bars.low{height:98px;margin-block:2px}.entries .photo:has(+.mates) .scene:not(.group){height:110px}.tall .entries .photo:has(+.mates) .scene:not(.group){height:86px}
 .quick{display:flex;gap:6px}.management .entries .quick button{flex:1 1 auto;margin:0;padding:11px 6px;white-space:nowrap}.entries .photo:has(+.mates) .scene.group{height:146px}.mates+.metrics{padding:10px 0;margin:4px 0 8px}
+#ops #crewMsg{min-height:8px}
