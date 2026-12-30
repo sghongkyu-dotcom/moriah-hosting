@@ -1,6 +1,6 @@
-/* 3D 다이어리 시험 (체험판의 가상 자료). node diary.cjs [t|h|c|x|m|e]  글자를 주면 그 부분만 해요. 나눠서 함께 돌리면 빨라요
-   t 교사와 학생 수, h 부장·간사·담당교역자의 권한, c 교육위원회, x 태그가 든 이름, m 휴대폰, e 열리지 않을 때와 닫기 */
-const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const P=path.join(__dirname,'../../../public'),want=process.argv[2]||'thcxme';
+/* 3D 다이어리 시험 (체험판의 가상 자료). node diary.cjs [t|h|g|c|x|m|e]  글자를 주면 그 부분만 해요. 나눠서 함께 돌리면 빨라요
+   t 교사와 학생 수, h 부장·간사·담당교역자의 권한, g 부장의 단체사진, c 교육위원회, x 태그가 든 이름, m 휴대폰, e 열리지 않을 때와 닫기 */
+const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const P=path.join(__dirname,'../../../public'),want=process.argv[2]||'thgcxme';
 const mt={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'};let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'통과':'실패',n,x)};
 const sv=http.createServer((q,r)=>{let f=P+q.url.split('?')[0];if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});r.end(b)})});
 sv.listen(0,async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const U=`http://localhost:${sv.address().port}/notebook/demo.html?r=`;
@@ -23,6 +23,14 @@ if(want.includes('h')){const p=await mk('h'),f=await open(p);await spread(f);con
  await put(p,view("{r:'h',n:'가온',f:15,t:'부장님'}"));await f.waitForFunction(()=>VM.rooms.length===1);let r=await vm('부장 수첩');ok('부장: 가린 심방과 기도는 보내지 않음',!/가린/.test(r.v)&&/교사심방글/.test(r.v)&&/나눈기도/.test(r.v)&&/부탁한마음/.test(r.v));
  await put(p,view("{r:'s',n:'새론',f:16,t:'간사님'}"));r=await vm('간사 수첩');ok('간사: 교사 심방, 마음 부탁, 가린 글을 보내지 않음',!/가린|교사심방글|부탁한마음/.test(r.v));ok('간사: 보고와 기록 단추 없음',!/leave:(report|tv|team)/.test(r.h));
  await put(p,view("{r:'s',n:'다온',f:16,t:'담당교역자님',all:true}"));r=await vm('교역자 수첩');ok('담당교역자: 모두 보임',/가린심방/.test(r.v)&&/가린기도/.test(r.v)&&/교사심방글/.test(r.v));ok('담당교역자: 보고와 기록 단추 없음',!/leave:(report|tv|team)/.test(r.h));ok('부장 오류 없음',!p.errs.length,p.errs.join())}
+if(want.includes('g')){const p=await mk('h'),f=await open(p),sent=[];await spread(f);p.on('request',q=>{if(q.method()!=='GET')sent.push(q.url())});const V=()=>f.evaluate(()=>crew);
+ await f.click('[data-op=crew]');await f.setInputFiles('#crewFile',{name:'a.jpg',mimeType:'image/jpeg',buffer:Buffer.from('사진 아님')});await f.waitForFunction(()=>/열 수 없어요/.test(document.querySelector('#crewMsg').textContent));ok('단체사진: 못 여는 파일은 알려 줌',!(await V()).pic);
+ await f.evaluate(()=>{VM.key='시험가'});await f.setInputFiles('#crewFile',P+'/notebook/img/th-lake.webp');await f.waitForSelector('#crewOff');await f.fill('#crewLine','<b>우리</b> 부서');await f.locator('#crewLine').blur();await f.click('#ops button[aria-label="닫기"]');
+ const s=await f.evaluate(()=>{const e=pages.querySelector('.scene.group img');return{w:e?.naturalWidth,t:pages.querySelector('.caption').textContent,over:pages.querySelector('.entries').scrollHeight-pages.querySelector('.entries').clientHeight,cover:photoSource.src===crew.pic}});ok('단체사진: 첫 장과 표지에 보임',s.w>0&&s.w<=1400&&s.cover,JSON.stringify(s));ok('단체사진: 글은 글자 그대로',s.t==='<b>우리</b> 부서');ok('단체사진: 첫 장이 넘치지 않음',s.over<=0,s.over);
+ ok('단체사진: 서버로 보내지 않음',!sent.length,sent.join());ok('단체사진: 다시 열어도 남아 있음',await f.evaluate(()=>{resetCrew();return !!crew.pic}));ok('단체사진: 다른 사람에게는 안 보임',await f.evaluate(()=>{VM.key='시험나';resetCrew();return !crew.pic}));
+ ok('단체사진: 망가진 자료는 무시',await f.evaluate(()=>{localStorage.setItem('tn-diary-crew:시험나',JSON.stringify({pic:'x" onerror="top.hit=1',x:1e9}));resetCrew();return !crew.pic&&crew.x===100}));
+ ok('단체사진: 넘어가는 종이에도 나옴',await f.evaluate(async()=>{VM.key='시험가';resetCrew();paint();return !!await sheetImage(pages.children[0])}));
+ await f.click('[data-op=crew]');await f.click('#crewOff');await f.click('#ops button[aria-label="닫기"]');ok('단체사진: 빼면 원래 그림',await f.evaluate(()=>!pages.querySelector('.scene.group')&&photoSource.src===lake&&!JSON.parse(localStorage.getItem('tn-diary-crew:시험가')).pic));ok('단체사진 오류 없음',!p.errs.length,p.errs.join())}
 if(want.includes('c')){const p=await mk('c'),f=await open(p);await spread(f);const r=await all(f),v=await f.evaluate(()=>JSON.stringify(VM));ok('위원회: 학생 이름을 보내지 않음',!/소망이|기쁨이|하람|라온/.test(v));ok('위원회: 숫자와 돌봄이 보임',/75\/90/.test(r.h)&&/위원회 정기 회의/.test(r.h)&&/부장·간사 돌봄/.test(r.h));ok('위원회 넘침 없음',r.over<=8,r.over);
  await f.click('header [data-role=t]');await f.waitForFunction(()=>VM.k==='t');ok('역할 바꾸면 표지로 돌아감',await f.evaluate(()=>closedNow()));const t=await f.evaluate(()=>JSON.stringify(VM));ok('교사: 위원회 일정을 보내지 않음',!/정기 회의|예산안/.test(t));ok('위원회 오류 없음',!p.errs.length,p.errs.join())}
 if(want.includes('x')){const X='<img src=x onerror=top.hit=1>"\'';const p=await mk('t'),f=await open(p);await spread(f);

@@ -205,9 +205,9 @@ const idle=()=>!busy&&!drag&&!ops.open&&!editor.open&&document.activeElement?.ta
 function receive(){
  if(late){if(!idle())return;const was=VM;VM=late;late=null;if(was.k===VM.k&&was.key===VM.key&&was.sun===VM.sun){clampPages();panel();dye();return paint()}}
  role=ROLES.indexOf(VM.k);idx=-1;side=role?0:1;state={month:VM.today.slice(0,7),day:VM.sun,p:0,ap:0,who:0}
- resetAlbum();resetTeam();tabs.splice(0,4,...sections());paperCache.clear()
+ resetAlbum();resetTeam();resetCrew();tabs.splice(0,4,...sections());paperCache.clear()
  document.title=VM.title;$('#identity').textContent=VM.title+' · '+VM.owner;$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu()
- panel();dye();if(!closedNow()){book.classList.add('closed');sync3()}
+ panel();dye();coverPhoto();if(!closedNow()){book.classList.add('closed');sync3()}
  paint()
 }
 const clampPages=()=>{if(role)return;const n=Math.max(0,Math.ceil(VM.kids.length/7)-1);state.p=Math.min(state.p,n);state.ap=Math.min(state.ap,n);state.who=Math.min(state.who,Math.max(0,VM.kids.length-1))}

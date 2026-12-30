@@ -200,21 +200,24 @@ function dye(){
 for(let y of [55,620]){for(let dy of [0,23]){ball(flap,18,y+dy,12,9,dark).scale.z=.3;ring(flap,18,y+dy,15,9,3,gold)}wire(flap,[[18,y,15],[5,y+9,24],[18,y+23,15]],3,thread)}
 const sets=[group(flap),group(flap),group(flap)]
 /* 풍경 그림에서 at(0~1) 자리를 칸에 꽉 차게 잘라 그려요 */
-function cut(g,at,x,y,w,h){const im=photoSource;if(!im.width)return;const H=im.height,W=Math.min(im.width,H*w/h);g.drawImage(im,clamp(at-W/2/im.width)*im.width+W>im.width?im.width-W:clamp(at-W/2/im.width)*im.width,0,W,H,x,y,w,h)}
+function cut(g,at,x,y,w,h){const im=photoSource;if(!im.width)return;const W=Math.min(im.width,im.height*w/h),H=W*h/w;g.drawImage(im,Math.min(im.width-W,clamp(at-W/2/im.width)*im.width),(im.height-H)*(groupOnCover()?crew.y/100:1),W,H,x,y,w,h)}
 function tone(g,x,y,w,h,c,mode,a){g.save();g.globalCompositeOperation=mode;g.globalAlpha=a;g.fillStyle=c;g.fillRect(x,y,w,h);g.restore()}
 function card(parent,x,y,w,h,a,z,kind){
  const g=surface(w*2,h*2);g.scale(2,2);g.fillStyle='#fffbed';g.fillRect(0,0,w,h)
  const obj=box(parent,x,y,z,w,h,2,material(0xffffff));obj.rotation.z=a;shadePlane(parent,x+3,y+5,z-2,w,h,5,.43,2).rotation.z=a;obj.material.map=tex(g)
  return ()=>{g.fillStyle='#fffbed';g.fillRect(0,0,w,h)
  if(kind==='strip'){
- for(let j=0;j<3;j++){const x=8,y=8+j*(h-22)/3,W=w-16,H=(h-22)/3-9;cut(g,[.33,.56,.8][j],x,y,W,H);tone(g,x,y,W,H,'#888','saturation',1);tone(g,x,y,W,H,'#f3e3c6','multiply',.55)}}
+ for(let j=0;j<3;j++){const x=8,y=8+j*(h-22)/3,W=w-16,H=(h-22)/3-9;cut(g,(groupOnCover()?[.2,.5,.8]:[.33,.56,.8])[j],x,y,W,H);tone(g,x,y,W,H,'#888','saturation',1);tone(g,x,y,W,H,'#f3e3c6','multiply',.55)}}
  else{
- cut(g,.7,10,10,w-20,h-74);tone(g,10,10,w-20,h-74,'#a08a68','saturation',.3);tone(g,10,10,w-20,h-74,'#ffeccb','multiply',.5)
+ cut(g,groupOnCover()?crew.x/100:.7,10,10,w-20,h-74);tone(g,10,10,w-20,h-74,'#a08a68','saturation',.3);tone(g,10,10,w-20,h-74,'#ffeccb','multiply',.5)
  g.textAlign='center';g.fillStyle='#304f58';const t=kind==='note'?'우리 함께, '+VM.group:VM.group;for(let z=kind==='note'?26:22;z>9;z--){g.font=(kind==='note'?z+'px p':'bold '+z+'px h');if(g.measureText(t).width<w-20)break}g.fillText(t,w/2,h-34);g.font='italic 13px Georgia';g.fillText('our year   /   '+VM.year,w/2,h-13)}
  obj.material.map.needsUpdate=true}
 }
 const cards=[card(sets[0],232,216,268,378,.037,18,'main'),card(sets[0],390,230,120,404,-.045,26,'strip'),card(sets[1],242,224,288,287,.14,22,'note'),card(sets[1],360,337,155,175,-.16,27,'main'),card(sets[2],184,255,138,418,-.04,20,'strip')]
 const photoSource=new Image();photoSource.onload=()=>{cards.forEach(f=>f());render()};photoSource.src='../img/th-lake.webp'
+/* 부장·간사가 고른 단체사진은 표지에 끼운 사진에도 넣어요 */
+const lake=photoSource.src,groupOnCover=()=>role===1&&crew.cover&&!!crew.pic
+function coverPhoto(){const src=groupOnCover()?crew.pic:lake;if(photoSource.src===src&&photoSource.complete){cards.forEach(f=>f());render()}else photoSource.src=src}
 const clip3=group(sets[0],289,16,44)
 clip3.rotation.z=-.028
 const steel=material(0xd8d8d6,.98,.165)
