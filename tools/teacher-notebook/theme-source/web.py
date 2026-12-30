@@ -4,9 +4,9 @@ import sys, os
 from PIL import Image
 here = os.path.dirname(os.path.abspath(__file__)); I = sys.argv[1] if len(sys.argv) > 1 else '/tmp/fb/th'; O = os.environ.get('OUT') or os.path.join(here, '../../../public/notebook/img')
 if sys.argv[1:2] == ['film']:
-    import subprocess as sp; from move import FPS, N
+    import subprocess as sp; from move import FPS, SECS
     for n in sys.argv[2:]:
-        d = f'/tmp/fb/th/{n}-m'; miss = [i for i in range(N) if not os.path.exists(f'{d}/{i:03d}.png')]; assert not miss, f'아직 굽지 않은 장: {miss}'; O = os.environ.get('OUT') or os.path.join(here, '../../../public/notebook/img')
+        N = SECS.get(n, 10) * FPS; d = f'/tmp/fb/th/{n}-m'; miss = [i for i in range(N) if not os.path.exists(f'{d}/{i:03d}.png')]; assert not miss, f'아직 굽지 않은 장: {miss}'; O = os.environ.get('OUT') or os.path.join(here, '../../../public/notebook/img')
         src = ['ffmpeg', '-y', '-v', 'error', '-framerate', str(FPS), '-i', f'{d}/%03d.png', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-an']
         J = [sp.Popen(src + ['-c:v', 'libx264', '-preset', 'veryslow', '-crf', '22', '-movflags', '+faststart', f'{O}/th-{n}.mp4']), sp.Popen(src + ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '31', '-row-mt', '1', f'{O}/th-{n}.webm'])]; assert not any(j.wait() for j in J)
         print(n, *(f'{os.path.getsize(f"{O}/th-{n}{e}") // 1024}KB' for e in ('.mp4', '.webm')))

@@ -5,7 +5,7 @@ from mathutils import Vector, noise, Matrix
 rnd = random.Random(7); U = rnd.uniform
 import itertools, time; CT = itertools.count(); T0 = time.time()
 def nm(): return 'n%d' % next(CT)
-D = bpy.data; S = None; MT = {}; ME = {}; OB = []; KID = {}   # OB 놓은 순서대로 모든 물건, KID 묶음에 딸린 물건
+D = bpy.data; S = None; MT = {}; ME = {}; OB = []; KID = {}; LT = []   # OB 놓은 순서대로 모든 물건, KID 묶음에 딸린 물건
 def lin(h):
     h = h.lstrip('#'); c = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c) + (1,)
@@ -27,7 +27,7 @@ def light(kind, loc, power, col='#ffffff', size=1, look=(0, 0, 0)):
     if kind == 'SUN': d.angle = size
     elif kind == 'AREA': d.size = size
     else: d.shadow_soft_size = size
-    o = D.objects.new('l', d); S.collection.objects.link(o); o.location = loc; o.rotation_euler = (Vector(look) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return o
+    o = D.objects.new('l', d); S.collection.objects.link(o); o.location = loc; LT.append(o); o.rotation_euler = (Vector(look) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return o
 def mat(c, rough=.62, em=0, sss=0, c2=None, ns=3, bump=0, bs=40, metal=0, trans=0, alpha=1, coat=0):
     k = (c, rough, em, sss, c2, ns, bump, bs, metal, trans, alpha, coat)
     if k in MT: return MT[k]
