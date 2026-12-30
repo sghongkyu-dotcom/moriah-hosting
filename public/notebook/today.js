@@ -5,7 +5,7 @@
 import { $, esc, im, say, draw } from './notebook.js';
 import { warm, reached } from './reward.js';
 import { serve, SHELL, MNAV, MPAGE, ACTS, leave } from './serve.js';
-import { feed, feedHugs, openDiary, closeDiary, hook } from './diary.js';
+import { feed, feedHugs, openDiary, closeDiary, hook, first, setFirst } from './diary.js';
 
 const two = n => String(n).padStart(2, '0'), key = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }, WD = '일월화수목금토';
 const I = {
@@ -56,10 +56,12 @@ function go(p, at) {
   if (!$('ynav').contains(document.activeElement)) $('ynav').querySelector('[aria-current]')?.focus({ preventScroll: true });
 }
 const keep = () => { const c = today(); if (!c) return; if (wrote != null) c.m = wrote.trim(); wrote = null; A.save(); };
+const mood = (f, m) => { const k = key(0), c = A.S.cd[k]; A.S.cd[k] = { ...(c || {}), f, m: (m ?? wrote ?? c?.m ?? '').trim() }; wrote = null; A.save(); };
 const Y = { ...ACTS,
-  feel(f) { const k = key(0), c = A.S.cd[k]; A.S.cd[k] = { ...(c || {}), f: +f, m: (wrote ?? c?.m ?? '').trim() }; wrote = null; A.save(); $('yc').querySelector(`[data-y="feel:${f}"]`).focus({ preventScroll: true }); },
+  feel(f) { mood(+f); $('yc').querySelector(`[data-y="feel:${f}"]`).focus({ preventScroll: true }); },
   send() { keep(); const c = today(), old = c.s; c.s = { f: c.f, m: c.m }; A.save(); say('부장님께 기도를 부탁했어요', () => { c.s = old; A.save(); }); },
   unsend() { const c = today(); delete c.s; A.save(); say('부탁을 거두었어요. 이제 나만 볼 수 있어요'); },
+  first() { const d = first() !== 'd'; setFirst(d ? 'd' : ''); draw(); say(d ? '이제 수첩을 열면 3D 다이어리부터 보여요' : '이제 수첩을 열면 대시보드부터 보여요'); },
   me() { myPhoto?.(); }, book3() { openDiary(); }, allp() { $('allp').click(); }, dz() { $('dzb').click(); }, out() { $('out').click(); }, town() { location.href = '/'; },
 };
 /* 모리아 타운으로 가는 단추. 타운 안에서 열었을 때는 위에 ‘타운으로 돌아가기’가 있고, 체험판에는 넣지 않아요 */
@@ -71,7 +73,7 @@ function menu() {
 }
 
 /* 다이어리에서 고른 일 열기 */
-hook((k, v, at) => { if (k === 'go') return go(v, at); if (document.body.classList.contains('cal')) $('calb').click(); const b = document.createElement('button'); b.dataset.do = v; b.hidden = true; document.body.append(b); b.click(); b.remove(); });
+hook((k, v, at) => { if (k === 'mood') return mood(v.f, v.m); if (k === 'y') return Y[v](); if (k === 'go') return go(v, at); if (document.body.classList.contains('cal')) $('calb').click(); const b = document.createElement('button'); b.dataset.do = v; b.hidden = true; document.body.append(b); b.click(); b.remove(); });
 
 export function paint(a) {
   A = a; if (!$('ynav')) return; feed(role, a); if (role === 'h') return leader(a); if (role === 'c') return board(); if (role === 'm') return minister(a); ['mhome', 'mserve', 'mpray'].forEach(k => { $(k).hidden = true; }); const { sun, S, U, K, T, DEPT, un, wl, W, IC, WD: AT, fk, jo } = a, t = U.t, p = group(t), sub = S.subs[U.me], left = K.filter(k => !k.w).length;
@@ -114,7 +116,7 @@ function minister(a) {
 /* ---------- 부장, 간사, 담당교역자 ---------- */
 const ICO = { mserve: 'ok', mpray: 'care', dept: 'mem', plan: 'book', now: 'home', ld: 'care', team: 'mem', ask: 'ok', set: 'book' };
 const tiles = ([h, L]) => `<h2>${h}</h2><div class="ytile">${L.map(([k, n, s, c, x]) => `<button data-y="${k}" style="--h:${c}">${i('', x)}<b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
-const mine = () => [...(myPhoto ? [['me', '내 프로필 사진', '사진을 넣거나 바꿔요', 160, '<circle cx="12" cy="9" r="4"/><path d="M4 21q0-7 8-7t8 7"/>']] : []), ['book3', '3D 다이어리', '종이를 넘기며 봐요', 25, I.book], ['dz', '수첩 테마', '표지와 색을 골라요', 190, I.book], ...(!town() ? [] : [['town', '모리아 타운', '타운으로 놀러 가요', 25, I.town], ['out', '로그아웃', '다른 계정으로 들어와요', 260, I.out]])];
+const mine = () => [...(myPhoto ? [['me', '내 프로필 사진', '사진을 넣거나 바꿔요', 160, '<circle cx="12" cy="9" r="4"/><path d="M4 21q0-7 8-7t8 7"/>']] : []), ['book3', '3D 다이어리', '종이를 넘기며 적어요', 25, I.book], ['first', '먼저 열 화면', first() === 'd' ? '지금은 3D 다이어리예요' : '지금은 대시보드예요', 85, I.home], ['dz', '수첩 테마', '표지와 색을 골라요', 190, I.book], ...(!town() ? [] : [['town', '모리아 타운', '타운으로 놀러 가요', 25, I.town], ['out', '로그아웃', '다른 계정으로 들어와요', 260, I.out]])];
 const band = (h, f, n, s) => { const d = new Date(); $('ybt').innerHTML = `${town() ? `<button class="ytb" data-y="town">${i('town')}타운으로 가기</button>` : ''}<p>${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일</p><h1>${esc(h)}</h1><div class="yme">${myPhoto ? `<button data-y="me" aria-label="내 프로필 사진 바꾸기">${im(f)}<i>${i('', CAM)}</i></button>` : im(f)}<span><b>${esc(n)}</b>${esc(s)}</span></div>`; };
 const CAM = '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>';
 const has = k => A.HT.some(x => x[0] === k);

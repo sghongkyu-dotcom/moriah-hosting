@@ -34,6 +34,7 @@ function prepareCover(opening){
  }
  return {opening,reduced,draw,complete}
 }
+atelier.onchange=e=>{if(e.target.id==='firstView')tell('first',e.target.checked)}
 atelier.onclick=e=>{if(busy)return;let b=e.target.closest('button');if(!b)return;if(b.dataset.role)return setRole(b.dataset.role)
  if(b.id==='enter')return toggle()
  if(b.dataset.group==null)return

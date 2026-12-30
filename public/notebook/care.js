@@ -43,23 +43,42 @@ export function leaders(X) {
     $('ldo').innerHTML = P.length > 1 && L.length ? `<label class="fld" style="margin-top:12px"><select aria-label="누구의 기록을 볼까요?" id="lde" style="font:inherit;color:inherit;width:100%;min-height:48px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:8px 10px"><option value="">모든 분의 기록</option>${P.map(p => `<option value="${esc(p.k)}" ${only === p.k ? 'selected' : ''}>${esc(p.n)} (${esc(label(p))})</option>`).join('')}</select></label>` : '';
     $('ldr').innerHTML = L.filter(o => !only || key(o) === only).map(o => `<div class="rec">${face(P.find(p => p.k === key(o)))}<div><b>${esc(o.n)}</b> <span class="s">${esc(label(o))}</span><p class="s">${day(o.a)} · ${esc(o.t)}</p><p style="white-space:pre-line">${esc(o.m)}</p>${o.x ? `<p class="s">다음에 할 일: ${esc(o.x)}</p>` : ''}<p class="s">${esc(o.wn)} 위원이 ${stamp(o.at)}에 적었어요</p>${o.w === me ? `<div class="act" style="margin-top:8px"><button data-q="edit:${o.id}">고치기</button><button data-q="del:${o.id}">지우기</button></div>` : ''}</div></div>`).join('') || '<p class="s" style="padding:12px 0">아직 적은 기록이 없어요.</p>';
   }
-  const fail = e => { console.warn(e.code || e); say('저장하지 못했어요. 인터넷 연결을 확인해 주세요'); };
+  const BAD = '저장하지 못했어요. 인터넷 연결을 확인해 주세요', fail = e => { console.warn(e.code || e); say(BAD); };
   async function submit(e) {
     e.preventDefault(); let p = team().find(x => x.k === F.who);
     if (F.who === '-') { p = { n: $('ldi').value.trim(), d: F.d, r: F.r }; if (!p.d) return say('부서를 골라 주세요'); if (!p.n) return say('이름을 적어 주세요'); }
     if (!p) return say('어느 분인지 골라 주세요');
-    const a = $('lda').value, m = $('ldm').value.trim(), x = $('ldx').value.trim(), M = X.me(); if (!a) return say('날짜를 골라 주세요'); if (a > today()) return say('아직 오지 않은 날이에요. 만난 날을 골라 주세요'); if (!m) return say('나눈 이야기를 적어 주세요');
-    const o = { n: p.n, d: p.d, r: p.r, t: F.t, a, m, w: M.id, wn: M.n, at: X.now() }; if (x) o.x = x;
-    try { await X.save(F.id || 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), o); } catch (err) { return fail(err); }
-    F = NEW(); F.who = key(p); shell(); lists(); say('기록을 저장했어요. 교육위원 모두가 볼 수 있어요');
+    const r = await store(p, F.id, { t: F.t, a: $('lda').value, m: $('ldm').value.trim(), x: $('ldx').value.trim() }); if (r !== true) return say(r);
+    F = NEW(); F.who = key(p); shell(); lists();
+  }
+  /* 확인하고 저장하기. 저장하면 true, 아니면 까닭 */
+  async function store(p, id, { t, a, m, x }) {
+    const M = X.me(); if (!/^\d{4}-\d\d-\d\d$/.test(a)) return '날짜를 골라 주세요'; if (a > today()) return '아직 오지 않은 날이에요. 만난 날을 골라 주세요'; if (!m) return '나눈 이야기를 적어 주세요';
+    const o = { n: p.n, d: p.d, r: p.r, t, a, m, w: M.id, wn: M.n, at: X.now() }; if (x) o.x = x;
+    try { await X.save(id || 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), o); } catch (e) { console.warn(e.code || e); return BAD; }
+    say('기록을 저장했어요. 교육위원 모두가 볼 수 있어요'); return true;
+  }
+  async function wipe(id) {
+    const was = X.data()[id]; try { await X.save(id, null); } catch (e) { console.warn(e.code || e); return BAD; }
+    if (F.id === id) Q.stop(); lists(); say('기록을 지웠어요', () => X.save(id, { ...was, at: X.now() }).then(lists, fail)); return true;
   }
   const Q = {
     who(k) { F.who = k; pick(); if (k === '-') $('ldi').focus(); }, d(v) { F.d = v; pick(); }, r(v) { F.r = v; pick(); }, t(v) { F.t = v; pick(); }, stop() { F = NEW(); shell(); lists(); },
     edit(id) { const o = X.data()[id]; F = { id, who: key(o), d: o.d, r: o.r, t: o.t }; shell(); $('lda').value = o.a; $('ldm').value = o.m; $('ldx').value = o.x || ''; $('ldf').parentNode.scrollIntoView({ block: 'start' }); $('ldm').focus({ preventScroll: true }); },
-    async del(id) { const was = X.data()[id]; try { await X.save(id, null); if (F.id === id) Q.stop(); lists(); say('기록을 지웠어요', () => X.save(id, { ...was, at: X.now() }).then(lists, fail)); } catch (e) { fail(e); } },
+    async del(id) { const r = await wipe(id); if (r !== true) say(r); },
   };
   $('ld').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q, i = q.indexOf(':'); i < 0 ? Q[q]() : Q[q.slice(0, i)](q.slice(i + 1)); if (!/^(edit|del|who:-)/.test(q)) $('ld').querySelector(`[data-q="${CSS.escape(q)}"]`)?.focus({ preventScroll: true }); });
   $('ld').addEventListener('change', e => { if (e.target.id === 'lde') { only = e.target.value; lists(); $('lde').focus(); } });
   /* 다른 위원이 새로 적어도 내가 쓰던 글은 그대로 두고 목록만 바꿔요 */
-  return { reset() { F = NEW(); only = ''; shell(); lists(); }, refresh() { if (!$('ldf')) return; if (F.id && !(X.data() || {})[F.id]) F.id = ''; pick(); lists(); } };
+  /* 3D 다이어리에서 적기 (diary-write.js) */
+  const mine = id => X.data()?.[id]?.w === X.me().id, pen = {
+    async put({ id, who, n, d, r, t, a, m, x }) {
+      if (id && !mine(id)) return '적은 분만 고칠 수 있어요'; let p = team().find(o => o.k === who);
+      if (who === '-') { if (!DS[+String(d)[1]]) return '부서를 골라 주세요'; if (!ROLE[r]) return '직분을 골라 주세요'; p = { n: String(n || '').trim().slice(0, 12), d, r }; if (!p.n) return '이름을 적어 주세요'; }
+      if (!p) return '어느 분인지 골라 주세요'; if (!HOW.includes(t)) return '어떻게 만났는지 골라 주세요';
+      const q = await store(p, id, { t, a: String(a || ''), m: String(m || '').trim().slice(0, 600), x: String(x || '').trim().slice(0, 60) }); if (q === true && $('ldf')) { if (F.id === id && id) { F = NEW(); shell(); } pick(); lists(); } return q;
+    },
+    async del(id) { return mine(id) ? wipe(id) : '적은 분만 지울 수 있어요'; }, mine, key, HOW, QUICK,
+  };
+  return { pen, reset() { F = NEW(); only = ''; shell(); lists(); }, refresh() { if (!$('ldf')) return; if (F.id && !(X.data() || {})[F.id]) F.id = ''; pick(); lists(); } };
 }

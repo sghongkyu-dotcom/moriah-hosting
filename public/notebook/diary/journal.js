@@ -12,7 +12,7 @@ document.body.style.setProperty('--'+type,'url('+c.toDataURL()+')')}
 let g=$('#leaves').getContext('2d');g.fillStyle='#433e27';for(let [X,Y] of [[0,10],[120,20],[1390,750],[1490,120],[0,630],[350,-115]]){
 for(let i=0;i<47;i++){let a=rand()*6.28,r=rand()*315;g.globalAlpha=rand()*.44+.12;g.beginPath();g.ellipse(X+Math.cos(a)*r,Y+Math.sin(a)*r,20+rand()*50,12+rand()*14,a+.7,0,7);g.fill()}}
 let idx=-1,side=1,mobile=false,scale=1,busy=false,timer
-/* ---------- 보여 줄 자료 ---------- VM 은 대시보드(../diary.js)가 권한에 맞게 골라서 보내 준 것이에요. 여기서는 바꾸지 않아요 */
+/* ---------- 보여 줄 자료 ---------- VM 은 대시보드(../diary.js)가 권한에 맞게 골라서 보내 준 것이에요. 적은 것은 save()로 대시보드에 보내서 저장하고, 바뀐 자료를 다시 받아요 */
 let state={month:'',day:'',p:0,ap:0,who:0},role=0
 const ROLES=['t','h','c','m'],escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),E=escapeText
 const iso=(s,n=0)=>new Date(Date.parse(s)+n*864e5).toISOString().slice(0,10),md=d=>+d.slice(5,7)+'월 '+ +d.slice(8,10)+'일',dow=d=>new Date(d).getUTCDay(),WEEK='일월화수목금토'
@@ -26,13 +26,13 @@ const PER=7,kidsAt=()=>VM.kids.slice(state.p*PER,state.p*PER+PER)
 const pager=(v,n,per,key)=>n>per?'<span class=pager><button data-pg="'+key+':-1" aria-label="앞 친구들" '+(v?'':'disabled')+'>‹</button>'+(v*per+1)+'–'+Math.min(n,v*per+per)+' / '+n+'명<button data-pg="'+key+':1" aria-label="다음 친구들" '+((v+1)*per<n?'':'disabled')+'>›</button></span>':''
 const avatar=src=>'<img class=avatar draggable=false alt="" src="'+E(src)+'">'
 const none=t=>'<div class=none>'+t+'</div>'
-function toast(t){clearTimeout(timer);$('#msg').textContent=t;timer=setTimeout(()=>$('#msg').textContent='',2400)}
+function toast(t,undo){clearTimeout(timer);const m=$('#msg');m.textContent=t;if(undo){const b=document.createElement('button');b.textContent='되돌리기';b.onclick=()=>{tell('undo');m.textContent=''};m.append(b)}timer=setTimeout(()=>m.textContent='',undo?5800:3000)}
 const head=(a,b)=>'<div class=eyebrow>'+a+'</div><h1 class=fit>'+b+'</h1>'
 /* 풍경 앞에 함께 서 있는 모습 */
 const scenery=bodies=>'<div class=scene>'+bodies.slice(0,9).map(b=>'<img draggable=false alt="" src="'+E(b)+'">').join('')+'</div>'
 const FACES=['•︵•','–﹏–','•‒•','•ᴗ•','◠‿◠'],TINT=['#b8d3ee','#e2c9f2','#eed393','#badaac','#f8b793']
 const face=i=>'<span class=face style="background:'+TINT[i]+'">'+FACES[i]+'</span>'
-const moods=()=>'<div class=moods>'+feel.map((v,i)=>'<button class="'+(VM.mood?.f===i?'picked':'')+'" data-op="leave:feel" aria-pressed="'+(VM.mood?.f===i)+'">'+face(i)+v+'</button>').join('')+'</div>'
+const moods=()=>'<div class=moods>'+feel.map((v,i)=>'<button class="'+(VM.mood?.f===i?'picked':'')+'" data-op="feel:'+i+'" aria-pressed="'+(VM.mood?.f===i)+'">'+face(i)+v+'</button>').join('')+'</div>'
 
 /* ---------- 교사: 월간 캘린더와 출석 기록 ---------- */
 function calendar(){
@@ -53,7 +53,7 @@ function historyPage(){
 }
 function attendance(){
  const d=state.day,n=VM.kids.length,c=VM.kids.filter(k=>mark(k,d)>=0).length,now=d===VM.sun
- return head(md(d)+' &nbsp; 일요일','<span class=line>주일 출석부 '+(pager(state.p,n,PER,'p')||'<small>'+c+' / '+n+'명 기록</small>')+'</span>')+'<div class=progress><div style="width:'+(n?c/n*100:0)+'%"></div></div>'+kidsAt().map(k=>{const j=mark(k,d);return '<div class=row>'+avatar(k.img)+'<b>'+E(k.n)+'</b>'+choices.map((v,i)=>'<span class="stampv '+(j===i?'sel':'')+'" style="--ink:'+inks[i]+(j===i?'':';opacity:.45')+'">'+v+(j===i?'<span style="position:absolute;opacity:0"> 표시됨</span>':'')+'</span>').join('')+'</div>'}).join('')+(n?'':none('아직 친구가 없어요.'))+'<div class=line style="margin-top:18px"><small>'+(!now?'지난 주일의 기록이에요':VM.sent?'✓ 부장님께 제출했어요':c===n&&n?'모두 적었어요. 이제 제출해 주세요':n?n-c+'명이 남았어요':'')+'</small>'+(now?opButton('leave:att',VM.sent?'출결 고치기':'출결 적기','primary'):'<button class=soft data-week="'+VM.sun+'">이번 주 보기</button>')+'</div>'
+ return head(md(d)+' &nbsp; 일요일','<span class=line>주일 출석부 '+(pager(state.p,n,PER,'p')||'<small>'+c+' / '+n+'명 기록</small>')+'</span>')+'<div class=progress><div style="width:'+(n?c/n*100:0)+'%"></div></div>'+kidsAt().map(k=>{const j=mark(k,d);return '<div class=row>'+avatar(k.img)+'<b>'+E(k.n)+'</b>'+choices.map((v,i)=>now?'<button class="'+(j===i?'sel':'')+'" style="--ink:'+inks[i]+'" data-op="att:'+VM.kids.indexOf(k)+':'+i+'" aria-pressed="'+(j===i)+'" aria-label="'+E(k.n)+' '+v+'">'+v+'</button>':'<span class="stampv '+(j===i?'sel':'')+'" style="--ink:'+inks[i]+(j===i?'':';opacity:.45')+'">'+v+(j===i?'<span style="position:absolute;opacity:0"> 표시됨</span>':'')+'</span>').join('')+'</div>'}).join('')+(n?'':none('아직 친구가 없어요.'))+'<div class=line style="margin-top:18px"><small>'+(!now?'지난 주일의 기록이에요':VM.sent?'✓ 부장님께 제출했어요. 고쳐도 바로 반영돼요':c===n&&n?'모두 적었어요. 이제 제출해 주세요':n?n-c+'명이 남았어요':'')+'</small>'+(now?!n||VM.sent?'':c<n?opButton('allp','남은 친구 모두 왔어요','primary'):opButton('submit','부장님께 제출하기','primary'):'<button class=soft data-week="'+VM.sun+'">이번 주 보기</button>')+'</div>'
 }
 
 /* ---------- 교사: 첫 장 ---------- */
@@ -82,20 +82,21 @@ const ribbon=$('.ribbon');ribbon.title='터치해서 수첩 덮기';ribbon.oncli
 /* ---------- 교사: 오늘, 심방, 마음 ---------- */
 /* 내 마음: 담임교사와 사역교사가 함께 써요 */
 function heartPages(){const V=VM,date=V.today.replaceAll('-','. ')
-const heart=head(date,'오늘 내 마음은?')+'<div class=photo>'+scenery([V.body])+'<div class=caption>오늘도 수고한 나에게</div></div>'+moods()+'<div class=sticky>'+(!V.feel?'마음 기록을 불러오지 못했어요.':V.mood?feel[V.mood.f]+(V.mood.m?'<br>'+E(V.mood.m):''):'대시보드에서 마음에 가까운<br>표정을 골라 보세요.')+'</div>'
-const diary=head('MY JOURNAL','마음 한 줄')+'<div class="entries ml"><div>'+((V.feel||[]).map(x=>'<div class=entry style="justify-content:flex-start">'+face(x.f)+'<div><small>'+md(x.d)+' '+WEEK[dow(x.d)]+'요일'+(x.s?' · 기도를 부탁했어요':'')+'</small><span class=say>'+(E(x.m)||feel[x.f])+'</span></div></div>').join('')||none('아직 적은 마음이 없어요.'))+'</div></div><p class=sub>마음 기록은 나만 볼 수 있어요.<br>기도를 부탁하면 부장님과 담당교역자님도 볼 수 있어요.</p>'+opButton('leave:feel','마음 적기')+' '+(role?'':'<button class=primary data-go=0>오늘로 돌아가기</button>')
+const heart=head(date,'오늘 내 마음은?')+'<div class=photo>'+scenery([V.body])+'<div class=caption>오늘도 수고한 나에게</div></div>'+moods()+'<div class=sticky>'+(!V.feel?'마음 기록을 불러오지 못했어요.':V.mood?feel[V.mood.f]+(V.mood.m?'<br>'+E(V.mood.m):''):'마음에 가까운 표정을<br>골라 보세요.')+'</div>'
+const diary=head('MY JOURNAL','마음 한 줄')+'<div class="entries ml"><div>'+((V.feel||[]).map(x=>'<div class=entry style="justify-content:flex-start">'+face(x.f)+'<div><small>'+md(x.d)+' '+WEEK[dow(x.d)]+'요일'+(x.s?' · 기도를 부탁했어요':'')+'</small><span class=say>'+(E(x.m)||feel[x.f])+'</span></div></div>').join('')||none('아직 적은 마음이 없어요.'))+'</div></div><p class=sub>마음 기록은 나만 볼 수 있어요.<br>기도를 부탁하면 부장님과 담당교역자님도 볼 수 있어요.</p>'+(V.feel?opButton('heart','마음 적기','primary'):'')+' '+(role?'':'<button class=primary data-go=0>오늘로 돌아가기</button>')
 return [heart,diary]}
 function markup(n){if(role)return rolePages(n);if(n===-1)return albumPage()
 const V=VM,left=V.kids.filter(k=>!k.w).length,un=V.un[0],W=V.week.find(x=>!x.on),date=V.today.replaceAll('-','. ')
 const todo=[['주일 출결 기록하기',V.kids.length&&!left,1],[un?un.n+' 심방하기 · '+un.w+'주째 결석':W?W.n+' 심방하기 · '+W.why:'이번 주 친구들 안부 챙기기',!un&&!W,2],['부장님께 출결 제출하기',V.sent,1]]
 let home=head(date+' &nbsp; '+WEEK[dow(V.today)]+'요일',E(V.cls)+'의 한 주')+'<div class=photo>'+scenery([V.body,...V.kids.map(k=>k.body)])+'<div class=caption>'+E(jo(V.name,'과','와'))+' 친구 '+V.kids.length+'명 ♡</div></div><h2>이번 주 할 일</h2>'+todo.map(([t,on,go])=>'<button class="task '+(on?'done':'')+'" data-go='+go+' data-task>'+E(t)+'</button>').join('')+'<h2 style="margin-top:20px">오늘 내 마음은?</h2>'+moods()
-let visits=head('CARE &nbsp; / &nbsp; '+V.today.slice(5,7),'심방 일지')+'<div class=sticky>'+(un?E(jo(un.n,'이','가'))+' '+un.w+'주째 못 왔어요.<br>이번 주에는 꼭 안부를 물어봐요.':W?E(W.n)+' · '+E(W.why)+'<br>짧은 안부면 충분해요.':'모두 잘 지내고 있어요.<br>챙겨 주셔서 고마워요.')+'</div><div class="entries vl"><div>'+(V.visits.map(v=>'<h2>'+v.d.slice(5).replace('-','.')+'　'+E(v.n)+' · '+E(v.t)+'</h2><p class=say>'+(E(v.m)||'적은 이야기가 없어요.')+(v.x?'<br><small>다음에 할 일　'+E(v.x)+'</small>':'')+(v.s?'<br><small>나와 담당교역자님만 볼 수 있어요.</small>':'')+'</p>').join('')||none('아직 적은 심방이 없어요.'))+'</div></div>'
-let form=head(date,'새로운 심방 기록')+(V.kids.length?'<select aria-label="친구 선택" id=who>'+V.kids.map((k,i)=>'<option '+(state.who==i?'selected':'')+'>'+E(k.n)+'</option>').join('')+'</select>'+opButton('leave:visit','이 친구 심방 적기','primary'):none('아직 친구가 없어요.'))+'<h2 style="margin-top:26px">이번 주에 챙길 친구</h2><div class=entries style="height:345px;margin-top:4px"><div>'+(V.week.map(x=>'<div class=entry>'+avatar(x.img)+'<div><b>'+E(x.n)+'</b><small>'+(x.on?'챙겨 주셨어요':E(x.why))+'</small></div>'+opButton('leave:visit:'+V.kids.findIndex(k=>k.id===x.id),x.on?'더 적기':'적기')+'</div>').join('')||none('이번 주에 따로 챙길 친구가 없어요.'))+'</div></div>'
+let visits=head('CARE &nbsp; / &nbsp; '+V.today.slice(5,7),'심방 일지')+'<div class=sticky>'+(un?E(jo(un.n,'이','가'))+' '+un.w+'주째 못 왔어요.<br>이번 주에는 꼭 안부를 물어봐요.':W?E(W.n)+' · '+E(W.why)+'<br>짧은 안부면 충분해요.':'모두 잘 지내고 있어요.<br>챙겨 주셔서 고마워요.')+'</div><div class="entries vl"><div>'+(V.visits.map(v=>'<h2>'+v.d.slice(5).replace('-','.')+'　'+E(v.n)+' · '+E(v.t)+'</h2><p class=say>'+(E(v.m)||'적은 이야기가 없어요.')+(v.x?'<br><small>다음에 할 일　'+E(v.x)+'</small>':'')+(v.s?'<br><small>나와 담당교역자님만 볼 수 있어요.</small>':'')+'<br>'+opButton('unvisit:'+v.i,'지우기','tiny')+'</p>').join('')||none('아직 적은 심방이 없어요.'))+'</div></div>'
+let form=head(date,'새로운 심방 기록')+(V.kids.length?'<select aria-label="친구 선택" id=who>'+V.kids.map((k,i)=>'<option '+(state.who==i?'selected':'')+'>'+E(k.n)+'</option>').join('')+'</select>'+'<div>'+opButton('visit','이 친구 심방 적기','primary')+' '+opButton('prays','기도 수첩 '+V.pr.filter(p=>!p.ok).length)+'</div>':none('아직 친구가 없어요.'))+'<h2 style="margin-top:26px">이번 주에 챙길 친구</h2><div class=entries style="height:330px;margin-top:4px"><div>'+(V.week.map(x=>'<div class=entry>'+avatar(x.img)+'<div><b>'+E(x.n)+'</b><small>'+(x.on?'챙겨 주셨어요':E(x.why))+'</small></div>'+(x.on&&!x.done?'':opButton('done:'+x.id,x.done?'표시 지우기':'챙겼어요'))+opButton('visit:'+V.kids.findIndex(k=>k.id===x.id),x.on?'더 적기':'적기')+'</div>').join('')||none('이번 주에 따로 챙길 친구가 없어요.'))+'</div></div>'
 return [[home,calendar()],[historyPage(),attendance()],[visits,form],heartPages()][n].map((v,i)=>'<section class="page '+(i?'right':'')+'" data-num="– '+(2*n+i+1)+' –">'+v+'</section>').join('')}
 let shown=''
 function paint(){
-const at=idx+'|'+VM.k,keep=shown===at&&[...pages.querySelectorAll('.entries')].map(e=>e.scrollTop);shown=at
+const hot=pages.contains(document.activeElement)&&document.activeElement.dataset.op,at=idx+'|'+VM.k,keep=shown===at&&[...pages.querySelectorAll('.entries')].map(e=>e.scrollTop);shown=at
 pages.innerHTML=markup(idx);if(keep)pages.querySelectorAll('.entries').forEach((e,i)=>e.scrollTop=keep[i]||0)
+if(hot)pages.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScroll:true})
 const who=$('#who');if(who)who.onchange=()=>state.who=who.selectedIndex
 nav.innerHTML='<button data-go="-1" id=frontTab class="'+(idx==-1?"active":"")+'">'+(role&&role!==3?'오늘':'첫 장')+'</button>'+tabs.map((v,i)=>'<button data-go='+i+' class="'+(idx==i?'active':'')+'" style="background:'+['#376952','#47718a','#ad633e','#985969'][i]+'">'+v+'</button>').join('')
 $('#label').textContent=idx==-1?(mobile?(side?'첫 장 꾸미기':'우리 반 사진'):'첫 장　·　우리 반 사진'):mobile?['오늘','월간 캘린더',+state.day.slice(5,7)+'월 출석 기록','주일 출석부','심방 일지','심방 기록하기','내 마음','마음 한 줄'][idx*2+side]:tabs[idx]+'　·　0'+(idx+1)+' / 04'
@@ -206,7 +207,7 @@ onkeydown=e=>{if(ops.open||editor.open||e.target.closest?.('textarea,select,inpu
 /* 새 자료가 오면 다시 그려요. 종이를 넘기거나 창을 열어 둔 동안에는 끝날 때까지 기다려요 */
 const idle=()=>!busy&&!drag&&!ops.open&&!editor.open&&document.activeElement?.tagName!=='SELECT'
 function receive(){
- if(late){if(!idle())return;const was=VM;VM=late;late=null;if(was.k===VM.k&&was.key===VM.key&&was.sun===VM.sun){clampPages();panel();dye();return paint()}}
+ if(late){if(again&&ops.open&&!busy&&!drag&&!writing?.dirty){const f=again,y=ops.scrollTop,hot=document.activeElement?.dataset.op;again=null;VM=late;late=null;paint();f();ops.scrollTop=y;if(hot)ops.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScroll:true});return}if(!ops.open)again=null;if(!idle())return;const was=VM;VM=late;late=null;if(was.k===VM.k&&was.key===VM.key&&was.sun===VM.sun){clampPages();panel();dye();return paint()}}
  role=ROLES.indexOf(VM.k);idx=-1;side=role?0:1;state={month:VM.today.slice(0,7),day:VM.sun,p:0,ap:0,who:0}
  resetAlbum();resetTeam();resetCrew();tabs.splice(0,4,...sections());paperCache.clear()
  document.title=VM.title;$('#identity').textContent=VM.title+' · '+VM.owner;$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu()
