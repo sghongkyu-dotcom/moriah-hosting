@@ -18,7 +18,7 @@ addEventListener('message', e => {
   if (!o.vm) return;
   if (VM) { late = e.data.vm; take?.(); return; }
   VM = e.data.vm;
-  const L = ['lib/three', 'journal', 'roles', 'scene', 'cover', 'pages']; let n = 0;
+  const L = ['lib/three', 'stk/size', 'journal', 'roles', 'scene', 'keyring', 'stickers', 'cover', 'pages']; let n = 0;
   L.forEach(f => { const s = document.createElement('script'); s.src = f + '.js'; s.async = false; s.onerror = () => broke('load ' + f); s.onload = () => { if (++n === L.length && !document.body.dataset.bad) { booted = true; document.getElementById('wait').remove(); tell('open'); } }; document.body.append(s); });
 });
 tell('ready');

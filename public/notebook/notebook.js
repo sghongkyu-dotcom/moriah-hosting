@@ -161,7 +161,7 @@ function draw(){
  const W=DAYS.map((_,i)=>R.reduce((s,r)=>s+((r.h||[])[i+(r.old?ago(r.old):0)]||0),0)),mx=Math.max(1,...W);
  $('cols').innerHTML=W.map((v,i)=>`<div class="">${v}<i style="height:${v/mx*165}px"></i><span>${DAYS[i]}</span></div>`).join('');$('cnote').textContent=G.length&&G.length<R.length?'보고한 부서만 더한 수예요.':'';
  $('look').innerHTML=G.filter(r=>r.un).map(r=>`<div class="need"><p><b>${esc(r.d)}</b>에 2주 이상 못 온 친구가 ${r.care}명 있어요. 그중 ${r.un}명에게는 아직 안부를 전하지 못했어요.</p></div>`).join('')||none(G.length?'오래 못 온 친구를 모두 만났어요.':'보고가 모이면 알려 드릴게요.');
- $('copy').onclick=()=>{const x=`[교육위원회 보고] ${md(SUN)} 주일\n`+R.map(r=>r.wait?`${r.d}: 보고 전`:`${r.d}: 재적 ${r.enr}명, 출석 ${r.h[5]}명(온라인 ${r.on}명), 출석률 ${pct(r.h[5],r.enr)}%, 학생 심방 ${r.sv}번, 교사 심방 ${r.tv}번, 2주 이상 결석 ${r.care}명`).join('\n');navigator.clipboard.writeText(x).then(()=>say('보고 글을 복사했어요'),()=>say('이 브라우저에서는 복사할 수 없어요'))};
+ $('copy').words=()=>`[교육위원회 보고] ${md(SUN)} 주일\n`+`전체: ${G.length}/${R.length}개 부서 보고, 재적 ${enr}명, 출석 ${att}명, 출석률 ${pct(att,enr)}%, 학생 심방 ${t(r=>r.sv)}번, 교사 심방 ${t(r=>r.tv)}번, 2주 이상 결석 ${t(r=>r.care)}명\n`+R.map(r=>r.wait?`${r.d}: 보고 전`:`${r.d}: 재적 ${r.enr}명, 출석 ${r.h[5]}명(온라인 ${r.on}명), 출석률 ${pct(r.h[5],r.enr)}%, 학생 심방 ${r.sv}번, 교사 심방 ${r.tv}번, 2주 이상 결석 ${r.care}명`).join('\n');$('copy').onclick=()=>{navigator.clipboard.writeText($('copy').words()).then(()=>say('보고 글을 복사했어요'),()=>say('이 브라우저에서는 복사할 수 없어요'))};
  if(CTX.hy)CTX.hy({ME,R,G,P,IC,tab:CTX.tab});
 }
 const DS=['영아부','유아부','유치부','유년부','초등부','중등부','고등부'],nr=r=>JSON.stringify([r.d,r.enr,r.h,r.on,r.sv,r.tv,r.care,r.un]);

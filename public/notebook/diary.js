@@ -9,7 +9,7 @@ import { DUTY } from './serve.js';
 import { writer, words, ways } from './diary-write.js';
 
 /* cloud.js 와 demo.js 가 알려 주는 것. id 는 이 기기에 꾸미기를 보관할 때만 써요 */
-const SRC = { id: () => '', days: () => null, crew: () => null, notes: () => null, people: () => null, roles: null, role: null, cal: () => null, lead: () => null, first: () => '', setFirst: () => {} };
+const SRC = { id: () => '', days: () => null, crew: () => null, notes: () => null, people: () => null, roles: null, role: null, cal: () => null, lead: () => null, first: () => '', setFirst: () => {}, deco: () => '', setDeco: () => {} };
 export const source = o => Object.assign(SRC, o);
 
 const DAY = 864e5, num = s => Math.round(Date.parse(s) / DAY), iso = n => new Date(n * DAY).toISOString().slice(0, 10), vals = o => Object.entries(o || {});
@@ -27,7 +27,7 @@ function plans(board) {
   for (let y = +from.slice(0, 4); y <= +to.slice(0, 4); y++) { const { H, C } = special(y); [H, C].forEach(o => vals(o).forEach(([n, t]) => { if (n >= a && n <= b) (hol[iso(+n)] ||= []).push(...t); })); }
   return { ev, hol, from, to };
 }
-const base = (k, title, owner, group, dept) => ({ k, title, owner, group, dept, key: SRC.id() ? hash(SRC.id()) : '', year: String(new Date(Date.parse(TODAY) + 14 * DAY).getUTCFullYear()), today: TODAY, sun: SUN, roles: SRC.roles, first: SRC.first() === 'd' ? 1 : 0, pens: SRC.cal()?.scopes() || [], ...plans(k === 'c' && $('bt').querySelector('[data-g="tab:plan"],[data-b="plan"]')) });
+const base = (k, title, owner, group, dept) => ({ k, title, owner, group, dept, key: SRC.id() ? hash(SRC.id()) : '', year: String(new Date(Date.parse(TODAY) + 14 * DAY).getUTCFullYear()), today: TODAY, sun: SUN, roles: SRC.roles, first: SRC.first() === 'd' ? 1 : 0, deco: String(SRC.deco() || ''), pens: SRC.cal()?.scopes() || [], ...plans(k === 'c' && $('bt').querySelector('[data-g="tab:plan"],[data-b="plan"]')) });
 
 /* 오늘 마음. s: 기도를 부탁했는지, new: 부탁한 뒤에 바뀌었는지 */
 const feeling = S => { const c = S.cd?.[TODAY]; return c ? { f: c.f, m: c.m || '', s: c.s ? 1 : 0, new: c.s && (c.s.f !== c.f || c.s.m !== (c.m || '')) ? 1 : 0 } : null; };
@@ -79,7 +79,7 @@ const VIEW = {
     if (ld) { vals(SRC.people()).forEach(([u, p]) => { if (RN[p.r]) M.set(nk(p), { ...p, img: src(SRC.face?.(u, p.f) ?? p.f) }); }); notes.forEach(o => { if (!M.has(nk(o))) M.set(nk(o), { n: o.n, d: o.d, r: o.r, img: src(13) }); }); }
     return {
       ...base('c', '교육위원회 수첩', '교육위원회' + (ME.n ? ` · ${ME.n} 위원님` : ''), '교육위원회', '교육위원회'), name: ME.n ? ME.n + ' 위원님' : '위원님', mine: '', plan: tab('plan'), ld, write: ld, top: tab('ask'), wait: A.P,
-      rows: R.map(r => r.wait ? { d: r.d, wait: 1, old: r.old || '' } : { d: r.d, enr: r.enr, here: r.h[5], sv: r.sv, tv: r.tv, care: r.care, un: r.un }),
+      rows: R.map(r => r.wait ? { d: r.d, wait: 1, old: r.old || '' } : { d: r.d, enr: r.enr, here: r.h[5], sv: r.sv, tv: r.tv, care: r.care, un: r.un, was: r.h[4] }), text: $('copy').words?.() || '',
       sums: [0, 1, 2, 3, 4, 5].map(i => R.reduce((s, r) => s + ((r.h || [])[i + (r.old ? ago(r.old) : 0)] || 0), 0)), days: [5, 4, 3, 2, 1, 0].map(n => { const [, m, d] = iso(num(SUN) - 7 * n).split('-'); return `${+m}/${+d}`; }),
       people: [...M].sort((a, b) => a[1].d.localeCompare(b[1].d) || a[1].r.localeCompare(b[1].r)).map(([k, p]) => { const l = last(notes.filter(o => nk(o) === k).map(o => o.a)); return { k, n: p.n, w: `${of(p.d)} ${RN[p.r]}`, img: p.img, last: l, gap: gap(l) }; }),
       how: pen?.HOW || [], say: { m: pen?.QUICK || [] }, depts: DS.map((n, i) => ['d' + i, n]).filter(x => x[1]),
@@ -154,6 +154,7 @@ window.addEventListener('message', e => {
   else if (diary === 'do') write(v || {});
   else if (diary === 'undo') { if ($('msg').classList.contains('on') && !$('msg').lastChild.hidden) $('msg').lastChild.click(); }
   else if (diary === 'first') setFirst(v ? 'd' : '');
+  else if (diary === 'deco') { if (typeof v === 'string' && v.length < 9000) SRC.setDeco(v); }   // 스티커와 키링. 그림 이름과 자리만 들어 있어요
   else if (diary === 'role' && SRC.role && SRC.roles.some(r => r[0] === v)) { hold = true; try { SRC.role(v); } finally { hold = false; } refresh(); }
   else if (diary === 'fail') { console.warn('diary', v); quit(v === 'webgl' ? '이 기기에서는 3D 다이어리를 열 수 없어요. 대시보드를 써 주세요' : '다이어리를 열지 못했어요. 대시보드는 그대로 쓸 수 있어요'); }
 });

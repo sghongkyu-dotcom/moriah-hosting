@@ -19,6 +19,7 @@ function prepareCover(opening){
  atelier.style.pointerEvents='none'
  pages.style.opacity=clamp((p-.15)*5)
  leftCover.visible=false
+ if(PH>654){const cut=(PH-654)*(1-soft(clamp((p-.1)/.6)))+'px';pages.style.clipPath='inset(0 '+(side?0:500)+'px '+cut+' '+(side?500:0)+'px)';fly.style.clipPath='inset(0 0 '+cut+' 0)'}
  if(!mobile)pages.style.clipPath='inset(0 0 0 '+(50*(1-soft(clamp((p-.62)/.37))))+'%)'
  fly.style.transform='perspective(2200px) rotateY('+(-180*leaf)+'deg) skewY('+(-3*Math.sin(leaf*pi))+'deg)'
  fly.style.opacity=clamp(p*6)*clamp((1-p)*15)
@@ -37,6 +38,7 @@ function prepareCover(opening){
 atelier.onchange=e=>{if(e.target.id==='firstView')tell('first',e.target.checked)}
 atelier.onclick=e=>{if(busy)return;let b=e.target.closest('button');if(!b)return;if(b.dataset.role)return setRole(b.dataset.role)
  if(b.id==='enter')return toggle()
+ if(b.id==='decoCover')return openDeco()
  if(b.dataset.group==null)return
  choice[+b.dataset.group]=+b.dataset.item
  try{if(VM.key)localStorage.setItem('tn-diary-look:'+VM.key,JSON.stringify(choice))}catch{}
@@ -44,6 +46,6 @@ atelier.onclick=e=>{if(busy)return;let b=e.target.closest('button');if(!b)return
 }
 dye()
 window.addEventListener('resize',()=>{table();if(!busy)layout()})
-Promise.all([document.fonts.load('76px h','수첩'),document.fonts.load('38px p','수첩')]).catch(()=>{}).then(()=>{dye();if(photoSource.complete)cards.forEach(f=>f());render()})
+Promise.all([document.fonts.load('76px h','수첩'),document.fonts.load('38px p','수첩 2027')]).catch(()=>{}).then(()=>{dye();if(photoSource.complete)cards.forEach(f=>f());renderSoon()})
 
 finishHide().catch(console.warn)
