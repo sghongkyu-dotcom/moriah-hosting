@@ -44,8 +44,10 @@ function buildRenderer(){
 }
 const renderer=buildRenderer()
 renderer.domElement.addEventListener('webglcontextlost',()=>tell('fail','lost'));renderer.domElement.id='world';book.append(renderer.domElement)
-renderer.setPixelRatio(Math.min(2,Math.max(1.65,devicePixelRatio)));renderer.setSize(1450,1060,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
-const scene=new T.Scene(),cam=new T.OrthographicCamera(-150,1300,150,-910,.1,4000)
+/* 휴대폰에서는 종이가 길어서 그리는 자리도 길게 */
+const WH=Math.min(innerWidth,innerHeight)<600?1330:1060
+renderer.setPixelRatio(Math.min(2,Math.max(1.65,devicePixelRatio)));renderer.setSize(1450,WH,false);renderer.domElement.style.height=WH+'px';renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-150,1300,150,150-WH,.1,4000)
 cam.position.z=1800
 const lamp=new T.DirectionalLight(0xfff4dc,2.05);lamp.position.set(-45,210,1380);lamp.target.position.set(540,-300,0);scene.add(lamp,lamp.target,new T.HemisphereLight(0xfff8ee,0xc1a990,1.75))
 lamp.castShadow=true;Object.assign(lamp.shadow.camera,{left:-900,right:900,top:840,bottom:-840,near:5,far:3200});lamp.shadow.mapSize.set(2048,2048);lamp.shadow.normalBias=1;lamp.shadow.bias=-.0002
@@ -72,7 +74,7 @@ for(let j=0;j<7;j++){env.fillStyle=j%2?'#faf9ee':'#a79984';env.fillRect(j*85,4,j
 let refl=tex(env);refl.mapping=T.EquirectangularReflectionMapping;scene.environment=refl
 const silver=material(0xfafafa,.73,.22),gold=material(0xe8af5a,.83,.25),cream=material(0xffeac3,.1),dark=material(0x35251d),jade=material(0x163438,.34,.27)
 const back=material(0x543329),front=material(0xffffff,0,.66),thread=material(0x5f592e),stone=material(0x803030,.34,.17)
-const backplate=add(scene,rounded(520,690,34,8),back,500,-18,0),block=add(scene,rounded(500,654,17,15),cream,500,0,10)
+const backplate=add(scene,rounded(520,690,34,8),back,500,-18,0),shortBack=backplate.geometry,block=add(scene,rounded(500,654,17,15),cream,500,0,10)
 const flap=group(scene,500,-18,30)
 const plate=add(flap,rounded(520,690,34,9),front),surfaceGeo=plate.geometry
 add(flap,rounded(519,689,33,1),back,0,0,-2);const dense=new T.PlaneGeometry(520,690,68,8)
@@ -304,16 +306,16 @@ ball(charms,42,23,0,11,cream).scale.y=1.24
 const loop=add(scene,new T.BufferGeometry(),thread),cvec=(x,y,z)=>new T.Vector3(x,-y,z)
 let prevCord=''
 function accessories(v){
- const key=[v,mobile,choice[1]].join()
+ const key=[v,mobile,choice[1],PH,penRoom].join(),down=mobile?PH-654+(penRoom?0:500):0
  if(prevCord===key){fountain.position.x-=500;charms.position.x-=500;return};prevCord=key
  let t=soft(v),hop=Math.sin(pi*t)
  fountain.visible=choice[1]===0
- fountain.position.set(blend(560,mobile?243:665,t),-blend(279,mobile?793:262,t),blend(15,10,t)+hop*44)
+ fountain.position.set(blend(560,mobile?243:665,t),-blend(279,mobile?793+down:262,t),blend(15,10,t)+hop*44)
  fountain.rotation.set(0,t*5.4,blend(-.015,mobile?1.5:-.09,t),'ZXY')
  let edge=fountain.visible?580:522
  let loose=mobile?[[106,742],[165,757],[253,704],[352,701],[403,738],[327,755],[222,692],[150,702],[84,719]]:[[658,484],[719,434],[732,287],[638,149],[663,60],[717,140],[630,318],[626,421],[628,476]]
  let pts=loose.map(([x,y],i)=>{let s=i<5?i/4:(9-i)/5
- return cvec(blend(-3+s*edge,x,t),blend(320+s*12,y,t)+(i<5?-95:76)*hop,blend(i<5?63:-4,21,t)+hop*135)})
+ return cvec(blend(-3+s*edge,x,t),blend(320+s*12,y+down,t)+(i<5?-95:76)*hop,blend(i<5?63:-4,21,t)+hop*135)})
  let curve=new T.CatmullRomCurve3(pts,true)
  loop.geometry.dispose();loop.geometry=new T.TubeGeometry(curve,112,4.5,9,true)
  charms.position.copy(curve.getPointAt(blend([.075,.18,.31][choice[1]],.01,t)));charms.position.z+=5;charms.rotation.z=hop*.43+Math.sin(t*13)*.09
@@ -331,6 +333,8 @@ function pose(p,v){
  const offset=mobile&&!closedNow()?side*500:500
  scene.position.x=offset-500
  block.visible=p<.17;backplate.visible=p<.17||!busy
+ /* 늘린 종이에 맞춘 뒤표지. 덮을 때는 처음 크기로 돌아가요 */
+ const H=p<.17?654:PH;if(backplate.H!==H){if(backplate.geometry!==shortBack)backplate.geometry.dispose();backplate.geometry=H===654?shortBack:rounded(520,H+36,34,8);backplate.H=H}
  accessories(v)
  padShadow.visible=edgeShadow.visible=p<.7
  stringShadow.visible=gemShadow.visible=v<.8;stringShadow.material.opacity= .42*(1-v);gemShadow.material.opacity=.5*(1-v)
@@ -355,6 +359,6 @@ function sync3(){
  if(c)book.style.transform=panelPos()
  leftCover.visible=!c&&!mobile
  renderer.domElement.style.zIndex='1'
- if(!c)$('#closeBook').textContent='표지 · 꾸미기'
+ if(!c)$('#closeBook').textContent=innerWidth<600?'표지':'표지 · 꾸미기'
  pose(c?0:1,c?0:1);if(c)paperCache.clear()
 }

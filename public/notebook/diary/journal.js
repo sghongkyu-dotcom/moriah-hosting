@@ -11,6 +11,8 @@ g.putImageData(im,0,0);for(let j=0;j<1300;j++){let x=rand()*384,y=rand()*384;g.s
 document.body.style.setProperty('--'+type,'url('+c.toDataURL()+')')}
 let g=$('#leaves').getContext('2d');g.fillStyle='#433e27';for(let [X,Y] of [[0,10],[120,20],[1390,750],[1490,120],[0,630],[350,-115]]){
 for(let i=0;i<47;i++){let a=rand()*6.28,r=rand()*315;g.globalAlpha=rand()*.44+.12;g.beginPath();g.ellipse(X+Math.cos(a)*r,Y+Math.sin(a)*r,20+rand()*50,12+rand()*14,a+.7,0,7);g.fill()}}
+/* 휴대폰을 세워 들면 종이를 화면 길이만큼 늘리고(PH) 글자를 키워요. 모양은 paper.css의 .tall. pen: 아래에 펜을 놓을 자리가 있는지 */
+let PH=654,penRoom=true
 let idx=-1,side=1,mobile=false,scale=1,busy=false,timer
 /* ---------- 보여 줄 자료 ---------- VM 은 대시보드(../diary.js)가 권한에 맞게 골라서 보내 준 것이에요. 적은 것은 save()로 대시보드에 보내서 저장하고, 바뀐 자료를 다시 받아요 */
 let state={month:'',day:'',p:0,ap:0,who:0},role=0
@@ -66,10 +68,10 @@ function albumPage(){
  const [tint,tape,star,heart]=palette[album.theme],style='style="--tint:'+tint+';--tape:'+tape+';--tone:'+['grayscale(1) sepia(.21)','none','sepia(.65)'][album.tone]+'"',K=VM.kids.slice(state.ap*7,state.ap*7+7)
  const photo=(img,n)=>'<button class="slot big" data-pic aria-label="'+E(n)+' 사진, 첫 장 꾸미기"><img draggable=false src="'+E(img)+'" alt=""><span></span></button>'
  let left='<div class="eyebrow" style="margin-bottom:4px">OUR CLASS　·　'+VM.year+'</div><h2 class=line>우리 반 친구들'+pager(state.ap,VM.kids.length,7,'ap')+'</h2>'
- ;[[45,111,-6],[258,95,5],[53,306,4],[262,290,-5],[152,470,-3]].forEach(([x,y,r],j)=>{const k=K[j+2]||(K.length<3&&K[j]);if(k)left+='<div class=snap style="left:'+x+'px;top:'+y+'px;rotate:'+r+'deg">'+photo(k.img,k.n)+E(k.n)+'</div>'})
+ ;[[45,111,-6],[258,95,5],[53,306,4],[262,290,-5],[152,470,-3]].forEach(([x,y,r],j)=>{const k=K[j+2]||(K.length<3&&K[j]);if(k)left+='<div class=snap style="left:'+x+'px;top:calc(var(--k,1)*'+y+'px);rotate:'+r+'deg">'+photo(k.img,k.n)+E(k.n)+'</div>'})
  if(!K.length)left+=none('<br><br>아직 친구가 없어요.<br>대시보드의 우리 반 명단에서 추가해 주세요.')
- left+='<span class=decal style="left:365px;top:522px;font-size:30px">🐞</span><span class=decal style="left:51px;top:505px;color:#b94346">'+heart+'</span>'
- let right='<div class=check></div><button class=albTitle data-pic>'+E(album.title)+'<em>'+VM.year+'</em></button><svg style="position:absolute;left:94px;top:249px" width=157 height=65 viewBox="0 0 157 65"><path d="M3 3 Q99 74 82 25 C67 4 47 49 143 47 l-13 -9 M143 47 l-13 8" fill="none" stroke="#564939" stroke-width="1.7"/></svg><div class=film>'+photo(VM.img,VM.name)+K.slice(0,2).map(k=>photo(k.img,k.n)).join('')+'</div><span class=decal style="left:238px;top:337px;color:#edbc16">'+star+'</span><span class=stampname>✿ ♡ ✿<br>'+E(VM.cls)+'</span><button class=wish data-pic>'+E(album.line1)+'<br>'+E(album.line2)+'</button><span class=decal style="left:365px;bottom:57px;color:#ad3d4b">'+heart+'</span><button class=editAlbum data-pic>＋ 첫 장 꾸미기</button>'
+ left+='<span class=decal style="left:365px;top:calc(var(--k,1)*522px);font-size:30px">🐞</span><span class=decal style="left:51px;top:calc(var(--k,1)*505px);color:#b94346">'+heart+'</span>'
+ let right='<div class=check></div><button class=albTitle data-pic>'+E(album.title)+'<em>'+VM.year+'</em></button><svg style="position:absolute;left:94px;top:calc(var(--k,1)*249px)" width=157 height=65 viewBox="0 0 157 65"><path d="M3 3 Q99 74 82 25 C67 4 47 49 143 47 l-13 -9 M143 47 l-13 8" fill="none" stroke="#564939" stroke-width="1.7"/></svg><div class=film>'+photo(VM.img,VM.name)+K.slice(0,2).map(k=>photo(k.img,k.n)).join('')+'</div><span class=decal style="left:238px;top:calc(var(--k,1)*337px);color:#edbc16">'+star+'</span><span class=stampname>✿ ♡ ✿<br>'+E(VM.cls)+'</span><button class=wish data-pic>'+E(album.line1)+'<br>'+E(album.line2)+'</button><span class=decal style="left:365px;bottom:57px;color:#ad3d4b">'+heart+'</span><button class=editAlbum data-pic>＋ 첫 장 꾸미기</button>'
  return '<section class="page album" '+style+'>'+left+'</section><section class="page right album" '+style+'>'+right+'</section>'
 }
 const editor=document.createElement('dialog')
@@ -100,10 +102,14 @@ if(hot)pages.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScr
 const who=$('#who');if(who)who.onchange=()=>state.who=who.selectedIndex
 nav.innerHTML='<button data-go="-1" id=frontTab class="'+(idx==-1?"active":"")+'">'+(role&&role!==3?'오늘':'첫 장')+'</button>'+tabs.map((v,i)=>'<button data-go='+i+' class="'+(idx==i?'active':'')+'" style="background:'+['#376952','#47718a','#ad633e','#985969'][i]+'">'+v+'</button>').join('')
 $('#label').textContent=idx==-1?(mobile?(side?'첫 장 꾸미기':'우리 반 사진'):'첫 장　·　우리 반 사진'):mobile?['오늘','월간 캘린더',+state.day.slice(5,7)+'월 출석 기록','주일 출석부','심방 일지','심방 기록하기','내 마음','마음 한 줄'][idx*2+side]:tabs[idx]+'　·　0'+(idx+1)+' / 04'
-if(role)$('#label').textContent=(idx===-1?(role===3?'첫 장':'오늘'):tabs[idx])+(mobile?(side?' · 오른쪽':' · 왼쪽'):'　·　0'+(idx+2)+' / 05');$('#prev').title=idx==-1&&(!mobile||!side)?'수첩 덮기':'이전 장';$('#next').title=idx==3&&(!mobile||side==1)?'수첩 덮기':'다음 장';layout()}
+if(role)$('#label').textContent=(idx===-1?(role===3?'첫 장':'오늘'):tabs[idx])+(mobile?'':'　·　0'+(idx+2)+' / 05');if(role&&mobile)$('#label').textContent=pages.children[side].querySelector('h1').textContent;$('#prev').title=idx==-1&&(!mobile||!side)?'수첩 덮기':'이전 장';$('#next').title=idx==3&&(!mobile||side==1)?'수첩 덮기':'다음 장';layout()}
 function layout(force){mobile=innerWidth/innerHeight<1.02;let shut=force??book.classList.contains('closed'),single=mobile&&!shut
 scale=Math.min((innerWidth-24)/(single?567:shut?640:1340),shut?(innerHeight-87)/837:(innerHeight-148)/(single?875:704))
-book.style.transform='scale('+scale+') translate('+ (shut?-500:single?-277-side*500:-615)+'px,'+(shut?-311:single?-402:-327)+'px)'
+const tall=mobile&&innerWidth<600,was=PH;let up=-402;PH=654;penRoom=true
+if(tall){const s=(innerWidth-12)/562,room=(innerHeight-132)/s-36;penRoom=room-168>=740;PH=Math.round(Math.max(654,Math.min(penRoom?room-168:room,900)))
+ if(single){scale=Math.min(s,(innerHeight-132)/(PH+36));up=(68-innerHeight/2)/scale+18+Math.max(0,(innerHeight-132)/scale-PH-36-(penRoom?168:0))/2}}
+document.body.classList.toggle('tall',tall);document.body.style.setProperty('--ph',PH+'px');document.body.style.setProperty('--k',PH/654);if(was!==PH)paperCache.clear()
+book.style.transform='scale('+scale+') translate('+ (shut?-500:single?-277-side*500:-615)+'px,'+(shut?-311:single?up:-327)+'px)'
 pages.style.clipPath=single?'inset(0 '+(side?0:500)+'px 0 '+(side?500:0)+'px)':'none'
 nav.style.left=(single&&!side?506:1006)+'px';nav.style.zIndex=2
 $('.leather').style.inset=single?'-18px '+(side?'-20px':'480px')+' -18px '+(side?'480px':'-20px'):'-18px -20px'
@@ -125,8 +131,8 @@ let drag
 book.addEventListener('pointerdown',e=>{
  if(busy||drag||e.button||!e.isPrimary||book.classList.contains('closed')||e.target.closest('nav,textarea,select,.ribbon,input'))return
  const rect=pages.getBoundingClientRect(),x=(e.clientX-rect.left)/scale-(mobile?side*500:0),y=(e.clientY-rect.top)/scale
- if(x< -20||x>(mobile?520:1020)||y< -12||y>666)return
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,lean:clamp(y/654)*2-1,d:x<(mobile?250:500)?-1:1,t:0,unit:scale,button:e.target.closest('button'),edge:x<56}
+ if(x< -20||x>(mobile?520:1020)||y< -12||y>PH+12)return
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,lean:clamp(y/PH)*2-1,d:x<(mobile?250:500)?-1:1,t:0,unit:scale,button:e.target.closest('button'),edge:x<56}
 })
 book.addEventListener('pointermove',e=>{
  const h=drag
@@ -210,7 +216,7 @@ function receive(){
  if(late){if(again&&ops.open&&!busy&&!drag&&!writing?.dirty){const f=again,y=ops.scrollTop,hot=document.activeElement?.dataset.op;again=null;VM=late;late=null;paint();f();ops.scrollTop=y;if(hot)ops.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScroll:true});return}if(!ops.open)again=null;if(!idle())return;const was=VM;VM=late;late=null;if(was.k===VM.k&&was.key===VM.key&&was.sun===VM.sun){clampPages();panel();dye();return paint()}}
  role=ROLES.indexOf(VM.k);idx=-1;side=role?0:1;state={month:VM.today.slice(0,7),day:VM.sun,p:0,ap:0,who:0}
  resetAlbum();resetTeam();resetCrew();tabs.splice(0,4,...sections());paperCache.clear()
- document.title=VM.title;$('#identity').textContent=VM.title+' · '+VM.owner;$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu()
+ document.title=VM.title;$('#identity').innerHTML='<span>'+E(VM.title)+' · </span>'+E(VM.owner);$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu()
  panel();dye();coverPhoto();if(!closedNow()){book.classList.add('closed');sync3()}
  paint()
 }

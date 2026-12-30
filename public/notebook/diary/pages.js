@@ -6,11 +6,11 @@ function uri(src){return fetch(src).then(r=>r.blob()).then(blob=>new Promise(res
 const packed=new Map(),pack=src=>{if(src.startsWith('data:'))return Promise.resolve(src);if(!packed.has(src))packed.set(src,uri(src).catch(()=>''));return packed.get(src)}
 let cssJob
 function inlineCSS(){
- const wide=mobile+'|'+matchMedia('(max-width:700px)').matches
+ const wide=mobile+'|'+PH+'|'+matchMedia('(max-width:700px)').matches
  if(cssJob?.wide===wide)return cssJob.job
  const sheet=[...document.styleSheets].find(s=>s.href?.includes('paper.css')),flat=L=>[...L].map(r=>r instanceof CSSMediaRule?matchMedia(r.conditionText).matches?flat(r.cssRules):'':r.cssText).join('\n')
  const css=flat(sheet.cssRules),urls=[...new Set([...css.matchAll(/url\("?([^")]+)"?\)/g)].map(m=>m[1]))].filter(u=>!u.startsWith('data:'))
- const job=Promise.all(urls.map(u=>pack(new URL(u,sheet.href).href).then(d=>[u,d]))).then(L=>L.reduce((c,[u,d])=>c.replaceAll('url("'+u+'")','url('+d+')').replaceAll('url('+u+')','url('+d+')'),css)+' body{height:auto;--paper:'+document.body.style.getPropertyValue('--paper')+'} .page{isolation:isolate} *{animation:none!important;transition:none!important}')
+ const job=Promise.all(urls.map(u=>pack(new URL(u,sheet.href).href).then(d=>[u,d]))).then(L=>L.reduce((c,[u,d])=>c.replaceAll('url("'+u+'")','url('+d+')').replaceAll('url('+u+')','url('+d+')'),css)+' body{height:auto;--ph:'+PH+'px;--k:'+PH/654+';--paper:'+document.body.style.getPropertyValue('--paper')+'} .page{isolation:isolate} *{animation:none!important;transition:none!important}')
  cssJob={wide,job};return job
 }
 /* 길게 내려 둔 목록은 내려 둔 자리 그대로 넘어가요 */
@@ -27,9 +27,9 @@ function sheetImage(el){
  const css=await inlineCSS()
  await Promise.all(Array.from(copy.querySelectorAll('img')).map(async img=>{const d=await pack(img.src);if(d)img.src=d;else img.removeAttribute('src')}))
  let x=new XMLSerializer().serializeToString(copy)
- let src='<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1308" viewBox="0 0 500 654"><foreignObject width="500" height="654"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0"><style>'+css.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</style>'+x+'</body></foreignObject></svg>'
+ let src='<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="'+PH*2+'" viewBox="0 0 500 '+PH+'"><foreignObject width="500" height="'+PH+'"><body xmlns="http://www.w3.org/1999/xhtml" class="'+document.body.className+'" style="margin:0"><style>'+css.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</style>'+x+'</body></foreignObject></svg>'
  let im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);await im.decode();if(SAFARI)await new Promise(r=>setTimeout(r,60))   // 사파리는 그림 속 글꼴을 조금 늦게 읽어요
- const g=surface(1000,1308);g.drawImage(im,0,0);g.getImageData(0,0,1,1)
+ const g=surface(1000,PH*2);g.drawImage(im,0,0);g.getImageData(0,0,1,1)
  return g
  })().catch(e=>{console.warn('sheet',e);return null})
  paperCache.set(key,job)
@@ -43,11 +43,11 @@ function start(n,r){
  let dir=n*2+r>idx*2+side?1:-1,f=mobile?side:dir>0?1:0,b=mobile?r:1-f,target=document.createElement('div')
  target.innerHTML=markup(n)
  let face=pages.children[f],pending=[sheetImage(face),sheetImage(target.children[b])]
- const geo=new T.PlaneGeometry(500,654,96,28)
+ const geo=new T.PlaneGeometry(500,PH,96,28)
  
  const layer=renderer.domElement,underlay=document.createElement('canvas')
  underlay.width=layer.width;underlay.height=layer.height
- underlay.style.cssText='position:absolute;pointer-events:none;left:-150px;top:-150px;width:1450px;height:1060px;z-index:1'
+ underlay.style.cssText='position:absolute;pointer-events:none;left:-150px;top:-150px;width:1450px;height:'+WH+'px;z-index:1'
  underlay.getContext('2d').drawImage(layer,0,0)
  const curlScene=new T.Scene(),group3=group(curlScene),maps=[]
  function drawCurl(){
@@ -86,7 +86,7 @@ function start(n,r){
 }
 function bend(t){
  motion.t=t;const {dir,geo,lean}=motion,positions=geo.attributes.position
- const pivot=mobile?(dir<0?500:0):500,lift=Math.sin(pi*t)
+ const pivot=mobile?(dir<0?500:0)+side*500:500,lift=Math.sin(pi*t)
  for(let row=0;row<=28;row++){
  let v=row/28,x=0,z=0
  for(let col=0;col<=96;col++){
@@ -96,7 +96,7 @@ function bend(t){
  x+=500/96*Math.cos(angle);z+=500/96*Math.sin(angle)
  }
  let ix=row*97+(dir>0?col:96-col)
- positions.setXYZ(ix,pivot+dir*x-z*.115,-654*v+z*(.15-v*.23),z)
+ positions.setXYZ(ix,pivot+dir*x-z*.115,-PH*v+z*(.15-v*.23),z)
  }}
  positions.needsUpdate=true;geo.computeVertexNormals()
  {

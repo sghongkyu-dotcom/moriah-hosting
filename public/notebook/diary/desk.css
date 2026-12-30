@@ -59,9 +59,11 @@ body:not(:has(#atelier:not([hidden]))) #home{display:none}
 #ops p{line-height:1.6;margin:12px 0}
 #identity{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:760px),(max-aspect-ratio:1/1){#home{right:10px;top:10px;padding:9px 14px}#identity{display:block;font-size:14px;max-width:44vw}body.solo #atelier{height:288px}header button{min-height:38px}}
-@media(max-width:760px),(max-aspect-ratio:1/1){body:not(.solo) #identity{display:none}}
+@media(min-width:600px) and (max-width:760px),(min-width:600px) and (max-aspect-ratio:1/1){body:not(.solo) #identity{display:none}}
 /* 둘러볼 역할이 네 가지라 좁은 화면에서는 표지에서만 골라요 */
 @media(max-width:760px){header .roles{display:none}header>div:last-child{margin-left:auto}#atelier .roles button{padding:9px 4px;font-size:13px}}
 @media(min-width:761px){#atelier .roles button{padding:9px 4px;font-size:13px}}
 #atelier .first{display:flex;align-items:center;gap:9px;font:bold 14px sans-serif;cursor:pointer}#atelier .first input{width:20px;height:20px;margin:0;accent-color:#275844}
 @media(max-width:760px),(max-aspect-ratio:1/1){#atelier .first{grid-column:1/3;justify-content:center;font-size:13px}#atelier{height:372px}body.solo #atelier{height:322px}}
+/* 휴대폰: 이름을 왼쪽에 보여 주고, 위아래 단추를 손가락에 맞게 키워요 */
+@media(max-width:599px){header{padding:5px 6px 5px 15px}#identity{flex:1;min-width:0;max-width:none;font-size:15px}#identity span{display:none}header>div:last-child{flex:none;display:flex;gap:5px;margin-left:8px}header button{font-size:12px;padding:8px 11px;min-height:42px}footer button{min-width:52px;min-height:44px}}

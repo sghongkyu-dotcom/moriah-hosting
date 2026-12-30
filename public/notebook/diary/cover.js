@@ -19,6 +19,7 @@ function prepareCover(opening){
  atelier.style.pointerEvents='none'
  pages.style.opacity=clamp((p-.15)*5)
  leftCover.visible=false
+ if(PH>654){const cut=(PH-654)*(1-soft(clamp((p-.1)/.6)))+'px';pages.style.clipPath='inset(0 '+(side?0:500)+'px '+cut+' '+(side?500:0)+'px)';fly.style.clipPath='inset(0 0 '+cut+' 0)'}
  if(!mobile)pages.style.clipPath='inset(0 0 0 '+(50*(1-soft(clamp((p-.62)/.37))))+'%)'
  fly.style.transform='perspective(2200px) rotateY('+(-180*leaf)+'deg) skewY('+(-3*Math.sin(leaf*pi))+'deg)'
  fly.style.opacity=clamp(p*6)*clamp((1-p)*15)
