@@ -23,10 +23,10 @@ import { createSpy450 } from './spy450.js?v=470';   // v453: 정탐꾼과 파수
 import { store464, small464 } from './goods464.js?v=469';   // v464: 편의점 실제 상품
 import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
-import { createTitleBgm } from './title476.js?v=476';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기
+import { createTitleBgm } from './title476.js?v=491';   // v491: 메인화면에서 모리아 타운 음악 바로 틀기
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
 import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=488';   // v480: 구글 로그인
-import * as NEWS489 from './news489.js?v=489';   // v489: 접속 소식창 (새해맞이)
+import * as NEWS489 from './news489.js?v=491';   // v489: 접속 소식창 (새해맞이)
 import { initBook as initBook485 } from './book485.js?v=490';   // v485: 타운 안에서 교사 수첩
 import { createWhere477 } from './where477.js?v=477';   // v477: 접속자 목록의 「어디에서 무엇을 하는 중」
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
@@ -22502,9 +22502,9 @@ function bgmStart() {
 }
 function bgmStop(fade = 1.2) { if (!BGM.ctx) return; BGM.on = false; const C = BGM.ctx; BGM.gain.gain.cancelScheduledValues(C.currentTime); BGM.gain.gain.setValueAtTime(BGM.gain.gain.value, C.currentTime); BGM.gain.gain.linearRampToValueAtTime(0, C.currentTime + fade);
   setTimeout(() => { if (!BGM.on && BGM.timer) { clearInterval(BGM.timer); BGM.timer = null; } }, fade * 1000 + 100); $('tSound').textContent = '🔈'; }
-// v476: 메인화면 음악 = 모리아 레코드 곡 (유튜브) · 틀 수 없을 때만 위의 피아노
-const TBGM = createTitleBgm({ $, net: { get ready() { return net.ready; }, get D() { return net.D; }, get db() { return net.db; } }, defaults: () => REC_ALBUMS, valid: v => /^[\w-]{11}$/.test(v || ''), sold: A => REC.sold(A), loadYT: () => recYT(),
-  piano: { on: () => BGM.on, start: () => bgmStart(), stop: f => bgmStop(f) }, inTour: () => TT.tour });
+// v491: 메인화면 음악 = 모리아 타운 음악 (assets/bgm491) · 틀 수 없을 때만 위의 피아노
+const TBGM = createTitleBgm({ $, piano: { on: () => BGM.on, start: () => bgmStart(), stop: f => bgmStop(f) }, inTour: () => TT.tour });
+const soundPref = () => { try { return (localStorage.getItem('moriahSound') ?? '1') === '1'; } catch (_) { return true; } };
 $('tSound').addEventListener('click', e => { e.stopPropagation(); if (MED.q) { MED.toggle(); return; } TBGM.on ? TBGM.mute() : TBGM.start(); try { localStorage.setItem('moriahSound', TBGM.on ? '1' : '0'); } catch (_) {} });
 // 저장된 프로필 (재방문 시 바로 입장)
 setTimeout(() => { try { NICK350.init(); } catch (e) { console.warn('[Moriah] nick350', e); } }, 0);   // v350
@@ -22513,6 +22513,7 @@ setTimeout(() => { try { initBook485({ net, app, ME, ask }); } catch (e) { conso
 const PROF = (() => { try { return JSON.parse(localStorage.getItem('moriahProfile') || 'null'); } catch (_) { return null; } })();
 function showTitle() {
   app.state = 'lobby'; app.preview = false; $('title').classList.remove('hide'); $('tSound').classList.remove('hide');
+  if (soundPref()) { TBGM.preload(); TBGM.start(); }   // v491: 브라우저가 허락하면 바로, 아니면 화면을 처음 누를 때 시작
   // 실시간 접속 인원
   net.ready.then(ok => { if (!ok || TT.cnt) return; TT.cnt = true; net.D.onValue(net.D.ref(net.db, 'online'), s => { const n = s.size || 0; $('tOnN').textContent = n ? `지금 ${n}명이 모리아 타운에 있어요` : '모리아 타운에 오신 걸 환영해요'; }); });
 }
@@ -22524,7 +22525,7 @@ $('tQrBtn').addEventListener('click', e => { e.preventDefault(); e.stopPropagati
 function closeTitleQr() { $('tQrD').classList.remove('show'); $('tQrD').setAttribute('aria-hidden', 'true'); }
 $('tQrX').addEventListener('click', closeTitleQr);
 $('tQrD').addEventListener('click', e => { if (e.target === $('tQrD')) closeTitleQr(); });
-$('title').addEventListener('click', () => { if (!TBGM.on) { let pref = '1'; try { pref = localStorage.getItem('moriahSound') ?? '1'; } catch (_) {} if (pref === '1') TBGM.start(); } showMenu(); });
+$('title').addEventListener('click', () => { if (!TBGM.on && soundPref()) TBGM.start(); showMenu(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('tQrD').classList.contains('show')) { closeTitleQr(); return; } if (!$('title').classList.contains('hide') && !$('tQrD').classList.contains('show') && app.state === 'lobby' && e.target.tagName !== 'INPUT') $('title').click(); });
 $('tEnter').addEventListener('click', () => { if (PROF && PROF.nick) { $('tMenu').classList.add('hide'); enter(); } else { $('tMenu').classList.add('hide'); openCharPick(); } });
 $('tChar').addEventListener('click', () => { $('tMenu').classList.add('hide'); openCharPick(); });
