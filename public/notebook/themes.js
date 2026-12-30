@@ -7,7 +7,7 @@ import { layer, pause, flip } from './scene.js';
 /* cov 글자 밑에 깔리는 색, on 그 위의 글자, dk 어두운 화면에서 cov, a 강조 색(색상·진하기), p 속지 색상, at 좁은 화면에서 보일 자리, mv 그림 속 물건까지 움직이는 영상(img/th-*.mp4, webm)이 있으면 1, sky 가끔 지나가는 것, fx 움직임 [모양, 개수] */
 export const THEMES = [
   { id: 'lake', n: '꽃 피는 호수', cov: '#dcf1ea', on: '#163a33', ov: '#c3e2d6', dk: '#22433b', a: [158, .09], p: 120, at: 72, mv: 1, sky: 'bird', fx: ['petal', 12], c: ['#fff', '#ffe9a8', '#ffd0dc'] },
-  { id: 'train', n: '벚꽃 기차', cov: '#fde6ec', on: '#58233a', ov: '#f5cfd9', dk: '#55303f', a: [2, .125], p: 15, at: 66, mv: 1, fx: ['petal', 22], c: ['#ffc4d6', '#ffe1ea', '#f9a9c4'] },
+  { id: 'train', n: '벚꽃 기차', cov: '#fde6ec', on: '#58233a', ov: '#f5cfd9', dk: '#55303f', a: [2, .125], p: 15, at: 66, fx: ['petal', 22], c: ['#ffc4d6', '#ffe1ea', '#f9a9c4'] },
   { id: 'coral', n: '산호 바다', cov: '#0e6188', on: '#fff', ov: '#0b5375', a: [228, .1], p: 215, at: 82, mv: 1, sky: 'whale', fx: ['bubble', 16], c: ['#fff'] },
   { id: 'cafe', n: '비 오는 창가', cov: '#252d49', on: '#fff', ov: '#1c233b', a: [48, .1], p: 70, at: 70, mv: 1, fx: ['rain', 26], c: ['#dbe8ff'] },
   { id: 'aurora', n: '오로라 마을', cov: '#11355a', on: '#fff', ov: '#0d2a49', a: [200, .08], p: 205, at: 84, mv: 1, sky: 'meteor', fx: ['snow', 30], c: ['#fff'] },
