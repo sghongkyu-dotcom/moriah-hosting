@@ -12,7 +12,7 @@ document.body.style.setProperty('--'+type,'url('+c.toDataURL()+')')}
 let g=$('#leaves').getContext('2d');g.fillStyle='#433e27';for(let [X,Y] of [[0,10],[120,20],[1390,750],[1490,120],[0,630],[350,-115]]){
 for(let i=0;i<47;i++){let a=rand()*6.28,r=rand()*315;g.globalAlpha=rand()*.44+.12;g.beginPath();g.ellipse(X+Math.cos(a)*r,Y+Math.sin(a)*r,20+rand()*50,12+rand()*14,a+.7,0,7);g.fill()}}
 /* 휴대폰을 세워 들면 종이를 화면 길이만큼 늘리고(PH) 글자를 키워요. 모양은 paper.css의 .tall. pen: 아래에 펜을 놓을 자리가 있는지 */
-let PH=654,penRoom=true
+let PH=654,penRoom=true,decoOn=false   // decoOn: 스티커를 붙이는 중 (stickers.js)
 let idx=-1,side=1,mobile=false,scale=1,busy=false,timer
 /* ---------- 보여 줄 자료 ---------- VM 은 대시보드(../diary.js)가 권한에 맞게 골라서 보내 준 것이에요. 적은 것은 save()로 대시보드에 보내서 저장하고, 바뀐 자료를 다시 받아요 */
 let state={month:'',day:'',p:0,ap:0,who:0},role=0
@@ -87,7 +87,8 @@ function heartPages(){const V=VM,date=V.today.replaceAll('-','. ')
 const heart=head(date,'오늘 내 마음은?')+'<div class=photo>'+scenery([V.body])+'<div class=caption>오늘도 수고한 나에게</div></div>'+moods()+'<div class=sticky>'+(!V.feel?'마음 기록을 불러오지 못했어요.':V.mood?feel[V.mood.f]+(V.mood.m?'<br>'+E(V.mood.m):''):'마음에 가까운 표정을<br>골라 보세요.')+'</div>'
 const diary=head('MY JOURNAL','마음 한 줄')+'<div class="entries ml"><div>'+((V.feel||[]).map(x=>'<div class=entry style="justify-content:flex-start">'+face(x.f)+'<div><small>'+md(x.d)+' '+WEEK[dow(x.d)]+'요일'+(x.s?' · 기도를 부탁했어요':'')+'</small><span class=say>'+(E(x.m)||feel[x.f])+'</span></div></div>').join('')||none('아직 적은 마음이 없어요.'))+'</div></div><p class=sub>마음 기록은 나만 볼 수 있어요.<br>기도를 부탁하면 부장님과 담당교역자님도 볼 수 있어요.</p>'+(V.feel?opButton('heart','마음 적기','primary'):'')+' '+(role?'':'<button class=primary data-go=0>오늘로 돌아가기</button>')
 return [heart,diary]}
-function markup(n){if(role)return rolePages(n);if(n===-1)return albumPage()
+const markup=n=>decorate(n,sheets(n))
+function sheets(n){if(role)return rolePages(n);if(n===-1)return albumPage()
 const V=VM,left=V.kids.filter(k=>!k.w).length,un=V.un[0],W=V.week.find(x=>!x.on),date=V.today.replaceAll('-','. ')
 const todo=[['주일 출결 기록하기',V.kids.length&&!left,1],[un?un.n+' 심방하기 · '+un.w+'주째 결석':W?W.n+' 심방하기 · '+W.why:'이번 주 친구들 안부 챙기기',!un&&!W,2],['부장님께 출결 제출하기',V.sent,1]]
 let home=head(date+' &nbsp; '+WEEK[dow(V.today)]+'요일',E(V.cls)+'의 한 주')+'<div class=photo>'+scenery([V.body,...V.kids.map(k=>k.body)])+'<div class=caption>'+E(jo(V.name,'과','와'))+' 친구 '+V.kids.length+'명 ♡</div></div><h2>이번 주 할 일</h2>'+todo.map(([t,on,go])=>'<button class="task '+(on?'done':'')+'" data-go='+go+' data-task>'+E(t)+'</button>').join('')+'<h2 style="margin-top:20px">오늘 내 마음은?</h2>'+moods()
@@ -102,7 +103,7 @@ if(hot)pages.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScr
 const who=$('#who');if(who)who.onchange=()=>state.who=who.selectedIndex
 nav.innerHTML='<button data-go="-1" id=frontTab class="'+(idx==-1?"active":"")+'">'+(role&&role!==3?'오늘':'첫 장')+'</button>'+tabs.map((v,i)=>'<button data-go='+i+' class="'+(idx==i?'active':'')+'" style="background:'+['#376952','#47718a','#ad633e','#985969'][i]+'">'+v+'</button>').join('')
 $('#label').textContent=idx==-1?(mobile?(side?'첫 장 꾸미기':'우리 반 사진'):'첫 장　·　우리 반 사진'):mobile?['오늘','월간 캘린더',+state.day.slice(5,7)+'월 출석 기록','주일 출석부','심방 일지','심방 기록하기','내 마음','마음 한 줄'][idx*2+side]:tabs[idx]+'　·　0'+(idx+1)+' / 04'
-if(role)$('#label').textContent=(idx===-1?(role===3?'첫 장':'오늘'):tabs[idx])+(mobile?'':'　·　0'+(idx+2)+' / 05');if(role&&mobile)$('#label').textContent=pages.children[side].querySelector('h1').textContent;$('#prev').title=idx==-1&&(!mobile||!side)?'수첩 덮기':'이전 장';$('#next').title=idx==3&&(!mobile||side==1)?'수첩 덮기':'다음 장';layout()}
+if(role)$('#label').textContent=(idx===-1?(role===3?'첫 장':'오늘'):tabs[idx])+(mobile?'':'　·　0'+(idx+2)+' / 05');if(role&&mobile)$('#label').textContent=pages.children[side].querySelector('h1').textContent;if(decoOn){picked=null;drawTray()}$('#prev').title=idx==-1&&(!mobile||!side)?'수첩 덮기':'이전 장';$('#next').title=idx==3&&(!mobile||side==1)?'수첩 덮기':'다음 장';layout()}
 function layout(force){mobile=innerWidth/innerHeight<1.02;let shut=force??book.classList.contains('closed'),single=mobile&&!shut
 scale=Math.min((innerWidth-24)/(single?567:shut?640:1340),shut?(innerHeight-87)/837:(innerHeight-148)/(single?875:704))
 const tall=mobile&&innerWidth<600,was=PH;let up=-402;PH=654;penRoom=true
@@ -206,18 +207,18 @@ function toggle(){
  settleCover(ctrl)
 }
 
-$('#closeBook').onclick=toggle;
+$('#closeBook').onclick=toggle;$('#decoOpen').onclick=()=>openDeco();
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1)
 onkeydown=e=>{if(ops.open||editor.open||e.target.closest?.('textarea,select,input')||book.classList.contains('closed'))return;if(e.key=='Escape')toggle();if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1)}
 
 /* 새 자료가 오면 다시 그려요. 종이를 넘기거나 창을 열어 둔 동안에는 끝날 때까지 기다려요 */
-const idle=()=>!busy&&!drag&&!ops.open&&!editor.open&&document.activeElement?.tagName!=='SELECT'
+const idle=()=>!busy&&!decoOn&&!drag&&!ops.open&&!editor.open&&document.activeElement?.tagName!=='SELECT'
 function receive(){
  if(late){if(again&&ops.open&&!busy&&!drag&&!writing?.dirty){const f=again,y=ops.scrollTop,hot=document.activeElement?.dataset.op;again=null;VM=late;late=null;paint();f();ops.scrollTop=y;if(hot)ops.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScroll:true});return}if(!ops.open)again=null;if(!idle())return;const was=VM;VM=late;late=null;if(was.k===VM.k&&was.key===VM.key&&was.sun===VM.sun){clampPages();panel();dye();return paint()}}
  role=ROLES.indexOf(VM.k);idx=-1;side=role?0:1;state={month:VM.today.slice(0,7),day:VM.sun,p:0,ap:0,who:0}
  resetAlbum();resetTeam();resetCrew();tabs.splice(0,4,...sections());paperCache.clear()
  document.title=VM.title;$('#identity').innerHTML='<span>'+E(VM.title)+' · </span>'+E(VM.owner);$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu()
- panel();dye();coverPhoto();if(!closedNow()){book.classList.add('closed');sync3()}
+ loadDeco();panel();dye();coverPhoto();if(!closedNow()){book.classList.add('closed');sync3()}
  paint()
 }
 const clampPages=()=>{if(role)return;const n=Math.max(0,Math.ceil(VM.kids.length/7)-1);state.p=Math.min(state.p,n);state.ap=Math.min(state.ap,n);state.who=Math.min(state.who,Math.max(0,VM.kids.length-1))}

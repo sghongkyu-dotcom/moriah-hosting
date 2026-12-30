@@ -70,7 +70,7 @@ async function sign(kind) {
 }
 
 /* ---------- 수첩 디자인과 캐릭터 ---------- */
-let design = 'sky', chosen = '', firstView = '';   // firstView: 'd' 면 수첩을 열 때 3D 다이어리부터 (profile/uid/nv)
+let design = 'sky', chosen = '', firstView = '', deco = '';   // firstView: 'd' 면 수첩을 열 때 3D 다이어리부터 (profile/uid/nv)
 const HY = () => document.body.classList.contains('hy'); const faces = {};   // faces: 모리아 타운에서 고른 캐릭터 번호 (uid별)
 function setDesign(id) { design = id || 'sky'; (HY() ? applyLook : applyDesign)(design); $('dzb').innerHTML = cover(design) + '<span>디자인</span>'; $('dzb').hidden = !user; }
 function pickDesign(id) {
@@ -189,7 +189,7 @@ function enter() {
   stop(); cal.stop(); mem = applied = null; bad.clear(); isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = gotS = false; stu = null; prof = {}; opened = chosen = ''; photos = {}; asked.clear(); later.clear(); canPic = false; onPhoto(null); pics({});
   if (!user) { setDesign(); return login(); }
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
-  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(chosen = v.nb || ''); firstView = v.nv === 'd' ? 'd' : ''; const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); prof.kid = v.role === '학생'; if (prof.kid) prof.r = undefined; gotF = true; route(); };
+  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(chosen = v.nb || ''); firstView = v.nv === 'd' ? 'd' : ''; deco = typeof v.ds === 'string' ? v.ds : ''; const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); prof.kid = v.role === '학생'; if (prof.kid) prof.r = undefined; gotF = true; route(); };
   D.get(D.ref(db, 'profile/' + u.uid)).then(seen, () => seen()); setTimeout(seen, 3000);
   listen('room', v => { rooms = v || {}; if (form && $('af')) { keep(); applyForm(); } else if (isTop && tool) { tool.refresh(); admin(); } else if (opened) tm.rooms(); });
   listen('admins/' + user.uid, v => { isAdmin = v === true; gotA = true; route(); });
@@ -332,7 +332,7 @@ function admin() {
 let notes = {};
 const lead = leaders({ data: () => notes, people: () => people, face: (u, f) => face(u, f), me: () => ({ id: user.uid, n: mem?.n || '' }), now: () => D.serverTimestamp(), save: (id, o) => D.set(at('care/' + id), o) });
 /* 3D 다이어리에 보여 줄 것 (diary.js). 이미 읽어 온 자료만 넘겨요 */
-source({ cal: () => cal.pen, lead: () => lead.pen, first: () => firstView, setFirst: v => { firstView = v; D.set(D.ref(db, `profile/${user.uid}/nv`), v || null).catch(fail); }, id: () => user?.uid || '', days: () => days && { ...days, c: cdays }, crew: () => ({ rooms, d: mem.d, mem: mates, ask: asks, face }), notes: () => notes, people: () => people, face });
+source({ cal: () => cal.pen, lead: () => lead.pen, first: () => firstView, setFirst: v => { firstView = v; D.set(D.ref(db, `profile/${user.uid}/nv`), v || null).catch(fail); }, deco: () => deco, setDeco: v => { if (!user || v === deco) return; deco = v; D.set(D.ref(db, `profile/${user.uid}/ds`), v).catch(fail); }, id: () => user?.uid || '', days: () => days && { ...days, c: cdays }, crew: () => ({ rooms, d: mem.d, mem: mates, ask: asks, face }), notes: () => notes, people: () => people, face });
 function committee() {
   const reps = []; let first = true, claimed = null;
   const view = () => { const n = vals(ask).length; $('bt').innerHTML = [['now', '부서 현황'], ...(older ? [] : [['plan', '위원회 일정'], ['ld', '부장·간사 심방']]), ...(isTop ? [['ask', '선생님 승인' + (n ? ` ${n}` : '')], ['set', '초기 세팅']] : [])].map(([k, n]) => `<button data-g="tab:${k}" aria-pressed="${tab === k}">${n}</button>`).join(''); mark(); show({ S: blank(), fresh: first, ME: { r: 'c', n: mem?.n || '', f: face(user.uid, mem?.f), top: isTop && !older }, T: [], REPS: reps, CTX: { pending: n, hy: paint, tab: pickTab } }); first = false; admin(); };

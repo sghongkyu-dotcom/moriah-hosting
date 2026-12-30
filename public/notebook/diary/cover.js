@@ -38,6 +38,7 @@ function prepareCover(opening){
 atelier.onchange=e=>{if(e.target.id==='firstView')tell('first',e.target.checked)}
 atelier.onclick=e=>{if(busy)return;let b=e.target.closest('button');if(!b)return;if(b.dataset.role)return setRole(b.dataset.role)
  if(b.id==='enter')return toggle()
+ if(b.id==='decoCover')return openDeco()
  if(b.dataset.group==null)return
  choice[+b.dataset.group]=+b.dataset.item
  try{if(VM.key)localStorage.setItem('tn-diary-look:'+VM.key,JSON.stringify(choice))}catch{}
@@ -45,6 +46,6 @@ atelier.onclick=e=>{if(busy)return;let b=e.target.closest('button');if(!b)return
 }
 dye()
 window.addEventListener('resize',()=>{table();if(!busy)layout()})
-Promise.all([document.fonts.load('76px h','수첩'),document.fonts.load('38px p','수첩 2027')]).catch(()=>{}).then(()=>{dye();if(photoSource.complete)cards.forEach(f=>f());render()})
+Promise.all([document.fonts.load('76px h','수첩'),document.fonts.load('38px p','수첩 2027')]).catch(()=>{}).then(()=>{dye();if(photoSource.complete)cards.forEach(f=>f());renderSoon()})
 
 finishHide().catch(console.warn)
