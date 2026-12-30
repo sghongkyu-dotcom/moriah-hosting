@@ -1,0 +1,65 @@
+/* 3D 다이어리의 책상, 표지 꾸미기, 위아래 단추. 원본: Moria-Diary-V2 */
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ .meter i{height:100%}.entries .entry{padding:8px 0}.management .entries{scrollbar-width:thin;overscroll-behavior:contain}#atelier{height:340px}
+ #atelier .roles{grid-column:1/3}
+ #identity{display:none}
+ header .roles button{font-size:12px;padding:7px 6px}
+ header button{font-size:11px;padding:8px 5px}
+ header .roles{gap:0}
+}
+
+#atelier{position:fixed;background:#f9f3e6;color:#392f26;left:0;top:0;bottom:0;width:clamp(320px,30vw,470px);padding:36px clamp(26px,3vw,54px);z-index:31;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;gap:20px;box-shadow:2px 0 16px #27160d15}
+#atelier h1{font:36px h;margin:4px 0 9px}#atelier small{font-size:13px}
+#atelier .mark{letter-spacing:3px;font:italic 17px Georgia;color:#84684e}
+#atelier section>div{display:flex;gap:10px;margin-top:12px}
+#atelier section b{font-size:14px}#atelier section small{float:right}
+#atelier section button{border:2px solid #fff6;flex:1;max-width:54px;aspect-ratio:1;border-radius:6px;box-shadow:0 2px 3px #311b1226}
+#atelier section:first-of-type button{border-radius:50%;background-image:var(--paper);background-blend-mode:multiply}
+#atelier button[aria-pressed=true]{outline:1.8px solid #3f3226;outline-offset:3px}
+#atelier section:nth-of-type(2) button{max-width:76px;background:#e8dfcc;color:#5a3922;font:14px h;padding:0;aspect-ratio:1.5}
+#atelier .primary{border-radius:28px;padding:16px}
+#atelier .sub{line-height:1.65;font-size:12px}
+#atelier[hidden],body:has(#atelier:not([hidden])) header,body:has(#atelier:not([hidden])) footer{display:none}
+#desk{position:fixed;inset:0;pointer-events:none}
+body:before{display:none}
+#world{position:absolute;pointer-events:none;left:-150px;top:-150px;width:1450px;height:1060px;z-index:1}
+#pages{z-index:2}
+#book #cover,#book .leather,#book .pen,#rig{display:none!important}
+#book.closed #cover{display:block!important;opacity:0;left:450px;width:640px;top:-45px;height:760px}
+#book .ribbon{z-index:3}
+header,footer{background:#fffae9ec;padding:7px 15px;border-radius:27px;box-shadow:1px 3px 10px #25150821}
+footer{width:fit-content;margin:auto;padding:4px 7px}
+header{top:1.5%;left:2%;right:2%}header button{font-size:13px;padding:8px 13px}
+#leaves{z-index:15;opacity:.29}
+#atelier .swatch{background-size:cover}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #atelier{top:auto;bottom:0;width:100%;height:288px;padding:14px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;align-content:center}
+ #atelier .intro,#atelier .sub{display:none}
+ #atelier section:nth-of-type(3),#atelier .primary{grid-column:1/3}
+ #atelier section small{display:none}#atelier section>div{gap:8px;margin-top:8px}
+ #atelier section button{max-width:40px}#atelier section:nth-of-type(2) button{font-size:13px;padding:0}
+ #atelier .primary{padding:12px}
+ header{font-size:14px;padding:5px 8px}header button{font-size:12px;padding:7px}
+ header small{display:none}
+}
+
+
+#book.underlay .leather{display:block!important;background:var(--coverColor);opacity:var(--opened)}#book.underlay .leather:before{border-color:#efd1aa77}
+
+@media(max-width:760px),(max-aspect-ratio:1/1){#atelier{height:340px}#atelier .roles{grid-column:1/3}header button{font-size:11px;padding:8px 5px}}
+#stage:has(.management){touch-action:pan-y}#atelier .roles button{white-space:nowrap}#atelier section:nth-of-type(2) button{font-size:12px;word-break:keep-all}
+/* ---------- 대시보드와 이어지는 부분 ---------- */
+[hidden]{display:none!important}
+#home{position:fixed;right:18px;top:16px;z-index:40;background:#fffae9;border:1px solid #80613b35;border-radius:30px;padding:12px 18px;min-height:44px;font:bold 15px sans-serif;box-shadow:0 2px 8px #2915084d}
+body:not(:has(#atelier:not([hidden]))) #home{display:none}
+#wait{position:fixed;inset:0;z-index:60;display:grid;place-content:center;gap:18px;justify-items:center;font:24px h;background:#d5bfa1}#wait button{font:bold 15px sans-serif;background:#fffae9;border-radius:30px;padding:12px 20px}
+.entries .entry .primary{padding:9px 12px}
+#atelier .primary{min-height:48px}
+#atelier .roles:empty{display:none}
+#ops p{line-height:1.6;margin:12px 0}
+#identity{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px),(max-aspect-ratio:1/1){#home{right:10px;top:10px;padding:9px 14px}#identity{display:block;font-size:14px;max-width:44vw}body.solo #atelier{height:288px}header button{min-height:38px}}
+@media(max-width:760px),(max-aspect-ratio:1/1){body:not(.solo) #identity{display:none}}
+/* 둘러볼 역할이 네 가지라 좁은 화면에서는 표지에서만 골라요 */
+@media(max-width:760px){header .roles{display:none}header>div:last-child{margin-left:auto}#atelier .roles button{padding:9px 4px;font-size:13px}}
+@media(min-width:761px){#atelier .roles button{padding:9px 4px;font-size:13px}}

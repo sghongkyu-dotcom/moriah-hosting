@@ -5,19 +5,22 @@ import { pics, PIC, show, practice, shift, WK, $, say, draw } from './notebook.j
 import { cover, picker, applyDesign } from './design.js';
 import { applyLook, looks } from './themes.js';
 import { start, end, paint as today, hugs, onPhoto } from './today.js';
+import { source, refresh as diary } from './diary.js';
 import { url, pick } from './photo.js';
 import { calendar } from './cal.js';
 import { leaders } from './care.js';
 import { team } from './team.js';
+import { MIN, isMin } from './setup.js';
+import { tidy } from './serve.js';
 
 /* 학생으로 가입한 기기에서는 체험판도 열지 않아요 */
 try { if (JSON.parse(localStorage.getItem('moriahMe') || '{}').role === '학생') location.replace('/notebook/'); } catch (_) {}
 const Q = new URLSearchParams(location.search), inside = Q.has('in') && window.parent !== window;
 /* 초등부 선생님들. 부장 화면의 ‘선생님 관리’에서 승인하면 반이 하나씩 늘어요 */
 const ROOMS = { d4: Object.fromEntries(['소망반', '믿음반', '사랑반', '은혜반'].map((n, i) => ['c' + i, { n, o: i }])) };
-const crew0 = () => ({ mem: { u0: { n: '한결', r: 't', d: 'd4', c: '소망반', k: 'c0', f: 13 }, u1: { n: '온유', r: 't', d: 'd4', c: '믿음반', k: 'c1', f: 16 }, u2: { n: '다온', r: 't', d: 'd4', c: '사랑반', k: 'c2', f: 15 } }, apply: { u3: { n: '새봄', r: 't', d: 'd4', c: '은혜반', f: 16, t: 1 } }, pre: { p1: { n: '새봄', c: '은혜반', k: 'c3' }, p2: { n: '나린', c: '보조 교사' } } });
+const crew0 = () => ({ mem: { u0: { n: '한결', r: 't', d: 'd4', c: '소망반', k: 'c0', f: 13 }, u1: { n: '온유', r: 't', d: 'd4', c: '믿음반', k: 'c1', f: 16 }, u2: { n: '다온', r: 't', d: 'd4', c: '사랑반', k: 'c2', f: 15 }, u9: { n: '나린', r: 't', d: 'd4', c: MIN, f: 14 } }, apply: { u3: { n: '새봄', r: 't', d: 'd4', c: '은혜반', f: 16, t: 1 } }, pre: { p1: { n: '새봄', c: '은혜반', k: 'c3' }, p2: { n: '이레', c: MIN } } });
 let crew = crew0(), T = [];
-const seats = () => { T = Object.entries(crew.mem).map(([u, a]) => ({ n: a.n + ' 선생님', c: a.c, f: a.f })); T.forEach((_, i) => { if (S.subs[i] == null) { S.subs[i] = false; S.les[i] = JSON.parse(JSON.stringify(S.les[0])); } }); };
+const seats = () => { const was = T; T = Object.entries(crew.mem).sort((x, y) => isMin(x[1]) - isMin(y[1])).map(([u, a]) => ({ u, n: a.n + ' 선생님', c: a.c, f: a.f, m: isMin(a) ? 1 : 0 })); if (was.length) S.tv.forEach(v => { v.k = T.findIndex(t => t.u === was[v.k]?.u); }); T.forEach((t, i) => { if (t.m) return; if (S.subs[i] == null) { S.subs[i] = false; S.les[i] = JSON.parse(JSON.stringify(S.les[0])); } }); };
 const tm = team({ d: () => 'd4', rooms: () => ROOMS, mem: () => crew.mem, ask: () => crew.apply, pre: () => crew.pre, rename: () => true, face: (u, f) => f, link: () => say('체험판에서는 초대 링크를 복사하지 않아요'), save: async up => { Object.entries(up).forEach(([p, v]) => { const [a, b, c] = p.split('/'); const f = p.split('/')[3]; if (a === 'room') { ROOMS.d4[c].n = v; return; } if (a === 'dept') return; const id = a === 'pre' ? c : b; if (a === 'mem' && c) { crew.mem[b].c = v; return; } if (f) { crew.pre[c].c = v; return; } if (v) crew[a][id] = v; else delete crew[a][id]; }); seats(); setTimeout(() => show({ T, S })); } });
 
 /* ---------- 예시 자료 ---------- */
@@ -32,6 +35,8 @@ function sample() {
   S.subs = [false, true, true]; S.les = [0, 1, 2].map(() => JSON.parse(JSON.stringify(S.les[0])));
   return S;
 }
+/* 사역교사가 적은 글 (serve.js) */
+const serving = () => { const [a, b] = shift([{ d: '2026-12-06' }, { d: '2026-12-20' }]).map(x => x.d); return { ...practice(), kids: [], visits: [], pr: [], cd: {}, my: tidy({ v: '서로 사랑으로 섬기라', g: '먼저 웃으며 인사하기', d: ['찬양', '간식'], l: [{ i: 'l1', t: '새 찬양 악보 챙기기' }, { i: 'l2', t: '주일 간식 주문하기' }, { i: 'l3', t: '마이크 건전지 바꾸기', on: 1 }], p: [{ i: 'p1', d: b, m: '새 학기를 준비하는 선생님들에게 힘을 주세요' }, { i: 'p2', d: a, m: '발표회를 기쁘게 마치도록', ok: b }] }) }; };
 const rep = (enr, h, on, sv, tv, care, un) => ({ d: WK, enr, h, on, sv, tv, care, un });
 const REPS = [rep(12, [9, 10, 8, 10, 11, 10], 0, 4, 2, 1, 0), rep(15, [12, 11, 13, 12, 12, 13], 1, 5, 2, 1, 1), rep(18, [14, 15, 13, 16, 15, 16], 0, 6, 3, 2, 0), rep(21, [16, 17, 17, 15, 18, 17], 1, 7, 2, 2, 1), null, rep(24, [17, 18, 16, 18, 17, 19], 2, 8, 3, 4, 2), null];
 function events() {   // 언제 열어도 이번 달과 다음 달에 일정이 보이도록 오늘을 기준으로 잡아요
@@ -56,20 +61,22 @@ function memos() {
 const mine = {}, NOTE = '체험판이라 사진은 어디에도 저장되지 않고, 창을 닫으면 사라져요.';
 const photo = async (i, n) => { const v = await pick({ title: n + ' 사진', note: NOTE, has: !!PIC[i] }); if (v === undefined) return false; pics({ ...PIC, [i]: url(v) }); draw(); say(v ? n + ' 사진을 넣었어요' : '사진을 지웠어요'); return true; };
 onPhoto(async () => { const v = await pick({ title: '내 프로필 사진', note: NOTE, has: !!mine[role] }); if (v === undefined) return; mine[role] = url(v); if (role === 't') crew.mem.u0.f = mine.t || 13; open(role); say(v ? '프로필 사진을 바꿨어요' : '사진을 지웠어요'); });
-let S = sample(), days = events(), notes = memos(), role = '';
-const NAME = { t: '교사', h: '부장', c: '교육위원회' };
+let S = sample(), Sm = serving(), days = events(), notes = memos(), role = '';
+const NAME = { t: '담임교사', m: MIN, h: '부장·간사', c: '교육위원회' };
 const cal = calendar({ data: () => days, denied: () => false, me: () => ({ n: '체험', d: role === 'c' ? '' : 'd4', board: role === 'c' }), save: async up => { Object.entries(up).forEach(([p, v]) => { const [s, id] = p.split('/'); days[s] = days[s] || {}; if (v) days[s][id] = v; else delete days[s][id]; }); } });
 const lead = leaders({ data: () => notes, people: () => PEOPLE, face: (u, f) => f, me: () => ({ id: 'me', n: '나루' }), now: () => Date.now(), save: async (id, o) => { if (o) notes[id] = o; else delete notes[id]; } });
+source({ days: () => days, crew: () => ({ rooms: ROOMS, d: 'd4', mem: crew.mem, ask: crew.apply, face: (u, f) => f }), notes: () => notes, people: () => PEOPLE, face: (u, f) => f, roles: Object.entries(NAME), role: r => { open(r); diary(); } });
 const hint = () => {
-  const x = { t: S.subs[0] ? '제출했어요! 이제 ‘부장’을 누르면 방금 적은 출결이 보여요.' : '출결을 눌러 보고 부장님께 제출해 보세요.', h: S.rep ? '보고했어요! ‘교육위원회’를 누르면 초등부 숫자가 보여요.' : '반마다 모인 출결을 보고 교육위원회에 보고해 보세요.', c: '부서별 숫자를 보고, 위원회 일정과 부장님, 간사님을 돌본 기록도 적어 보세요.' }[role];
+  const x = { t: S.subs[0] ? '제출했어요! 이제 ‘부장·간사’를 누르면 방금 적은 출결이 보여요.' : '출결을 눌러 보고 부장님께 제출해 보세요.', h: S.rep ? '보고했어요! ‘교육위원회’를 누르면 초등부 숫자가 보여요.' : '반마다 모인 출결을 보고 교육위원회에 보고해 보세요.', m: '반을 맡지 않는 선생님의 개인 수첩이에요. 할 일과 기도 제목을 적어 보세요.', c: '부서별 숫자를 보고, 위원회 일정과 부장님, 간사님을 돌본 기록도 적어 보세요.' }[role];
   if ($('dmh').textContent !== x) $('dmh').textContent = x;
   document.querySelectorAll('[data-r]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.r === role); b.classList.toggle('nxt', (role === 't' && S.subs[0] && b.dataset.r === 'h') || (role === 'h' && !!S.rep && b.dataset.r === 'c')); });
 };
 function open(r) {
-  role = r; $('dlg').open && $('dlg').close(); $('who').textContent = r === 'c' ? '교육위원회' : r === 'h' ? '초등부 부장' : '초등부 소망반';
+  role = r; $('dlg').open && $('dlg').close(); $('who').textContent = r === 'c' ? '교육위원회' : r === 'h' ? '초등부 부장' : r === 'm' ? '초등부 ' + MIN : '초등부 소망반';
   const reps = REPS.map((x, i) => i === 4 ? S.rep : x);
   end(); start(r); paint(); tab('now');
-  seats(); if (r === 'h') { tm.reset(); hugs(S.cd ? Object.entries(S.cd).filter(([, c]) => c.s).slice(-1).map(([a, c]) => ({ i: 0, n: T[0].n, c: T[0].c, f: T[0].f, o: { ...c.s, a } })) : [], true); }
+  seats(); if (r === 'm') { const a = crew.mem.u9; show({ S: Sm, fresh: true, DEPT: '초등부', T: [{ n: a.n + ' 선생님', c: MIN, f: mine.m || a.f }], REPS: reps, ME: { r: 't', n: a.n }, CTX: { demo: 1, save: v => { Sm = v; }, hy: today, tab } }); cal.stop(); cal.start(); hint(); return scrollTo(0, 0); }
+  if (r === 'h') { tm.reset(); hugs(S.cd ? Object.entries(S.cd).filter(([, c]) => c.s).slice(-1).map(([a, c]) => ({ i: 0, n: T[0].n, c: T[0].c, f: T[0].f, o: { ...c.s, a } })) : [], true); }
   // save 는 화면의 안내 글만 바꿔요. 저장하는 곳은 없어요
   show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r, f: mine[r] || (r === 'h' ? 15 : 20), n: r === 't' ? crew.mem.u0.n : r === 'h' ? '가온' : '나루' }, CTX: { demo: 1, photo, save: v => { S = v; hint(); }, team: r === 'h' ? tm : null, hy: today, tab } });
   if (r === 'c') lead.reset(); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
@@ -87,7 +94,7 @@ $('demo').innerHTML = `<div class="w"><p><b>체험판</b><span>적은 내용은 
 $('demo').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.r) open(b.dataset.r);
-  else if ('r0' in b.dataset) { S = sample(); days = events(); notes = memos(); crew = crew0(); pics({}); ['t', 'h', 'c'].forEach(k => delete mine[k]); open(role); say('처음 모습으로 되돌렸어요'); }
+  else if ('r0' in b.dataset) { T = []; S = sample(); Sm = serving(); days = events(); notes = memos(); crew = crew0(); pics({}); ['t', 'm', 'h', 'c'].forEach(k => delete mine[k]); open(role); say('처음 모습으로 되돌렸어요'); }
   else if (inside) window.parent.postMessage('tn-demo-exit', location.origin);
   else location.href = './';
 };
