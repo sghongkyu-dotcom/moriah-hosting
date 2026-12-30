@@ -27,7 +27,8 @@ function plans(board) {
   for (let y = +from.slice(0, 4); y <= +to.slice(0, 4); y++) { const { H, C } = special(y); [H, C].forEach(o => vals(o).forEach(([n, t]) => { if (n >= a && n <= b) (hol[iso(+n)] ||= []).push(...t); })); }
   return { ev, hol, from, to };
 }
-const base = (k, title, owner, group, dept) => ({ k, title, owner, group, dept, key: SRC.id() ? hash(SRC.id()) : '', year: String(new Date(Date.parse(TODAY) + 14 * DAY).getUTCFullYear()), today: TODAY, sun: SUN, roles: SRC.roles, first: SRC.first() === 'd' ? 1 : 0, deco: String(SRC.deco() || ''), pens: SRC.cal()?.scopes() || [], ...plans(k === 'c' && $('bt').querySelector('[data-g="tab:plan"],[data-b="plan"]')) });
+/* 표지의 큰 글씨는 누구나 '교사수첩'이고, 아래 작은 글씨(owner)에 소속과 이름을 넣어요 */
+const base = (k, owner, group, dept) => ({ k, title: '교사수첩', owner, group, dept, key: SRC.id() ? hash(SRC.id()) : '', year: String(new Date(Date.parse(TODAY) + 14 * DAY).getUTCFullYear()), today: TODAY, sun: SUN, roles: SRC.roles, first: SRC.first() === 'd' ? 1 : 0, deco: String(SRC.deco() || ''), pens: SRC.cal()?.scopes() || [], ...plans(k === 'c' && $('bt').querySelector('[data-g="tab:plan"],[data-b="plan"]')) });
 
 /* 오늘 마음. s: 기도를 부탁했는지, new: 부탁한 뒤에 바뀌었는지 */
 const feeling = S => { const c = S.cd?.[TODAY]; return c ? { f: c.f, m: c.m || '', s: c.s ? 1 : 0, new: c.s && (c.s.f !== c.f || c.s.m !== (c.m || '')) ? 1 : 0 } : null; };
@@ -37,7 +38,7 @@ const VIEW = {
   t({ S, U, K, T, DEPT, un, W, fk }) {
     const me = T[U.me], id = new Set(K.map(k => k.id)), N = i => K.find(k => k.id === i), log = S.cd && vals(S.cd).sort((a, b) => a[0] < b[0] ? 1 : -1);
     return {
-      ...base('t', '교사 수첩', `${me.c} · ${me.n}`, me.c, `${DEPT} ${me.c}`), cls: me.c, name: me.n, img: src(me.f), body: body(me.f), sent: !!S.subs[U.me],
+      ...base('t', `${DEPT} ${me.c} · ${me.n}`, me.c, `${DEPT} ${me.c}`), cls: me.c, name: me.n, img: src(me.f), body: body(me.f), sent: !!S.subs[U.me],
       kids: K.map(k => ({ id: k.id, n: k.n, img: src(fk(k)), body: body(k.a || [12, 10, 17, 14, 9, 11][(k.f || 0) % 6]), h: k.h || '', w: k.w || '' })),
       un: un.map(x => ({ n: x.k.n, w: x.n })), week: W.map(x => ({ id: x.k.id, n: x.k.n, img: src(fk(x.k)), why: x.R.join(', '), on: !!x.on, done: !!S.done[x.k.id] })),
       visits: sort(S.visits.filter(v => id.has(v.k))).slice(0, 80).map(v => ({ i: v.id, n: N(v.k).n, d: v.d, t: v.t, m: v.m || '', x: v.n || '', s: v.s ? 1 : 0 })),
@@ -49,7 +50,7 @@ const VIEW = {
   m({ S, U, T, DEPT }) {
     const me = T[U.me], my = S.my, log = S.cd && vals(S.cd).sort((a, b) => a[0] < b[0] ? 1 : -1);
     return {
-      ...base('m', '사역교사 수첩', `${DEPT} · ${me.n}`, DEPT, DEPT), name: me.n, img: src(me.f), body: body(me.f), mine: 'd' + DS.indexOf(DEPT), write: true, my: my ? { v: my.v, g: my.g, d: my.d, all: [...DUTY, ...my.d.filter(x => !DUTY.includes(x))], l: my.l.map(x => ({ i: x.i, t: x.t, on: x.on })), p: my.p.map(x => ({ i: x.i, d: x.d, m: x.m, ok: x.ok })) } : null,
+      ...base('m', `${DEPT} · ${me.n}`, DEPT, DEPT), name: me.n, img: src(me.f), body: body(me.f), mine: 'd' + DS.indexOf(DEPT), write: true, my: my ? { v: my.v, g: my.g, d: my.d, all: [...DUTY, ...my.d.filter(x => !DUTY.includes(x))], l: my.l.map(x => ({ i: x.i, t: x.t, on: x.on })), p: my.p.map(x => ({ i: x.i, d: x.d, m: x.m, ok: x.ok })) } : null,
       feel: log ? log.slice(0, 60).map(([d, c]) => ({ d, f: c.f, m: c.m || '', s: c.s ? 1 : 0 })) : null, mood: feeling(S),
     };
   },
@@ -57,7 +58,7 @@ const VIEW = {
     const has = k => HT.some(x => x[0] === k), care = has('care'), write = !sec, me = ME.t || '부장님', X = has('team') ? SRC.crew() : null, K = i => S.kids.find(k => k.id === i), P = X && roomsOf(X.rooms, X.d), at = c => T[c] ? T[c].c : '';
     const boss = c => X && vals(X.mem).filter(([, a]) => a.r === 't' && (a.k ? a.k === c[0] : a.c === c[1].n)).map(([, a]) => a.n + ' 선생님').join(', '), NAME = { t: '교사', s: '간사', h: '부장', p: '담당교역자' };
     return {
-      ...base('h', { 간사님: '간사 수첩', 담당교역자님: '교역자 수첩' }[me] || '부장 수첩', `${DEPT} · ${ME.n} ${me}`, DEPT, DEPT), name: `${ME.n} ${me}`, body: body(ME.f), care, team: !!X, write, how: ways('ht'), say: { m: words('ph') }, same: !!same, sent: !!S.rep, count: S.kids.filter(k => k.c >= 0).length, crew: T.length, mine: 'd' + DS.indexOf(DEPT),
+      ...base('h', `${DEPT} · ${ME.n} ${me}`, DEPT, DEPT), name: `${ME.n} ${me}`, body: body(ME.f), care, team: !!X, write, how: ways('ht'), say: { m: words('ph') }, same: !!same, sent: !!S.rep, count: S.kids.filter(k => k.c >= 0).length, crew: T.length, mine: 'd' + DS.indexOf(DEPT),
       rooms: C.map((c, i) => ({ c: c.c, n: T[i].n, img: src(T[i].f), body: body(T[i].f), sub: !!S.subs[i], enr: c.enr, here: S.subs[i] ? c.h[5] : 0, on: S.subs[i] ? c.on : 0, rec: c.enr - due[i], kids: S.kids.filter(k => k.c === i).map(k => ({ n: k.n, w: k.w || '', img: src(fk(k)) })) })),
       far: [...far].sort((a, b) => !!a.v - !!b.v || b.n - a.n).map(x => ({ n: x.k.n, c: at(x.i), w: x.n, ok: !!x.v, img: src(fk(x.k)) })),
       people: care ? T.map((t, i) => ({ n: t.n, w: t.c, img: src(t.f), last: L[i], gap: gap(L[i]) })) : [],
@@ -78,7 +79,7 @@ const VIEW = {
     const M = new Map(), nk = o => [o.d, o.r, String(o.n).replace(/\s/g, '')].join('|'), pen = SRC.lead(), notes = ld ? vals(SRC.notes()).map(([i, o]) => ({ ...o, i })).sort((a, b) => b.a.localeCompare(a.a) || b.at - a.at) : [];
     if (ld) { vals(SRC.people()).forEach(([u, p]) => { if (RN[p.r]) M.set(nk(p), { ...p, img: src(SRC.face?.(u, p.f) ?? p.f) }); }); notes.forEach(o => { if (!M.has(nk(o))) M.set(nk(o), { n: o.n, d: o.d, r: o.r, img: src(13) }); }); }
     return {
-      ...base('c', '교육위원회 수첩', '교육위원회' + (ME.n ? ` · ${ME.n} 위원님` : ''), '교육위원회', '교육위원회'), name: ME.n ? ME.n + ' 위원님' : '위원님', mine: '', plan: tab('plan'), ld, write: ld, top: tab('ask'), wait: A.P,
+      ...base('c', '교육위원회' + (ME.n ? ` · ${ME.n} 위원님` : ''), '교육위원회', '교육위원회'), name: ME.n ? ME.n + ' 위원님' : '위원님', mine: '', plan: tab('plan'), ld, write: ld, top: tab('ask'), wait: A.P,
       mates: vals(SRC.people()).filter(([, p]) => p.r === 'c').sort((a, b) => String(a[1].n).localeCompare(b[1].n, 'ko')).map(([u, p]) => ({ k: hash(u), n: p.n, w: '교육위원회', img: src(SRC.face?.(u, p.f) ?? p.f) })),
       rows: R.map(r => r.wait ? { d: r.d, wait: 1, old: r.old || '' } : { d: r.d, enr: r.enr, here: r.h[5], sv: r.sv, tv: r.tv, care: r.care, un: r.un, was: r.h[4] }), text: $('copy').words?.() || '',
       sums: [0, 1, 2, 3, 4, 5].map(i => R.reduce((s, r) => s + ((r.h || [])[i + (r.old ? ago(r.old) : 0)] || 0), 0)), days: [5, 4, 3, 2, 1, 0].map(n => { const [, m, d] = iso(num(SUN) - 7 * n).split('-'); return `${+m}/${+d}`; }),
