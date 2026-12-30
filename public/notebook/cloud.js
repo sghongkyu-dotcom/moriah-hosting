@@ -13,6 +13,7 @@ import { calendar } from './cal.js';
 import { leaders } from './care.js';
 import { team as crew } from './team.js';
 import { scene, high, layer, pause, flip } from './scene.js';
+import { music } from './music.js';
 import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=488';
 
 const CFG = { apiKey: 'AIzaSyBBi4knpiuJzxgm_LuTi2n7-28bNEjmA7o', authDomain: 'sipuna-moriah.firebaseapp.com', databaseURL: 'https://sipuna-moriah-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'sipuna-moriah', appId: '1:326714319977:web:3693c5c6962a0f5687eef8' };
@@ -433,6 +434,6 @@ if (window.top !== window) document.head.insertAdjacentHTML('beforeend', '<style
       const old = DS.join('|'); DS.splice(0, DS.length, ...Array.from(now, n => n || ''));
       if (old !== DS.join('|') && user) { if (form && $('af')) { keep(); applyForm(); } else if (isTop && tool) { draw(); if (tab === 'set') tool.refresh(); } else if (opened) route(); cal.refresh(); }
       if (!user && $('box').querySelector('[data-g=google]')) login(); if (isAdmin) admin(); }, () => {});
-    Au.onAuthStateChanged(auth, take);
+    Au.onAuthStateChanged(auth, take); music({ D, db });
   } catch (e) { console.warn(e); gate('<h1>수첩을 열지 못했어요</h1><p class="lead">인터넷 연결을 확인하고 새로고침해 주세요.</p>'); }
 })();

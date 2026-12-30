@@ -1,0 +1,23 @@
+/* 수첩을 쓰는 동안의 레코드 노래 (에뮬레이터 필요, 유튜브는 흉내). node music.cjs */
+const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const P=path.join(__dirname,'../../../public'),mt={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp'};
+http.createServer((q,r)=>{let f=P+decodeURI(q.url.split('?')[0]);if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});r.end(b)})}).listen(5071);
+const NS='sipuna-moriah-default-rtdb',adm=(m,p,v)=>fetch(`http://127.0.0.1:9000/${p}.json?ns=${NS}`,{method:m,headers:{Authorization:'Bearer owner'},body:JSON.stringify(v)}).then(r=>r.json());let bad=0;const ok=(c,...m)=>{console.log(c?'통과':'실패',...m);if(!c)bad++};
+const YT=`window.YT={Player:function(el,o){const f=document.createElement('iframe');f.srcdoc='x';el.replaceWith(f);const me=this;let s=-1,m=o.playerVars.mute;const set=x=>{s=x;setTimeout(()=>o.events.onStateChange({data:x,target:me}),20)};Object.assign(me,{mute(){m=1},unMute(){m=0},setVolume(){},seekTo(){},destroy(){s=-9},pauseVideo(){set(2)},playVideo(){set(1)},loadVideoById(){set(1)}});window.__yt={get on(){return s===1&&!m},get s(){return s}};setTimeout(()=>o.events.onReady({target:me}),100)}};onYouTubeIframeAPIReady()`;
+(async()=>{const b=await chromium.launch(),c=await b.newContext({viewport:{width:1100,height:800}});
+await c.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'text/javascript',path:__dirname+'/node_modules/firebase/'+path.basename(r.request().url())}));await c.route('**/iframe_api',r=>r.fulfill({contentType:'text/javascript',body:YT}));
+// 화면을 누르기 전에는 소리를 막는 브라우저를 흉내 내요
+await c.addInitScript(()=>{window.AudioContext=class{constructor(){this.state='suspended'}close(){}};Object.defineProperty(navigator,'userActivation',{value:{get hasBeenActive(){return !!window.__hit}}});addEventListener('pointerdown',()=>{window.__hit=1},true)});
+await adm('PUT','tn',null);await adm('PUT','records',{seeded:true,albums:{a:{t:'시험 앨범',a:'x',g:'praise',jk:'ReJAU2mXm8w',tr:[{v:'ReJAU2mXm8w',n:'하나'},{v:'sme8N2pzRx8',n:'둘'}]}}});
+const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>ok(false,'오류',e.message));const U='http://localhost:5071/notebook/',on=f=>(f||p).evaluate(()=>!!window.__yt?.on),card=f=>(f||p).evaluate(()=>{const e=document.getElementById('tNow');return e&&!e.hidden?e.className+'|'+e.innerText.replace(/\n/g,' '):''}),W=ms=>p.waitForTimeout(ms);
+await p.goto(U);await p.waitForSelector('[data-g=google]');await W(700);ok(!await card(),'로그인 전에는 창이 없음');
+const id=await p.evaluate(async()=>{await testLogin('music','한결');return uidNow()});await adm('PUT','tn/dept/d4/'+id,{n:'한결',c:'소망반',f:13});await adm('PUT','tn/mem/'+id,{n:'한결',r:'t',d:'d4',c:'소망반',f:13});await p.waitForSelector('#yb h1');await W(1500);
+ok(/fold/.test(await card())&&!await on(),'열리면 음반만 보이고, 누르기 전에는 소리 없음');await p.mouse.click(600,4);await W(500);ok(await on(),'누르면 바로 나옴',await card());
+await p.evaluate(()=>document.querySelector('#tNow .rpDisc').click());ok(!/fold/.test(await card())&&/시험 앨범/.test(await card()),'펼치기');await p.click('#tNow [data-k=ej]');await W(400);ok(!await on()&&/fold/.test(await card()),'끄기');
+await p.reload();await p.waitForSelector('#yb h1');await W(800);await p.mouse.click(600,4);await W(800);ok(!await on()&&await card(),'껐으면 다시 열어도 조용함');
+await p.evaluate(()=>document.querySelector('#tNow .rpDisc').click());await p.click('#tNow [data-k=pp]');await W(900);ok(await on(),'다시 켜기');
+await p.evaluate(()=>document.getElementById('out').click());await p.waitForFunction(()=>document.body.dataset.v==='gate');await W(700);ok(!await on()&&!await card(),'로그아웃하면 멈춤');
+// 타운 안에서 겹쳐 열 때
+const q=await c.newPage();await q.goto(U);await q.waitForSelector('[data-g=google]');await q.evaluate(async()=>{await testLogin('music','한결')});await q.waitForSelector('#yb h1');
+await q.goto(U+'cal.js');await q.setContent('<iframe id=a src="/notebook/" style="width:900px;height:600px"></iframe>');let f=await(await q.$('#a')).contentFrame();await f.waitForSelector('#yb h1');await q.waitForTimeout(1000);await q.mouse.click(500,15);await q.waitForTimeout(700);ok(await on(f),'타운 안에서 열어도 나옴');
+await q.setContent('<iframe id=a data-cd=1 src="/notebook/" style="width:900px;height:600px"></iframe>');f=await(await q.$('#a')).contentFrame();await f.waitForSelector('#yb h1');await q.waitForTimeout(1000);await q.mouse.click(500,15);await q.waitForTimeout(700);ok(!await on(f)&&await card(f),'타운에서 CD를 듣는 중이면 겹치지 않음');
+console.log(bad?'실패 '+bad:'모두 통과');process.exit(bad?1:0)})().catch(e=>{console.log('멈춤',e.message);process.exit(1)});

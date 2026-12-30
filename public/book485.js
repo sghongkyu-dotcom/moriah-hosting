@@ -3,7 +3,7 @@
 const ROLES = ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'];
 const $ = id => document.getElementById(id);
 
-export function initBook({ net, app, ME, ask }) {
+export function initBook({ net, app, ME, ask, busy }) {
   const st = document.createElement('style');
   st.textContent = '#mMenu #mBook{grid-column:1/-1;background:rgba(255,214,120,.2)}#mBook[hidden],#bagBook[hidden]{display:none}'
     + '#bagBook{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px 4px;padding:12px 14px;border:1px solid #e3d3a8;border-radius:14px;background:#fff6dd;color:#3a3222;font:inherit;text-align:left;cursor:pointer}#bagBook span{font-size:26px}#bagBook b{display:block;font-size:15px}#bagBook i{font-style:normal;font-size:12.5px;color:#6d6246}'
@@ -33,7 +33,7 @@ export function initBook({ net, app, ME, ask }) {
     if (!state) return;   // 학생에게는 열리지 않아요
     $('mMenu').classList.remove('open'); if (ME.open) ME.close();
     if (!isGoogle()) { app.menuOpen = false; if (await ask('교사 수첩은 구글 로그인이 필요해요.\n시작 화면으로 가서 로그인할까요?', { ok: '시작 화면으로', no: '나중에' })) location.reload(); return; }
-    const f = document.createElement('iframe'); f.src = '/notebook/'; f.title = '교사 수첩'; box.append(f); box.classList.add('show'); app.menuOpen = true; box.querySelector('button').focus();
+    const f = document.createElement('iframe'); f.src = '/notebook/'; f.title = '교사 수첩'; if (busy?.()) f.dataset.cd = '1';   /* v493: 타운에서 CD나 예배 소리가 나는 중이면 수첩 노래는 쉬어요 */ box.append(f); box.classList.add('show'); app.menuOpen = true; box.querySelector('button').focus();
   }
   function close() { box.querySelector('iframe')?.remove(); box.classList.remove('show'); app.menuOpen = false; refresh(); }
 
