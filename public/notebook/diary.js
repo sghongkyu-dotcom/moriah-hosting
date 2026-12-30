@@ -107,7 +107,7 @@ export const writing = () => !!frame && typing;
 export const hook = f => { act = f; };
 export function openDiary() {
   if (frame || !A) return; frame = document.createElement('iframe'); frame.id = 'dyf'; frame.title = '3D 다이어리'; frame.src = 'diary/index.html'; live = typing = false; sent = '';
-  [...document.body.children].forEach(e => { if (!e.inert && e.tagName !== 'DIALOG' && e.tagName !== 'SCRIPT') { e.inert = true; e.dataset.dy = ''; } });
+  [...document.body.children].forEach(e => { if (!e.inert && e.id !== 'tNow' && e.tagName !== 'DIALOG' && e.tagName !== 'SCRIPT') { e.inert = true; e.dataset.dy = ''; } });   // 음악 재생 창은 다이어리 위에서도 눌려요
   document.body.append(frame); document.body.classList.add('dmo'); frame.focus(); history.pushState({ diary: 1 }, '');   // 휴대폰의 뒤로 가기로도 나올 수 있어요
   slow = setTimeout(() => quit('다이어리를 여는 데 너무 오래 걸려서 대시보드로 돌아왔어요'), 45000);
 }
