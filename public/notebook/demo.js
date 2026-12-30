@@ -66,7 +66,13 @@ const NAME = { t: '담임교사', m: MIN, h: '부장·간사', c: '교육위원�
 const cal = calendar({ data: () => days, denied: () => false, me: () => ({ n: '체험', d: role === 'c' ? '' : 'd4', board: role === 'c' }), save: async up => { Object.entries(up).forEach(([p, v]) => { const [s, id] = p.split('/'); days[s] = days[s] || {}; if (v) days[s][id] = v; else delete days[s][id]; }); } });
 const lead = leaders({ data: () => notes, people: () => PEOPLE, face: (u, f) => f, me: () => ({ id: 'me', n: '나루' }), now: () => Date.now(), save: async (id, o) => { if (o) notes[id] = o; else delete notes[id]; } });
 let firstView = '';
-source({ cal: () => cal.pen, lead: () => lead.pen, first: () => firstView, setFirst: v => { firstView = v; }, days: () => days, crew: () => ({ rooms: ROOMS, d: 'd4', mem: crew.mem, ask: crew.apply, face: (u, f) => f }), notes: () => notes, people: () => PEOPLE, face: (u, f) => f, roles: Object.entries(NAME), role: r => { open(r); diary(); } });
+/* 체험판 다이어리에 미리 붙여 둔 스티커. 모양은 diary/stickers.js 의 deco 와 같아요 */
+let deco = JSON.stringify({ at: 1, k: 'bear', s: {
+  tc: [['t-gingham', 640, 60, 330, -5], ['bunny', 860, 668, 150, 7], ['w-today', 800, 118, 260, 6], ['daisy', 128, 200, 150, -8], ['heart', 905, 560, 88, 14]],
+  't-1:0': [['t-dot', 815, 40, 260, 7], ['bearhead', 890, 905, 170, 8]], 't0:0': [['bearhi', 880, 105, 150, 6]], 't0:1': [['cherry', 905, 70, 130, 10]], 't2:0': [['w-pray', 800, 78, 260, 5]], 't3:0': [['sun', 890, 90, 140, 8]],
+  hc: [['w-bless', 780, 112, 270, 6], ['church', 860, 660, 190, 5], ['tulip', 122, 205, 130, -8]], 'h-1:0': [['dove', 870, 80, 190, 4]], 'h0:0': [['w-thanks', 810, 72, 240, 5]],
+  mc: [['w-joy', 830, 160, 200, 9], ['sheep', 850, 660, 180, 6], ['clover', 125, 205, 130, -10]], 'm-1:0': [['cocoa', 880, 85, 145, 6]], cc: [['cross', 860, 655, 130, 8], ['crown', 830, 120, 170, 8], ['sunflower', 125, 205, 140, -8]], 'c-1:0': [['star', 895, 80, 120, 10]] } });
+source({ cal: () => cal.pen, lead: () => lead.pen, first: () => firstView, setFirst: v => { firstView = v; }, deco: () => deco, setDeco: v => { deco = v; }, days: () => days, crew: () => ({ rooms: ROOMS, d: 'd4', mem: crew.mem, ask: crew.apply, face: (u, f) => f }), notes: () => notes, people: () => PEOPLE, face: (u, f) => f, roles: Object.entries(NAME), role: r => { open(r); diary(); } });
 const hint = () => {
   const x = { t: S.subs[0] ? '제출했어요! 이제 ‘부장·간사’를 누르면 방금 적은 출결이 보여요.' : '출결을 눌러 보고 부장님께 제출해 보세요.', h: S.rep ? '보고했어요! ‘교육위원회’를 누르면 초등부 숫자가 보여요.' : '반마다 모인 출결을 보고 교육위원회에 보고해 보세요.', m: '반을 맡지 않는 선생님의 개인 수첩이에요. 할 일과 기도 제목을 적어 보세요.', c: '부서별 숫자를 보고, 위원회 일정과 부장님, 간사님을 돌본 기록도 적어 보세요.' }[role];
   if ($('dmh').textContent !== x) $('dmh').textContent = x;

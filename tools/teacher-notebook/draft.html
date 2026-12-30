@@ -254,7 +254,7 @@ function draw(){
  const W=DAYS.map((_,i)=>(i<5?R:G).reduce((s,r)=>s+r.h[i],0)),mx=Math.max(...W);
  $('cols').innerHTML=W.map((v,i)=>`<div class="${i===5&&!S.rep?'part':''}">${v}<i style="height:${v/mx*165}px"></i><span>${DAYS[i]}</span></div>`).join('');$('cnote').textContent=S.rep?'':'빗금은 초등부를 아직 더하지 않은 수예요.';
  $('look').innerHTML=G.filter(r=>r.un).map(r=>`<div class="need"><p><b>${r.d}</b>에 2주 이상 못 온 친구가 ${r.care}명 있어요. 그중 ${r.un}명에게는 아직 안부를 전하지 못했어요.</p></div>`).join('')||none('오래 못 온 친구를 모두 만났어요.');
- $('copy').onclick=()=>{const x='[교육위원회 보고] 12월 27일 주일 (시연용 가상 자료)\n'+R.map(r=>r.wait?`${r.d}: 보고 전`:`${r.d}: 재적 ${r.enr}명, 출석 ${r.h[5]}명(온라인 ${r.on}명), 출석률 ${pct(r.h[5],r.enr)}%, 학생 심방 ${r.sv}번, 교사 심방 ${r.tv}번, 2주 이상 결석 ${r.care}명`).join('\n');navigator.clipboard.writeText(x).then(()=>say('보고 글을 복사했어요'),()=>say('이 브라우저에서는 복사할 수 없어요'))};
+ $('copy').words=()=>'[교육위원회 보고] 12월 27일 주일 (시연용 가상 자료)\n'+`전체: ${G.length}/${R.length}개 부서 보고, 재적 ${enr}명, 출석 ${att}명, 출석률 ${pct(att,enr)}%, 학생 심방 ${t(r=>r.sv)}번, 교사 심방 ${t(r=>r.tv)}번, 2주 이상 결석 ${t(r=>r.care)}명\n`+R.map(r=>r.wait?`${r.d}: 보고 전`:`${r.d}: 재적 ${r.enr}명, 출석 ${r.h[5]}명(온라인 ${r.on}명), 출석률 ${pct(r.h[5],r.enr)}%, 학생 심방 ${r.sv}번, 교사 심방 ${r.tv}번, 2주 이상 결석 ${r.care}명`).join('\n');$('copy').onclick=()=>{navigator.clipboard.writeText($('copy').words()).then(()=>say('보고 글을 복사했어요'),()=>say('이 브라우저에서는 복사할 수 없어요'))};
 }
 function view(){const h=location.hash.slice(1);document.body.dataset.v=['bag','teacher','head','board'].includes(h)?h:'bag'}
 addEventListener('hashchange',()=>{view();draw();scrollTo(0,0)});

@@ -6,7 +6,7 @@ const colors=['#63242e','#975638','#555b36','#617b92'],cords=[0x686332,0x41442a,
 let choice=[3,0,5]
 try{let stored=JSON.parse(localStorage.getItem('tn-diary-look:'+VM.key));if(VM.key&&stored?.length===3&&options.every((o,i)=>o[stored[i]]))choice=stored}catch{}
 function panel(){
- atelier.innerHTML=roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<button class=primary id=enter>수첩 펼치기　→</button><label class=first><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><div class=sub>대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>꾸미기 설정은 이 기기에 보관해요.</div>'
+ atelier.innerHTML=roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<div class=enter><button id=decoCover>스티커 · 키링</button><button class=primary id=enter>수첩 펼치기　→</button></div><label class=first><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><div class=sub>대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>가죽 색상과 배경은 이 기기에 보관하고, 스티커와 키링은 다른 기기에서도 보여요.</div>'
 }
 function rnd(n){return ()=> (n=n*16807%2147483647)/2147483647}
 function surface(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
@@ -44,12 +44,16 @@ function buildRenderer(){
 }
 const renderer=buildRenderer()
 renderer.domElement.addEventListener('webglcontextlost',()=>tell('fail','lost'));renderer.domElement.id='world';book.append(renderer.domElement)
-renderer.setPixelRatio(Math.min(2,Math.max(1.65,devicePixelRatio)));renderer.setSize(1450,1060,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
-const scene=new T.Scene(),cam=new T.OrthographicCamera(-150,1300,150,-910,.1,4000)
+/* 휴대폰에서는 종이가 길어서 그리는 자리도 길게 */
+const WH=Math.min(innerWidth,innerHeight)<600?1330:1060
+renderer.setPixelRatio(Math.min(2,Math.max(1.65,devicePixelRatio)));renderer.setSize(1450,WH,false);renderer.domElement.style.height=WH+'px';renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-150,1300,150,150-WH,.1,4000)
 cam.position.z=1800
 const lamp=new T.DirectionalLight(0xfff4dc,2.05);lamp.position.set(-45,210,1380);lamp.target.position.set(540,-300,0);scene.add(lamp,lamp.target,new T.HemisphereLight(0xfff8ee,0xc1a990,1.75))
 lamp.castShadow=true;Object.assign(lamp.shadow.camera,{left:-900,right:900,top:840,bottom:-840,near:5,far:3200});lamp.shadow.mapSize.set(2048,2048);lamp.shadow.normalBias=1;lamp.shadow.bias=-.0002
 const pi=Math.PI,render=()=>renderer.render(scene,cam)
+/* 그림이 하나씩 도착할 때마다 그리지 않고 한 번에 모아서 그려요 */
+let soon=0;const renderSoon=()=>{soon||=requestAnimationFrame(()=>{soon=0;if(!busy)render()})}
 function material(color,metalness=0,roughness=.68){return new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide})}
 function add(parent,geo,mat,x=0,y=0,z=0){let a=new T.Mesh(geo,mat);a.position.set(x,-y,z);parent.add(a);a.castShadow=a.receiveShadow=true;return a}
 function group(p,x=0,y=0,z=0){let a=new T.Group();p.add(a);a.position.set(x,-y,z);return a}
@@ -72,9 +76,37 @@ for(let j=0;j<7;j++){env.fillStyle=j%2?'#faf9ee':'#a79984';env.fillRect(j*85,4,j
 let refl=tex(env);refl.mapping=T.EquirectangularReflectionMapping;scene.environment=refl
 const silver=material(0xfafafa,.73,.22),gold=material(0xe8af5a,.83,.25),cream=material(0xffeac3,.1),dark=material(0x35251d),jade=material(0x163438,.34,.27)
 const back=material(0x543329),front=material(0xffffff,0,.66),thread=material(0x5f592e),stone=material(0x803030,.34,.17)
-const backplate=add(scene,rounded(520,690,34,8),back,500,-18,0),block=add(scene,rounded(500,654,17,15),cream,500,0,10)
+const backplate=add(scene,rounded(520,690,34,8),back,500,-18,0),shortBack=backplate.geometry,block=add(scene,rounded(500,654,17,15),cream,500,0,10)
+/* 도톰한 표지: 끈이 지나가는 자리(STRAP)는 가장자리가 살짝 잘록하고 가죽이 눌려 있어요. 단위는 표지 크기 520×690 */
+const STRAP=x=>339+x*.021,pinch=(y,x)=>Math.exp(-(((y-STRAP(x))/15)**2))+.42*Math.exp(-(((y-STRAP(x))/42)**2))
+/* 모서리가 둥근 네모를 점으로 잇고, 끈 자리에서 안으로 당겨요. deep: 잘록한 정도, wob: 가장자리의 자연스러운 굽음 */
+function outline(w,h,r,deep,wob=1){
+ const L=[],line=(x0,y0,x1,y1,n)=>{for(let i=0;i<n;i++)L.push([blend(x0,x1,i/n),blend(y0,y1,i/n)])},turn=(cx,cy,a)=>{for(let i=0;i<10;i++){const t=(a+i*9)*Math.PI/180;L.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}}
+ line(r,0,w-r,0,24);turn(w-r,r,-90);line(w,r,w,h-r,90);turn(w-r,h-r,0);line(w-r,h,r,h,24);turn(r,h-r,90);line(0,h-r,0,r,90);turn(r,r,180)
+ return L.map(([x,y])=>{const e=clamp(Math.abs(x-w/2)*2/w*3-2),v=clamp(Math.abs(y-h/2)*2/h*3-2);return [x-Math.sign(x-w/2)*e*(deep*pinch(y,x)+wob*(1+Math.sin(y/57+x)*.9)),y-Math.sign(y-h/2)*v*wob*(1.1+Math.sin(x/61+y)*1.1)]})
+}
+function padded(w,h,r,d,deep){
+ const g=new T.ExtrudeGeometry(new T.Shape(outline(w,h,r,deep).map(([x,y])=>new T.Vector2(x,-y))),{depth:d,bevelThickness:2,bevelSize:2,bevelSegments:4,curveSegments:4}),a=g.attributes.position,uv=g.attributes.uv
+ for(let i=0;i<a.count;i++)uv.setXY(i,a.getX(i)/w,1+a.getY(i)/h)
+ return g
+}
+const trace=(g,L,k=1,dx=0,dy=0)=>{g.beginPath();L.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x*k+dx,y*k+dy));g.closePath()}
+/* 가죽의 높낮이를 셈해서 왼쪽 위의 빛에 맞춘 그늘과 빛으로 바꿔요: 부푼 가장자리, 끈에 눌린 골과 옆의 볼록한 곳, 끈 끝에 모인 주름, 책등의 접힌 자국 */
+const relax=(()=>{
+ const W=520,H=690,g=surface(W,H),im=g.createImageData(W,H),Z=new Float32Array(W*H)
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const d=y-STRAP(x),e=Math.max(0,Math.min(x,y,W-1-x,H-1-y)),end=1+1.1*Math.exp(-x/46)+1.1*Math.exp(-(W-x)/46)
+  let z=15*(1-Math.exp(-e/9))+end*(-11*Math.exp(-((d/7)**2))+9*Math.exp(-(((Math.abs(d)-23)/15)**2)))+5*Math.sin(x/88+y/131)+4*Math.sin(y/59-x/143)
+  for(const X of [0,W]){const u=Math.abs(x-X),r=Math.hypot(u,d);z+=4.2*Math.exp(-r/74)*Math.sin(Math.atan2(d,u+14)*13+X)*clamp(r/16)}
+  for(const [c,k,f] of [[34,3.4,71],[44,2.3,113],[63,3,92]])z-=k*Math.exp(-(((x-c-3.5*Math.sin(y/f))/2.7)**2))*clamp(.45+.75*Math.sin(y/f*1.7+c))
+  Z[y*W+x]=z}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const i=y*W+x,hx=Z[y*W+Math.min(W-1,x+1)]-Z[y*W+Math.max(0,x-1)],hy=Z[Math.min(H-1,y+1)*W+x]-Z[Math.max(0,y-1)*W+x],b=(hx*.5+hy*.78)*.5,deep=.4*Math.exp(-(((y-STRAP(x)-1)/6)**2)),v=b<0?Math.min(.72,-b*.5+deep):b*.3-deep,k=i*4
+  im.data.set(v>0&&b>=0?[255,232,205,Math.min(.42,v)*255]:[20,6,3,Math.abs(b<0?v:Math.min(0,v))*255],k)}
+ g.putImageData(im,0,0);return g.canvas
+})()
 const flap=group(scene,500,-18,30)
-const plate=add(flap,rounded(520,690,34,9),front),surfaceGeo=plate.geometry
+const plate=add(flap,padded(520,690,34,9,8.5),front),surfaceGeo=plate.geometry
 add(flap,rounded(519,689,33,1),back,0,0,-2);const dense=new T.PlaneGeometry(520,690,68,8)
 const leather=add(flap,dense,front,260,345,11.4)
 const shape=surface(1024,1360),grain=surface(1024,1360)
@@ -88,7 +120,7 @@ for(let size of [16,48,120,290,740,1024]){
 grain.globalAlpha=.29;grain.strokeStyle='#f4f1de'
 for(let j=0;j<4800;j++){let x=random()*1024,y=random()*1360;grain.beginPath();grain.moveTo(x,y);grain.lineTo(x+random()*15,y+random()*8-4);grain.stroke()}
 const bump=new T.CanvasTexture(grain.canvas);front.bumpMap=bump;front.bumpScale=.33;back.bumpMap=bump;back.bumpScale=.95
-const mask=surface(512,680);mask.fillStyle='white';mask.beginPath();mask.roundRect(0,0,512,680,35);mask.fill()
+const mask=surface(512,680);mask.fillStyle='white';mask.save();mask.scale(512/520,680/690);trace(mask,outline(520,690,34,8.5));mask.fill();mask.restore()
 const topMat=front.clone();topMat.alphaMap=new T.CanvasTexture(mask.canvas);topMat.alphaTest=.5;leather.material=topMat
 // Rob Tuytel / Poly Haven, Brown Leather, CC0. PBR maps.
 const wear=surface(1024,1360),relief=surface(1024,1360),gloss=surface(1024,1360)
@@ -130,7 +162,7 @@ async function finishHide(){
  for(let m of [topMat,front,back]){
  m.bumpMap=null;m.normalMap=normalMap;m.normalScale.set(.32,.32);m.roughnessMap=roughnessMap;m.roughness=.89;m.envMapIntensity=.46;m.needsUpdate=true
  }
- patina=true;dye();render()
+ patina=true;dye();renderSoon()
 }
 function age(g,theme){
  if(!patina)return
@@ -190,9 +222,10 @@ function dye(){
  const i=choice[0],g=shape
  g.globalCompositeOperation='source-over';g.fillStyle=colors[i];g.fillRect(0,0,1024,1360)
  g.globalCompositeOperation='overlay';g.globalAlpha=.39;g.drawImage(grain.canvas,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'
- age(g,i);let v=g.createLinearGradient(0,0,1024,80);['#1108029c','#fff4da25','#27130528','#fff2dc08','#0c020047'].forEach((c,k)=>v.addColorStop([0,.045,.095,.61,1][k],c));g.fillStyle=v;g.fillRect(0,0,1024,1360)
+ age(g,i);g.drawImage(relax,0,0,1024,1360);let v=g.createLinearGradient(0,0,1024,80);['#1108029c','#fff4da25','#27130528','#fff2dc08','#0c020047'].forEach((c,k)=>v.addColorStop([0,.045,.095,.61,1][k],c));g.fillStyle=v;g.fillRect(0,0,1024,1360)
  g.strokeStyle='#ffe5be7a';g.lineWidth=2;g.setLineDash([9,7]);g.beginPath();g.roundRect(22,22,980,1316,49);g.stroke();g.setLineDash([])
  stamp(g,i)
+ drawPad(i)
  if(!front.map)front.map=topMat.map=tex(g);front.map.needsUpdate=true
  book.style.setProperty("--coverColor",colors[i]);back.color.set(colors[i]);thread.color.set(cords[i]);stone.color.set(jewels[i])
  for(let [j,m] of sets.entries())m.visible=j===choice[1]
@@ -214,10 +247,10 @@ function card(parent,x,y,w,h,a,z,kind){
  obj.material.map.needsUpdate=true}
 }
 const cards=[card(sets[0],232,216,268,378,.037,18,'main'),card(sets[0],390,230,120,404,-.045,26,'strip'),card(sets[1],242,224,288,287,.14,22,'note'),card(sets[1],360,337,155,175,-.16,27,'main'),card(sets[2],184,255,138,418,-.04,20,'strip')]
-const photoSource=new Image();photoSource.onload=()=>{cards.forEach(f=>f());render()};photoSource.src='../img/th-lake.webp'
+const photoSource=new Image();photoSource.onload=()=>{cards.forEach(f=>f());renderSoon()};photoSource.src='../img/th-lake.webp'
 /* 부장·간사가 고른 단체사진은 표지에 끼운 사진에도 넣어요 */
 const lake=photoSource.src,groupOnCover=()=>(role===1||role===3)&&crew.cover&&!!crew.pic
-function coverPhoto(){const src=groupOnCover()?crew.pic:lake;if(photoSource.src===src&&photoSource.complete){cards.forEach(f=>f());render()}else photoSource.src=src}
+function coverPhoto(){const src=groupOnCover()?crew.pic:lake;if(photoSource.src===src&&photoSource.complete){cards.forEach(f=>f());renderSoon()}else photoSource.src=src}
 const clip3=group(sets[0],289,16,44)
 clip3.rotation.z=-.028
 const steel=material(0xd8d8d6,.98,.165)
@@ -278,6 +311,7 @@ const edgeShadow=shadePlane(scene,761,331,-3,522,692,6,.52,30)
 const claspShadow=shadePlane(clip3,4,19,-14,208,42,8,.59,6)
 const smallShadow=shadePlane(clip3,1,29,-13,198,7,2,.65,1)
 const penShadow=shadePlane(scene,0,0,-3,32,451,7,.46,14)
+const pressShadow=shadePlane(flap,261,346,32,520,15,9,.42,8);pressShadow.rotation.z=-.021
 const stringShadow=shadePlane(flap,261,347,33,517,9,4,.6,4);stringShadow.rotation.z=-.021
 const gemShadow=shadePlane(flap,89,389,34,47,57,7,.49,25)
 let lightFrame=0
@@ -291,32 +325,61 @@ wire(sets[1],[[186,122,30],[188,5,30],[160,-12,30],[135,2,30],[135,154,30],[169,
 for(let j=0;j<11;j++)ring(sets[2],270+j*12,90+Math.sin(j*pi/10)*99,25,10,2,gold).scale.x=.7
 for(let j=0;j<10;j++){let a=pi*j/5;ball(sets[2],347+Math.sin(a)*40,285+Math.cos(a)*40,24,8,gold)}
 ball(sets[2],347,285,25,28,stone).scale.z=.52
-const flags=group(scene);for(let j=0;j<4;j++)box(flags,1021,90+j*73,17,26,56,4,material([0xb87856,0x637761,0xdca96a,0x916364][j]))
+/* 도톰한 속: 뒤표지의 테, 여러 겹의 종이 옆면, 삐져나온 색인과 끼워 둔 종이. 표지보다 오른쪽 아래로 조금씩 밀려 보여서 두께가 느껴져요 */
+const pad=surface(1240,1580),padFilm=add(scene,new T.PlaneGeometry(620,790),new T.MeshBasicMaterial({map:tex(pad),transparent:true,depthWrite:false,toneMapped:false}),500-20+310,-40+395,24);padFilm.castShadow=padFilm.receiveShadow=false
+const thickShadow=shadePlane(scene,781,347,-3.5,520,690,34,.42,31)
+/* 뜯은 종이: 가장자리가 우둘투둘해요 */
+function torn(g,x,y,w,h,step,amp,rand,fill){g.beginPath();const P=[];for(let i=0;i<w;i+=step)P.push([x+i,y]);for(let i=0;i<h;i+=step)P.push([x+w,y+i]);for(let i=w;i>0;i-=step)P.push([x+i,y+h]);for(let i=h;i>0;i-=step)P.push([x,y+i]);P.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](a+(rand()-.5)*amp,b+(rand()-.5)*amp));g.closePath();g.fillStyle=fill;g.fill()}
+function drawPad(theme){
+ const g=pad,rand=rnd(4410),cast=(b,x,y,a)=>{g.shadowColor='rgba(28,14,6,'+a+')';g.shadowBlur=b*2;g.shadowOffsetX=x*2;g.shadowOffsetY=y*2},plain=()=>{g.shadowColor='transparent'}
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1240,1580);g.setTransform(2,0,0,2,40,44)   // 표지의 왼쪽 위가 (0,0)
+ /* 뒤표지: 가죽 테두리와 박음질 */
+ const rear=outline(536,704,34,5);trace(g,rear);cast(5,3,4,.5);g.fillStyle=colors[theme];g.fill();plain();g.save();trace(g,rear);g.clip();g.globalAlpha=.55;g.globalCompositeOperation='overlay';if(patina)g.drawImage(wear.canvas,0,0,536,704);g.globalCompositeOperation='source-over';g.globalAlpha=1
+ trace(g,rear);g.strokeStyle='#ffe3c06b';g.lineWidth=2.4;g.stroke();trace(g,rear,1,-2.4,-2.4);g.strokeStyle='#1006036e';g.lineWidth=2;g.stroke();g.restore()
+ /* 끼워 둔 종이: 입장권과 접은 약도 */
+ g.save();g.translate(142,668);g.rotate(.035);cast(3,2,3,.42);torn(g,0,0,84,54,4,1.5,rand,'#e3a79c');plain();g.strokeStyle='#8f4a42a0';g.lineWidth=1;g.strokeRect(6,8,72,40);g.fillStyle='#8f4a42';for(let i=0;i<9;i++)g.fillRect(52+i*2.4,30,rand()*1.5+.4,13);g.font='bold 7px Georgia';g.fillText('MORIAH',12,38);g.font='6px Georgia';g.fillText('ADMIT ONE',12,46);g.setLineDash([2,2]);g.beginPath();g.moveTo(46,8);g.lineTo(46,48);g.stroke();g.setLineDash([]);g.restore()
+ g.save();g.translate(246,664);g.rotate(-.03);cast(3,2,3,.42);torn(g,0,0,206,50,5,2.6,rand,'#ddd6c2');plain();g.beginPath();g.rect(2,2,202,46);g.clip()
+ for(let i=0;i<26;i++){g.strokeStyle=['#7f9c6a88','#93836388','#7d9fae99'][i%3];g.lineWidth=.6+rand()*1.3;g.beginPath();let x=rand()*206,y=rand()*50;g.moveTo(x,y);for(let k=0;k<7;k++){x+=(rand()-.45)*34;y+=(rand()-.5)*17;g.lineTo(x,y)}g.stroke()}
+ for(const x of [52,104,155]){const f=g.createLinearGradient(x-9,0,x+9,0);f.addColorStop(0,'#fff0');f.addColorStop(.48,'#fffa');f.addColorStop(.52,'#4a3c2866');f.addColorStop(1,'#4a3c2800');g.fillStyle=f;g.fillRect(x-9,0,18,50)}g.restore()
+ /* 색인: 천과 종이 조각 */
+ ;[[52,44,'#8fa6bd'],[104,40,'#c99aa0'],[150,36,'#dcd3bd'],[193,46,'#d8b57c'],[246,30,'#b9786a'],[384,46,'#d9c391'],[438,34,'#a9b48f'],[482,52,'#cfa6a0'],[542,40,'#9fb0a6'],[590,48,'#c7b7a3']].forEach(([y,h,c],i)=>{const w=11+(i*7%5)*1.4;cast(1.6,1,2,.42);torn(g,519,y,w+9,h,3.4,2.4,rand,c);plain();g.fillStyle='#fff3';for(let k=2;k<h;k+=3)g.fillRect(527,y+k,w,.7);const f=g.createLinearGradient(527,0,541,0);f.addColorStop(0,'#2d170a88');f.addColorStop(.5,'#2d170a00');g.fillStyle=f;g.fillRect(523,y-1,18,h+2)})
+ /* 내지: 한 겹씩 밀려 쌓인 종이 옆면. 아래로 갈수록 그늘져요 */
+ for(let k=13;k>=0;k--){const L=outline(511,679,15,5,.7).map(([x,y])=>[x+7+k*.82+(rand()-.5)*.5,y+6+k*.8+(rand()-.5)*.5]);trace(g,L);g.fillStyle=k%4===3?'#cdb48c':k%2?'#efe2c5':'#fbf3df';g.fill();g.strokeStyle='rgba(96,62,28,'+(.2+k*.022)+')';g.lineWidth=.55;g.stroke()}
+ /* 앞표지가 종이 위에 드리우는 그늘 */
+ g.save();trace(g,outline(511,679,15,5,.7).map(([x,y])=>[x+18,y+17]));g.clip();cast(4,2.4,3,.75);g.shadowOffsetX+=4000;g.translate(-2000,0);trace(g,outline(520,690,34,8.5));g.fillStyle='#000';g.fill();g.restore();plain()
+ padFilm.material.map.needsUpdate=true
+}
 
 const fountain=group(scene)
 rod(fountain,0,0,0,13,434,cream);rod(fountain,0,-145,0,15,152,jade)
 for(let y of [-221,-70,217])rod(fountain,0,y,0,15,8,silver)
 wire(fountain,[[0,-218,12],[-5,-209,17],[-6,-99,16]],2,silver)
-const charms=group(scene),oval=ring(charms,0,39,0,22,2.4,gold);oval.scale.y=1.32
-ball(charms,0,39,0,21,stone).scale.y=1.32
-for(let j of [0,42])ring(charms,j,6,0,7,1.6,gold)
-ball(charms,42,23,0,11,cream).scale.y=1.24
+/* 보석과 구슬은 줄이 지나가는 고리에 하나씩 걸려 있어요. 묶음의 가운데가 줄이 지나가는 자리예요 */
+const charms=group(scene),hung=[0,1].map(()=>group(charms)),oval=ring(hung[0],0,37,5,22,2.4,gold);oval.scale.y=1.32
+ball(hung[0],0,37,5,21,stone).scale.y=1.32
+ball(hung[1],0,21,5,11,cream).scale.y=1.24
+for(const g of hung)ring(g,0,1.5,0,7.4,1.7,gold).rotation.y=pi/2-.42
 const loop=add(scene,new T.BufferGeometry(),thread),cvec=(x,y,z)=>new T.Vector3(x,-y,z)
 let prevCord=''
 function accessories(v){
- const key=[v,mobile,choice[1]].join()
+ const key=[v,mobile,choice[1],PH,penRoom].join(),down=mobile?PH-654+(penRoom?0:500):0
  if(prevCord===key){fountain.position.x-=500;charms.position.x-=500;return};prevCord=key
  let t=soft(v),hop=Math.sin(pi*t)
  fountain.visible=choice[1]===0
- fountain.position.set(blend(560,mobile?243:665,t),-blend(279,mobile?793:262,t),blend(15,10,t)+hop*44)
+ fountain.position.set(blend(560,mobile?243:665,t),-blend(279,mobile?793+down:262,t),blend(15,10,t)+hop*44)
  fountain.rotation.set(0,t*5.4,blend(-.015,mobile?1.5:-.09,t),'ZXY')
  let edge=fountain.visible?580:522
  let loose=mobile?[[106,742],[165,757],[253,704],[352,701],[403,738],[327,755],[222,692],[150,702],[84,719]]:[[658,484],[719,434],[732,287],[638,149],[663,60],[717,140],[630,318],[626,421],[628,476]]
  let pts=loose.map(([x,y],i)=>{let s=i<5?i/4:(9-i)/5
- return cvec(blend(-3+s*edge,x,t),blend(320+s*12,y,t)+(i<5?-95:76)*hop,blend(i<5?63:-4,21,t)+hop*135)})
+ return cvec(blend(-3+s*edge,x,t),blend(320+s*12,y+down,t)+(i<5?-95:76)*hop,blend(i<5?63:-4,21,t)+hop*135)})
  let curve=new T.CatmullRomCurve3(pts,true)
  loop.geometry.dispose();loop.geometry=new T.TubeGeometry(curve,112,4.5,9,true)
- charms.position.copy(curve.getPointAt(blend([.075,.18,.31][choice[1]],.01,t)));charms.position.z+=5;charms.rotation.z=hop*.43+Math.sin(t*13)*.09
+ /* 줄의 방향을 따라 돌려서, 고리는 줄을 감싸고 보석은 줄 바깥쪽으로 늘어져요 */
+ charms.position.set(0,0,0)
+ const at=blend([.075,.18,.31][choice[1]],mobile?.012:.985,t),far=44/curve.getLength()
+ hung.forEach((g,i)=>{const u=(at+i*far)%1,d=curve.getTangentAt(u);g.position.copy(curve.getPointAt(u));g.rotation.z=Math.atan2(d.y,d.x)+(hop*.43+Math.sin(t*13)*.05)*(i?-.6:1)})
+ /* 키링은 넓은 자리에 걸어요. 세워 든 휴대폰에서는 종이 아래 오른쪽 */
+ kHang.scale.setScalar(blend(1,mobile?.52:1,t));hangAt(curve.getPointAt(blend(.075,mobile?.35:.985,t)%1))
 }
 const v3pos=dense.attributes.position
 function pose(p,v){
@@ -327,13 +390,15 @@ function pose(p,v){
  v3pos.needsUpdate=true;dense.computeVertexNormals()
  clip3.position.y=-14+v*150;clip3.visible=v<.98;clip3.scale.setScalar(1-soft(clamp((v-.63)/.37)))
  sets.forEach((g,j)=>g.visible=choice[1]===j&&q<.53)
- flags.visible=p<.35;flap.visible=p<.7
+ padFilm.material.opacity=1-soft(clamp((p-.06)/.2));padFilm.visible=thickShadow.visible=p<.26;flap.visible=p<.7
  const offset=mobile&&!closedNow()?side*500:500
  scene.position.x=offset-500
  block.visible=p<.17;backplate.visible=p<.17||!busy
+ /* 늘린 종이에 맞춘 뒤표지. 덮을 때는 처음 크기로 돌아가요 */
+ const H=p<.17?654:PH;if(backplate.H!==H){if(backplate.geometry!==shortBack)backplate.geometry.dispose();backplate.geometry=H===654?shortBack:rounded(520,H+36,34,8);backplate.H=H}
  accessories(v)
  padShadow.visible=edgeShadow.visible=p<.7
- stringShadow.visible=gemShadow.visible=v<.8;stringShadow.material.opacity= .42*(1-v);gemShadow.material.opacity=.5*(1-v)
+ stringShadow.visible=pressShadow.visible=v<.8;pressShadow.material.opacity=.42*(1-v);gemShadow.visible=v<.8&&deco.k==='gem';stringShadow.material.opacity= .42*(1-v);gemShadow.material.opacity=.5*(1-v)
  gemShadow.position.x=[87,172,288][choice[1]]
  penShadow.visible=fountain.visible;penShadow.position.set(fountain.position.x+505,fountain.position.y-6,-3);penShadow.rotation.z=fountain.rotation.z
  tilt.value.y=Math.sin(v*pi)*.36
@@ -346,15 +411,16 @@ const closedNow=()=>book.classList.contains('closed')
 function panelPos(){
  const small=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)').matches
  const x=small?0:atelier.offsetWidth,y=small?atelier.offsetHeight:0
+ if(decoOn){const t=tray.offsetHeight,s=Math.min((innerWidth-26)/620,(innerHeight-t-20)/(choice[1]===0?880:770));return 'translate(0px,'+(-t/2)+'px) scale('+s+') translate(-764px,'+(choice[1]===0?-280:-345)+'px)'}
  const s=Math.min((innerWidth-x-26)/735,(innerHeight-y-32)/893)
  return 'translate('+x/2+'px,'+(-y/2)+'px) scale('+s+') translate(-781px,-310px)'
 }
 function sync3(){
  if(busy)return
- let c=closedNow();atelier.hidden=!c
+ let c=closedNow();atelier.hidden=!c||decoOn
  if(c)book.style.transform=panelPos()
  leftCover.visible=!c&&!mobile
  renderer.domElement.style.zIndex='1'
- if(!c)$('#closeBook').textContent='표지 · 꾸미기'
+ if(!c)$('#closeBook').textContent=innerWidth<600?'표지':'표지 · 꾸미기'
  pose(c?0:1,c?0:1);if(c)paperCache.clear()
 }
