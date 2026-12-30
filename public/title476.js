@@ -16,7 +16,7 @@ const CSS = `#tNow{position:fixed;z-index:37;left:18px;top:66px;width:200px;bord
 #tNow.spin .tnD{animation:tnSpin 2.4s linear infinite}@keyframes tnSpin{to{transform:rotate(360deg)}}
 #tNow .tnT{min-width:0;flex:1}#tNow .tnT b,#tNow .tnT span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tNow .tnT span{color:#ffd665;font-size:11px}
 #tNow button{font:inherit;cursor:pointer}
-#tNow .tnC{display:flex;gap:3px;justify-content:space-between}#tNow .tnC button{border:0;border-radius:7px;background:#2a3142;color:#fff;width:29px;height:28px;padding:0;font-size:12px}#tNow .tnC .pp{background:#ffcf6a;color:#2a1a10}
+#tNow .tnC{display:flex;gap:3px;justify-content:space-between}#tNow .tnC button{border:0;border-radius:7px;background:#2a3142;color:#fff;width:29px;height:28px;padding:0;font-size:12px}#tNow .tnC [data-k=pp]{background:#ffcf6a;color:#2a1a10}
 #tNow ol{display:none;margin:0;padding:0;list-style:none;max-height:84px;overflow:auto}#tNow.lst ol{display:block}
 #tNow li button{display:block;width:100%;text-align:left;border:0;background:none;color:#cfd6e4;padding:5px 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tNow li.on button{color:#ffd665;font-weight:800}
 @media(orientation:portrait) and (max-height:760px){#tNow{left:66px;top:10px}}
@@ -63,7 +63,7 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
     card = document.createElement('div'); card.id = 'tNow'; card.hidden = true;
     // 타운 안 CD플레이어(app.js의 #recPl)와 같은 모양 — 메인화면에서는 ⏏ = 음악 끄기, 📀 = 다른 앨범
     card.innerHTML = '<div class="tnV"><div></div></div><div class="tnP"><div class="tnR"><div class="tnD"><span></span></div><div class="tnT"><b></b><span></span></div></div><div class="tnC">'
-      + [['pv', '⏮', '이전 곡'], ['pp', '▶', '재생 · 멈춤'], ['nx', '⏭', '다음 곡'], ['ls', '☰', '곡 목록'], ['ej', '⏏', '음악 끄기'], ['cd', '📀', '다른 앨범']].map(([k, t, n]) => `<button type="button" class="${k}" data-k="${k}" aria-label="${n}" title="${n}">${t}</button>`).join('') + '</div><ol></ol></div>';
+      + [['pv', '⏮', '이전 곡'], ['pp', '▶', '재생 · 멈춤'], ['nx', '⏭', '다음 곡'], ['ls', '☰', '곡 목록'], ['ej', '⏏', '음악 끄기'], ['cd', '📀', '다른 앨범']].map(([k, t, n]) => `<button type="button" data-k="${k}" aria-label="${n}" title="${n}">${t}</button>`).join('') + '</div><ol></ol></div>';
     card.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; errs = 0;
       if (k === 'ls') return void card.classList.toggle('lst');
@@ -107,7 +107,7 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
   function tick() {
     if (done) return; const w = where(); if (!w) return;
     const home = w === 'home', video = want && home && !failed, show = (want || prep) && home && !failed;
-    if (card) { card.hidden = !(show && yt); card.classList.toggle('onTitle', shown('title')); const on = want && (st === 1 || st === 3); card.classList.toggle('spin', on); card.querySelector('.pp').textContent = on ? '⏸' : '▶'; }
+    if (card) { card.hidden = !(show && yt); card.classList.toggle('onTitle', shown('title')); const on = want && (st === 1 || st === 3); card.classList.toggle('spin', on); card.querySelector('[data-k=pp]').textContent = on ? '⏸' : '▶'; }
     if (ready && yt && !prep) {
       if (!video && !held) { held = true; try { yt.pauseVideo(); } catch (_) {} }
       else if (video && held) { held = false; since = performance.now(); if (!paused) try { yt.playVideo(); } catch (_) {} }
