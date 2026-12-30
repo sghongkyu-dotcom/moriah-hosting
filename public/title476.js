@@ -11,7 +11,8 @@ const CSS = `#tNow{position:fixed;z-index:37;left:18px;top:66px;display:flex;fle
 #tNow.spin .rpDisc{animation:rpSpin 2.4s linear infinite}
 #tNow .rpList{left:0;right:auto;top:calc(100% + 6px);bottom:auto;width:190px}#tNow.onTitle .rpList{top:auto;bottom:calc(100% + 6px)}#tNow.lst .rpList{display:block}
 #tNow.onTitle{left:auto;right:18px;top:auto;bottom:50px}
-@media(max-width:600px){#tNow.onTitle{right:12px;bottom:110px}}`;
+@media(max-width:600px){#tNow.onTitle{right:12px;bottom:110px}}
+@media(orientation:landscape) and (max-height:560px) and (max-width:820px){body:has(#tNow:not([hidden])) #tMenu{left:auto;right:8px;transform:none}}`;
 
 export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, inTour }) {
   let want = false, prep = false, done = false, card = null, yt = null, cur = null, pool = null, st = -1, ready = false, played = false, since = 0, errs = 0, failed = false, held = false, paused = false, past = [], timer = 0, gen = 0;
