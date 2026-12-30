@@ -5,7 +5,7 @@ from mathutils import Vector, noise, Matrix
 rnd = random.Random(7); U = rnd.uniform
 import itertools, time; CT = itertools.count(); T0 = time.time()
 def nm(): return 'n%d' % next(CT)
-D = bpy.data; S = None; MT = {}; ME = {}
+D = bpy.data; S = None; MT = {}; ME = {}; OB = []; KID = {}   # OB 놓은 순서대로 모든 물건, KID 묶음에 딸린 물건
 def lin(h):
     h = h.lstrip('#'); c = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c) + (1,)
@@ -54,12 +54,12 @@ def put(me, loc=(0, 0, 0), sc=1, rot=(0, 0, 0), m=None, par=None):
     o = D.objects.new(nm(), me); S.collection.objects.link(o); o.location = loc; o.scale = (sc,) * 3 if isinstance(sc, (int, float)) else sc; o.rotation_euler = rot
     if not me.materials: me.materials.append(None)
     if m: o.material_slots[0].link = 'OBJECT'; o.material_slots[0].material = m
-    if par: o.parent = par
-    return o
+    if par: o.parent = par; KID.setdefault(par.name, []).append(o)
+    OB.append(o); return o
 def empty(loc=(0, 0, 0), sc=1, rot=(0, 0, 0), par=None):
     o = D.objects.new(nm(), None); S.collection.objects.link(o); o.location = loc; o.scale = (sc,) * 3; o.rotation_euler = rot
     if par: o.parent = par
-    return o
+    OB.append(o); return o
 def ball(seg=24): return mesh(('ball', seg), lambda b: bmesh.ops.create_uvsphere(b, u_segments=seg, v_segments=seg // 2, radius=1))
 def blob(v=0, amp=.18, f=1.4, sub=4):
     def g(b):
@@ -82,7 +82,7 @@ def lathe(key, pts, seg=40):
 def tube(pts, r, m, res=6, taper=None, cyclic=False):
     c = D.curves.new(nm(), 'CURVE'); c.dimensions = '3D'; c.bevel_depth = 1; c.bevel_resolution = 4; c.use_fill_caps = True; s = c.splines.new('NURBS'); s.points.add(len(pts) - 1); s.order_u = min(4, len(pts)); s.use_endpoint_u = True; s.use_cyclic_u = cyclic; s.resolution_u = res
     for i, (p, q) in enumerate(zip(s.points, pts)): p.co = (*q, 1); p.radius = r * (1 + (taper - 1) * i / (len(pts) - 1)) if taper is not None else r
-    c.materials.append(m); o = D.objects.new(nm(), c); S.collection.objects.link(o); return o
+    c.materials.append(m); o = D.objects.new(nm(), c); S.collection.objects.link(o); OB.append(o); return o
 def land(f, x0, x1, y0, y1, nx, ny, m, flat=False):
     b = bmesh.new(); V = [[b.verts.new((x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, f(x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny))) for i in range(nx + 1)] for j in range(ny + 1)]
     for j in range(ny):

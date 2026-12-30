@@ -24,6 +24,8 @@ body.hy .sub{margin-top:18px}
 #ydy{position:absolute;right:146px;bottom:12px;min-height:44px;font-size:15px;padding:6px 16px;border-radius:99px;background:light-dark(#275342,#3c7560);color:#fff}.yband.th #ydy{top:14px;bottom:auto}
 #dyf{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#d5bfa1}
 #ysc{position:absolute;inset:0;z-index:-1}#ysc .sc{inset:0;width:100%;height:100%;aspect-ratio:auto;z-index:auto;overflow:hidden}#ysc .fix{object-fit:cover;object-position:var(--at) 60%;animation:ysc-pan 46s ease-in-out infinite alternate}
+#ysc .film{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s}#ysc .film.on{opacity:1}
+#ysc .flock{position:absolute;left:36%;top:9%;width:0;height:0;animation:ysc-flock 48s linear 6s infinite both}#ysc .flock i{width:calc(40px*var(--k));aspect-ratio:1.2;background:url(img/th-bird.webp) 0 0/800% 100%;animation:ysc-flap .84s steps(8) var(--d) infinite}
 #ysc u{position:absolute;inset:0;background:linear-gradient(90deg,var(--cov),color-mix(in srgb,var(--cov) 86%,transparent) 22%,color-mix(in srgb,var(--cov) 40%,transparent) 40%,transparent 56%)}
 @media(max-width:1000px){#ysc u{background:linear-gradient(90deg,var(--cov),color-mix(in srgb,var(--cov) 88%,transparent) 42%,transparent 72%)}}
 #ysc .sc-p{right:14px;bottom:14px;z-index:1}#ysc .sc-p::after{content:"";position:absolute;inset:-6px}
@@ -34,6 +36,8 @@ body.hy .sub{margin-top:18px}
 #ysc .yfx:has(.rain){-webkit-mask-image:linear-gradient(#000 40%,transparent 66%);mask-image:linear-gradient(#000 40%,transparent 66%)}
 #ysc .rain{top:-14%;width:1.3px;height:calc(30px*var(--k));background:linear-gradient(transparent,currentColor);opacity:.42;animation:ysc-rain var(--s) linear var(--d) infinite}
 #ysc .star{top:var(--y);width:calc(5px*var(--k));height:calc(5px*var(--k));border-radius:50%;background:currentColor;box-shadow:0 0 7px 1px currentColor;animation:ysc-star var(--s) ease-in-out var(--d) infinite alternate}
+@keyframes ysc-flock{0%{left:36%;top:26%;opacity:0}5%{opacity:1}36%{left:108%;top:7%;opacity:1}36.1%,to{left:108%;top:7%;opacity:0}}
+@keyframes ysc-flap{to{background-position:114.2857% 0}}
 @keyframes ysc-pan{from{transform:scale(1.01)}to{transform:scale(1.055) translate(-.8%,-.6%)}}
 @keyframes ysc-fall{to{transform:translate(var(--x),290px) rotate(420deg)}}
 @keyframes ysc-rise{0%{opacity:0}12%{opacity:.9}90%{opacity:.8}to{transform:translate(calc(var(--x)*.4),-280px);opacity:0}}
