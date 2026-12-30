@@ -4,6 +4,8 @@
    선생님이 적은 출결, 심방, 기도는 선생님 수첩(cls, priv)에 따로 있어서 여기서 이름이나 명단을 바꿔도 지워지지 않아요. */
 import { DS, $, esc, say } from './notebook.js';
 
+/* 사역교사: 반을 맡지 않는 선생님. 반 번호(k)가 없고 반 이름 자리에 이 말이 적혀 있어요 */
+export const MIN = '사역교사', isMin = a => !!a && a.r === 't' && !a.k && a.c === MIN;
 export const key = s => String(s ?? '').normalize('NFC').replace(/\s/g, ''), tidy = s => String(s ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
 const ck = s => key(s).replace(/반$/, ''), vals = o => Object.entries(o || {}), read = t => { try { return JSON.parse(t) || []; } catch (_) { return []; } };
 const nid = p => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7).padEnd(5, '0');
@@ -167,7 +169,7 @@ export function setup(X) {
   const load = () => { rows = open ? kidsOf(d, open).map(k => ({ ...k, to: open })) : null; dirty = false; };
   const run = async (up, ok) => { if (X.denied()) { say('새 규칙을 게시한 뒤 새로고침해 주세요'); return false; } try { await X.save(up); if (ok) say(ok); return true; } catch (e) { console.warn(e.code || e); say(/PERMISSION/i.test(e.code || e.message) ? '저장할 권한이 아직 없어요. 위쪽 안내를 봐 주세요' : '저장하지 못했어요. 인터넷 연결을 확인해 주세요'); return false; } };
   /* 반을 새로 만들 때, 같은 이름으로 이미 쓰고 있던 선생님이 한 분이면 담임으로 이어요 */
-  const link = (up, D, c, n) => { const L = T(D).filter(([u, a]) => !a.k && ck(a.c) === ck(n) && !up['mem/' + u]); if (L.length === 1) seat(up, L[0], D, c, n); };
+  const link = (up, D, c, n) => { const L = T(D).filter(([u, a]) => !a.k && !isMin(a) && ck(a.c) === ck(n) && !up['mem/' + u]); if (L.length === 1) seat(up, L[0], D, c, n); };
   const seat = (up, [u, a], D, c, n) => { up['mem/' + u] = { ...a, k: c, c: n }; up[`dept/${D}/${u}/c`] = n; };
 
   /* got: 붙여넣은 글에서 읽은 것(화면에서 고칠 수 있어요), pv: 지금 명단과 견준 결과 */
@@ -210,8 +212,8 @@ ${wait ? `<p class="s" style="margin-top:14px"><b>${wait}명은 부서와 반을
     if (!X.ready()) { $('setup').innerHTML = '<div class="card"><p class="s">명단을 불러오는 중이에요.</p></div>'; return; }
     const A = act(); if (!A.some(x => x[0] === d)) { d = A[0]?.[0] || ''; open = ''; rows = null; }
     if (open && !(X.rooms()[d] || {})[open]) { open = ''; rows = null; } if (open && !dirty) load();
-    const R = roomsOf(X.rooms(), d), all = A.flatMap(([D]) => roomsOf(X.rooms(), D).map(([c]) => [D, c])), free = T(d).filter(([, a]) => !a.k && !R.some(([c, o]) => ck(o.n) === ck(a.c))), i = +d[1], sit = all.filter(([D, c]) => boss(D, c)).length;
-    const waits = T(d).filter(([, a]) => !a.k);
+    const R = roomsOf(X.rooms(), d), all = A.flatMap(([D]) => roomsOf(X.rooms(), D).map(([c]) => [D, c])), free = T(d).filter(([, a]) => !a.k && !isMin(a) && !R.some(([c, o]) => ck(o.n) === ck(a.c))), i = +d[1], sit = all.filter(([D, c]) => boss(D, c)).length;
+    const waits = T(d).filter(([, a]) => !a.k && !isMin(a));
     late = false; const y = scrollY;
     $('setup').innerHTML = `${X.denied() ? '<div class="card warn2"><h2>새 권한 규칙을 게시해야 쓸 수 있어요</h2><p>Firebase에 새 규칙을 게시한 뒤 이 화면을 새로고침해 주세요. 그전에는 저장되지 않아요.</p></div>' : ''}
 <div class="card"><h2>수첩을 처음 준비해요</h2><p class="s">반과 학생을 넣고 담임 선생님을 정하면, 선생님 수첩에 우리 반 아이들이 바로 나타나요.</p><div class="fig"><div><b>${A.length}개</b>부서</div><div><b>${all.length}개</b>반</div><div><b>${all.reduce((s, [D, c]) => s + kidsOf(D, c).length, 0)}명</b>학생</div><div><b>${sit}개</b>담임이 정해진 반</div></div></div>
@@ -256,7 +258,7 @@ ${free.length ? `<div class="need"><p><b>선생님이 신청하며 적은 반이
     },
     async newd() { const i = [...DS, '', '', ''].slice(0, 10).findIndex((n, i) => !n && i > 6), j = i < 0 ? DS.findIndex(n => !n) : i; if (j < 0) return say('부서는 10개까지 만들 수 있어요'); let n = '새 부서', x = 2; while (DS.includes(n)) n = '새 부서' + x++; if (await run({ ['cfg/dn/d' + j]: n }, '부서를 만들었어요. 이름을 고쳐 주세요')) { d = 'd' + j; open = ''; draw(); $('sdn')?.select(); } },
     async hide() { if (roomsOf(X.rooms(), d).length) return say('반이 있는 부서예요. 반을 먼저 없애 주세요'); if ([...vals(X.people()), ...vals(X.ask())].some(([, a]) => a.d === d)) return say('이 부서에 선생님이 있어서 감출 수 없어요'); if (act().length < 2) return say('부서가 하나는 있어야 해요'); const n = DS[+d[1]]; if (await run({ ['cfg/dn/' + d]: +d[1] > 6 ? null : '' }, `${n} 부서를 쓰지 않기로 했어요`)) draw(); },
-    pull() { make([...new Set(T(d).filter(([, a]) => !a.k).map(([, a]) => a.c))]); },
+    pull() { make([...new Set(T(d).filter(([, a]) => !a.k && !isMin(a)).map(([, a]) => a.c))]); },
     plus() { rows.push({ id: nid('r'), n: '', b: '', to: open }); dirty = true; draw(); $('setup').querySelector(`[data-k="${rows.length - 1}:n"]`).focus(); },
     cut(i) { const k = rows.splice(+i, 1)[0]; dirty = true; draw(); say(k.n ? `${k.n} 학생을 뺐어요. 저장하면 바뀌어요` : '빈 줄을 뺐어요'); }, undo() { load(); draw(); },
     async keep() {
