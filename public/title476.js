@@ -1,30 +1,17 @@
 /* v476: 💿 메인화면 음악 — 모리아 레코드에 진열된 앨범의 곡을 돌아가며 틀어요
-   - 메인화면(타이틀 · 메뉴 · 닉네임)에서는 공식 유튜브 영상을 작은 카드로 재생해요
-     (유튜브 규정: 소리만 따로 틀 수 없고, 화면은 200×200보다 작을 수 없고, 가려서도 안 돼요 → 더 줄이지 마세요)
+   - v491: 타운 안 CD플레이어(app.js의 #recPl)와 같은 작은 창을 그대로 써요. 모양은 REC_CSS의 rp… 클래스를 함께 써요
+     (운영자 결정: 영상은 숨기고 소리만. 유튜브 규정은 소리만 트는 것과 200×200보다 작은 화면을 금지해서, 유튜브가 막으면 이 방식은 바꿔야 해요)
    - v491: 타이틀이 뜨면 첫 곡을 소리 없이 미리 불러와 처음에 멈춰 두고, 화면을 누르면 바로 소리를 내요
    - 캐릭터 고르기 · 드론 투어처럼 카드를 놓을 자리가 없는 화면, 유튜브를 틀 수 없는 때에는 잔잔한 피아노가 대신 나와요
    - 들은 곡은 기기에 적어 두고 모든 곡을 한 번씩 들려준 뒤에 다시 섞어요 */
 const KEY = 'moriahTitleHeard', ALB = 'moriahTitleAlbums', WAIT = 6000, MAX_ERR = 5;
 
-const CSS = `#tNow{position:fixed;z-index:37;left:18px;top:66px;width:200px;border-radius:10px;overflow:hidden;background:rgba(18,22,32,.9);color:#eef1f6}
-#tNow[hidden]{display:none}
-#tNow .tnV{width:200px;height:200px;background:#000}#tNow iframe{display:block;width:200px;height:200px;border:0}
-#tNow .tnP{padding:6px;display:flex;flex-direction:column;gap:5px;font-size:12px}
-#tNow .tnR{display:flex;align-items:center;gap:7px;min-width:0}
-#tNow .tnD{width:34px;height:34px;flex:none;border-radius:50%;background:conic-gradient(from 0deg,#cfd8e3,#f6f8fb,#aab6c4,#eef2f7,#cfd8e3);display:grid;place-items:center}
-#tNow .tnD span{width:28px;height:28px;border-radius:50%;background:#30384a center/cover;-webkit-mask:radial-gradient(circle,transparent 3px,#000 4px);mask:radial-gradient(circle,transparent 3px,#000 4px)}
-#tNow.spin .tnD{animation:tnSpin 2.4s linear infinite}@keyframes tnSpin{to{transform:rotate(360deg)}}
-#tNow .tnT{min-width:0;flex:1}#tNow .tnT b,#tNow .tnT span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tNow .tnT span{color:#ffd665;font-size:11px}
-#tNow button{font:inherit;cursor:pointer}
-#tNow .tnC{display:flex;gap:3px;justify-content:space-between}#tNow .tnC button{border:0;border-radius:7px;background:#2a3142;color:#fff;width:29px;height:28px;padding:0;font-size:12px}#tNow .tnC [data-k=pp]{background:#ffcf6a;color:#2a1a10}
-#tNow ol{display:none;margin:0;padding:0;list-style:none;max-height:84px;overflow:auto}#tNow.lst ol{display:block}
-#tNow li button{display:block;width:100%;text-align:left;border:0;background:none;color:#cfd6e4;padding:5px 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tNow li.on button{color:#ffd665;font-weight:800}
-@media(orientation:portrait) and (max-height:760px){#tNow{left:66px;top:10px}}
-@media(orientation:portrait) and (max-height:700px){#tNow:not(.onTitle) .tnC{display:none}}
-#tNow.onTitle{left:auto;right:18px;top:auto;bottom:40px}
-@media(max-width:600px){#tNow.onTitle{right:12px;bottom:110px}}
-@media(orientation:landscape) and (max-height:560px){#tNow{top:min(62px,calc(100vh - 284px));left:8px}#tNow.onTitle{left:auto;right:8px;top:auto;bottom:8px}#tNow.onTitle .tnC{display:none}}
-@media(orientation:landscape) and (max-height:560px) and (max-width:820px){body:has(#tNow:not([hidden])) #tMenu{left:auto;right:8px;transform:none}}`;
+const CSS = `#tNow{position:fixed;z-index:37;left:18px;top:66px;display:flex;flex-direction:column;gap:5px;width:190px;padding:6px;border-radius:14px;background:rgba(18,22,32,.9);color:#eef1f6;box-shadow:0 8px 22px rgba(0,0,0,.4);font-size:12px}
+#tNow[hidden]{display:none}#tNow button{font:inherit;cursor:pointer}#tNow .rpC button{width:29px;height:28px;font-size:12px}#tNow .rpR{padding-right:0}
+#tNow.spin .rpDisc{animation:rpSpin 2.4s linear infinite}
+#tNow .rpList{left:0;right:auto;top:calc(100% + 6px);bottom:auto;width:190px}#tNow.onTitle .rpList{top:auto;bottom:calc(100% + 6px)}#tNow.lst .rpList{display:block}
+#tNow.onTitle{left:auto;right:18px;top:auto;bottom:50px}
+@media(max-width:600px){#tNow.onTitle{right:12px;bottom:110px}}`;
 
 export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, inTour }) {
   let want = false, prep = false, done = false, card = null, yt = null, cur = null, pool = null, st = -1, ready = false, played = false, since = 0, errs = 0, failed = false, held = false, paused = false, past = [], timer = 0, gen = 0;
@@ -62,8 +49,8 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
     const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
     card = document.createElement('div'); card.id = 'tNow'; card.hidden = true;
     // 타운 안 CD플레이어(app.js의 #recPl)와 같은 모양 — 메인화면에서는 ⏏ = 음악 끄기, 📀 = 다른 앨범
-    card.innerHTML = '<div class="tnV"><div></div></div><div class="tnP"><div class="tnR"><div class="tnD"><span></span></div><div class="tnT"><b></b><span></span></div></div><div class="tnC">'
-      + [['pv', '⏮', '이전 곡'], ['pp', '▶', '재생 · 멈춤'], ['nx', '⏭', '다음 곡'], ['ls', '☰', '곡 목록'], ['ej', '⏏', '음악 끄기'], ['cd', '📀', '다른 앨범']].map(([k, t, n]) => `<button type="button" data-k="${k}" aria-label="${n}" title="${n}">${t}</button>`).join('') + '</div><ol></ol></div>';
+    card.innerHTML = '<ol class="rpList"></ol><div class="rpV"><div></div></div><div class="rpR"><div class="rpDisc"><span></span></div><div class="rpT"><b class="rpAl"></b><span class="rpTr"></span></div></div><div class="rpC">'
+      + [['pv', '⏮', '이전 곡'], ['pp', '▶', '재생 · 멈춤'], ['nx', '⏭', '다음 곡'], ['ls', '☰', '곡 목록'], ['ej', '⏏', '음악 끄기'], ['cd', '📀', '다른 앨범']].map(([k, t, n]) => `<button type="button" class="${k === 'pp' ? 'rpPP' : ''}" data-k="${k}" aria-label="${n}" title="${n}">${t}</button>`).join('') + '</div>';
     card.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; errs = 0;
       if (k === 'ls') return void card.classList.toggle('lst');
@@ -77,8 +64,8 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
     document.body.appendChild(card);
   }
   function label() {
-    card.querySelector('.tnT b').textContent = cur.al; card.querySelector('.tnT span').textContent = `${cur.i + 1}/${cur.tr.length} · ${cur.n}`; card.querySelector('.tnT').title = `${cur.n} · ${cur.a}`;
-    card.querySelector('.tnD span').style.backgroundImage = valid(cur.jk) ? `url(https://i.ytimg.com/vi/${cur.jk}/hqdefault.jpg)` : '';
+    card.querySelector('.rpAl').textContent = cur.al; card.querySelector('.rpTr').textContent = `${cur.i + 1}/${cur.tr.length} · ${cur.n}`; card.querySelector('.rpT').title = `${cur.n} · ${cur.a}`;
+    card.querySelector('.rpDisc span').style.backgroundImage = valid(cur.jk) ? `url(https://i.ytimg.com/vi/${cur.jk}/hqdefault.jpg)` : '';
     card.querySelector('ol').replaceChildren(...cur.tr.map((t, i) => { const l = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.dataset.k = 'go'; b.dataset.i = i; b.textContent = `${i + 1}. ${t[1]}`; l.className = i === cur.i ? 'on' : ''; l.append(b); return l; }));
   }
   function next(t) { if (!yt || done) return; past.push(cur); go(t || pick()); }
@@ -94,7 +81,7 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
       const YT = await api; if (g !== gen) return;
       if (!card) mount(); cur = pick(); label(); since = performance.now();
       const mine = f => e => { if (g === gen) f(e); };
-      yt = new YT.Player(card.querySelector('.tnV > div'), { width: 200, height: 200, videoId: cur.v, playerVars: { autoplay: 1, playsinline: 1, rel: 0, fs: 0, controls: 0, mute: want ? 0 : 1 },
+      yt = new YT.Player(card.querySelector('.rpV > div'), { width: 200, height: 200, videoId: cur.v, playerVars: { autoplay: 1, playsinline: 1, rel: 0, fs: 0, controls: 0, mute: want ? 0 : 1 },
         events: {
           onReady: mine(e => { ready = true; e.target.setVolume(55); if (want) e.target.unMute(); else e.target.mute(); if ((want || prep) && where() !== 'away') e.target.playVideo(); else held = true; }),
           onStateChange: mine(e => { st = e.data; if (st === 1 && !want) { errs = 0; e.target.pauseVideo(); e.target.seekTo(0, true); return; }   // 미리 불러오기 끝 → 처음에 멈춰 두기
