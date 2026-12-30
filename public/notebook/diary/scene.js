@@ -151,23 +151,45 @@ function age(g,theme){
  g.restore()
 }
 
+/* 표지 글자: 금색을 칠하지 않고 가죽을 눌러 새겨요. 가죽 결은 그대로 두고, 눌린 바닥은 같은 색으로 짙게,
+   위쪽 안벽은 그늘지게, 아래쪽 테두리는 빛을 받게 해서 글자가 읽히게 해요. 빛은 왼쪽 위에서 와요. */
+const dies=[surface(1024,340),surface(1024,340),surface(1024,340)],inkTop=960
+function ink(g,paint){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.shadowColor='transparent';g.clearRect(0,0,1024,340);paint(g);g.restore()}
+function stamp(g,theme){
+ const [word,wall,lip]=dies
+ ink(word,w=>{w.textAlign='center';w.lineJoin='round';w.fillStyle=w.strokeStyle='#000'
+ for(let [s,y,size,bold] of [['✧   '+[...VM.year].join(' ')+'   ✧',1022,44,1.6],[VM.title.length<6?[...VM.title.replace(' ','')].join(' ').replace(/ (?=수 첩)/,'  '):VM.title,1144,VM.title.length<6?112:98,4],[VM.owner,1230,54,2]]){
+ for(let z=size;z>24;z--){w.font=z+'px h';if(w.measureText(s).width<=880)break}
+ w.lineWidth=bold;w.strokeText(s,515,y-inkTop);w.fillText(s,515,y-inkTop)}})
+ const shape=word.canvas
+ /* 안벽 그늘: 글자 바깥을 채운 판의 그림자가 글자 안으로 떨어지게 */
+ ink(wall,w=>{w.fillStyle='#000';w.fillRect(0,0,1024,340);w.globalCompositeOperation='destination-out';w.drawImage(shape,0,0)
+ const hole=surface(1024,340);hole.drawImage(w.canvas,0,0);w.globalCompositeOperation='source-over';w.clearRect(0,0,1024,340)
+ w.shadowColor='#080301';w.shadowBlur=6;w.shadowOffsetX=3;w.shadowOffsetY=5;w.drawImage(hole.canvas,0,0)
+ w.shadowColor='transparent';w.globalCompositeOperation='destination-in';w.drawImage(shape,0,0)})
+ /* 빛 받는 테두리: 글자를 오른쪽 아래로 밀고 글자 자리는 비워요 */
+ ink(lip,w=>{w.shadowColor='#fff0d0';w.shadowBlur=2;w.shadowOffsetX=2002;w.shadowOffsetY=3;w.drawImage(shape,-2000,0);w.shadowColor='transparent'
+ w.globalCompositeOperation='destination-out';w.drawImage(shape,0,0)})
+ g.save()
+ /* 글자 둘레는 손때로 반들해진 자리처럼 고르게 밝혀 얼룩을 재워요 */
+ g.save();g.translate(515,1130);g.scale(1,.4);const calm=g.createRadialGradient(0,0,60,0,0,480);[[0,.36],[.6,.26],[1,0]].forEach(([k,o])=>calm.addColorStop(k,polished[theme]+Math.round(o*255).toString(16).padStart(2,'0')));g.fillStyle=calm;g.fillRect(-500,-490,1000,980);g.restore()
+ /* 눌린 둘레가 살짝 꺼진 느낌 */
+ g.save();g.globalAlpha=.34;g.shadowColor='#120803';g.shadowBlur=14;g.shadowOffsetX=2000;g.shadowOffsetY=0;g.drawImage(shape,-2000,inkTop);g.restore()
+ g.globalAlpha=.68;g.drawImage(lip.canvas,0,inkTop)
+ ink(lip,w=>{w.drawImage(shape,0,0);w.globalCompositeOperation='source-in';w.fillStyle=burnt[theme];w.fillRect(0,0,1024,340)})
+ g.globalAlpha=.95;g.globalCompositeOperation='multiply';g.drawImage(lip.canvas,0,inkTop)
+ g.globalCompositeOperation='source-over';g.globalAlpha=.8;g.drawImage(wall.canvas,0,inkTop)
+ g.restore()
+}
+const polished=['#8f4a4d','#b0714c','#868455','#7d8c9b'],burnt=['#6b3034','#77421f','#5c552a','#465363']
+
 function dye(){
  const i=choice[0],g=shape
  g.globalCompositeOperation='source-over';g.fillStyle=colors[i];g.fillRect(0,0,1024,1360)
  g.globalCompositeOperation='overlay';g.globalAlpha=.39;g.drawImage(grain.canvas,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'
  age(g,i);let v=g.createLinearGradient(0,0,1024,80);['#1108029c','#fff4da25','#27130528','#fff2dc08','#0c020047'].forEach((c,k)=>v.addColorStop([0,.045,.095,.61,1][k],c));g.fillStyle=v;g.fillRect(0,0,1024,1360)
  g.strokeStyle='#ffe5be7a';g.lineWidth=2;g.setLineDash([9,7]);g.beginPath();g.roundRect(22,22,980,1316,49);g.stroke();g.setLineDash([])
- /* 표지 글자: 작게 보여도 읽히게 가죽을 살짝 눌러 어둡게 하고, 무늬 없는 밝은 금색으로 굵게 찍어요 */
- g.textAlign='center'
- g.save();g.translate(515,1130);g.scale(1,.42);const press=g.createRadialGradient(0,0,60,0,0,470);press.addColorStop(0,'#0d07034d');press.addColorStop(.55,'#0d070333');press.addColorStop(1,'#0d070300');g.fillStyle=press;g.fillRect(-490,-480,980,960);g.restore()
- for(let [s,y,size,bold] of [['✧   '+[...VM.year].join(' ')+'   ✧',1022,42,1],[VM.title.length<6?[...VM.title.replace(' ','')].join(' ').replace(/ (?=수 첩)/,'  '):VM.title,1144,VM.title.length<6?112:98,3.4],[VM.owner,1230,54,1.6]]){
- g.save();for(let z=size;z>24;z--){g.font=z+'px h';if(g.measureText(s).width<=880)break}
- g.lineJoin='round'
- g.save();g.shadowColor='#0b0502';g.shadowBlur=9;g.shadowOffsetY=3;g.strokeStyle=g.fillStyle='#1c0e06';g.lineWidth=bold+3;g.strokeText(s,515,y+2);g.fillText(s,515,y+2);g.restore()
- const foil=g.createLinearGradient(0,y-size*.8,0,y+size*.12)
- ;[[0,'#ffe9a8'],[.45,'#fff8dc'],[1,'#f2cd78']].forEach(([k,c])=>foil.addColorStop(k,c))
- g.fillStyle=g.strokeStyle=foil;g.lineWidth=bold;g.strokeText(s,515,y);g.fillText(s,515,y)
- g.restore()}
+ stamp(g,i)
  if(!front.map)front.map=topMat.map=tex(g);front.map.needsUpdate=true
  book.style.setProperty("--coverColor",colors[i]);back.color.set(colors[i]);thread.color.set(cords[i]);stone.color.set(jewels[i])
  for(let [j,m] of sets.entries())m.visible=j===choice[1]
