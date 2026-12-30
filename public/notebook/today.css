@@ -36,6 +36,10 @@ body.hy .sub{margin-top:18px}
 #ysc .yfx:has(.rain){-webkit-mask-image:linear-gradient(#000 40%,transparent 66%);mask-image:linear-gradient(#000 40%,transparent 66%)}
 #ysc .rain{top:-14%;width:1.3px;height:calc(30px*var(--k));background:linear-gradient(transparent,currentColor);opacity:.42;animation:ysc-rain var(--s) linear var(--d) infinite}
 #ysc .star{top:var(--y);width:calc(5px*var(--k));height:calc(5px*var(--k));border-radius:50%;background:currentColor;box-shadow:0 0 7px 1px currentColor;animation:ysc-star var(--s) ease-in-out var(--d) infinite alternate}
+#ysc .whale{position:absolute;left:20%;top:12%;width:clamp(120px,17%,200px);aspect-ratio:2.6;background:url(img/th-whale.webp) 0 0/100% 100%;animation:ysc-whale 64s linear 7s infinite both}
+#ysc .meteor{position:absolute;left:58%;top:0;width:110px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,#cfe4ff80 30%,transparent);animation:ysc-meteor 23s linear 5s infinite both}#ysc .meteor.b{left:44%;top:-3%;width:76px;animation-duration:37s;animation-delay:16s}
+@keyframes ysc-whale{0%{left:22%;transform:translateY(8px) rotate(-3deg);opacity:0}9%{opacity:.62}20%{transform:translateY(-4px) rotate(1deg)}31%{opacity:.62}40%,to{left:62%;transform:translateY(6px) rotate(-2deg);opacity:0}}
+@keyframes ysc-meteor{0%{transform:rotate(-24deg) translateX(0);opacity:0}.8%{opacity:.95}3.6%,to{transform:rotate(-24deg) translateX(-150px);opacity:0}}
 @keyframes ysc-flock{0%{left:36%;top:26%;opacity:0}5%{opacity:1}36%{left:108%;top:7%;opacity:1}36.1%,to{left:108%;top:7%;opacity:0}}
 @keyframes ysc-flap{to{background-position:114.2857% 0}}
 @keyframes ysc-pan{from{transform:scale(1.01)}to{transform:scale(1.055) translate(-.8%,-.6%)}}
