@@ -44,12 +44,13 @@ function cpHit(e){if(!e.detail||!closedNow())return -1;const [x,y]=kAt(e);for(co
 let cpWas=null
 const cpDirty=()=>!!cpWas&&JSON.stringify(coverPix)!==cpWas
 function cpFoot(ask){const e=$('#cpFoot');if(!e)return;e.innerHTML=(ask?'<p role=alert>바꾼 사진을 아직 저장하지 않았어요.</p>':'')+'<p id=crewMsg role=status></p><div>'+(ask?'<button type=button class=soft id=cpDrop>저장하지 않고 닫기</button>':'')+'<button type=button class=primary id=cpSave>저장하기</button></div>'
- if(ask)$('#cpDrop').onclick=()=>ops.close()
+ if(ask)$('#cpDrop').onclick=()=>{cpBack();ops.close()}
  $('#cpSave').onclick=()=>{const changed=cpDirty();if(!keepCoverPics()){cpFoot();$('#crewMsg').textContent='이 기기에 저장할 자리가 부족해요. 다른 칸의 사진을 비우고 다시 눌러 주세요.';return}cpWas=null;ops.close();if(changed)toast('표지 사진을 저장했어요')}
  if(ask)$('#cpSave').focus()}
 /* 닫기를 눌렀을 때 저장하지 않은 것이 있으면 물어보고 true */
 function cpHold(){if(!cpDirty())return false;cpFoot(true);return true}
-ops.addEventListener('close',()=>{if(cpDirty()){coverPix=JSON.parse(cpWas);cpDraw()}cpWas=null})
+function cpBack(){if(cpDirty()){coverPix=JSON.parse(cpWas);cpWas=null;cpDraw()}cpWas=null}
+ops.addEventListener('close',()=>{if(!ops.open)cpBack()})
 function editCoverPics(){
  const shown=cpShown();if(!shown.includes(cpAt))cpAt=shown[0]
  const again=ops.open&&!!$('#cpBody'),top=again?$('#cpBody').scrollTop:0;if(!again)cpWas=JSON.stringify(coverPix)
