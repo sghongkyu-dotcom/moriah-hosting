@@ -132,10 +132,10 @@ function rolePages(n){
 
 /* ---------- 누르기 ---------- */
 function modal(title,content,go,label){
- ops.innerHTML='<div class=line><h2>'+title+'</h2><button type=button aria-label="닫기" class=soft>닫기</button></div>'+content+(go?'<button type=button class=primary id=goDash>'+label+'</button>':'')
+ ops.innerHTML='<div class=line><h2 tabindex=-1>'+title+'</h2><button type=button aria-label="닫기" class=soft>닫기</button></div>'+content+(go?'<button type=button class=primary id=goDash>'+label+'</button>':'')
  writing=null;ops.querySelector('button').onclick=()=>shut()
  if(go)$('#goDash').onclick=()=>{ops.close();tell('go',go)}
- if(!ops.open)ops.showModal();ops.scrollTop=0;(go?$('#goDash'):ops.querySelector('button')).focus()
+ if(!ops.open)ops.showModal();ops.scrollTop=0;(go?$('#goDash'):ops.querySelector('h2')).focus()
 }
 pages.onchange=e=>{const k=e.target.dataset.change;if(k){team[k]=e.target.value;e.target.blur();paint()}}
 const LEAVE={team:'선생님 관리는',ask:'선생님 승인은'}
@@ -143,7 +143,7 @@ const LEAVE={team:'선생님 관리는',ask:'선생님 승인은'}
 /* ---------- 적기 ---------- 저장은 대시보드가 해요 (../diary-write.js). 못 하면 창을 닫지 않고 까닭을 알려 줘요 */
 let writing=null
 /* 적던 글이 있으면 한 번 더 물어보고 닫아요 */
-function shut(){if(writing?.dirty&&!writing.sure){writing.sure=1;return note('적던 글이 있어요. 한 번 더 누르면 지우고 닫아요.')}ops.close()}
+function shut(){if(cpHold())return;if(writing?.dirty&&!writing.sure){writing.sure=1;return note('적던 글이 있어요. 한 번 더 누르면 지우고 닫아요.')}ops.close()}
 const note=t=>{const e=$('#opMsg');if(e){e.textContent=t;e.scrollIntoView({block:'nearest'})}}
 ops.addEventListener('cancel',e=>{e.preventDefault();shut()})
 ops.addEventListener('close',()=>{if(writing){writing=null;tell('edit',0)}})
