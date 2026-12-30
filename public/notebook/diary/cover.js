@@ -45,6 +45,7 @@ atelier.onclick=e=>{if(busy||pullSkip)return;let b=e.target.closest('button');if
  if(b.id==='enter')return toggle()
  if(b.id==='foldPanel')return fold(!folded)
  if(b.id==='decoCover')return openDeco()
+ if(b.id==='coverPic')return editCoverPics()
  if(b.dataset.group==null)return
  choice[+b.dataset.group]=+b.dataset.item
  try{if(VM.key)localStorage.setItem('tn-diary-look:'+VM.key,JSON.stringify(choice))}catch{}

@@ -69,7 +69,7 @@ const VIEW = {
       pr: sort(S.pr.filter(p => p.s || ME.all)).flatMap(p => { const c = p.k[0] === 'c' ? +p.k.slice(1) : K(p.k)?.c; return c >= 0 && T[c] ? [{ n: p.k[0] === 'c' ? '우리 반 모두' : K(p.k).n, c: at(c), m: p.m, ok: p.ok ? 1 : 0 }] : []; }),
       hugs: care ? hugs.filter(x => num(TODAY) - num(x.o.a) < 7).map(x => ({ n: x.n, c: x.c, f: x.o.f, m: x.o.m || '', a: x.o.a })) : [],
       pend: X ? vals(X.ask).filter(([, a]) => a.r === 't').map(([, a]) => ({ n: a.n, w: a.c || '' })) : [],
-      staff: X ? vals(X.mem).filter(([, a]) => NAME[a.r]).sort((a, b) => 'hpst'.indexOf(a[1].r) - 'hpst'.indexOf(b[1].r) || String(a[1].c || '').localeCompare(b[1].c || '', 'ko')).map(([u, a]) => ({ n: a.n + (a.r === 't' ? ' 선생님' : ''), w: a.r === 't' ? a.c : NAME[a.r], img: src(X.face(u, a.f)) })) : T.map(t => ({ n: t.n, w: t.c, img: src(t.f) })),
+      staff: X ? vals(X.mem).filter(([, a]) => NAME[a.r]).sort((a, b) => 'hpst'.indexOf(a[1].r) - 'hpst'.indexOf(b[1].r) || String(a[1].c || '').localeCompare(b[1].c || '', 'ko')).map(([u, a]) => ({ k: hash(u), n: a.n + (a.r === 't' ? ' 선생님' : ''), w: a.r === 't' ? a.c : NAME[a.r], img: src(X.face(u, a.f)) })) : T.map(t => ({ k: hash('t' + t.n + t.c), n: t.n, w: t.c, img: src(t.f) })),
       classes: P?.length ? P.map(c => ({ n: c[1].n, w: boss(c) })) : T.filter(t => !t.m).map(t => ({ n: t.c, w: t.n })),
     };
   },
@@ -79,6 +79,7 @@ const VIEW = {
     if (ld) { vals(SRC.people()).forEach(([u, p]) => { if (RN[p.r]) M.set(nk(p), { ...p, img: src(SRC.face?.(u, p.f) ?? p.f) }); }); notes.forEach(o => { if (!M.has(nk(o))) M.set(nk(o), { n: o.n, d: o.d, r: o.r, img: src(13) }); }); }
     return {
       ...base('c', '교육위원회 수첩', '교육위원회' + (ME.n ? ` · ${ME.n} 위원님` : ''), '교육위원회', '교육위원회'), name: ME.n ? ME.n + ' 위원님' : '위원님', mine: '', plan: tab('plan'), ld, write: ld, top: tab('ask'), wait: A.P,
+      mates: vals(SRC.people()).filter(([, p]) => p.r === 'c').sort((a, b) => String(a[1].n).localeCompare(b[1].n, 'ko')).map(([u, p]) => ({ k: hash(u), n: p.n, w: '교육위원회', img: src(SRC.face?.(u, p.f) ?? p.f) })),
       rows: R.map(r => r.wait ? { d: r.d, wait: 1, old: r.old || '' } : { d: r.d, enr: r.enr, here: r.h[5], sv: r.sv, tv: r.tv, care: r.care, un: r.un, was: r.h[4] }), text: $('copy').words?.() || '',
       sums: [0, 1, 2, 3, 4, 5].map(i => R.reduce((s, r) => s + ((r.h || [])[i + (r.old ? ago(r.old) : 0)] || 0), 0)), days: [5, 4, 3, 2, 1, 0].map(n => { const [, m, d] = iso(num(SUN) - 7 * n).split('-'); return `${+m}/${+d}`; }),
       people: [...M].sort((a, b) => a[1].d.localeCompare(b[1].d) || a[1].r.localeCompare(b[1].r)).map(([k, p]) => { const l = last(notes.filter(o => nk(o) === k).map(o => o.a)); return { k, n: p.n, w: `${of(p.d)} ${RN[p.r]}`, img: p.img, last: l, gap: gap(l) }; }),

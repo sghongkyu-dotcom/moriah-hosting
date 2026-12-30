@@ -303,7 +303,7 @@ function leader() {
   // 부장, 간사: 우리 부서 교사 승인, 미리 적어 두기, 고치기. 새 규칙을 게시하기 전에는 탭이 보이지 않아요
   if (!all) {
     const only = p => D.query(at(p), D.orderByChild('d'), D.equalTo(d)); mates = {}; asks = {}; pre = {}; tm.reset();
-    listen('mem', (v, e) => { canTeam = !e; mates = v || {}; tm.refresh(); build(); loadFaces(Object.keys(mates), () => tm.refresh()); }, only('mem'));
+    listen('mem', (v, e) => { canTeam = !e; mates = v || {}; tm.refresh(); build(); loadFaces(Object.keys(mates), () => { tm.refresh(); diary(); }); }, only('mem'));
     listen('apply', v => { asks = v || {}; tm.refresh(); build(); loadFaces(Object.keys(asks), () => tm.refresh()); }, only('apply'));
     listen('pre/' + d, v => { pre = v || {}; tm.refresh(); });
   }
@@ -341,7 +341,7 @@ function committee() {
   listen('rep', v => { DS.forEach((_, i) => { reps[i] = (v || {})['d' + i]; }); view(); });
   if (!older) listen('top', v => { tops = v || {}; admin(); if (!isTop && claimed !== !!v) { claimed = !!v; claimBox(claimed); } });
   if (!older) { notes = {}; lead.reset(); listen('care', v => { notes = v || {}; lead.refresh(); diary(); }); }
-  listen('mem', v => { people = v || {}; admin(); if (!older) lead.refresh(); diary(); if (isTop && tab === 'set') tool.refresh(); loadFaces(Object.keys(people), () => { admin(); if (!older) lead.refresh(); }); });
+  listen('mem', v => { people = v || {}; admin(); if (!older) lead.refresh(); diary(); if (isTop && tab === 'set') tool.refresh(); loadFaces(Object.keys(people), () => { admin(); if (!older) lead.refresh(); diary(); }); });
   if (!isTop) return;
   locks = {}; listen('stu', v => { locks = v || {}; if (openKids) kidNames(); admin(); });
   tool = tool || setup({ rooms: () => rooms, kids: () => kids || {}, ready: () => !!kids || locked, people: () => people, ask: () => ask, denied: () => locked, save: up => D.update(at(''), up) });

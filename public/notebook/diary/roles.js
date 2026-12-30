@@ -50,22 +50,22 @@ function planner(){
 let crew
 const crewLine=()=>jo(VM.name,'과','와')+' 함께하는 '+VM.dept,crewWord=()=>role===3?'내 사진':'단체사진'
 function resetCrew(){crew={pic:'',line:'',x:50,y:50,zoom:100,cover:true}
- try{const o=(role===1||role===3)&&VM.key&&JSON.parse(localStorage.getItem('tn-diary-crew:'+VM.key));if(o)for(const k in crew)if(typeof o[k]===typeof crew[k])crew[k]=o[k]}catch{}
+ try{const o=role&&VM.key&&JSON.parse(localStorage.getItem('tn-diary-crew:'+VM.key));if(o)for(const k in crew)if(typeof o[k]===typeof crew[k])crew[k]=o[k]}catch{}
  if(!/^data:image\/jpeg;base64,[\w+/=]+$/.test(crew.pic))crew.pic=''
  for(const [k,a,b] of [['x',0,100],['y',0,100],['zoom',100,250]])crew[k]=Math.min(b,Math.max(a,crew[k]))||a}
 function keepCrew(){if(!VM.key)return true;try{localStorage.setItem('tn-diary-crew:'+VM.key,JSON.stringify(crew));return true}catch{return false}}
 const crewFrame=()=>crew.pic?'<div class="scene group"><img draggable=false alt="'+(role===3?'':E(VM.dept)+' ')+crewWord()+'" src="'+crew.pic+'" style="object-position:'+crew.x+'% '+crew.y+'%;transform-origin:'+crew.x+'% '+crew.y+'%;transform:scale('+crew.zoom/100+')"></div>':scenery([VM.body,...(VM.rooms||[]).map(c=>c.body)])
 const crewPhoto=()=>'<div class=photo>'+crewFrame()+'<div class=caption>'+E(crew.line||crewLine())+'</div><button class="crewEdit'+(crew.pic?' set':'')+'" data-op=crew '+(crew.pic?'aria-label="'+crewWord()+' 바꾸기" title="'+crewWord()+' 바꾸기">✎':'>＋ '+crewWord()+' 넣기')+'</button></div>'
 /* 긴 쪽을 1400으로 줄여요. 사진에 든 찍은 곳 같은 정보도 함께 빠져요 */
-async function shrink(file){
+async function shrink(file,most=1400){
  const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)}),im=new Image();im.src=url;await im.decode()
- const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),g=surface(Math.max(1,Math.round(im.naturalWidth*k)),Math.max(1,Math.round(im.naturalHeight*k)))
+ const k=Math.min(1,most/Math.max(im.naturalWidth,im.naturalHeight)),g=surface(Math.max(1,Math.round(im.naturalWidth*k)),Math.max(1,Math.round(im.naturalHeight*k)))
  g.fillStyle='#fff';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,g.canvas.width,g.canvas.height)
  return g.canvas.toDataURL('image/jpeg',.82)
 }
 function editCrew(){
  const slide=(k,t,a,b)=>'<label>'+t+'<input type=range data-crew='+k+' min='+a+' max='+b+' value='+crew[k]+'></label>'
- modal(role===3?crewWord():E(VM.dept)+' '+crewWord(),'<div class="photo crewView">'+crewFrame()+'</div><div class=line><label class="primary pick">'+(crew.pic?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=crewFile></label>'+(crew.pic?'<button type=button class=soft id=crewOff>사진 빼기</button>':'')+'</div><p id=crewMsg role=status></p>'+(crew.pic?slide('zoom','크기',100,250)+slide('x','좌우 위치',0,100)+slide('y','위아래 위치',0,100)+'<label class=tick><input type=checkbox id=crewCover '+(crew.cover?'checked':'')+'>표지에 끼운 사진에도 넣기</label>':'')+'<label>사진 아래 글<input id=crewLine maxlength=24 value="'+E(crew.line)+'" placeholder="'+E(crewLine())+'"></label><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 다른 기기에서는 다시 골라 주세요.</small></p>')
+ modal(role===3?crewWord():E(VM.dept)+' '+crewWord(),'<div class="photo crewView">'+crewFrame()+'</div><div class=line><label class="primary pick">'+(crew.pic?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=crewFile></label>'+(crew.pic?'<button type=button class=soft id=crewOff>사진 빼기</button>':'')+'</div><p id=crewMsg role=status></p>'+(crew.pic?slide('zoom','크기',100,250)+slide('x','좌우 위치',0,100)+slide('y','위아래 위치',0,100)+'<label class=tick><input type=checkbox id=crewCover '+(crew.cover?'checked':'')+'>표지에서 비워 둔 칸에도 넣기</label>':'')+'<label>사진 아래 글<input id=crewLine maxlength=24 value="'+E(crew.line)+'" placeholder="'+E(crewLine())+'"></label><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 다른 기기에서는 다시 골라 주세요.</small></p>')
  const note=t=>{const e=$('#crewMsg');if(e)e.textContent=t}
  const change=(cover=true)=>{note(keepCrew()?'':'이 기기에 저장할 자리가 부족해서 지금만 보여요. 더 작은 사진을 골라 주세요.');paint();if(cover)coverPhoto()}
  $('#crewFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const who=VM.key,was=crew;let pic;try{pic=await shrink(f)}catch{return note('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.')}
@@ -81,7 +81,7 @@ const classRows=()=>VM.rooms.map((c,i)=>item(E(c.c)+'　<small style="display:in
 function dept(n){
  const ok=VM.rooms.filter(c=>c.sub),far=VM.far.filter(x=>!x.ok).length,sum=k=>ok.reduce((s,c)=>s+c[k],0)
  const send=!VM.write?'':VM.same?'<p>✓ 교육위원회에 보고했어요</p>':ok.length?opButton('report',VM.sent?'바뀐 내용 다시 보고하기':'교육위원회에 보고하기','primary'):'<p>한 반이라도 제출하면 교육위원회에 보고할 수 있어요.</p>'
- if(n===-1)return [pane(E(VM.dept)+'의 한 주',crewPhoto()+metrics(stat(VM.crew+'명','선생님'),stat(VM.count+'명','우리 부서'),stat(ok.length+'/'+VM.rooms.length,'제출한 반'))+noteBlock('이번 주 할 일',opButton('open:1','반별 출결 확인　→')+opButton('open:2',VM.care?'선생님 심방　→':'학생 돌봄　→')+(VM.team?opButton('open:3','승인 대기 '+VM.pend.length+'명　→'):''))),
+ if(n===-1)return [pane(E(VM.dept)+'의 한 주',crewPhoto()+matesRow()+metrics(stat(VM.crew+'명','선생님'),stat(VM.count+'명','우리 부서'),stat(ok.length+'/'+VM.rooms.length,'제출한 반'))+noteBlock('이번 주 할 일','<div class=quick>'+opButton('open:1','반별 출결')+opButton('open:2',VM.care?'선생님 심방':'학생 돌봄')+(VM.team?opButton('open:3','승인 대기 '+VM.pend.length+'명'):'')+'</div>')),
   pane(md(VM.sun)+' 주일',classRows()+send+noteBlock('챙길 친구 '+far+'명',opButton('watch','안부와 안전 메모 확인'))+noteBlock('다가오는 일정',eventList(upcoming(seenEvents(),VM.today,2))))]
  if(n===1)return [pane('반 현황'+(VM.write?'과 보고':''),classRows()+metrics(stat(sum('enr')+'명','제출된 반 재적'),stat(sum('here')+'명','온라인 포함 출석'))+send+'<p>'+(VM.write?VM.same?'보고를 잘 마쳤어요. 바뀐 내용이 있으면 다시 보고할 수 있어요.':'제출한 반만 더해요. 나중에 다시 보고해도 돼요.':'교육위원회 보고는 부장님이 해요.')+'</p>'),
   pane('오래 못 온 친구',(VM.far.map(x=>item(E(x.n)+'　<small style="display:inline">'+E(x.c)+'</small>',x.w+'주째 · '+(x.ok?'안부를 전했어요':'안부 전하기 전'),x.ok?'':'<span class=tagx>확인 필요</span>',x.img)).join('')||none('모두 잘 나오고 있어요.'))+noteBlock('반별 돌봄 수첩',(VM.care?opButton('careDetail','학생 심방 · 새 친구 · 안전 메모'):'')+opButton('prayer','기도 부탁 보기')))]
@@ -108,9 +108,9 @@ function minister(n){
 function committee(n){
  const G=VM.rows.filter(r=>!r.wait),t=(k,L=G)=>L.reduce((s,r)=>s+r[k],0),a=t('enr'),b=t('here'),none0=!G.length
  if(n===-1){
-  const mx=Math.max(1,...VM.sums),graph='<div class=bars>'+VM.sums.map((v,i)=>'<div>'+v+'<i style="height:'+Math.round(v/mx*108)+'px"></i>'+VM.days[i]+'</div>').join('')+'</div><p>온라인 포함 · 보고한 부서만 더했어요.</p>'
+  const mx=Math.max(1,...VM.sums),graph='<div class="bars'+(crew.pic?'':' low')+'">'+VM.sums.map((v,i)=>'<div>'+v+'<i style="height:'+Math.round(v/mx*(crew.pic?108:54))+'px"></i>'+VM.days[i]+'</div>').join('')+'</div><p>온라인 포함 · 보고한 부서만 더했어요.</p>'
   const chart=VM.rows.map(r=>item(E(r.d),r.wait?'보고 대기'+(r.old?' · 지난 보고는 '+md(r.old):''):'<div class=meter><i style="width:'+pct(r.here,r.enr)+'%"></i></div>'+r.here+'/'+r.enr+'명',r.wait?'':'<strong>'+pct(r.here,r.enr)+'%</strong>')).join('')
-  return [pane('교육위원회','<p>'+E(VM.name)+'　·　'+md(VM.sun)+' 주일</p>'+metrics(stat(G.length+'/'+VM.rows.length,'보고 부서'),stat(none0?'–':b+'/'+a,'출석 / 재적'),stat(none0?'–':pct(b,a)+'%','출석률'))+noteBlock('주일마다 함께한 인원',VM.sums.some(Boolean)?graph:none('보고가 모이면 주일마다 달라지는 모습을 보여 드려요.'))+opButton('open:1','주일 보고서 보기','primary')+(VM.top?opButton('leave:ask','선생님 승인'+(VM.wait?' '+VM.wait+'명':'')):'')),pane('부서별 현황',chart)]
+  return [pane('교육위원회','<p>'+E(VM.name)+'　·　'+md(VM.sun)+' 주일</p>'+(crew.pic?crewPhoto():'')+matesRow()+metrics(stat(G.length+'/'+VM.rows.length,'보고 부서'),stat(none0?'–':b+'/'+a,'출석 / 재적'),stat(none0?'–':pct(b,a)+'%','출석률'))+noteBlock('주일마다 함께한 인원',VM.sums.some(Boolean)?graph:none('보고가 모이면 주일마다 달라지는 모습을 보여 드려요.'))+opButton('open:1','주일 보고서 보기','primary')+(VM.top?opButton('leave:ask','선생님 승인'+(VM.wait?' '+VM.wait+'명':'')):'')),pane('부서별 현황',chart)]
  }
  if(n===1){
   const title='주일 보고서',day='<p>'+md(VM.sun)+' 주일　·　지난주와 달라진 점과 돌봄</p>',late=VM.rows.filter(r=>r.wait).map(r=>E(r.d))
@@ -213,6 +213,7 @@ async function operate(key){
  }
  if(Object.hasOwn(DOES,cmd)){const [,...a]=key.split(':');return DOES[cmd](...a)}
  if(cmd==='crew')return editCrew()
+ if(cmd==='mates')return editMates()
  if(cmd==='open')return go(i,0)
  if(cmd==='watch')return go(1,1)
  if(cmd==='date'){team.date=arg;if(mobile&&side===0)return go(0,1);return paint()}
