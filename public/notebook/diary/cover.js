@@ -44,6 +44,6 @@ atelier.onclick=e=>{if(busy)return;let b=e.target.closest('button');if(!b)return
 }
 dye()
 window.addEventListener('resize',()=>{table();if(!busy)layout()})
-Promise.all([document.fonts.load('76px h','수첩'),document.fonts.load('38px p','수첩')]).catch(()=>{}).then(()=>{dye();if(photoSource.complete)cards.forEach(f=>f());render()})
+Promise.all([document.fonts.load('76px h','수첩'),document.fonts.load('38px p','수첩 2027')]).catch(()=>{}).then(()=>{dye();if(photoSource.complete)cards.forEach(f=>f());render()})
 
 finishHide().catch(console.warn)

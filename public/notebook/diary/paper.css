@@ -1,6 +1,8 @@
 /* 3D 다이어리 속지. 넘어가는 종이(pages.js)에도 같은 규칙을 넣어서 그려요. 원본: Moria-Diary-V2 */
 @font-face{font-family:h;src:url(lib/nanum-myeongjo.woff2);font-display:block}
 @font-face{font-family:p;src:url(lib/nanum-pen-script.woff2);font-display:block}
+/* 위 파일에는 한글만 있어서 숫자, 영문, 문장 부호는 따로 받아요 */
+@font-face{font-family:p;src:url(lib/nanum-pen-script-latin.woff2);font-display:block;unicode-range:U+20-7E,U+A0-FF,U+2018-201F}
 *{box-sizing:border-box}body{--outside:none;height:100vh;margin:0;color:#39372d;background:linear-gradient(122deg,#f4ebd7,#d9cab1 82%,#c2b096);font:15px 'Malgun Gothic','Apple SD Gothic Neo',sans-serif;--g:#245645;--ref:none;overflow:hidden;user-select:none}
 body:before,#leaves{content:'';position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;background-blend-mode:multiply}body:before{background:var(--cloth);opacity:.42}
 #leaves{width:110%;height:110%;z-index:20;filter:blur(10px);opacity:.47;animation:sway 13s ease-in-out infinite alternate;transform-origin:left top}
@@ -127,7 +129,13 @@ body:has(.closed) footer{display:none}
 .meter{width:100%;height:5px;margin:2px 0;background:#ddd6c0}.meter i,.bars i{display:block;background:#39795e;border-radius:4px}
 .bars{height:167px;display:flex;align-items:end;gap:12px;font:14px Georgia;text-align:center}
 .bars div{flex:1}.bars i{margin:6px 0}
-.reportText{white-space:pre-wrap;font:23px/1.58 p;margin:12px 0;background:repeating-linear-gradient(transparent 0 35px,#846a432b 35px 36px)}
+.reportText{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;user-select:text;font-size:16px;line-height:1.75;margin:14px 0;padding:14px 16px;background:#f3ecd8;border-radius:12px}
+.report{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.3}
+.report th,.report td{padding:6.5px 4px;text-align:center;border-bottom:1px solid #69563333}.report th:first-child{text-align:left}
+.report thead th{font-size:13px;font-weight:normal;color:#77694f;vertical-align:bottom;border-bottom:2px solid #27534266}
+.report tfoot th,.report tfoot td{font-weight:bold;border-bottom:0;border-top:2px solid #27534266}
+.report .up{color:#266245}.report .down{color:#a03c2c}
+.will{margin:8px 0;padding-left:20px;font-size:16px;line-height:2;color:#5d5340}
 .dates{display:grid;grid-template-columns:repeat(7,1fr);margin:12px 0;text-align:center;font:20px h}
 .dates button{font:20px Georgia;position:relative;height:52px;padding:0}
 .dates .chosen{background:#295e49;color:white;border-radius:12px}
@@ -180,3 +188,7 @@ h1.fit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.management h1{
 #msg button{pointer-events:auto;margin-left:14px;font-weight:bold;text-decoration:underline;color:#ffe7ae;padding:4px 6px}
 /* 휴대폰에서는 손가락으로 누르기 쉽게 */
 @media(max-width:760px),(max-aspect-ratio:1/1){.row button{font-size:16px;padding:13px 9px}.entries .tiny,.entry .tiny,.vl .tiny{font-size:17px;padding:11px 13px}.moods button{font-size:15px;padding:6px 4px}.management .entries button{font-size:17px}}
+/* 마우스를 쓰는 컴퓨터에서 굵은 회색 스크롤 막대 대신 종이 빛깔의 가는 막대 */
+@media(hover:hover){@supports selector(::-webkit-scrollbar){.management .entries,.entries,#ops{scrollbar-width:auto}
+.entries::-webkit-scrollbar,#ops::-webkit-scrollbar{width:7px}.entries::-webkit-scrollbar-button,#ops::-webkit-scrollbar-button{display:none}
+.entries::-webkit-scrollbar-track,#ops::-webkit-scrollbar-track{background:none}.entries::-webkit-scrollbar-thumb,#ops::-webkit-scrollbar-thumb{background:#8a745459;border-radius:4px}}}

@@ -79,7 +79,7 @@ const VIEW = {
     if (ld) { vals(SRC.people()).forEach(([u, p]) => { if (RN[p.r]) M.set(nk(p), { ...p, img: src(SRC.face?.(u, p.f) ?? p.f) }); }); notes.forEach(o => { if (!M.has(nk(o))) M.set(nk(o), { n: o.n, d: o.d, r: o.r, img: src(13) }); }); }
     return {
       ...base('c', '교육위원회 수첩', '교육위원회' + (ME.n ? ` · ${ME.n} 위원님` : ''), '교육위원회', '교육위원회'), name: ME.n ? ME.n + ' 위원님' : '위원님', mine: '', plan: tab('plan'), ld, write: ld, top: tab('ask'), wait: A.P,
-      rows: R.map(r => r.wait ? { d: r.d, wait: 1, old: r.old || '' } : { d: r.d, enr: r.enr, here: r.h[5], sv: r.sv, tv: r.tv, care: r.care, un: r.un }),
+      rows: R.map(r => r.wait ? { d: r.d, wait: 1, old: r.old || '' } : { d: r.d, enr: r.enr, here: r.h[5], sv: r.sv, tv: r.tv, care: r.care, un: r.un, was: r.h[4] }), text: $('copy').words?.() || '',
       sums: [0, 1, 2, 3, 4, 5].map(i => R.reduce((s, r) => s + ((r.h || [])[i + (r.old ? ago(r.old) : 0)] || 0), 0)), days: [5, 4, 3, 2, 1, 0].map(n => { const [, m, d] = iso(num(SUN) - 7 * n).split('-'); return `${+m}/${+d}`; }),
       people: [...M].sort((a, b) => a[1].d.localeCompare(b[1].d) || a[1].r.localeCompare(b[1].r)).map(([k, p]) => { const l = last(notes.filter(o => nk(o) === k).map(o => o.a)); return { k, n: p.n, w: `${of(p.d)} ${RN[p.r]}`, img: p.img, last: l, gap: gap(l) }; }),
       how: pen?.HOW || [], say: { m: pen?.QUICK || [] }, depts: DS.map((n, i) => ['d' + i, n]).filter(x => x[1]),
