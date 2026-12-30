@@ -203,7 +203,7 @@ function ink(g,paint){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOper
 function stamp(g,theme){
  const [word,wall,lip]=dies
  ink(word,w=>{w.textAlign='center';w.lineJoin='round';w.fillStyle=w.strokeStyle='#000'
- for(let [s,y,size,bold] of [['✧   '+[...VM.year].join(' ')+'   ✧',1036,38,1.6],[VM.title.length<6?[...VM.title.replace(' ','')].join(' ').replace(/ (?=수 첩)/,'  '):VM.title,1140,VM.title.length<6?90:82,3],[VM.owner,1214,46,1.8]]){
+ for(let [s,y,size,bold] of [['✧   '+[...VM.year].join(' ')+'   ✧',1036,38,1.6],[[...VM.title].join('\u2009'),1140,92,3],[VM.owner,1214,46,1.8]]){
  for(let z=size;z>24;z--){w.font=z+'px h';if(w.measureText(s).width<=880)break}
  w.lineWidth=bold;w.strokeText(s,515,y-inkTop);w.fillText(s,515,y-inkTop)}})
  const shape=word.canvas
