@@ -5,8 +5,21 @@ const options=[['버건디','브라운','올리브','더스티 블루'],['집게
 const colors=['#63242e','#975638','#555b36','#617b92'],cords=[0x686332,0x41442a,0x772c23,0x502432],jewels=[0xcc7528,0x1c7374,0xac3925,0x942f58]
 let choice=[3,0,5]
 try{let stored=JSON.parse(localStorage.getItem('tn-diary-look:'+VM.key));if(VM.key&&stored?.length===3&&options.every((o,i)=>o[stored[i]]))choice=stored}catch{}
+/* 휴대폰에서는 아래쪽 꾸미기 창을 접을 수 있어요. 접으면 수첩이 커지고, 접은 상태는 이 기기에 기억해요 */
+let folded=false
+try{folded=localStorage.getItem('tn-diary-fold')==='1'}catch{}
+const smallScreen=()=>matchMedia('(max-width:760px),(max-aspect-ratio:1/1)').matches
+function fold(v){
+ if(busy||decoOn||v===folded||!closedNow())return
+ const from=book.style.transform,tall=atelier.offsetHeight;folded=v;try{localStorage.setItem('tn-diary-fold',v?'1':'')}catch{}
+ panel();sync3();$('#foldPanel').focus({preventScroll:true})
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
+ book.animate([{transform:from},{transform:book.style.transform}],{duration:340,easing:'cubic-bezier(.3,.8,.3,1)'})
+ atelier.animate([{transform:'translateY('+Math.max(0,atelier.offsetHeight-(v?0:tall))+'px)'},{transform:'none'}],{duration:340,easing:'cubic-bezier(.3,.8,.3,1)'})
+}
 function panel(){
- atelier.innerHTML=roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<div class=enter><button id=decoCover>스티커 · 키링</button><button class=primary id=enter>수첩 펼치기　→</button></div><label class=first><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><div class=sub>대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>가죽 색상과 배경은 이 기기에 보관하고, 스티커와 키링은 다른 기기에서도 보여요.</div>'
+ atelier.classList.toggle('folded',folded)
+ atelier.innerHTML='<button id=foldPanel aria-expanded="'+!folded+'" aria-label="꾸미기 창 '+(folded?'보기':'숨기기')+'"><i></i><span>'+(folded?'꾸미기 창 보기':'숨기기')+'</span></button>'+roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<div class=enter><button id=decoCover>스티커 · 키링</button><button class=primary id=enter>수첩 펼치기　→</button></div><label class=first><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><div class=sub>대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>가죽 색상과 배경은 이 기기에 보관하고, 스티커와 키링은 다른 기기에서도 보여요.</div>'
 }
 function rnd(n){return ()=> (n=n*16807%2147483647)/2147483647}
 function surface(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
@@ -409,9 +422,10 @@ function pose(p,v){
 const leftCover=add(scene,rounded(520,690,32,8),back,-20,-18,0)
 const closedNow=()=>book.classList.contains('closed')
 function panelPos(){
- const small=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)').matches
+ const small=smallScreen()
  const x=small?0:atelier.offsetWidth,y=small?atelier.offsetHeight:0
  if(decoOn){const t=tray.offsetHeight,s=Math.min((innerWidth-26)/620,(innerHeight-t-20)/(choice[1]===0?880:770));return 'translate(0px,'+(-t/2)+'px) scale('+s+') translate(-764px,'+(choice[1]===0?-280:-345)+'px)'}
+ if(small&&folded){const s=Math.min((innerWidth-12)/606,(innerHeight-y-14)/(choice[1]===0?880:770));return 'translate(0px,'+(-y/2)+'px) scale('+s+') translate(-783px,'+(choice[1]===0?-280:-345)+'px)'}
  const s=Math.min((innerWidth-x-26)/735,(innerHeight-y-32)/893)
  return 'translate('+x/2+'px,'+(-y/2)+'px) scale('+s+') translate(-781px,-310px)'
 }

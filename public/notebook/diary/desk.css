@@ -88,3 +88,14 @@ body.deco header,body.deco footer,body.deco #home,body.deco #msg:empty{display:n
 .stk.new{animation:stick .28s cubic-bezier(.3,1.7,.5,1)}@keyframes stick{from{scale:1.35;opacity:0}}@media(prefers-reduced-motion:reduce){.stk.new{animation:none}}
 body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:grabbing!important}
 @media(max-width:599px){footer #decoOpen{font-size:13px;padding:0 13px}#tray .cats,#tray .tools{gap:4px}#tray .cats button,#tray .tools button{padding:0 9.5px;font-size:13px}#tray .tools button{min-width:38px}#tray .shelf button{height:80px;min-width:72px}#tray .shelf img{max-height:66px}#tray .bar .primary{padding:0 16px}#tray .bar b{font-size:17px}#tray .bar span{visibility:hidden}}
+/* 휴대폰: 아래쪽 꾸미기 창 접기 */
+#foldPanel{display:none}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #foldPanel{position:absolute;left:0;right:0;top:0;height:40px;display:grid;justify-items:center;align-content:center;gap:4px;background:none;border:0;box-shadow:none;padding:0;font:bold 12px sans-serif;color:#7d6b55;touch-action:none;cursor:pointer}
+ #foldPanel i{width:42px;height:5px;border-radius:3px;background:#b9a68a}
+ #atelier:not(.folded),body.solo #atelier:not(.folded){border-radius:22px 22px 0 0;padding-top:40px;align-content:center}
+ #atelier.folded,body.solo #atelier.folded{height:74px;padding:8px 14px 14px;display:flex;flex-direction:row;gap:10px;align-items:center;justify-content:center;background:none;box-shadow:none;overflow:visible}
+ #atelier.folded>:not(#foldPanel):not(.enter),#atelier.folded #decoCover{display:none}
+ #atelier.folded #foldPanel{position:static;height:48px;flex:1;max-width:230px;border-radius:28px;background:#fffdf5;box-shadow:0 2px 8px #2915084d;color:#275844;font-size:14px}#atelier.folded #foldPanel i{width:30px;height:4px}
+ #atelier.folded .enter{flex:1.35;max-width:310px}#atelier.folded .enter .primary{box-shadow:0 2px 8px #2915084d}
+}
