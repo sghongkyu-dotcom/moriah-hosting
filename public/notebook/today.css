@@ -62,7 +62,7 @@ body.hy #dz .dzf{position:sticky;bottom:calc(-1*clamp(18px,3vw,32px));background
 /* 줄 */
 .yr{display:flex;align-items:center;gap:11px;padding:9px 0}.yr+.yr,.yd+.yd{border-top:1px solid var(--line)}.yr img{width:42px;height:42px;border-radius:50%;background:var(--face)}.yr p{flex:1;line-height:1.35}.yr small,.yd small{display:block;font-size:14px;font-weight:400;color:var(--mute)}.yr button{font-size:15px;padding:6px 12px;min-height:44px;flex:none}
 .yd{display:flex;align-items:center;gap:12px;width:100%;background:none;border-radius:0;padding:8px 0;text-align:left;line-height:1.35}.yd:disabled{opacity:1}.yd span{flex:1}.yd>i{width:24px;height:24px;border-radius:8px;border:1.5px solid var(--mute);display:grid;place-items:center;flex:none}.yd .i{margin:0;width:16px;height:16px;color:var(--mute)}.yd.on>i{background:var(--c);border-color:var(--c)}.yd.on>i .i{color:#fff}.yd.on b{color:var(--mute);font-weight:500}
-:is(#yhome,#phome) .soon button{border:0;padding:0;margin:0;background:none;flex-direction:column;gap:0}:is(#yhome,#phome) .soon b{display:none}:is(#yhome,#phome) .soon span{display:flex;gap:10px;padding:12px 0;width:100%}:is(#yhome,#phome) .soon span+span{border-top:1px solid var(--line)}.soon:not([hidden])+.yno{display:none}
+:is(#yhome,#phome,#mhome) .soon button{border:0;padding:0;margin:0;background:none;flex-direction:column;gap:0}:is(#yhome,#phome,#mhome) .soon b{display:none}:is(#yhome,#phome,#mhome) .soon span{display:flex;gap:10px;padding:12px 0;width:100%}:is(#yhome,#phome,#mhome) .soon span+span{border-top:1px solid var(--line)}.soon:not([hidden])+.yno{display:none}
 /* 부장님 화면의 기도 부탁 */
 #yhug .card{margin-bottom:16px}#yhug .yr{flex-wrap:wrap}#yhug .yr>p{flex:1 1 130px}.yh2{display:flex;align-items:center;gap:10px;flex:3 1 260px;line-height:1.45}.yh2 .fc{width:36px;flex:none}.yh2 b{display:block;font-size:15px}
 /* 전체 */
@@ -114,3 +114,14 @@ body.hy .say{margin:14px 0 0;box-shadow:none;border-radius:18px}body.hy .say::be
 .pzm{display:flex;align-items:center;gap:8px;margin:10px auto 0}.pzm button{flex:none;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}.pzm input{flex:1;min-width:0;min-height:44px;accent-color:var(--c);padding:0}.pzm button:last-child{margin-left:6px}
 #pd .per{margin-top:12px;text-align:center}.pgo{width:100%;margin-top:14px}.pmo{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;margin-top:8px}.pmo>*{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;background:none;color:var(--ct);font-weight:600;font-size:15px;border-radius:12px;cursor:pointer}.pmo [data-p=del]{color:light-dark(#a8322d,#ff9d94)}.pnt{margin:12px 0 0;text-align:center;font-size:14px;word-break:keep-all}
 .rnm{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:12px 0}.rnm+.rnm{border-top:1px solid var(--line)}.rnm .s{grid-row:2;padding-left:4px}
+/* 사역교사 (serve.js) */
+body:not(.hy) :is(#mhome,#mserve,#mpray),:is(#mhome,#mserve,#mpray)[hidden]{display:none}
+.mf{display:flex;gap:8px;margin-top:14px}.mf input{flex:1;min-width:0}.mf button{flex:none}
+.mr{display:flex;align-items:center;gap:6px}.mr+.mr{border-top:1px solid var(--line)}.mr .yd{flex:1;min-width:0;min-height:48px}.mr .yd b{overflow-wrap:anywhere}.mr .mx{flex:none;background:none;color:var(--mute);font-size:14px;font-weight:500;padding:6px 4px;min-height:44px}
+#ml .mx{display:none}
+.mvq{margin:8px 0 0;padding:4px 0 4px 16px;border-left:4px solid var(--c);font-size:20px;line-height:1.6;overflow-wrap:anywhere}.mvg{margin-top:14px;overflow-wrap:anywhere}.mvg b{display:block;font-size:14px;color:var(--mute)}.mtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.mq1{padding:9px 0;line-height:1.45;overflow-wrap:anywhere}.mq1+.mq1{border-top:1px solid var(--line)}.mq1 small{font-size:14px;color:var(--mute)}
+#mq h3{margin-top:22px;font-size:17px}#mq .rec{display:block;overflow-wrap:anywhere}#mq .rec button+button{margin-left:0}#mserve .card+.card{margin-top:16px}
+#mhome #mv{grid-column:1/-1}
+@media(min-width:1101px){#mhome #yc{grid-column:5/7;grid-row:2/4}#mhome .ygrid>:last-child{grid-column:1/5}}
+@media(max-width:400px){#demo .rl button{font-size:13.5px;padding:4px 2px}}

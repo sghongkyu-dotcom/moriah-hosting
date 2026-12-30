@@ -1,10 +1,10 @@
 /* 부장(간사, 담당교역자)과 교육위원회 다이어리. 원본: Moria-Diary-V2
    적는 일은 모두 대시보드에서 해요. 단추를 누르면 다이어리를 덮고 대시보드의 알맞은 자리를 열어요 */
-const sections=()=>role===2?['달력','보고','돌봄','일정']:role===1?['달력','반 현황',VM.care?'심방':'돌봄',VM.team?'관리':'선생님']:['오늘','출결','심방','마음']
+const sections=()=>role===3?['달력','섬김','기도','마음']:role===2?['달력','보고','돌봄','일정']:role===1?['달력','반 현황',VM.care?'심방':'돌봄',VM.team?'관리':'선생님']:['오늘','출결','심방','마음']
 const roleMenu=()=>'<div class=roles '+(VM.roles?'':'hidden')+' aria-label="둘러볼 역할">'+(VM.roles||[]).map(([k,n])=>'<button data-role='+k+' aria-pressed="'+(VM.k===k)+'">'+n+'</button>').join('')+'</div>'
 function setRole(k){if(!busy&&!drag&&k!==VM.k)tell('role',k)}
 let team
-function resetTeam(){team={filter:'',scope:VM.k==='h'?'@':'',date:VM.today}}
+function resetTeam(){team={filter:'',scope:VM.k==='h'||VM.k==='m'?'@':'',date:VM.today}}
 const ops=document.createElement('dialog');ops.id='ops';document.body.append(ops)
 const opButton=(a,t,style='soft')=>'<button class="'+style+'" data-op="'+a+'">'+t+'</button>'
 const item=(name,desc,action='',img='')=>'<div class=entry>'+(img?avatar(img):'')+'<div><b>'+name+'</b><small>'+desc+'</small></div>'+action+'</div>'
@@ -48,14 +48,14 @@ function planner(){
 /* ---------- 첫 장 단체사진 ---------- */
 /* 사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 열쇠는 사람마다 달라서 다른 사람 화면에는 나오지 않아요 */
 let crew
-const crewLine=()=>jo(VM.name,'과','와')+' 함께하는 '+VM.dept
+const crewLine=()=>jo(VM.name,'과','와')+' 함께하는 '+VM.dept,crewWord=()=>role===3?'내 사진':'단체사진'
 function resetCrew(){crew={pic:'',line:'',x:50,y:50,zoom:100,cover:true}
- try{const o=role===1&&VM.key&&JSON.parse(localStorage.getItem('tn-diary-crew:'+VM.key));if(o)for(const k in crew)if(typeof o[k]===typeof crew[k])crew[k]=o[k]}catch{}
+ try{const o=(role===1||role===3)&&VM.key&&JSON.parse(localStorage.getItem('tn-diary-crew:'+VM.key));if(o)for(const k in crew)if(typeof o[k]===typeof crew[k])crew[k]=o[k]}catch{}
  if(!/^data:image\/jpeg;base64,[\w+/=]+$/.test(crew.pic))crew.pic=''
  for(const [k,a,b] of [['x',0,100],['y',0,100],['zoom',100,250]])crew[k]=Math.min(b,Math.max(a,crew[k]))||a}
 function keepCrew(){if(!VM.key)return true;try{localStorage.setItem('tn-diary-crew:'+VM.key,JSON.stringify(crew));return true}catch{return false}}
-const crewFrame=()=>crew.pic?'<div class="scene group"><img draggable=false alt="'+E(VM.dept)+' 단체사진" src="'+crew.pic+'" style="object-position:'+crew.x+'% '+crew.y+'%;transform-origin:'+crew.x+'% '+crew.y+'%;transform:scale('+crew.zoom/100+')"></div>':scenery([VM.body,...VM.rooms.map(c=>c.body)])
-const crewPhoto=()=>'<div class=photo>'+crewFrame()+'<div class=caption>'+E(crew.line||crewLine())+'</div><button class="crewEdit'+(crew.pic?' set':'')+'" data-op=crew '+(crew.pic?'aria-label="단체사진 바꾸기" title="단체사진 바꾸기">✎':'>＋ 단체사진 넣기')+'</button></div>'
+const crewFrame=()=>crew.pic?'<div class="scene group"><img draggable=false alt="'+(role===3?'':E(VM.dept)+' ')+crewWord()+'" src="'+crew.pic+'" style="object-position:'+crew.x+'% '+crew.y+'%;transform-origin:'+crew.x+'% '+crew.y+'%;transform:scale('+crew.zoom/100+')"></div>':scenery([VM.body,...(VM.rooms||[]).map(c=>c.body)])
+const crewPhoto=()=>'<div class=photo>'+crewFrame()+'<div class=caption>'+E(crew.line||crewLine())+'</div><button class="crewEdit'+(crew.pic?' set':'')+'" data-op=crew '+(crew.pic?'aria-label="'+crewWord()+' 바꾸기" title="'+crewWord()+' 바꾸기">✎':'>＋ '+crewWord()+' 넣기')+'</button></div>'
 /* 긴 쪽을 1400으로 줄여요. 사진에 든 찍은 곳 같은 정보도 함께 빠져요 */
 async function shrink(file){
  const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)}),im=new Image();im.src=url;await im.decode()
@@ -65,7 +65,7 @@ async function shrink(file){
 }
 function editCrew(){
  const slide=(k,t,a,b)=>'<label>'+t+'<input type=range data-crew='+k+' min='+a+' max='+b+' value='+crew[k]+'></label>'
- modal(E(VM.dept)+' 단체사진','<div class="photo crewView">'+crewFrame()+'</div><div class=line><label class="primary pick">'+(crew.pic?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=crewFile></label>'+(crew.pic?'<button type=button class=soft id=crewOff>사진 빼기</button>':'')+'</div><p id=crewMsg role=status></p>'+(crew.pic?slide('zoom','크기',100,250)+slide('x','좌우 위치',0,100)+slide('y','위아래 위치',0,100)+'<label class=tick><input type=checkbox id=crewCover '+(crew.cover?'checked':'')+'>표지에 끼운 사진에도 넣기</label>':'')+'<label>사진 아래 글<input id=crewLine maxlength=24 value="'+E(crew.line)+'" placeholder="'+E(crewLine())+'"></label><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 다른 기기에서는 다시 골라 주세요.</small></p>')
+ modal(role===3?crewWord():E(VM.dept)+' '+crewWord(),'<div class="photo crewView">'+crewFrame()+'</div><div class=line><label class="primary pick">'+(crew.pic?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=crewFile></label>'+(crew.pic?'<button type=button class=soft id=crewOff>사진 빼기</button>':'')+'</div><p id=crewMsg role=status></p>'+(crew.pic?slide('zoom','크기',100,250)+slide('x','좌우 위치',0,100)+slide('y','위아래 위치',0,100)+'<label class=tick><input type=checkbox id=crewCover '+(crew.cover?'checked':'')+'>표지에 끼운 사진에도 넣기</label>':'')+'<label>사진 아래 글<input id=crewLine maxlength=24 value="'+E(crew.line)+'" placeholder="'+E(crewLine())+'"></label><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 다른 기기에서는 다시 골라 주세요.</small></p>')
  const note=t=>{const e=$('#crewMsg');if(e)e.textContent=t}
  const change=(cover=true)=>{note(keepCrew()?'':'이 기기에 저장할 자리가 부족해서 지금만 보여요. 더 작은 사진을 골라 주세요.');paint();if(cover)coverPhoto()}
  $('#crewFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const who=VM.key,was=crew;let pic;try{pic=await shrink(f)}catch{return note('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.')}
@@ -81,13 +81,26 @@ const classRows=()=>VM.rooms.map((c,i)=>item(E(c.c)+'　<small style="display:in
 function dept(n){
  const ok=VM.rooms.filter(c=>c.sub),far=VM.far.filter(x=>!x.ok).length,sum=k=>ok.reduce((s,c)=>s+c[k],0)
  const send=VM.write?opButton('leave:report',VM.same?'✓ 교육위원회에 보고했어요':VM.sent?'바뀐 내용 다시 보고하기':'교육위원회에 보고하기','primary'):''
- if(n===-1)return [pane(E(VM.dept)+'의 한 주',crewPhoto()+metrics(stat(VM.rooms.length+'명','선생님'),stat(VM.count+'명','우리 부서'),stat(ok.length+'/'+VM.rooms.length,'제출한 반'))+noteBlock('이번 주 할 일',opButton('open:1','반별 출결 확인　→')+opButton('open:2',VM.care?'선생님 심방　→':'학생 돌봄　→')+(VM.team?opButton('open:3','승인 대기 '+VM.pend.length+'명　→'):''))),
+ if(n===-1)return [pane(E(VM.dept)+'의 한 주',crewPhoto()+metrics(stat(VM.crew+'명','선생님'),stat(VM.count+'명','우리 부서'),stat(ok.length+'/'+VM.rooms.length,'제출한 반'))+noteBlock('이번 주 할 일',opButton('open:1','반별 출결 확인　→')+opButton('open:2',VM.care?'선생님 심방　→':'학생 돌봄　→')+(VM.team?opButton('open:3','승인 대기 '+VM.pend.length+'명　→'):''))),
   pane(md(VM.sun)+' 주일',classRows()+send+noteBlock('챙길 친구 '+far+'명',opButton('watch','안부와 안전 메모 확인'))+noteBlock('다가오는 일정',eventList(upcoming(seenEvents(),VM.today,2))))]
  if(n===1)return [pane('반 현황'+(VM.write?'과 보고':''),classRows()+metrics(stat(sum('enr')+'명','제출된 반 재적'),stat(sum('here')+'명','온라인 포함 출석'))+send+'<p>'+(VM.write?VM.same?'보고를 잘 마쳤어요. 바뀐 내용이 있으면 다시 보고할 수 있어요.':'제출한 반만 더해요. 나중에 다시 보고해도 돼요.':'교육위원회 보고는 부장님이 해요.')+'</p>'),
   pane('오래 못 온 친구',(VM.far.map(x=>item(E(x.n)+'　<small style="display:inline">'+E(x.c)+'</small>',x.w+'주째 · '+(x.ok?'안부를 전했어요':'안부 전하기 전'),x.ok?'':'<span class=tagx>확인 필요</span>',x.img)).join('')||none('모두 잘 나오고 있어요.'))+noteBlock('반별 돌봄 수첩',(VM.care?opButton('careDetail','학생 심방 · 새 친구 · 안전 메모'):'')+opButton('prayer','기도 부탁 보기')))]
  const staff=VM.staff.map(v=>item(E(v.n),E(v.w),'',v.img)).join('')||none('승인된 선생님이 없어요.')
  return [pane(VM.team?'교사 관리':'함께하는 선생님',VM.team?noteBlock('승인 대기',VM.pend.map(v=>item(E(v.n)+' 선생님',E(v.w),opButton('leave:team','승인하기'))).join('')||'<p>기다리는 분이 없어요.</p>')+noteBlock('함께하는 선생님',staff)+opButton('leave:team','＋ 교사 관리','primary'):staff),
   pane('우리 반',VM.classes.map(c=>item(E(c.n),c.w?E(c.w):'담임 선생님을 기다려요',VM.team?opButton('leave:team','이름 수정'):'')).join('')+noteBlock('부서 일정',opButton('open:0','달력으로 보기')+eventList(upcoming(VM.ev.filter(e=>e.s===VM.mine),VM.today,6))))]
+}
+
+/* ---------- 사역교사 ---------- 적은 글은 나만 보는 자료예요 */
+function minister(n){
+ const m=VM.my,lock=none('새 권한 규칙을 게시하면 적을 수 있어요.');if(n===3)return heartPages()
+ const left=m?m.l.filter(x=>!x.on):[],pray=m?m.p.filter(x=>!x.ok):[],done=m?m.p.filter(x=>x.ok):[]
+ const task=x=>'<div class="entry chk'+(x.on?' on':'')+'"><i>'+(x.on?'✓':'')+'</i><div><b>'+E(x.t)+'</b></div></div>',duty=m&&m.d.length?'<p class=duty>'+m.d.map(x=>'<span>'+E(x)+'</span>').join('')+'</p>':''
+ const wish=x=>'<div class=entry><div><div class=say>'+E(x.m)+'</div><small>'+md(x.d)+(x.ok?'　→　'+md(x.ok)+' 응답받았어요':'부터 기도해요')+'</small></div></div>'
+ if(n===-1)return [pane('나의 '+VM.year+'년',crewPhoto()+(!m?lock:(m.v?'<div class="sticky verse"><small>올해의 말씀</small>'+E(m.v)+'</div>':'')+(m.g?noteBlock('나의 다짐','<p class=say>'+E(m.g)+'</p>'):'')+opButton('leave:mhome',m.v||m.g?'말씀과 다짐 고치기':'＋ 올해의 말씀과 다짐 적기'))),
+  pane(md(VM.today)+' '+WEEK[dow(VM.today)]+'요일',noteBlock('섬김 할 일',m?left.slice(0,4).map(task).join('')||none(m.l.length?'모두 마쳤어요. 수고하셨어요!':'적어 둔 할 일이 없어요.'):lock)+noteBlock('기도하고 있어요',m?pray.slice(0,2).map(wish).join('')||none('기도 제목을 적어 보세요.'):lock)+noteBlock('다가오는 일정',eventList(upcoming(seenEvents(),VM.today,2))))]
+ if(n===1)return [pane('내가 맡은 일',!m?lock:(duty||none('찬양, 간식, 안내처럼 맡은 일을 골라 보세요.'))+opButton('leave:mserve','맡은 일과 할 일 적기','primary')+noteBlock('우리 부서 일정',eventList(upcoming(VM.ev.filter(e=>e.s===VM.mine),VM.today,4)))),
+  pane('섬김 할 일',!m?lock:(m.l.length?'<p>'+m.l.length+'개 중 '+(m.l.length-left.length)+'개 마쳤어요</p>':'')+([...left,...m.l.filter(x=>x.on)].map(task).join('')||none('적어 둔 할 일이 없어요.')))]
+ return [pane('기도하고 있어요',!m?lock:(pray.map(wish).join('')||none('기도하고 있는 제목이 없어요.'))+opButton('leave:mpray','기도 제목 적기','primary')),pane('응답받았어요',!m?lock:done.map(wish).join('')||none('응답받은 기도가 이곳에 모여요.'))]
 }
 
 /* ---------- 교육위원회 ---------- */
@@ -106,7 +119,7 @@ function committee(n){
 }
 function rolePages(n){
  /* 달력은 교사 다이어리처럼 첫 장 바로 다음이에요 */
- const pair=n===0?planner():n===2?carePages():role===1?dept(n):committee(n)
+ const pair=n===0?planner():role===3?minister(n):n===2?carePages():role===1?dept(n):committee(n)
  return pair.map((s,i)=>'<section class="page management '+(i?'right':'')+'" data-num="– '+(2*n+i+3)+' –">'+s+'</section>').join('')
 }
 
@@ -118,7 +131,7 @@ function modal(title,content,go,label){
  if(!ops.open)ops.showModal();ops.scrollTop=0;(go?$('#goDash'):ops.querySelector('button')).focus()
 }
 pages.onchange=e=>{const k=e.target.dataset.change;if(k){team[k]=e.target.value;e.target.blur();paint()}}
-const LEAVE={att:'출결은',visit:'심방 이야기는',feel:'마음과 기도 부탁은',cal:'일정은',tv:'선생님 심방은',report:'교육위원회 보고는',team:'선생님 관리는',ld:'돌본 기록은',ask:'선생님 승인은'}
+const LEAVE={mhome:'올해의 말씀과 다짐은',mserve:'맡은 일과 할 일은',mpray:'기도 제목은',att:'출결은',visit:'심방 이야기는',feel:'마음과 기도 부탁은',cal:'일정은',tv:'선생님 심방은',report:'교육위원회 보고는',team:'선생님 관리는',ld:'돌본 기록은',ask:'선생님 승인은'}
 async function operate(key){
  const [cmd,arg,x]=key.split(':'),i=Number(arg)
  if(cmd==='leave'){

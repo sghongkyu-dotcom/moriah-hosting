@@ -101,7 +101,7 @@ function hview(){
 }
 function draw(){
  if(CTX.real)$('fnote').textContent='아이들의 이름과 사정은 돌봄에만 쓰고 다른 분께 보여 주지 마세요.';
- const me=U.me,sec=U.r==='s',K=of(me),sub=S.subs[me],any=S.subs.some(Boolean),miss=S.subs.filter(x=>!x).length,C=T.map((_,i)=>cls(i)),left=K.filter(k=>!k.w),care=careOf(me),un=care.filter(x=>!x.v),now=sum(),same=S.rep&&nr(S.rep)===nr(now),L=last(),wl=week(me).filter(x=>!x.on),far=L.map(gap).findIndex(x=>x>30);
+ const me=U.me,sec=U.r==='s',K=of(me),sub=S.subs[me],any=S.subs.some(Boolean),miss=S.subs.filter(x=>!x).length,TC=T.filter(t=>!t.m),C=TC.map((_,i)=>cls(i)),left=K.filter(k=>!k.w),care=careOf(me),un=care.filter(x=>!x.v),now=sum(),same=S.rep&&nr(S.rep)===nr(now),L=last(),wl=week(me).filter(x=>!x.on),far=L.map(gap).findIndex(x=>x>30);
  if(ME.r==='t'){
  // 안내
  if(left.length)g('teacher',`${left.length}명만 더 적으면 출결이 끝나요`,`${jo(left[0].n,'은','는')} 오늘 왔나요?`,[['적으러 가기','kid:'+left[0].id]]);
@@ -131,11 +131,11 @@ function draw(){
  if(ME.r==='t'&&CTX.hy)CTX.hy({sun:md(SUN),S,U,K,T,DEPT,un,wl,W:week(me),IC,WD,fk,jo,save});
  // 부장, 간사
  if(ME.r==='h'||ME.r==='s'){
- if(!T.length)g('head','아직 승인된 선생님이 없어요','교육위원회가 선생님을 승인하면 반이 하나씩 나타나요.',[]);
+ if(!C.length)g('head','아직 승인된 선생님이 없어요','교육위원회가 선생님을 승인하면 반이 하나씩 나타나요.',[]);
  else if(ME.all)g('head','담당교역자님은 우리 부서의 모든 기록을 볼 수 있어요','조심스러운 심방과 기도는 다른 분께 전하지 말고 돌봄에만 써 주세요.',[[esc(T[0].c)+' 살펴보기','cls:0']]);
  else if(sec)g('head','간사님은 모든 반의 현황을 볼 수 있어요','반 이름 아래 버튼을 누르면 친구별 출결까지 보여요. 기록과 보고는 부장님이 해요.',[[esc(T[0].c)+' 살펴보기','cls:0']]);
  else if(!any)g('head','선생님들이 출결을 적고 있어요','한 반이라도 제출하면 교육위원회에 보고할 수 있어요.',[['교사 심방 적기','tv:0']]);
- else if(!same)g('head',S.rep?'보고한 뒤에 바뀐 내용이 있어요':miss?`${T.length}개 반 중 ${T.length-miss}개 반이 제출했어요`:'모든 반의 출결이 모였어요',miss?'지금 보고하면 제출한 반만 더해져요. 나중에 다시 보고해도 돼요.':'이름과 이야기는 빼고 숫자만 보내요.',[['교육위원회에 보고하기','report']]);
+ else if(!same)g('head',S.rep?'보고한 뒤에 바뀐 내용이 있어요':miss?`${C.length}개 반 중 ${C.length-miss}개 반이 제출했어요`:'모든 반의 출결이 모였어요',miss?'지금 보고하면 제출한 반만 더해져요. 나중에 다시 보고해도 돼요.':'이름과 이야기는 빼고 숫자만 보내요.',[['교육위원회에 보고하기','report']]);
  else g('head','보고를 잘 마쳤어요','선생님들과 아이들을 돌봐 주셔서 고맙습니다.',[]);
  $('httl').textContent=`${DEPT} ${ME.n} ${ME.t||(sec?'간사님':'부장님')}`;$('irolet').textContent=ME.all?'우리 부서의 출결, 심방, 기도, 교사 심방을 모두 볼 수 있어요. 고치거나 보고할 수는 없어요.':sec?'우리 부서 모든 반의 현황을 볼 수 있어요. 고치거나 보고할 수는 없어요.':'우리 부서 모든 반의 현황을 보고, 교사 심방을 적고 보고할 수 있어요.';
  $('hf').parentNode.hidden=sec;$('report').parentNode.hidden=sec;const HT=[...(CTX.hy?[['home','오늘'],['all','전체']]:[]),...(sec&&!ME.all?[]:[['care','선생님 심방']]),['dept','부서 현황과 보고'],...(CTX.team?[['team','선생님 관리'+(CTX.team.waiting()?' '+CTX.team.waiting():'')]]:[])];if(!HT.some(x=>x[0]===U.h))U.h=HT[0][0];$('ht2').hidden=HT.length<2;$('ht2').innerHTML=HT.map(([v,n])=>chip('hh',v,U.h===v,n)).join('');document.querySelectorAll('#head [data-tab]').forEach(e=>e.hidden=e.dataset.tab!==U.h);if(U.hk>=T.length)U.hk=0;
@@ -147,7 +147,7 @@ function draw(){
  $('hmemo').innerHTML=[...S.visits].sort(by).map(v=>rec(v,kid(v.k).n+' ('+T[kid(v.k).c].c+')',fk(kid(v.k)),'',!ME.all)).join('')||none('아직 적은 심방이 없어요.');
  $('report').disabled=!any||same;$('report').textContent=same?'교육위원회에 보고했어요':S.rep?'바뀐 내용 다시 보고하기':'교육위원회에 보고하기';
  $('hstat').textContent=sec?'교육위원회 보고는 부장님이 해요.':!any?'한 반이라도 출결을 제출하면 보고할 수 있어요.':miss?`${miss}개 반은 아직 적고 있어요. 지금 보고하면 제출한 반만 더해져요.`:'이름과 이야기는 빼고 숫자만 보내요.';
- hview();if(CTX.hy)CTX.hy({sun:md(SUN),S,U,T,DEPT,ME,C,L,HT,IC,fk,jo,gap,isNew,nwk,same,any,miss,sec,due:T.map((_,i)=>of(i).filter(k=>!k.w).length),far:C.flatMap((_,i)=>careOf(i).map(x=>({...x,i}))),wait:CTX.team?CTX.team.waiting():0})}
+ hview();if(CTX.hy)CTX.hy({sun:md(SUN),S,U,T,DEPT,ME,C,L,HT,IC,fk,jo,gap,isNew,nwk,same,any,miss,sec,due:TC.map((_,i)=>of(i).filter(k=>!k.w).length),far:C.flatMap((_,i)=>careOf(i).map(x=>({...x,i}))),wait:CTX.team?CTX.team.waiting():0})}
  // 교육위원회
  if(ME.r!=='c')return;
  $('bday').textContent=md(SUN);$('bttl').textContent=ME.n?ME.n+' 위원님':'교육위원회';

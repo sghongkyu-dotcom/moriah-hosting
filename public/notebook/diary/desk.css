@@ -60,3 +60,6 @@ body:not(:has(#atelier:not([hidden]))) #home{display:none}
 #identity{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:760px),(max-aspect-ratio:1/1){#home{right:10px;top:10px;padding:9px 14px}#identity{display:block;font-size:14px;max-width:44vw}body.solo #atelier{height:288px}header button{min-height:38px}}
 @media(max-width:760px),(max-aspect-ratio:1/1){body:not(.solo) #identity{display:none}}
+/* 둘러볼 역할이 네 가지라 좁은 화면에서는 표지에서만 골라요 */
+@media(max-width:760px){header .roles{display:none}header>div:last-child{margin-left:auto}#atelier .roles button{padding:9px 4px;font-size:13px}}
+@media(min-width:761px){#atelier .roles button{padding:9px 4px;font-size:13px}}

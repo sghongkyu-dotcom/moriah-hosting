@@ -6,7 +6,7 @@ const colors=['#63242e','#975638','#555b36','#617b92'],cords=[0x686332,0x41442a,
 let choice=[3,0,5]
 try{let stored=JSON.parse(localStorage.getItem('tn-diary-look:'+VM.key));if(VM.key&&stored?.length===3&&options.every((o,i)=>o[stored[i]]))choice=stored}catch{}
 function panel(){
- atelier.innerHTML=roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<button class=primary id=enter>수첩 펼치기　→</button><div class=sub>꾸미기 설정은 이 기기에 보관해요.<br>출결과 심방은 대시보드에서 적어요.</div>'
+ atelier.innerHTML=roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<button class=primary id=enter>수첩 펼치기　→</button><div class=sub>꾸미기 설정은 이 기기에 보관해요.<br>적는 일은 대시보드에서 해요.</div>'
 }
 function rnd(n){return ()=> (n=n*16807%2147483647)/2147483647}
 function surface(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
@@ -216,7 +216,7 @@ function card(parent,x,y,w,h,a,z,kind){
 const cards=[card(sets[0],232,216,268,378,.037,18,'main'),card(sets[0],390,230,120,404,-.045,26,'strip'),card(sets[1],242,224,288,287,.14,22,'note'),card(sets[1],360,337,155,175,-.16,27,'main'),card(sets[2],184,255,138,418,-.04,20,'strip')]
 const photoSource=new Image();photoSource.onload=()=>{cards.forEach(f=>f());render()};photoSource.src='../img/th-lake.webp'
 /* 부장·간사가 고른 단체사진은 표지에 끼운 사진에도 넣어요 */
-const lake=photoSource.src,groupOnCover=()=>role===1&&crew.cover&&!!crew.pic
+const lake=photoSource.src,groupOnCover=()=>(role===1||role===3)&&crew.cover&&!!crew.pic
 function coverPhoto(){const src=groupOnCover()?crew.pic:lake;if(photoSource.src===src&&photoSource.complete){cards.forEach(f=>f());render()}else photoSource.src=src}
 const clip3=group(sets[0],289,16,44)
 clip3.rotation.z=-.028

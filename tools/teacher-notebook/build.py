@@ -367,4 +367,9 @@ js=R(js,"const save=()=>{CTX.save&&CTX.save(S);draw()};","const save=r=>{CTX.sav
 js=R(js,"submit(){S.subs[U.me]=true;save();say('부장님께 보냈어요. 수고하셨어요!')}","submit(){const r=gain('att');S.subs[U.me]=true;save(r);r?r.show():say('부장님께 보냈어요. 수고하셨어요!')}")
 js=R(js,"$('vs').checked=false;save();say(","$('vs').checked=false;const r=gain('visit',kid(U.k));save(r);say(")
 js=R(js,"$('g-teacher').scrollIntoView({block:'center'})};","$('g-teacher').scrollIntoView({block:'center'});r&&r.show()};")
+# 사역교사(t.m)는 부서 선생님이지만 반이 없어서 반별 출결과 반 수에서 빼요. 언제나 목록의 맨 뒤에 있어요
+js=R(js,"C=T.map((_,i)=>cls(i))","TC=T.filter(t=>!t.m),C=TC.map((_,i)=>cls(i))")
+js=R(js,"if(!T.length)g('head'","if(!C.length)g('head'")
+js=R(js,"`${T.length}개 반 중 ${T.length-miss}개 반이 제출했어요`","`${C.length}개 반 중 ${C.length-miss}개 반이 제출했어요`")
+js=R(js,"due:T.map(","due:TC.map(")
 open(O+'notebook.js','w',encoding='utf8').write("/* 모리아 교사 수첩 화면. 로그인과 저장은 cloud.js 가 맡아요 */\nimport { earn } from './reward.js';\n"+js)

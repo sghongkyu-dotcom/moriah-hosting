@@ -167,3 +167,7 @@ h1.fit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.management h1{
 #ops .crewView{transform:none;margin:14px 0 12px}#ops .crewView:before{display:none}#ops .crewView .scene{height:186px}
 #ops .pick{position:relative;display:inline-block;padding:11px 14px;font-size:15px;cursor:pointer;overflow:hidden}#ops .pick input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}#ops .pick:focus-within{outline:3px solid #c58b45}
 #ops input[type=range]{padding:0;border:0;height:30px;accent-color:#275844}#ops .tick{display:flex;align-items:center;gap:8px;margin:4px 0 12px}#ops .tick input{width:20px;height:20px;margin:0;accent-color:#275844}
+/* 사역교사 */
+.chk{justify-content:flex-start}.chk i{flex:none;width:22px;height:22px;border:1.5px solid #86694199;border-radius:6px;display:grid;place-items:center;font:bold 14px sans-serif;color:#fff}.chk.on i{background:#275342;border-color:#275342}.chk.on b{color:#8a7d69;text-decoration:line-through}
+.duty{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}.duty span{background:#edebd9;color:#275342;border-radius:16px;padding:7px 14px;font-weight:bold;font-size:15px}
+.entries .verse{font-size:27px;line-height:1.4;overflow-wrap:anywhere}.verse small{display:block;font:bold 13px sans-serif;margin-bottom:4px;opacity:.7}.say{overflow-wrap:anywhere}

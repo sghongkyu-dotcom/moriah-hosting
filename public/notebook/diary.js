@@ -39,11 +39,19 @@ const VIEW = {
       feel: log ? log.slice(0, 60).map(([d, c]) => ({ d, f: c.f, m: c.m || '', s: c.s ? 1 : 0 })) : null, mood: S.cd?.[TODAY] ? { f: S.cd[TODAY].f, m: S.cd[TODAY].m || '' } : null,
     };
   },
+  // 사역교사: 반 자료는 없고, 본인이 적은 글과 부서 일정만 보내요
+  m({ S, U, T, DEPT }) {
+    const me = T[U.me], my = S.my, log = S.cd && vals(S.cd).sort((a, b) => a[0] < b[0] ? 1 : -1), c = S.cd?.[TODAY];
+    return {
+      ...base('m', '사역교사 수첩', `${DEPT} · ${me.n}`, DEPT, DEPT), name: me.n, img: src(me.f), body: body(me.f), mine: 'd' + DS.indexOf(DEPT), write: true, my: my ? { v: my.v, g: my.g, d: my.d, l: my.l.map(x => ({ t: x.t, on: x.on })), p: my.p.map(x => ({ d: x.d, m: x.m, ok: x.ok })) } : null,
+      feel: log ? log.slice(0, 60).map(([d, c]) => ({ d, f: c.f, m: c.m || '', s: c.s ? 1 : 0 })) : null, mood: c ? { f: c.f, m: c.m || '' } : null,
+    };
+  },
   h({ S, T, DEPT, ME, C, L, HT, fk, isNew, nwk, same, sec, due, far }) {
     const has = k => HT.some(x => x[0] === k), care = has('care'), write = !sec, me = ME.t || '부장님', X = has('team') ? SRC.crew() : null, K = i => S.kids.find(k => k.id === i), P = X && roomsOf(X.rooms, X.d), at = c => T[c] ? T[c].c : '';
     const boss = c => X && vals(X.mem).filter(([, a]) => a.r === 't' && (a.k ? a.k === c[0] : a.c === c[1].n)).map(([, a]) => a.n + ' 선생님').join(', '), NAME = { t: '교사', s: '간사', h: '부장', p: '담당교역자' };
     return {
-      ...base('h', { 간사님: '간사 수첩', 담당교역자님: '교역자 수첩' }[me] || '부장 수첩', `${DEPT} · ${ME.n} ${me}`, DEPT, DEPT), name: `${ME.n} ${me}`, body: body(ME.f), care, team: !!X, write, same: !!same, sent: !!S.rep, count: S.kids.filter(k => k.c >= 0).length, mine: 'd' + DS.indexOf(DEPT),
+      ...base('h', { 간사님: '간사 수첩', 담당교역자님: '교역자 수첩' }[me] || '부장 수첩', `${DEPT} · ${ME.n} ${me}`, DEPT, DEPT), name: `${ME.n} ${me}`, body: body(ME.f), care, team: !!X, write, same: !!same, sent: !!S.rep, count: S.kids.filter(k => k.c >= 0).length, crew: T.length, mine: 'd' + DS.indexOf(DEPT),
       rooms: C.map((c, i) => ({ c: c.c, n: T[i].n, img: src(T[i].f), body: body(T[i].f), sub: !!S.subs[i], enr: c.enr, here: S.subs[i] ? c.h[5] : 0, on: S.subs[i] ? c.on : 0, rec: c.enr - due[i], kids: S.kids.filter(k => k.c === i).map(k => ({ n: k.n, w: k.w || '', img: src(fk(k)) })) })),
       far: [...far].sort((a, b) => !!a.v - !!b.v || b.n - a.n).map(x => ({ n: x.k.n, c: at(x.i), w: x.n, ok: !!x.v, img: src(fk(x.k)) })),
       people: care ? T.map((t, i) => ({ n: t.n, w: t.c, img: src(t.f), last: L[i], gap: gap(L[i]) })) : [],
@@ -56,7 +64,7 @@ const VIEW = {
       hugs: care ? hugs.filter(x => num(TODAY) - num(x.o.a) < 7).map(x => ({ n: x.n, c: x.c, f: x.o.f, m: x.o.m || '', a: x.o.a })) : [],
       pend: X ? vals(X.ask).filter(([, a]) => a.r === 't').map(([, a]) => ({ n: a.n, w: a.c || '' })) : [],
       staff: X ? vals(X.mem).filter(([, a]) => NAME[a.r]).sort((a, b) => 'hpst'.indexOf(a[1].r) - 'hpst'.indexOf(b[1].r) || String(a[1].c || '').localeCompare(b[1].c || '', 'ko')).map(([u, a]) => ({ n: a.n + (a.r === 't' ? ' 선생님' : ''), w: a.r === 't' ? a.c : NAME[a.r], img: src(X.face(u, a.f)) })) : T.map(t => ({ n: t.n, w: t.c, img: src(t.f) })),
-      classes: P?.length ? P.map(c => ({ n: c[1].n, w: boss(c) })) : T.map(t => ({ n: t.c, w: t.n })),
+      classes: P?.length ? P.map(c => ({ n: c[1].n, w: boss(c) })) : T.filter(t => !t.m).map(t => ({ n: t.c, w: t.n })),
     };
   },
   c({ ME, R }) {
@@ -104,11 +112,12 @@ function quit(t, then) { if (!drop()) return; const f = () => then && setTimeout
 window.addEventListener('popstate', () => { drop(); });
 
 /* 다이어리에서 고른 일을 대시보드에서 열어요. 정해 둔 자리만 열 수 있어요 */
-const GO = { t: ['att', 'visit', 'feel', 'cal'], h: ['tv', 'report', 'team', 'cal'], c: ['ld', 'cal', 'ask'] };
+const GO = { m: ['mserve', 'mpray', 'mhome', 'feel', 'cal'], t: ['att', 'visit', 'feel', 'cal'], h: ['tv', 'report', 'team', 'cal'], c: ['ld', 'cal', 'ask'] };
 function leave(v) {
   const [k, id] = String(v).split(':'); if (!GO[role]?.includes(k)) return; const a = A, to = () => {
   if (k === 'visit' && !a.K.some(x => x.id === id) || k === 'tv' && !a.T[id]) return act('go', 'care');
   if (k === 'visit' || k === 'tv') return act('do', `${k}:${id}`);
+  if (k === 'mhome') return act('go', 'home', 'mv');
   if (k === 'feel') return act('go', 'home', 'yc'); if (k === 'report') return act('go', 'dept', 'report'); act('go', k);
   }; quit('', to);
 }
