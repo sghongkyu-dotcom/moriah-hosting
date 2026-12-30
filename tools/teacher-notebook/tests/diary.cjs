@@ -1,6 +1,6 @@
 /* 3D 다이어리 시험 (체험판의 가상 자료). node diary.cjs [t|h|g|c|x|m|e|s|k|p]  글자를 주면 그 부분만 해요. 나눠서 함께 돌리면 빨라요
    t 교사와 학생 수, h 부장·간사·담당교역자의 권한, g 부장의 단체사진, c 교육위원회, x 태그가 든 이름, m 휴대폰, e 열리지 않을 때와 닫기, s 사역교사, k 스티커와 키링, p 휴대폰의 스티커와 키링 */
-const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const P=path.join(__dirname,'../../../public'),want=process.argv[2]||'thgcxmeskpin';
+const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const P=path.join(__dirname,'../../../public'),want=process.argv[2]||'thgcxmeskpinw';
 const mt={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'};let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'통과':'실패',n,x)};
 const sv=http.createServer((q,r)=>{let f=P+q.url.split('?')[0];if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});r.end(b)})});
 sv.listen(0,async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const U=`http://localhost:${sv.address().port}/notebook/demo.html?r=`;
@@ -77,6 +77,14 @@ if(/[kp]/.test(want))for(const [w,o] of [['',{viewport:{width:1000,height:680}}]
  ok(w+'넘어가는 종이에도 있음',await f.evaluate(async()=>{const a=await sheetImage(pages.children[0]);const c=pages.children[0].cloneNode(true);c.querySelectorAll('.stk').forEach(e=>e.remove());const b=await sheetImage(c),A=a.getImageData(0,0,1000,1000).data,B=b.getImageData(0,0,1000,1000).data;let d=0;for(let i=0;i<A.length;i+=4)if(Math.abs(A[i]-B[i])>30)d++;return d>2000}));
  const kept=await p.evaluate(async()=>{const m=await import('./diary.js');m.refresh();return true});await f.click('#closeBook');await wait(f);await f.click('#home');await p.waitForFunction(()=>!document.getElementById('dyf'));const f2=await open(p);ok(w+'다시 열어도 그대로',await f2.evaluate(n=>deco.k==='star'&&deco.s['t0:0'].length===n+1,n)&&kept);
  ok(w+'망가진 자료는 버림',await f2.evaluate(()=>{const r=readDeco('{"at":1,"k":"<b>","s":{"t0:0":[["sheep",1,2,3,4],["<img>",1,2,3,4],["sheep","x",2,3,4]],"zz":[["sheep",1,2,3,4]]}}');return r.k==='bear'&&r.s['t0:0'].length===1&&!r.s.zz&&readDeco('x')===null}));ok(w+'오류 없음',!p.errs.length,p.errs.join());await p.context().close()}
+/* w: 휴대폰에서 손가락으로 넘기고 열기. 진짜 터치를 보내요 */
+if(want.includes('w'))for(const r of process.argv[3]||'tmhc'){const p=await mk(r,{viewport:{width:384,height:755},isMobile:true,hasTouch:true}),f=await open(p),D=await p.context().newCDPSession(p),at=()=>f.evaluate(()=>closedNow()?'덮임':idx*2+side+3);await f.waitForFunction(()=>patina);
+ const touch=(type,x,y)=>D.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}),swipe=async(x,y,X,Y,end=true)=>{await touch('touchStart',x,y);for(let i=1;i<=8;i++){await touch('touchMove',x+(X-x)*i/8,y+(Y-y)*i/8);await p.waitForTimeout(16)}if(end){await touch('touchEnd');await wait(f)}};
+ await swipe(300,200,262,200);ok(r+' 조금 밀면 다시 덮임',await at()==='덮임');await swipe(200,200,330,215);ok(r+' 오른쪽으로 밀면 그대로',await at()==='덮임'&&await f.evaluate(()=>!ops.open));
+ await swipe(300,220,60,225);ok(r+' 왼쪽으로 밀면 열림',await at()!=='덮임',await at());await f.evaluate(()=>{side=1;paint()});await swipe(100,300,330,305);ok(r+' 2쪽에서 넘기면 1쪽',await at()===1,await at());
+ await swipe(100,300,330,305);ok(r+' 1쪽에서 넘기면 덮임',await at()==='덮임',await at());await swipe(180,330,185,60);ok(r+' 위로 밀어도 열림',await at()!=='덮임',await at());
+ await f.evaluate(()=>{side=1;paint()});await p.touchscreen.tap(20,400);await wait(f);ok(r+' 2쪽 왼쪽 끝을 눌러도 1쪽',await at()===1,await at());await swipe(330,300,60,305);ok(r+' 다시 2쪽으로',await at()===2,await at());
+ await f.evaluate(()=>{window.CT=prepareCover(false);CT.draw(.6,1)});ok(r+' 덮는 동안 종이가 까맣게 되지 않음',await f.evaluate(()=>!padShadow.visible&&!edgeShadow.visible));await f.evaluate(()=>CT.complete(true));await wait(f);ok(r+' 덮으면 그림자가 돌아옴',await f.evaluate(()=>padShadow.visible&&padShadow.material.opacity>.4));ok(r+' 넘기기 오류 없음',!p.errs.length,p.errs.join());await p.context().close()}
 /* n: 표지의 이름 */
 if(want.includes('n')){for(const [r,re] of [['t',/^초등부 소망반 · .+ 선생님$/],['m',/^초등부 · .+ 선생님$/],['h',/^초등부 · .+ 부장님$/],['c',/^교육위원회 · .+ 위원님$/]]){const p=await mk(r),f=await open(p),v=await f.evaluate(()=>[VM.title,VM.owner,document.querySelector('#atelier h1').textContent]);ok('이름은 교사수첩, 아래에 소속과 이름 '+r,v[0]==='교사수첩'&&v[2]==='교사수첩'&&re.test(v[1]),v.join(' / '));await p.context().close()}}
 /* i: 표지 사진 네 칸과 첫 장의 구성원 사진 */

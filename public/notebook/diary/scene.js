@@ -413,7 +413,8 @@ function pose(p,v){
  /* 늘린 종이에 맞춘 뒤표지. 덮을 때는 처음 크기로 돌아가요 */
  const H=p<.17?654:PH;if(backplate.H!==H){if(backplate.geometry!==shortBack)backplate.geometry.dispose();backplate.geometry=H===654?shortBack:rounded(520,H+36,34,8);backplate.H=H}
  accessories(v)
- padShadow.visible=edgeShadow.visible=p<.7
+ /* 덮인 수첩이 책상에 드리운 그림자. 펼치는 동안에는 이 그림이 종이보다 앞에 있어서, 남겨 두면 종이가 새까맣게 덮여 보여요 */
+ const under=1-soft(clamp((p-.04)/.2));padShadow.visible=edgeShadow.visible=under>0;padShadow.material.opacity=.47*under;edgeShadow.material.opacity=.52*under
  stringShadow.visible=pressShadow.visible=v<.8;pressShadow.material.opacity=.42*(1-v);gemShadow.visible=v<.8&&deco.k==='gem';stringShadow.material.opacity= .42*(1-v);gemShadow.material.opacity=.5*(1-v)
  gemShadow.position.x=[87,172,288][choice[1]]
  penShadow.visible=fountain.visible;penShadow.position.set(fountain.position.x+505,fountain.position.y-6,-3);penShadow.rotation.z=fountain.rotation.z

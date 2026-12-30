@@ -103,7 +103,7 @@ if(hot)pages.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScr
 const who=$('#who');if(who)who.onchange=()=>state.who=who.selectedIndex
 nav.innerHTML='<button data-go="-1" id=frontTab class="'+(idx==-1?"active":"")+'">'+(role&&role!==3?'오늘':'첫 장')+'</button>'+tabs.map((v,i)=>'<button data-go='+i+' class="'+(idx==i?'active':'')+'" style="background:'+['#376952','#47718a','#ad633e','#985969'][i]+'">'+v+'</button>').join('')
 $('#label').textContent=idx==-1?(mobile?(side?'첫 장 꾸미기':'우리 반 사진'):'첫 장　·　우리 반 사진'):mobile?['오늘','월간 캘린더',+state.day.slice(5,7)+'월 출석 기록','주일 출석부','심방 일지','심방 기록하기','내 마음','마음 한 줄'][idx*2+side]:tabs[idx]+'　·　0'+(idx+1)+' / 04'
-if(role)$('#label').textContent=(idx===-1?(role===3?'첫 장':'오늘'):tabs[idx])+(mobile?'':'　·　0'+(idx+2)+' / 05');if(role&&mobile)$('#label').textContent=pages.children[side].querySelector('h1').textContent;if(decoOn){picked=null;drawTray()}$('#prev').title=idx==-1&&(!mobile||!side)?'수첩 덮기':'이전 장';$('#next').title=idx==3&&(!mobile||side==1)?'수첩 덮기':'다음 장';layout()}
+if(role)$('#label').textContent=(idx===-1?(role===3?'첫 장':'오늘'):tabs[idx])+(mobile?'':'　·　0'+(idx+2)+' / 05');if(role&&mobile)$('#label').textContent=pages.children[side].querySelector('h1').textContent;if(decoOn){picked=null;drawTray()}$('#prev').title=atFront()?'수첩 덮기':'이전 장';$('#next').title=idx==3&&(!mobile||side==1)?'수첩 덮기':'다음 장';layout()}
 function layout(force){mobile=innerWidth/innerHeight<1.02;let shut=force??book.classList.contains('closed'),single=mobile&&!shut
 scale=Math.min((innerWidth-24)/(single?567:shut?640:1340),shut?(innerHeight-87)/837:(innerHeight-148)/(single?875:704))
 const tall=mobile&&innerWidth<600,was=PH;let up=-402;PH=654;penRoom=true
@@ -129,6 +129,8 @@ function step(d,held=false){
  if(!held)finish()
 }
 let drag
+/* 맨 앞쪽인지. 휴대폰은 한 쪽씩 보여서, 2쪽에서는 덮지 않고 1쪽으로 돌아가요 */
+const atFront=()=>idx===-1&&(!mobile||!side)
 book.addEventListener('pointerdown',e=>{
  if(busy||drag||e.button||!e.isPrimary||book.classList.contains('closed')||e.target.closest('nav,textarea,select,.ribbon,input'))return
  const rect=pages.getBoundingClientRect(),x=(e.clientX-rect.left)/scale-(mobile?side*500:0),y=(e.clientY-rect.top)/scale
@@ -143,7 +145,7 @@ book.addEventListener('pointermove',e=>{
   if(Math.abs(dx)<8||Math.abs(dy)>Math.abs(dx)*1.4)return
   h.d=Math.sign(dx);h.active=true
   book.setPointerCapture(h.id)
-  if((idx===-1&&h.d<0)||(idx===3&&h.d>0&&(!mobile||side))){
+  if((atFront()&&h.d<0)||(idx===3&&h.d>0&&(!mobile||side))){
    h.cover=prepareCover(false)
   }else step(h.d,true)
  }
@@ -157,7 +159,7 @@ function releaseTurn(e,cancel=false){
  drag=null
  if(!h.active){
   if(cancel||h.button||e.target.closest('.entries')&&!h.edge)return
-  if(idx===-1&&h.d<0&&(!mobile||!side||h.edge))toggle()
+  if(atFront()&&h.d<0)toggle()
   else step(h.d)
   return
  }
@@ -182,24 +184,43 @@ if(d.week!=null){s.day=d.week;s.month=s.day.slice(0,7);if(idx==1&&(!mobile||side
 if(d.go==1&&d.task!=null){s.day=VM.sun;s.month=s.day.slice(0,7)}
 if(d.go==-1)return go(-1,1);if(d.go!=null)return go(+d.go,mobile&&(d.go==1||d.go==2)?1:0)
 if(b.id=='cover'){const i=cpHit(e);if(i<0||busy)return toggle();cpAt=i;return editCoverPics()}}
-function settleCover(ctrl,from=0,commit=true){
+/* untied: 끈이 풀린 정도. 끈을 조금만 풀다 놓으면 그만큼에서 다시 묶어요 */
+function settleCover(ctrl,from=0,commit=true,untied=1){
  const {opening,draw,complete,reduced}=ctrl
  const distance=commit?1-from:from
- const delay=opening?336:0,span=Math.max(1,Math.round((from?890:1360)*Math.pow(distance,.72))),returnCord=!opening&&commit
+ const delay=opening&&!from?336:0,span=Math.max(1,Math.round((from?890:1360)*Math.pow(distance,.72))),returnCord=opening?!!from&&!commit:commit
  const end=span+delay+(returnCord?460:0)
  let start
  function frame(now){
   start??=now
   const ms=reduced?end:Math.min(end,now-start),t=clamp((ms-delay)/span)
   const k=from?1-Math.pow(1-t,2.5):soft(t)
-  const p=opening?k:1-blend(from,commit?1:0,k)
-  const v=opening?clamp(ms/420):returnCord?1-clamp((ms-span)/460):1
+  const p=opening?blend(from,commit?1:0,k):1-blend(from,commit?1:0,k)
+  const v=opening&&!from?clamp(ms/420):returnCord?untied*(1-clamp((ms-span)/460)):1
   draw(p,v,opening?ms/1000:ms<span?2:(ms-span)/1000)
   if(ms<end)requestAnimationFrame(frame)
   else complete(returnCord)
  }
  requestAnimationFrame(frame)
 }
+/* 덮인 수첩을 손가락으로 밀어서 열기. 왼쪽이나 위로 밀면 끈이 먼저 풀리고 표지가 손가락을 따라 열려요. 조금만 밀고 놓으면 다시 덮여요 */
+let lift=null
+const stage=$('#stage')
+stage.addEventListener('pointerdown',e=>{lift=busy||drag||decoOn||e.button||!e.isPrimary||!closedNow()?null:{id:e.pointerId,x:e.clientX,y:e.clientY,t:0}})
+stage.addEventListener('pointermove',e=>{
+ const h=lift;if(!h||h.id!==e.pointerId)return
+ const dx=h.x-e.clientX,dy=h.y-e.clientY
+ if(!h.cover){
+  if(Math.hypot(dx,dy)<10)return
+  if(busy||Math.max(dx,dy)<8){lift=null;return}
+  h.up=dy>dx;stage.setPointerCapture(h.id);h.cover=prepareCover(true)
+ }
+ h.t=clamp((h.up?dy/(innerHeight*.5):dx/Math.min(innerWidth*.8,520)));h.cover.draw(clamp((h.t-.12)/.88),clamp(h.t/.12))
+})
+function dropLift(e,cancel){const h=lift;if(!h||h.id!==e.pointerId)return;lift=null;if(!h.cover)return
+ const p=clamp((h.t-.12)/.88);settleCover(h.cover,Math.max(p,.001),!cancel&&h.t>=.2,clamp(h.t/.12))}
+stage.addEventListener('pointerup',e=>dropLift(e));stage.addEventListener('pointercancel',e=>dropLift(e,true));stage.addEventListener('lostpointercapture',e=>{if(e.target===stage)dropLift(e,true)})
+addEventListener('blur',()=>{if(lift)dropLift({pointerId:lift.id},true)})
 function toggle(){
  if(busy||drag)return
  const ctrl=prepareCover(book.classList.contains('closed'))
