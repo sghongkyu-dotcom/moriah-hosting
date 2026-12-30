@@ -4,6 +4,7 @@
    컨디션: S.cd = { '2026-12-29': { f 얼굴 0~4, m 한 줄, s 부장님께 보낸 그대로의 {f, m} } } */
 import { $, esc, im, say, draw } from './notebook.js';
 import { warm, reached } from './reward.js';
+import { feed, feedHugs, openDiary, closeDiary, hook } from './diary.js';
 
 const two = n => String(n).padStart(2, '0'), key = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }, WD = '일월화수목금토';
 const I = {
@@ -29,13 +30,13 @@ let A, was, wrote = null;   // A: 마지막으로 받은 자료
 const today = () => (A.S.cd || {})[key(0)];
 
 /* 교사 수첩을 열 때 start, 다른 화면(로그인, 부장, 교육위원회)으로 갈 때 end */
-export function end() { document.body.classList.remove('hy'); $('ysc')?.remove(); A = was = wrote = null; menu.h = ''; }
+export function end() { closeDiary(); document.body.classList.remove('hy'); $('ysc')?.remove(); A = was = wrote = null; menu.h = ''; }
 /* 내 프로필 사진을 바꿀 수 있을 때만(새 규칙을 게시한 뒤) 단추를 보여 줘요 */
 let myPhoto = null; export const onPhoto = f => { myPhoto = f; };
 export function start(r = 't') { role = r; if (!$('ynav')) build(); const [s, h] = BOX[r]; $(s).prepend($('yh')); $(h).prepend($('yb')); document.body.classList.add('hy'); }
 function build() {
   const nav = document.createElement('nav'); nav.id = 'ynav'; nav.setAttribute('aria-label', '수첩 메뉴'); document.body.prepend(nav);
-  const h = document.createElement('div'); h.innerHTML = `<div class="w" id="yh"></div><div class="w" id="yhome"><div class="yband" id="yb"><svg class="art" viewBox="0 0 300 400" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"></svg><div id="ybt"></div><button id="ythb" data-y="dz">테마 바꾸기</button></div><div id="ysos"></div><div class="ygrid"><article class="card ya" id="ya"></article><article class="card yc" id="yc"></article><article class="card" id="yw"></article><article class="card" id="yt"></article><article class="card"><div class="yt"><h2>다가오는 일정</h2><button data-y="cal">달력 보기</button></div><div class="soon" data-soon hidden></div><p class="s yno">2주 안에 적어 둔 일정이 없어요.</p></article></div></div><div class="w yall" id="yall"></div><div class="w" id="ymem"></div>`;
+  const h = document.createElement('div'); h.innerHTML = `<div class="w" id="yh"></div><div class="w" id="yhome"><div class="yband" id="yb"><svg class="art" viewBox="0 0 300 400" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"></svg><div id="ybt"></div><button id="ydy" data-y="book3">3D 다이어리로 보기</button><button id="ythb" data-y="dz">테마 바꾸기</button></div><div id="ysos"></div><div class="ygrid"><article class="card ya" id="ya"></article><article class="card yc" id="yc"></article><article class="card" id="yw"></article><article class="card" id="yt"></article><article class="card"><div class="yt"><h2>다가오는 일정</h2><button data-y="cal">달력 보기</button></div><div class="soon" data-soon hidden></div><p class="s yno">2주 안에 적어 둔 일정이 없어요.</p></article></div></div><div class="w yall" id="yall"></div><div class="w" id="ymem"></div>`;
   $('teacher').prepend(...h.children);
   const more = (s, x) => { h.innerHTML = x; const g = $('g-' + s); $(s).prepend(...h.children); $(BOX[s === 'head' ? 'h' : 'c'][1]).prepend(g); };
   more('head', `<div class="w" id="phome" data-tab="home"><div class="ygrid"><article class="card ya" id="pc"></article><article class="card" id="pt"></article><article class="card" id="pf"></article><article class="card" id="pw"></article><article class="card"><div class="yt"><h2>다가오는 일정</h2><button data-y="cal">달력 보기</button></div><div class="soon" data-soon hidden></div><p class="s yno">2주 안에 적어 둔 일정이 없어요.</p></article></div></div><div class="w yall" id="pall" data-tab="all"></div>`);
@@ -58,7 +59,7 @@ const Y = {
   feel(f) { const k = key(0), c = A.S.cd[k]; A.S.cd[k] = { ...(c || {}), f: +f, m: (wrote ?? c?.m ?? '').trim() }; wrote = null; A.save(); $('yc').querySelector(`[data-y="feel:${f}"]`).focus({ preventScroll: true }); },
   send() { keep(); const c = today(), old = c.s; c.s = { f: c.f, m: c.m }; A.save(); say('부장님께 기도를 부탁했어요', () => { c.s = old; A.save(); }); },
   unsend() { const c = today(); delete c.s; A.save(); say('부탁을 거두었어요. 이제 나만 볼 수 있어요'); },
-  me() { myPhoto?.(); }, allp() { $('allp').click(); }, dz() { $('dzb').click(); }, out() { $('out').click(); }, town() { location.href = '/'; },
+  me() { myPhoto?.(); }, book3() { openDiary(); }, allp() { $('allp').click(); }, dz() { $('dzb').click(); }, out() { $('out').click(); }, town() { location.href = '/'; },
 };
 /* 모리아 타운으로 가는 단추. 타운 안에서 열었을 때는 위에 ‘타운으로 돌아가기’가 있고, 체험판에는 넣지 않아요 */
 const town = () => window.top === window && !$('out').hidden;
@@ -68,8 +69,11 @@ function menu() {
   if (menu.h !== h) { const f = document.activeElement?.closest('#ynav [data-y]')?.dataset.y; $('ynav').innerHTML = menu.h = h; if (f) $('ynav').querySelector(`[data-y="${f}"]`).focus({ preventScroll: true }); }
 }
 
+/* 다이어리에서 고른 일 열기 */
+hook((k, v, at) => { if (k === 'go') return go(v, at); if (document.body.classList.contains('cal')) $('calb').click(); const b = document.createElement('button'); b.dataset.do = v; b.hidden = true; document.body.append(b); b.click(); b.remove(); });
+
 export function paint(a) {
-  A = a; if (!$('ynav')) return; if (role === 'h') return leader(a); if (role === 'c') return board(); const { sun, S, U, K, T, DEPT, un, wl, W, IC, WD: AT, fk, jo } = a, t = U.t, p = group(t), sub = S.subs[U.me], left = K.filter(k => !k.w).length;
+  A = a; if (!$('ynav')) return; feed(role, a); if (role === 'h') return leader(a); if (role === 'c') return board(); const { sun, S, U, K, T, DEPT, un, wl, W, IC, WD: AT, fk, jo } = a, t = U.t, p = group(t), sub = S.subs[U.me], left = K.filter(k => !k.w).length;
   menu(); if (was !== t) { if (was) scrollTo(0, 0); was = t; }
   warm(K.length < 2 ? '' : t === 'visit' ? 'flower' : !sub && left < 3 ? 'gift' : ''); if (t === 'visit' && K.length > 1 && K.length - reached(S, K).length < 2) warm('garden');   // 곧 볼 보상 장면을 미리 받아요
   $('yhome').hidden = t !== 'home'; $('yall').hidden = t !== 'all'; $('ymem').hidden = t !== 'mem'; $('yh').hidden = t === 'home';
@@ -96,7 +100,7 @@ export function paint(a) {
 /* ---------- 부장, 간사, 담당교역자 ---------- */
 const ICO = { dept: 'mem', plan: 'book', now: 'home', ld: 'care', team: 'mem', ask: 'ok', set: 'book' };
 const tiles = ([h, L]) => `<h2>${h}</h2><div class="ytile">${L.map(([k, n, s, c, x]) => `<button data-y="${k}" style="--h:${c}">${i('', x)}<b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
-const mine = () => [...(myPhoto ? [['me', '내 프로필 사진', '사진을 넣거나 바꿔요', 160, '<circle cx="12" cy="9" r="4"/><path d="M4 21q0-7 8-7t8 7"/>']] : []), ['dz', '수첩 테마', '표지와 색을 골라요', 190, I.book], ...(!town() ? [] : [['town', '모리아 타운', '타운으로 놀러 가요', 25, I.town], ['out', '로그아웃', '다른 계정으로 들어와요', 260, I.out]])];
+const mine = () => [...(myPhoto ? [['me', '내 프로필 사진', '사진을 넣거나 바꿔요', 160, '<circle cx="12" cy="9" r="4"/><path d="M4 21q0-7 8-7t8 7"/>']] : []), ['book3', '3D 다이어리', '종이를 넘기며 봐요', 25, I.book], ['dz', '수첩 테마', '표지와 색을 골라요', 190, I.book], ...(!town() ? [] : [['town', '모리아 타운', '타운으로 놀러 가요', 25, I.town], ['out', '로그아웃', '다른 계정으로 들어와요', 260, I.out]])];
 const band = (h, f, n, s) => { const d = new Date(); $('ybt').innerHTML = `${town() ? `<button class="ytb" data-y="town">${i('town')}타운으로 가기</button>` : ''}<p>${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일</p><h1>${esc(h)}</h1><div class="yme">${myPhoto ? `<button data-y="me" aria-label="내 프로필 사진 바꾸기">${im(f)}<i>${i('', CAM)}</i></button>` : im(f)}<span><b>${esc(n)}</b>${esc(s)}</span></div>`; };
 const CAM = '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>';
 const has = k => A.HT.some(x => x[0] === k);
@@ -134,6 +138,7 @@ function board() {
 
 /* 부장, 담당교역자 화면: 최근 7일 안에 기도를 부탁한 선생님. L = [{ i 선생님 순서, n, c, f 얼굴, o: { f, m, a } }], can 심방을 적을 수 있는지 */
 export function hugs(L, can) {
+  feedHugs(L);
   let e = $('yhug'); if (!e) { e = document.createElement('div'); e.id = 'yhug'; $('ht2').after(e); } hugAt();
   const N = L.filter(x => x.o.a > key(7)).sort((a, b) => a.o.a < b.o.a ? 1 : -1);
   e.innerHTML = N.length ? `<div class="card"><h2>기도를 부탁한 선생님</h2><p class="s">부장님과 담당교역자님만 볼 수 있어요.</p>${N.map(x => `<div class="yr yh1">${im(x.f)}<p><b>${esc(x.n)}</b><small>${esc(x.c)} · ${+x.o.a.slice(5, 7)}월 ${+x.o.a.slice(8)}일</small></p><div class="yh2">${face(x.o.f)}<span><b>${FEEL[x.o.f]}</b>${esc(x.o.m)}</span></div>${can ? `<button data-do="tv:${x.i}">만난 이야기 적기</button>` : ''}</div>`).join('')}</div>` : '';

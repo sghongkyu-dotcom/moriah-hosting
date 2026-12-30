@@ -361,7 +361,7 @@ card=open(os.path.join(H,'profile-card.js'),encoding='utf8').read()
 js=cut(js,'const KA={kedit(i)',' async kout(i)',card)
 i=js.index(" if(D.mem){const k=kid(D.mem),");e="$('dlg').showModal()}\n";j=js.index(e,i)+len(e);js=js[:i]+" if(D.mem)memd(D.mem);\n"+js[j:]
 js=R(js,"알레르기가 있어요.</p>`:''}</div><span class=\"tag ${k.w==='A'","알레르기가 있어요.</p>`:''}${pfl(k).length?`<p class=\"s\">${pfl(k).map(x=>esc(x[1])).join(' · ')}</p>`:''}</div><span class=\"tag ${k.w==='A'")
-js=R(js,"export {roll,","export {pics,PIC,roll,")
+js=R(js,"export {roll,","export {pic,pics,PIC,roll,")
 # 달란트 보상 (reward.js): 출결을 제출할 때와 심방을 저장할 때 받을 선물을 정하고, 기록과 함께 저장한 뒤 장면을 보여 줘요
 js=R(js,"const save=()=>{CTX.save&&CTX.save(S);draw()};","const save=r=>{CTX.save&&CTX.save(S,r);draw()},gain=(w,k)=>earn(w,{S,K:of(U.me).map(k=>({...k,fk:fk(k)})),k,week:SUN,demo:CTX.demo});")
 js=R(js,"submit(){S.subs[U.me]=true;save();say('부장님께 보냈어요. 수고하셨어요!')}","submit(){const r=gain('att');S.subs[U.me]=true;save(r);r?r.show():say('부장님께 보냈어요. 수고하셨어요!')}")

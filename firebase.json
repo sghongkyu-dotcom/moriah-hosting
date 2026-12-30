@@ -33,6 +33,15 @@
         ]
       },
       {
+        "source": "/notebook/diary/lib/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=2592000"
+          }
+        ]
+      },
+      {
         "source": "/@(vendor|assets|icons)/**",
         "headers": [
           {

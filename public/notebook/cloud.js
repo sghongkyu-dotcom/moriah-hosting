@@ -5,6 +5,7 @@ import { pics, PIC, show, practice, blank, roll, real, today, TODAY, SUN, WK, wk
 import { cover, picker, applyDesign } from './design.js';
 import { applyLook, looks } from './themes.js';
 import { start, end, paint, hugs, onPhoto } from './today.js';
+import { source, refresh as diary, writing } from './diary.js';
 import { url, pick } from './photo.js';
 import { setup, merge, shown, roomsOf, key as same } from './setup.js';
 import { calendar } from './cal.js';
@@ -176,8 +177,8 @@ let days = null, dayNo = false, cdays = null, cdayNo = false;   // cdays: 교육
 const cal = calendar({ data: () => days && { ...days, c: cdays }, denied: () => dayNo, me: () => ({ n: mem?.n || '', d: mem?.d, admin: isTop, board: isAdmin && !cdayNo }), save: up => D.update(at(''), Object.fromEntries(vals(up).map(([k, v]) => [k.startsWith('c/') ? 'ccal' + k.slice(1) : 'cal/' + k, v]))) });
 function calOn() {
   days = cdays = null; dayNo = false; cdayNo = older; cal.start();
-  if (isAdmin && !older) listen('ccal', (v, e) => { cdayNo = !!e; cdays = v || {}; cal.refresh(); });
-  listen('cal', (v, e) => { dayNo = !!e; days = v || {}; cal.refresh(); });
+  if (isAdmin && !older) listen('ccal', (v, e) => { cdayNo = !!e; cdays = v || {}; cal.refresh(); diary(); });
+  listen('cal', (v, e) => { dayNo = !!e; days = v || {}; cal.refresh(); diary(); });
 }
 function enter() {
   document.body.classList.remove('set'); end();
@@ -208,7 +209,7 @@ function join(a, b) {
 /* 기기의 날짜가 서버와 12시간 넘게 다르면 주를 넘기지 않아요. 출결이 엉뚱한 주일로 밀리지 않게요 */
 let skew = 0, told = false; const turn = S => { if (Math.abs(skew) < 432e5) return roll(S); if (!told) say('이 기기의 날짜가 맞지 않아요. 날짜와 시간을 자동으로 맞춘 뒤 다시 열어 주세요'); told = true; return false; };
 /* 열어 둔 채 날짜가 바뀌면 새로 열어요. 글을 적는 중이면 기다려요 */
-const fresh = () => { if (today() !== TODAY && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && ![...document.querySelectorAll('textarea, input:not([type=checkbox], [type=date])')].some(x => x.offsetParent && x.value !== x.defaultValue)) location.reload(); };
+const fresh = () => { if (today() !== TODAY && !writing() && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && ![...document.querySelectorAll('textarea, input:not([type=checkbox], [type=date])')].some(x => x.offsetParent && x.value !== x.defaultValue)) location.reload(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); setInterval(fresh, 60000);
 function teacher() {
   const { uid } = user, dept = DS[+mem.d[1]], pc = `cls/${mem.d}/${uid}`, pp = 'priv/' + uid; let A, B, C = mem.k ? undefined : [], a, b, ready = false;   // C: 교육위원회가 넣은 우리 반 명단
@@ -310,6 +311,8 @@ function admin() {
 /* 부장님, 간사님을 돌본 기록: 교육위원이 함께 보고, 고치기와 지우기는 적은 사람만 해요 */
 let notes = {};
 const lead = leaders({ data: () => notes, people: () => people, face: (u, f) => face(u, f), me: () => ({ id: user.uid, n: mem?.n || '' }), now: () => D.serverTimestamp(), save: (id, o) => D.set(at('care/' + id), o) });
+/* 3D 다이어리에 보여 줄 것 (diary.js). 이미 읽어 온 자료만 넘겨요 */
+source({ id: () => user?.uid || '', days: () => days && { ...days, c: cdays }, crew: () => ({ rooms, d: mem.d, mem: mates, ask: asks, face }), notes: () => notes, people: () => people, face });
 function committee() {
   const reps = []; let first = true, claimed = null;
   const view = () => { const n = vals(ask).length; $('bt').innerHTML = [['now', '부서 현황'], ...(older ? [] : [['plan', '위원회 일정'], ['ld', '부장·간사 심방']]), ...(isTop ? [['ask', '선생님 승인' + (n ? ` ${n}` : '')], ['set', '초기 세팅']] : [])].map(([k, n]) => `<button data-g="tab:${k}" aria-pressed="${tab === k}">${n}</button>`).join(''); mark(); show({ S: blank(), fresh: first, ME: { r: 'c', n: mem?.n || '', f: face(user.uid, mem?.f), top: isTop && !older }, T: [], REPS: reps, CTX: { pending: n, hy: paint, tab: pickTab } }); first = false; admin(); };
@@ -317,8 +320,8 @@ function committee() {
   again = () => view();
   listen('rep', v => { DS.forEach((_, i) => { reps[i] = (v || {})['d' + i]; }); view(); });
   if (!older) listen('top', v => { tops = v || {}; admin(); if (!isTop && claimed !== !!v) { claimed = !!v; claimBox(claimed); } });
-  if (!older) { notes = {}; lead.reset(); listen('care', v => { notes = v || {}; lead.refresh(); }); }
-  listen('mem', v => { people = v || {}; admin(); if (!older) lead.refresh(); if (isTop && tab === 'set') tool.refresh(); loadFaces(Object.keys(people), () => { admin(); if (!older) lead.refresh(); }); });
+  if (!older) { notes = {}; lead.reset(); listen('care', v => { notes = v || {}; lead.refresh(); diary(); }); }
+  listen('mem', v => { people = v || {}; admin(); if (!older) lead.refresh(); diary(); if (isTop && tab === 'set') tool.refresh(); loadFaces(Object.keys(people), () => { admin(); if (!older) lead.refresh(); }); });
   if (!isTop) return;
   locks = {}; listen('stu', v => { locks = v || {}; if (openKids) kidNames(); admin(); });
   tool = tool || setup({ rooms: () => rooms, kids: () => kids || {}, ready: () => !!kids || locked, people: () => people, ask: () => ask, denied: () => locked, save: up => D.update(at(''), up) });
