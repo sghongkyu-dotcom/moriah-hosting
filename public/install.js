@@ -1,26 +1,24 @@
-/* v497: 홈 화면에 설치하기. 모리아타운(/)과 교사 수첩(/notebook/)이 함께 써요.
+/* v497: 홈 화면에 설치하기. 타운과 교사 수첩은 앱 하나(모리아타운)예요. 수첩(/notebook/)에서 눌러도 모리아타운이 설치되고, 수첩은 그 안에서 열어요.
    - 휴대폰으로 들어오면(QR코드, 링크 모두) '홈 화면에 설치하시겠습니까?' 창이 저절로 떠요. 컴퓨터에서는 단추를 누를 때만 열려요.
    - 설치된 앱으로 열었거나, 타운 위에 겹쳐 연 수첩에서는 뜨지 않아요.
-   - '나중에'를 누르면 3일 동안, '이미 설치했어요'를 누르거나 설치를 마치면 그 기기에서 다시 뜨지 않아요 (localStorage mrInstall:town, mrInstall:book).
+   - '나중에'를 누르면 3일 동안, '이미 설치했어요'를 누르거나 설치를 마치면 그 기기에서 다시 뜨지 않아요 (localStorage mrInstall:town, 타운과 수첩이 함께 써요).
    - 안드로이드 크롬: 단추를 누르면 브라우저의 설치 창이 바로 떠요. 크롬은 화면을 한 번 누르고 30초쯤 본 사람에게만 설치 창을 내줘서(beforeinstallprompt),
      그 전에 누르면 남은 시간을 보여 주며 기다렸다가 이어서 설치해요. 끝내 안 내주면 그때만 직접 추가하는 순서를 보여 줘요.
-     타운 앱이 이미 있으면 크롬은 /notebook/ 도 타운 앱의 일부로 봐서 수첩 설치 창을 내주지 않아요 (web.dev, 같은 주소의 여러 앱).
    - 삼성 인터넷과 네이버, 인스타그램 같은 앱 안의 화면(안드로이드): 크롬으로 옮겨 가서 설치해요. 카카오톡은 카카오톡이 정한 브라우저로 옮겨 가요.
    - 아이폰은 웹에서 설치 창을 띄울 수 없어서 순서만 알려 줘요. */
 (() => {
   if (window.top !== window) return;
   const $ = id => document.getElementById(id), UA = navigator.userAgent, book = location.pathname.startsWith('/notebook');
-  const APP = book ? { key: 'book', name: '교사 수첩', icon: '/icons/notebook-192.png', why: '아이콘만 누르면 수첩이 바로 열려요.' }
-    : { key: 'town', name: '모리아타운', icon: '/icons/moriah-night-192.png', why: '아이콘만 누르면 타운에 바로 들어와요.' };
+  const APP = { name: '모리아타운', icon: '/icons/moriah-night-192.png', why: book ? '모리아타운 앱 하나로 타운과 교사 수첩을 모두 써요.' : '아이콘만 누르면 타운에 바로 들어와요.' };
   const ios = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(UA);
   const talk = /KAKAOTALK/i.test(UA), inapp = talk || /Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(UA);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const KEY = 'mrInstall:' + APP.key, DAY = 864e5;
+  const KEY = 'mrInstall:town', DAY = 864e5;
   const rest = until => { try { localStorage.setItem(KEY, until); } catch (_) {} };
   const resting = () => { try { return Date.now() < Number(localStorage.getItem(KEY)); } catch (_) { return false; } };
   const buttons = [$('tInstallBtn'), $('tMenuInstall')].filter(Boolean);
   const samsung = /SamsungBrowser/.test(UA), chrome = android && !inapp && !samsung && /Chrome\//.test(UA) && !/Whale|Firefox|OPR|EdgA/.test(UA), hop = android && !talk && (inapp || samsung);
-  let ready = null, view = '', auto = false, tick = 0, seenS = 0, late = 0, townApp = false;
+  let ready = null, view = '', auto = false, tick = 0, seenS = 0, late = 0;
   setInterval(() => { if (!document.hidden) seenS++; }, 1000);   // 크롬이 세는 '화면을 본 시간'을 어림해요
 
   const st = document.createElement('style');
@@ -60,7 +58,7 @@
       wait: ['설치를 준비하고 있어요', `<p id="insW" role="status"></p><div class="bar"><i></i></div>`],
       now: ['준비됐어요', `<p>이제 누르면 바로 설치돼요.</p>${btn('바로 설치하기')}`],
       how: [inapp ? '다른 브라우저로 열어 주세요' : chrome ? '직접 추가해 주세요' : '이렇게 설치해요',
-        `<p>${inapp ? '이 앱 안에서는 설치할 수 없어요.' : !chrome ? `${APP.name} 아이콘이 홈 화면에 생겨요.` : townApp ? '모리아타운 앱이 이미 있어서 크롬이 수첩 설치 창을 띄워 주지 않아요.' : `크롬이 설치 창을 띄워 주지 않았어요.${book ? ' 모리아타운 앱이 이미 있으면 그럴 수 있어요.' : ' 이미 설치되어 있으면 그럴 수 있어요.'}`}</p><ol>${steps().map(s => `<li>${s}</li>`).join('')}</ol>`]
+        `<p>${inapp ? '이 앱 안에서는 설치할 수 없어요.' : !chrome ? `${APP.name} 아이콘이 홈 화면에 생겨요.` : '크롬이 설치 창을 띄워 주지 않았어요. 이미 설치되어 있으면 그럴 수 있어요.'}</p><ol>${steps().map(s => `<li>${s}</li>`).join('')}</ol>`]
     }[V];
     d.innerHTML = `<img src="${APP.icon}" alt=""><h2 id="insT">${h}</h2>${b}<button class="sub" data-i="no">${no}</button>${auto && !inapp && V !== 'wait' ? '<button class="txt" data-i="had">이미 설치했어요</button>' : ''}`;
     if (V === 'wait') count();
@@ -89,7 +87,7 @@
     }
     if (talk) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); return show('how'); }
     if (hop) { location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`; return show('how'); }
-    if (chrome && !townApp) return wait();
+    if (chrome) return wait();
     show('how');
   }
   d.addEventListener('click', e => {
@@ -108,8 +106,7 @@
   sync();
 
   // 안드로이드 크롬은 이미 설치했는지 알려 줘요 (manifest 의 related_applications). 못 알아내면 빈 목록이 와요
-  const mine = book ? '/notebook/app.webmanifest' : '/manifest.webmanifest';
-  navigator.getInstalledRelatedApps?.().then(L => { for (const a of L) { if (a.url?.includes(mine)) { rest(Date.now() + 30 * DAY); if (d.open && auto) d.close(); } else if (book && a.url?.includes('/manifest.webmanifest')) townApp = true; } }).catch(() => {});
+  navigator.getInstalledRelatedApps?.().then(L => { if (!L.length) return; rest(Date.now() + 30 * DAY); if (d.open && auto) d.close(); }).catch(() => {});
 
   // 저절로 띄우기: 타운은 첫 화면이 보일 때, 수첩은 여는 장면이 끝난 뒤. 수첩은 카카오톡 안에서 이미 '브라우저에서 열어 주세요'가 나와서 띄우지 않아요
   if (!(ios || android) || standalone() || resting() || (book && inapp)) return;
