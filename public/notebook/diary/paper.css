@@ -93,14 +93,10 @@ body:has(.closed) footer{display:none}
 .turnCover .ribbon{pointer-events:none}
 .turnCover #cover{pointer-events:none}
 #book .liner{position:absolute;width:520px;height:690px;top:-18px;transform-origin:0 50%;background:var(--hide),#642e23;border-radius:0 22px 22px 0;box-shadow:inset 0 0 15px #321207aa,0 4px 7px #300b0144;pointer-events:none;z-index:8}
-#book .fly{position:absolute;top:0;width:500px;height:var(--ph,654px);transform-origin:0 50%;pointer-events:none;z-index:7;border-radius:0 11px 11px 0;overflow:hidden;box-shadow:0 4px 14px #2f120855;background:var(--paper),#fff8e6;background-blend-mode:multiply}
-.fly>.page{transform:scaleX(-1);backface-visibility:hidden}
-#book .fly:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#47231145,transparent 13%,#fff2 65%,#4629101c)}
 #frontTab{background:#866c43}
 @media(max-width:600px){#editor{padding:16px}#editor button{font-size:13px}}
 .pen{display:none!important}
 #book .liner{visibility:hidden}
-#book .fly{z-index:7}
 
 .cal{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:39px;grid-auto-rows:62px;text-align:center;margin-top:19px;border-top:2px solid #8a735c}
 .cal>*{display:grid;place-content:center;border-bottom:1px solid #b7a98966;font:21px Georgia}

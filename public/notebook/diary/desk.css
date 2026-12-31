@@ -44,7 +44,6 @@ header{top:1.5%;left:2%;right:2%}header button{font-size:13px;padding:8px 13px}
 }
 
 
-#book.underlay .leather{display:block!important;background:var(--coverColor);opacity:var(--opened)}#book.underlay .leather:before{border-color:#efd1aa77}
 
 @media(max-width:760px),(max-aspect-ratio:1/1){#atelier{height:340px}#atelier .roles{grid-column:1/3}header button{font-size:11px;padding:8px 5px}}
 #stage:has(.management){touch-action:pan-y}#atelier .roles button{white-space:nowrap}#atelier section:nth-of-type(2) button{font-size:12px;word-break:keep-all}
@@ -136,3 +135,6 @@ body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:g
 #stage:has(#book.closed),#stage:has(#book.turnCover){touch-action:none}
 /* 테스트 모드는 역할이 여섯이라 두 줄로 놓아요 */
 #atelier .roles.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* 다 펼친 다음 색인과 위아래 줄이 부드럽게 나타나요 */
+#book nav,#book .ribbon{transition:opacity .25s}header,footer{animation:comeIn .3s both}@keyframes comeIn{from{opacity:0}}@media(prefers-reduced-motion:reduce){header,footer{animation:none}#book nav,#book .ribbon{transition:none}}

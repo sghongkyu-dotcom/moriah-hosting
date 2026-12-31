@@ -89,7 +89,7 @@ for(let j=0;j<7;j++){env.fillStyle=j%2?'#faf9ee':'#a79984';env.fillRect(j*85,4,j
 let refl=tex(env);refl.mapping=T.EquirectangularReflectionMapping;scene.environment=refl
 const silver=material(0xfafafa,.73,.22),gold=material(0xe8af5a,.83,.25),cream=material(0xffeac3,.1),dark=material(0x35251d),jade=material(0x163438,.34,.27)
 const back=material(0x543329),front=material(0xffffff,0,.66),thread=material(0x5f592e),stone=material(0x803030,.34,.17)
-const backplate=add(scene,rounded(520,690,34,8),back,500,-18,0),shortBack=backplate.geometry,block=add(scene,rounded(500,654,17,15),cream,500,0,10)
+const backplate=add(scene,rounded(520,690,34,8),back,500,-18,0),block=add(scene,rounded(500,654,17,15),cream,500,0,10)
 /* 도톰한 표지: 끈이 지나가는 자리(STRAP)는 가장자리가 살짝 잘록하고 가죽이 눌려 있어요. 단위는 표지 크기 520×690 */
 const STRAP=x=>339+x*.021,pinch=(y,x)=>Math.exp(-(((y-STRAP(x))/15)**2))+.42*Math.exp(-(((y-STRAP(x))/42)**2))
 /* 모서리가 둥근 네모를 점으로 잇고, 끈 자리에서 안으로 당겨요. deep: 잘록한 정도, wob: 가장자리의 자연스러운 굽음 */
@@ -398,6 +398,30 @@ function accessories(v){
  kHang.scale.setScalar(blend(1,mobile?.52:1,t));hangAt(curve.getPointAt(blend(.075,mobile?.35:.985,t)%1))
 }
 const v3pos=dense.attributes.position
+/* 표지를 여닫는 동안 보이는 속지. 화면의 쪽(글과 단추)을 미리 그림으로 구워 3D 수첩 안에 넣어 두어요.
+   여닫는 동안에는 이 그림만 움직이고, 다 펼친 다음 같은 자리의 진짜 쪽이 보여서 깜박이지 않아요.
+   right: 표지 바로 아래의 쪽, left: 컴퓨터에서 표지 안쪽에 붙어 함께 넘어가는 왼쪽 */
+const leafMat=side=>new T.MeshBasicMaterial({color:0xfff8e6,side,toneMapped:false})
+const leaf={right:add(scene,new T.PlaneGeometry(500,1),leafMat(T.FrontSide),0,0,27.5),left:add(flap,new T.PlaneGeometry(500,1),leafMat(T.BackSide),0,18,-16),seen:{},job:0}
+for(const m of [leaf.right,leaf.left])m.castShadow=m.receiveShadow=m.frustumCulled=false
+{const a=leaf.left.geometry.attributes.uv;a.setX(0,1);a.setX(1,0);a.setX(2,1);a.setX(3,0)}
+const fold3=(()=>{const g=surface(256,4),f=g.createLinearGradient(0,0,256,0);f.addColorStop(0,'rgba(43,22,9,.85)');f.addColorStop(.3,'rgba(43,22,9,.42)');f.addColorStop(1,'rgba(43,22,9,0)');g.fillStyle=f;g.fillRect(0,0,256,4)
+ const m=add(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex(g),transparent:true,depthWrite:false,toneMapped:false}),0,0,28);m.castShadow=m.receiveShadow=m.frustumCulled=false;return m})()
+/* 종이와 뒤표지는 덮인 크기(654)에서 펼친 크기(PH)로 자라요. 늘어난 만큼 쪽의 아래쪽이 드러나요 */
+function leafSize(m,x,h){const a=m.geometry.attributes.position,u=m.geometry.attributes.uv;a.setXYZ(0,x,0,0);a.setXYZ(1,x+500,0,0);a.setXYZ(2,x,-h,0);a.setXYZ(3,x+500,-h,0);u.setY(2,1-h/PH);u.setY(3,1-h/PH);a.needsUpdate=u.needsUpdate=true}
+const back0=backplate.geometry.attributes.position.array.slice()
+function growBack(h){if(backplate.H===h)return;backplate.H=h;const a=backplate.geometry.attributes.position,d=h===654?0:h-654;for(let i=0;i<a.count;i++)a.setY(i,back0[i*3+1]-(back0[i*3+1]<-345?d:0));a.needsUpdate=true}
+/* 지금 쪽의 그림을 3D 속지에 입혀요. 이미 입혔으면 그대로 두어요 */
+const blankLeaf=(()=>{const g=surface(4,4);g.fillStyle='#fff8e6';g.fillRect(0,0,4,4);return tex(g)})()
+function dressLeaf(){const job=++leaf.job,L=mobile?[['right',pages.children[side]]]:[['right',pages.children[1]],['left',pages.children[0]]]
+ /* 내용이 바뀌었으면 새 그림이 올 때까지 빈 종이로 두어요. 이전 역할의 쪽이 비치면 안 돼요 */
+ for(const [k,el] of L){const h=el?.outerHTML,m=leaf[k].material;if(leaf['h'+k]===h&&m.map)continue;leaf['h'+k]=h;leaf.seen[k]=null;if(m.map!==blankLeaf){m.map?.dispose();m.map=blankLeaf;m.needsUpdate=true}}
+ return Promise.all(L.map(([k,el])=>el&&sheetImage(el).then(g=>{if(!g||job!==leaf.job||leaf.seen[k]===g)return
+  leaf.seen[k]=g;const m=leaf[k].material,t=tex(g);t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.anisotropy=1;if(m.map!==blankLeaf)m.map?.dispose();m.map=t;m.needsUpdate=true;renderer.initTexture(t)
+  if(closedNow())renderSoon()})))}
+/* 덮여 있을 때 미리 입혀 두면 여는 순간에 기다리지 않아요 */
+let dressAt=0
+function dressSoon(){clearTimeout(dressAt);dressAt=setTimeout(()=>{if(closedNow()&&!busy)dressLeaf()},150)}
 function pose(p,v){
  let q=1-(1-clamp(p/.7))**1.6
  flap.rotation.y=-pi*q
@@ -406,12 +430,16 @@ function pose(p,v){
  v3pos.needsUpdate=true;dense.computeVertexNormals()
  clip3.position.y=-14+v*150;clip3.visible=v<.98;clip3.scale.setScalar(1-soft(clamp((v-.63)/.37)))
  sets.forEach((g,j)=>g.visible=choice[1]===j&&q<.53)
- padFilm.material.opacity=1-soft(clamp((p-.06)/.2));padFilm.visible=thickShadow.visible=p<.26;flap.visible=p<.7
+ padFilm.material.opacity=1-soft(clamp((p-.06)/.2));padFilm.visible=thickShadow.visible=p<.26;flap.visible=p<.7||busy&&!mobile
  const offset=mobile&&!closedNow()?side*500:500
  scene.position.x=offset-500
- block.visible=p<.17;backplate.visible=p<.17||!busy
+ block.visible=p<.27;block.scale.x=block.scale.y=blend(1,.96,soft(clamp((p-.04)/.2)))
  /* 늘린 종이에 맞춘 뒤표지. 덮을 때는 처음 크기로 돌아가요 */
- const H=p<.17?654:PH;if(backplate.H!==H){if(backplate.geometry!==shortBack)backplate.geometry.dispose();backplate.geometry=H===654?shortBack:rounded(520,H+36,34,8);backplate.H=H}
+ const H=blend(654,PH,soft(clamp((p-.1)/.6))),shut=closedNow();growBack(H)
+ leaf.right.visible=busy||shut;leaf.left.visible=!mobile&&busy;leaf.right.position.x=500;leafSize(leaf.right,0,H);leafSize(leaf.left,0,H)
+ leaf.right.material.color.setScalar(blend(.86,1,q));leaf.left.material.color.setScalar(blend(.6,1,soft(clamp(q*2-1))))
+ /* 들린 표지가 속지에 드리우는 그늘. 활짝 열리면 사라져요 */
+ fold3.visible=busy&&q<1;fold3.position.set(500+250*(1-q)+125,-H/2,28);fold3.scale.set(500*(1-q)+250,H,1);fold3.material.opacity=.75*(1-q)
  accessories(v)
  /* 덮인 수첩이 책상에 드리운 그림자. 펼치는 동안에는 이 그림이 종이보다 앞에 있어서, 남겨 두면 종이가 새까맣게 덮여 보여요 */
  const under=1-soft(clamp((p-.04)/.2));padShadow.visible=edgeShadow.visible=under>0;padShadow.material.opacity=.47*under;edgeShadow.material.opacity=.52*under
@@ -440,5 +468,5 @@ function sync3(){
  leftCover.visible=!c&&!mobile
  renderer.domElement.style.zIndex='1'
  if(!c)$('#closeBook').textContent=innerWidth<600?'표지':'표지 · 꾸미기'
- pose(c?0:1,c?0:1);if(c)paperCache.clear()
+ pose(c?0:1,c?0:1);if(c)dressSoon()
 }
