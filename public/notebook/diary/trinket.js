@@ -1,5 +1,6 @@
 /* 표지 장식 '골드 클립'(sets[1])과 '참 장식'(sets[2])의 쇠붙이. 자리는 표지 왼쪽 위가 (0,0)이고 아래로 갈수록 y 가 커요.
    금과 보석은 빛이 비치는 방향(왼쪽 위)을 정해 두고 셈으로 칠해서, 작은 고리에도 밝은 줄과 어두운 줄이 생겨요 */
+{   // 이름이 다른 파일과 겹치지 않게 이 안에서만 써요
 const lustre=(m,code)=>{m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','vec3 N=normalize(normal),R=reflect(vec3(0.,0.,-1.),N);float H=R.y*.74-R.x*.7;float lit=clamp(dot(outgoingLight,vec3(.4))*2.2,0.,1.);\n'+code+'\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>code;return m}
 const gilt=lustre(material(0xe8af5a,.6,.35),`
  vec3 au=mix(vec3(.13,.048,.008),vec3(.74,.40,.075),smoothstep(-.95,.2,H));
@@ -74,3 +75,4 @@ hangCharm(.715,g=>{plaque(g,s=>{s.moveTo(0,-8.5);s.bezierCurveTo(-2,-4,-7.5,-4.5
  /* 보석을 잡은 발 넷 */
  for(const [x,y] of [[-.72,-.72],[.72,-.72],[-.72,.72],[.72,.72]]){const c=add(g,new T.SphereGeometry(1,14,10),gilt,x*rx*.98,y*ry*.98,9.5);c.scale.set(2.7,4.4,2.6);c.rotation.z=-Math.atan2(x,-y)}
  ring(g,0,ry+22,2,3.7,1.1,gilt).rotation.y=.6;const cap=add(g,new T.SphereGeometry(1,16,10),gilt,0,ry+28,3);cap.scale.set(4.6,3.4,4);const drop=ball(g,0,ry+37.5,3,8.2,pearl);drop.scale.y=1.14}
+}
