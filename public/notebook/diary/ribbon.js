@@ -70,5 +70,7 @@ function dropCord(e,cancel){
  cord.key=[here,PH,mobile].join();cordSync();cordSettle()
 }
 ribbon.addEventListener('pointerup',e=>{e.stopPropagation();dropCord(e)});ribbon.addEventListener('pointercancel',e=>dropCord(e,true));ribbon.addEventListener('lostpointercapture',e=>dropCord(e,true))
+/* 손가락으로 끈을 끄는 동안 화면이 함께 밀리지 않게 */
+ribbon.addEventListener('touchstart',e=>{if(cord.held||!closedNow())e.preventDefault()},{passive:false})
 ribbon.addEventListener('click',e=>e.stopPropagation())
 ribbon.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cordTap()}})
