@@ -27,6 +27,11 @@ await B.click('#ynav [data-y=care]');await B.fill('#vm','적다 만 글');await 
 await f2.click('[data-op^="unvisit:"]');await f2.waitForFunction(()=>VM.visits.length===1);await f2.click('#msg button');await f2.waitForFunction(()=>VM.visits.length===2);ok('다이어리에서 지우고 되돌리기',true);
 await op(f2,'visit');await f2.fill('#f_m','쓰는 중');await wait(200);await B.evaluate(()=>history.back());await wait(400);ok('적는 중에 뒤로 가도 글이 남음',await f2.evaluate(()=>ops.open&&/적던 글/.test(document.querySelector('#opMsg').textContent)&&document.querySelector('#f_m').value==='쓰는 중'));await f2.click('#ops .line button');
 ok('없는 학생, 다른 역할의 일은 저장하지 않음',await f2.evaluate(async()=>{const r=[await save('visit',{k:'zz',t:'전화',d:VM.today,m:'x'}),await save('report'),await save('ld',{who:'-'}),await save('constructor'),await save('att',{k:VM.kids[0].id,c:'Z'})];return r.every(x=>!x.ok&&x.t)}));ok('앞날의 심방은 저장하지 않음',await f2.evaluate(async()=>{const r=await save('visit',{k:VM.kids[0].id,t:'전화',d:'2099-01-01',m:'x'});return !r.ok&&/날짜/.test(r.t)&&VM.visits.length===2}));
+// 학생 얼굴 사진: 대시보드의 프로필 카드와 다이어리 첫 장
+{const I=P+'/notebook/img/th-train.webp',put=async p=>{await p.setInputFiles('#pd [type=file]',I);await p.waitForSelector('#pd.on');await p.click('#pd [data-p=save]');await p.waitForFunction(()=>!document.querySelector('#pd').open);await wait(700)};
+await A.click('#ynav [data-y=home]');await A.evaluate(k=>document.querySelector(`#ya [data-mem="${k}"]`).click(),ka['하늘']);await A.click('#dlg [data-do^=kpic]');await put(A);const kid=(await kids(B))['하늘'];await f2.evaluate(()=>{idx=-1;side=0;paint()});await f2.click(`[data-face="${kid}"]`);await put(B);await f2.waitForFunction(k=>VM.kids.find(x=>x.id===k).pic,kid);
+const x=await adm('GET',`tn/pic/d4/${A.uid}/${ka['하늘']}`),y=await adm('GET',`tn/pic/d5/${B.uid}/${kid}`);ok('담임: 학생 얼굴 사진이 같음',/^data:image\/jpeg/.test(x)&&x===y,String(x).length+' '+String(y).length);
+await f2.click('header [data-home]');await B.waitForFunction(()=>!document.getElementById('dyf'));await B.evaluate(k=>document.querySelector(`#ya [data-mem="${k}"]`).click(),kid);ok('다이어리에서 넣은 사진이 프로필 카드에 보임',await B.evaluate(()=>/^blob:/.test(document.querySelector('#dlg .who img').src)))}
 await Promise.all([A.context().close(),B.context().close()]);
 }
 if(want.includes('m')){

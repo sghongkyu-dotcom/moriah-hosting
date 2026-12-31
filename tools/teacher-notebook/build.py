@@ -294,7 +294,7 @@ js=R(js,"$('ht2').hidden=sec&&!ME.all;","")
 # 하이브리드 수첩(today.js): 교사 화면을 다 그린 뒤에 자료를 넘겨요. CTX.hy 가 없으면 지금 화면 그대로예요
 js=R(js,"const GR={","const GR={home:['home'],all:['all'],")
 js=R(js,"if(ME.r==='t')sfLoad();","if(ME.r==='t')sfLoad();if(CTX.hy)U.t='home';")
-js=R(js," // 부장, 간사\n if(ME.r==='h'"," if(ME.r==='t'&&CTX.hy)CTX.hy({S,U,K,T,DEPT,un,wl,W:week(me),IC,WD,fk,jo,save});\n // 부장, 간사\n if(ME.r==='h'")
+js=R(js," // 부장, 간사\n if(ME.r==='h'"," if(ME.r==='t'&&CTX.hy)CTX.hy({S,U,K,T,DEPT,un,wl,W:week(me),IC,WD,fk,jo,save,photo:CTX.photo});\n // 부장, 간사\n if(ME.r==='h'")
 # 실제 날짜: 주일마다 새 출결이 열리고, 지난 출결은 k.h 뒤에 이어 붙여요. 고정된 12월 27일은 모두 여기서 바꿔요
 i=js.index(",DAYS=['11/22'");j=js.index(";",js.index("ISO=[",i));js=js[:i]+js[j:]
 DATE=r"""/* 날짜. SUN: 이번 주 주일(주일에는 오늘), WK: 부서 보고(rep.d)에 적는 주일. FIRST: 날짜가 고정되어 있던 때의 기록은 이 주일 것이에요 */
