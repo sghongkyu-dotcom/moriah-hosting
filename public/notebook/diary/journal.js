@@ -159,6 +159,7 @@ function releaseTurn(e,cancel=false){
  drag=null
  if(!h.active){
   if(cancel||h.button||e.target.closest('.entries')&&!h.edge)return
+  if(tapStick(e))return   // 붙여 둔 스티커를 눌렀으면 넘기지 않아요 (stickers.js)
   if(atFront()&&h.d<0)toggle()
   else step(h.d)
   return
