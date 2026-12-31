@@ -29,7 +29,7 @@ export async function signIn(Au, auth, kind = 'google', ask) {
 
 /* 이 기기에 저장된 게임 기록의 주인이 바뀌었으면 계정별로 갈아 끼워요. true 면 새로고침이 필요해요 */
 const OWNER = 'mrOwner', BOX = 'mrSave:';
-const DEVICE = new Set(['moriahSound', 'moriah.graphics415', 'moriahAssist380', 'moriahDrvView373', 'moriahDrvVoice', 'moriahXtMute', 'moriahCdFold', 'moriahWx', 'moriahWxFx', 'moriahTitleHeard']);   // 계정이 아니라 기기 설정
+const DEVICE = new Set(['moriahSound', 'moriah.graphics415', 'moriahAssist380', 'moriahDrvView373', 'moriahDrvVoice', 'moriahXtMute', 'moriahCdFold', 'moriahWx', 'moriahWxFx', 'moriahTitleHeard', 'moriahTitleAlbums', 'moriahTuneAt']);   // 계정이 아니라 기기 설정
 export function swapLocal(uid, L = localStorage) {
   const was = L.getItem(OWNER); if (was === uid) return false;
   if (!was) { L.setItem(OWNER, uid); return false; }     // 이 기능이 생기기 전부터 쓰던 기록은 지금 접속의 것
@@ -58,7 +58,7 @@ export async function boot(Au, auth, D, db) {
 
 /* 시작 메뉴의 로그인 칸 */
 const G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.200-3.100-.400-4.600H24v9h12.900c-.600 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
-export function loginMenu({ net, must = false }) {
+export function loginMenu({ net, must = false, book }) {
   const box = document.getElementById('tLogin'), enter = document.getElementById('tEnter'); if (!box) return;
   const st = document.createElement('style'); st.textContent = '#tLogin{display:flex;flex-direction:column;gap:8px}#tLogin:empty{display:none}#tMenu #tLogin .g{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:0;letter-spacing:0}#tLogin p{margin:0;text-align:center;font-size:13px;line-height:1.5;color:#f6ead2}#tLogin .er{color:#ffc2b3}#tLogin .on{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:#f6ead2}#tMenu #tLogin .on button{height:44px;padding:0 14px;font-size:13px}#tLogin .two{display:flex;gap:8px}#tLogin .two button{flex:1;font-size:14px}'; document.head.append(st);
   let msg = '', mode = '', teacher = '', busy = false, answer;
@@ -83,7 +83,7 @@ export function loginMenu({ net, must = false }) {
       busy = false; draw();
     },
     yes() { answer?.(true); }, no() { answer?.(false); }, out() { mode = 'out'; draw(); }, stay() { mode = ''; draw(); },
-    async bye() { await net.Au.signOut(net.auth); location.reload(); }, outside: openOutside, book() { location.href = '/notebook/'; } };
+    async bye() { await net.Au.signOut(net.auth); location.reload(); }, outside: openOutside, book() { if (!book?.()) location.href = '/notebook/'; } };
   // 승인된 분께는 '열기', 내 정보에 교회학교나 교육위원회 직분을 적은 분께는 '신청하기'를 보여 줘요
   const look = async () => { const u = user(); if (!isGoogle(u)) return; const get = p => net.D.get(net.D.ref(net.db, p + '/' + u.uid)).then(s => s.val(), () => null), [m, p, k] = await Promise.all([get('tn/mem'), get('profile'), get('tn/stu')]);
     teacher = m ? 'open' : k === true ? '' : ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'].includes(p?.role) ? 'new' : ''; draw(); };

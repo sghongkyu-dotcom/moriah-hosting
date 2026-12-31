@@ -3,11 +3,11 @@
 const ROLES = ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'];
 const $ = id => document.getElementById(id);
 
-export function initBook({ net, app, ME, ask, busy }) {
+export function initBook({ net, app, ME, ask, busy, tune, rest }) {
   const st = document.createElement('style');
   st.textContent = '#mMenu #mBook{grid-column:1/-1;background:rgba(255,214,120,.2)}#mBook[hidden],#bagBook[hidden]{display:none}'
     + '#bagBook{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px 4px;padding:12px 14px;border:1px solid #e3d3a8;border-radius:14px;background:#fff6dd;color:#3a3222;font:inherit;text-align:left;cursor:pointer}#bagBook span{font-size:26px}#bagBook b{display:block;font-size:15px}#bagBook i{font-style:normal;font-size:12.5px;color:#6d6246}'
-    + '#bookP{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;background:#e6f5fd}#bookP.show{display:flex}#bookP iframe{flex:1;width:100%;border:0}#bookP .bkT{display:flex;justify-content:flex-end;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#bfe3f7}#bookP button{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#24364b;color:#fff;font:700 15px "Noto Sans KR",sans-serif;cursor:pointer}';
+    + '#bookP{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;background:#e6f5fd}#bookP.show{display:flex}#bookP iframe{flex:1;width:100%;border:0}#bookP .bkT{display:flex;justify-content:flex-end;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#bfe3f7}#bookP.full .bkT{display:none}#bookP button{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#24364b;color:#fff;font:700 15px "Noto Sans KR",sans-serif;cursor:pointer}';
   st.textContent += '#bookBtn{position:absolute;right:16px;top:50%;transform:translateY(-50%);min-width:64px;padding:13px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap}#bookBtn svg{width:26px;height:26px}#bookBtn[hidden],body.riding #bookBtn,body.jbIn #bookBtn{display:none}'
     + 'body.touch #bookBtn{right:10px;top:176px;transform:none;min-width:56px;min-height:52px;padding:7px 6px;gap:3px;font-size:11px}body.touch #bookBtn svg{width:22px;height:22px}@media (max-height:430px){body.touch #bookBtn{top:58px;right:128px}}';
   document.head.append(st);
@@ -37,10 +37,25 @@ export function initBook({ net, app, ME, ask, busy }) {
   }
   function close() { box.querySelector('iframe')?.remove(); box.classList.remove('show'); app.menuOpen = false; refresh(); }
 
+  /* v495: 메인화면에서 열기. 페이지를 옮기지 않고 위에 겹쳐서, 듣던 노래(tune)가 끊기지 않게 해요. 그동안 타운은 쉬어요(rest).
+     휴대폰의 뒤로 가기로 메인화면에 돌아오고, 새로고침하면 수첩이 그대로 열려요 (index.html 의 history.state.nb) */
+  let full = null;
+  function over() {
+    if (full) return true; if (app.state !== 'lobby' || !tune.on) return false;   // 노래를 껐으면 예전처럼 수첩만 가볍게 열어요
+    const f = full = document.createElement('iframe'); f.uid0 = net.auth?.currentUser?.uid; f.tune = tune; f.leave = () => history.back(); f.src = '/notebook/'; f.title = '교사 수첩'; f.allow = 'autoplay';
+    if (!history.state?.nb) history.pushState({ nb: 1 }, ''); box.append(f); box.classList.add('show', 'full'); $('tMenu').inert = true; rest(true); f.focus(); return true;
+  }
+  addEventListener('popstate', e => {
+    if (!full) { if (e.state?.nb) over() || location.assign('/notebook/'); return; }
+    if (e.state?.nb) return; const f = full; full = null; tune.back(); f.remove(); box.classList.remove('show', 'full'); $('tMenu').inert = false;
+    if (net.auth?.currentUser?.uid !== f.uid0) return location.reload();   // 수첩에서 계정을 바꿨으면 새 계정으로 다시
+    rest(false);
+  });
+
   menu.onclick = bag.onclick = side.onclick = open; box.querySelector('button').onclick = close;
-  addEventListener('keydown', e => { if (e.code === 'Escape' && box.classList.contains('show')) { e.stopImmediatePropagation(); close(); } }, true);
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !full && box.classList.contains('show')) { e.stopImmediatePropagation(); close(); } }, true);
   $('mMenuBtn').addEventListener('click', refresh);
   const show = ME.show; ME.show = function (...a) { refresh(); return show.apply(this, a); };
   const save = ME.save; ME.save = function (...a) { const r = save.apply(this, a); refresh(); return r; };
-  net.ready.then(refresh); return { open, close, refresh };
+  net.ready.then(refresh); return { open, close, refresh, over };
 }

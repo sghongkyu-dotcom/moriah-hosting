@@ -4,6 +4,8 @@
    - v491: 타이틀이 뜨면 첫 곡을 소리 없이 미리 불러와 처음에 멈춰 두고, 화면을 누르면 바로 소리를 내요
    - 캐릭터 고르기 · 드론 투어처럼 카드를 놓을 자리가 없는 화면, 유튜브를 틀 수 없는 때에는 잔잔한 피아노가 대신 나와요
    - v493: 교사 수첩(notebook/music.js)도 이 파일을 써요. css, home(지금 틀어도 되는 화면인지), eject(⏏)를 넘기면 창이 늘 떠 있어서 꺼도 다시 켤 수 있어요
+   - v495: 메인화면에서 교사 수첩을 열면 같은 창을 lend 로 수첩에 빌려줘요 (노래가 끊기지 않게). 수첩을 닫으면 back 으로 돌려받아요
+   - v495: 휴대폰은 화면을 벗어나면 유튜브가 노래를 멈춰요 (유튜브 정책이라 그대로 둬요). 돌아오면 멈춘 자리부터 이어서 틀어요
    - 들은 곡은 기기에 적어 두고 모든 곡을 한 번씩 들려준 뒤에 다시 섞어요 */
 const KEY = 'moriahTitleHeard', ALB = 'moriahTitleAlbums', WAIT = 6000, MAX_ERR = 5;
 
@@ -16,7 +18,7 @@ const CSS = `#tNow{position:fixed;z-index:37;left:18px;top:66px;display:flex;fle
 @media(orientation:landscape) and (max-height:560px) and (max-width:820px){body:has(#tNow:not([hidden])) #tMenu{left:auto;right:8px;transform:none}}`;
 
 export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, inTour, css = CSS, home, eject }) {
-  let want = false, prep = false, done = false, card = null, yt = null, cur = null, pool = null, st = -1, ready = false, played = false, since = 0, errs = 0, failed = false, held = false, paused = false, past = [], timer = 0, gen = 0;
+  let want = false, prep = false, done = false, card = null, yt = null, cur = null, pool = null, st = -1, ready = false, played = false, since = 0, errs = 0, failed = false, held = false, paused = false, past = [], timer = 0, gen = 0, sheet = null, lent = null, cut = false;
 
   const heard = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
   const remember = a => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (_) {} };
@@ -48,7 +50,7 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
     const t = left[Math.floor(Math.random() * left.length)]; heardIt(t.v); return t;
   }
   function mount() {
-    const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+    sheet = document.createElement('style'); sheet.textContent = css; document.head.appendChild(sheet);
     card = document.createElement('div'); card.id = 'tNow'; card.hidden = true;
     // 타운 안 CD플레이어(app.js의 #recPl)와 같은 모양 — 메인화면에서는 ⏏ = 음악 끄기, 📀 = 다른 앨범
     card.innerHTML = '<ol class="rpList"></ol><div class="rpV"><div></div></div><div class="rpR"><div class="rpDisc"><span></span></div><div class="rpT"><b class="rpAl"></b><span class="rpTr"></span></div></div><div class="rpC">'
@@ -86,7 +88,7 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
       yt = new YT.Player(card.querySelector('.rpV > div'), { width: 200, height: 200, videoId: cur.v, playerVars: { autoplay: 1, playsinline: 1, rel: 0, fs: 0, controls: 0, mute: want ? 0 : 1 },
         events: {
           onReady: mine(e => { ready = true; e.target.setVolume(55); if (want) e.target.unMute(); else e.target.mute(); if ((want || prep) && where() !== 'away') e.target.playVideo(); else held = true; }),
-          onStateChange: mine(e => { st = e.data; if (st === 1 && !want) { errs = 0; e.target.pauseVideo(); e.target.seekTo(0, true); return; }   // 미리 불러오기 끝 → 처음에 멈춰 두기
+          onStateChange: mine(e => { st = e.data; if (st === 2 && document.hidden && want && !paused) cut = true; if (st === 1) cut = false; if (st === 1 && !want) { errs = 0; e.target.pauseVideo(); e.target.seekTo(0, true); return; }   // 미리 불러오기 끝 → 처음에 멈춰 두기
             if (st === 1) { played = true; errs = 0; } if (st === 0) next(); tick(); }),
           onError: mine(() => { if (++errs >= Math.min(MAX_ERR, pool.length)) giveUp(); else next(); }) } });
     } catch (e) { if (g === gen) { console.warn('[title bgm] 유튜브', e); giveUp(); } }
@@ -102,7 +104,7 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
       else if (video && held) { held = false; since = performance.now(); if (!paused) try { yt.playVideo(); } catch (_) {} }
     }
     // 영상이 나오는 동안엔 피아노를 멈추고, 6초 안에 시작하지 못하면 (자동재생이 막힌 기기 등) 피아노로 채워요
-    const needPiano = want && (!video || (!played && !paused && performance.now() - since > WAIT));
+    const needPiano = want && !lent && (!video || (!played && !paused && performance.now() - since > WAIT));
     if (needPiano && !piano.on()) piano.start(); else if (!needPiano && piano.on()) piano.stop(0.8);
     if ($('tSound')) $('tSound').textContent = want ? '🔊' : '🔈';
   }
@@ -112,6 +114,7 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
     else if (ready && yt) { played = st === 1; held = where() === 'away'; try { yt.unMute(); yt.setVolume(55); if (!held) yt.playVideo(); } catch (_) {} }
     timer ||= setInterval(tick, 300); tick();
   }
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !cut) return; cut = false; if (want && !paused && !held && !done) { since = performance.now(); try { yt?.playVideo(); } catch (_) {} } });
   function mute() { want = prep = false; tick(); }
   return {
     get on() { return want; },
@@ -123,6 +126,8 @@ export function createTitleBgm({ $, net, defaults, valid, sold, loadYT, piano, i
     start,
     show() { if (!card) mount(); timer ||= setInterval(tick, 300); tick(); return card; },
     mute,
+    lend(o) { if (done) return null; if (!card) mount(); lent ||= { css, home, eject }; ({ css, home, eject } = o); lent.off = o.off; sheet.textContent = css; tick(); return card; },
+    back() { if (!lent) return; const l = lent; lent = null; ({ css, home, eject } = l); try { l.off?.(); } catch (_) {} card.removeAttribute('style'); card.classList.remove('fold', 'low', 'lst', 'dm', 'dlg', 'drag'); sheet.textContent = css; tick(); },
     /* 타운에 들어가면 끝 — 소리를 줄이고 플레이어를 없애요 */
     leave() {
       if (done) return; done = true; want = prep = false; gen++; clearInterval(timer); if (piano.on()) piano.stop(2.5);
