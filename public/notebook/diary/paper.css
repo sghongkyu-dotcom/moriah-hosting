@@ -201,6 +201,10 @@ h1.fit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.management h1{
 .tall .entry{word-break:keep-all}.tall select{font-size:16px;padding:9px 8px}.tall #editor input,.tall #editor select{font-size:16px}
 .tall .management .entries .photo .crewEdit{font-size:13px;padding:7px 10px}.tall .management .entries .photo .crewEdit.set{font-size:17px;padding:4px 9px}
 .tall nav{gap:10px}.tall nav button{font-size:21px;padding:20px 11px 16px 15px}
+/* ---------- 가로로 든 휴대폰 ---------- 두 쪽 그대로이고, 작은 글자만 한 단계 키워요 */
+.wide .row button,.wide .row .stampv{font-size:16px;padding:12px 8px}.wide .hist>*:not(b,.avatar){font-size:15px}
+.wide .entries .tiny,.wide .entry .tiny,.wide .vl .tiny{font-size:16px;padding:10px 12px}.wide .moods button,.wide .moods span.md{font-size:15px;padding:4px}
+.wide .management .entries button,.wide .entry small,.wide .metrics small,.wide .entries .lock{font-size:16.5px}.wide small,.wide .sub,.wide .pager{font-size:16px}.wide .sun small{font-size:14px}.wide .eyebrow{font-size:14px}
 /* 붙인 스티커. 누르는 단추를 막지 않아요 */
 .page>.stk{position:absolute;z-index:4;translate:-50% -50%;pointer-events:none;margin:0;max-width:none;zoom:1!important}
 /* 쪽에 붙인 폴라로이드 */

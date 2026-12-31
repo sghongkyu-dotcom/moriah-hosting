@@ -963,11 +963,6 @@
   #tQrBtn{position:absolute;top:58px;right:18px;display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid rgba(255,235,200,.3);border-radius:999px;background:rgba(10,10,20,.42);color:#fff3dc;font-size:12.5px;font-weight:700;backdrop-filter:blur(7px);z-index:2}#tQrBtn:hover{background:rgba(255,255,255,.14)}
   #tInstallBtn{position:absolute;left:18px;bottom:52px;display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border:1px solid rgba(255,235,200,.36);border-radius:999px;background:rgba(10,24,18,.7);color:#fff3dc;font-size:13px;font-weight:800;backdrop-filter:blur(8px);z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.2)}
   #tInstallBtn img{width:34px;height:34px;border-radius:10px}#tInstallBtn:hover{background:rgba(23,70,47,.82)}#tInstallBtn[hidden],#tMenuInstall[hidden]{display:none}
-  #installD{position:fixed;inset:0;z-index:91;display:grid;place-items:center;padding:18px;background:rgba(5,8,10,.76);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .2s}
-  #installD.show{opacity:1;pointer-events:auto}.installCard{position:relative;width:min(420px,94vw);padding:28px 24px 24px;border-radius:26px;background:#fbf8f1;color:#263d35;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.5)}
-  .installCard>img{width:90px;height:90px;border-radius:22px;box-shadow:0 8px 22px rgba(0,40,20,.22)}.installCard h2{margin:14px 0 5px;font-size:22px}.installCard .device{font-size:12px;font-weight:800;color:#4c8066}.installCard p{margin:14px 0;color:#53685e;font-size:14px;line-height:1.7;word-break:keep-all}.installCard>a{display:inline-block;color:#28654a;font-size:12px;font-weight:700;user-select:text;-webkit-user-select:text}.installCard>button.action{display:block;width:100%;margin-top:17px;padding:12px;border-radius:13px;background:#265e46;color:white;font-size:15px;font-weight:800}
-  #installPrompt[hidden]{display:none}
-  #installX{position:absolute;right:14px;top:14px;width:38px;height:38px;border-radius:12px;background:#edf0eb;color:#2f5a46;font-size:18px}
   #tQrD{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:18px;background:rgba(5,8,10,.72);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .2s}
   #tQrD.show{opacity:1;pointer-events:auto}.tQrCard{position:relative;width:min(540px,94vw);max-height:94vh;overflow:auto;padding:24px 24px 20px;border-radius:26px;background:#fbf8f1;color:#263d35;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.5)}
   .tQrCard h2{font-size:22px;margin:0 40px 4px}.tQrCard p{font-size:13px;color:#67776f;margin-bottom:16px}.tQrCard img{display:block;width:min(430px,78vw);height:auto;aspect-ratio:1;margin:0 auto 14px;padding:10px;border-radius:20px;background:#fff;border:1px solid #e1e5df}.tQrCard a{display:inline-block;color:#2f5a46;font:700 13px "Space Grotesk";user-select:text;-webkit-user-select:text}.tQrCard small{display:block;margin-top:7px;color:#87938d;font-size:11px}
@@ -1269,11 +1264,6 @@ body.enter404>*:not(#gl):not(#hold461){opacity:0!important;transition:none!impor
   <img src="https://api.qrserver.com/v1/create-qr-code/?size=720x720&amp;margin=24&amp;data=https%3A%2F%2Fsipuna-moriah.web.app" alt="모리아타운 접속 QR코드" width="720" height="720">
   <a href="https://sipuna-moriah.web.app" target="_blank" rel="noopener">sipuna-moriah.web.app</a><small>바깥 영역을 누르면 닫힙니다.</small>
 </div></div>
-<div id="installD" role="dialog" aria-modal="true" aria-labelledby="installTitle" aria-hidden="true" inert><div class="installCard"><button id="installX" aria-label="설치 안내 닫기">✕</button>
-  <img src="/icons/moriah-night-192.png" data-town-icon="192" alt="모리아타운 앱 아이콘"><h2 id="installTitle">모리아타운 설치</h2><div class="device" id="installPlatform"></div>
-  <p id="installSteps"></p><a href="https://sipuna-moriah.web.app/" target="_blank" rel="noopener">sipuna-moriah.web.app</a>
-  <button class="action" id="installPrompt" hidden>앱 설치하기</button>
-</div></div>
 <button class="tSound hide" id="tSound" title="배경음">🔈</button>
 <div id="tMenu" class="hide">
   <div class="hi" id="tHi" style="display:none"><img id="tHiImg" alt=""><div><b id="tHiName"></b>다시 오셨네요! 반가워요</div></div>
@@ -1527,7 +1517,7 @@ body.enter404>*:not(#gl):not(#hold461){opacity:0!important;transition:none!impor
 <div id="elvP"><div class="ed"><b id="elvN">1</b><i id="elvA"></i></div><div id="elvG"></div><div class="er"><button id="elvO">◀▶</button><button id="elvC">▶◀</button></div><button id="elvX">내리기</button><button id="elvOut">건물 밖으로</button></div>
 <div id="ldr"><div id="ldrB"></div><div class="card"><canvas id="ldrCv" width="260" height="210"></canvas><div id="ldrT"></div><div id="ldrS"></div><div class="dots"><i></i><i></i><i></i></div></div></div>
 
-<script src="install.js?v=300" defer></script>
+<script src="install.js?v=497" defer></script>
 <script src="icon464.js?v=464" defer></script>
 <script type="module" src="app.js?v=495"></script>
 </body>

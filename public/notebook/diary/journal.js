@@ -12,6 +12,8 @@ document.body.style.setProperty('--'+type,'url('+c.toDataURL()+')')}
 let g=$('#leaves').getContext('2d');g.fillStyle='#433e27';for(let [X,Y] of [[0,10],[120,20],[1390,750],[1490,120],[0,630],[350,-115]]){
 for(let i=0;i<47;i++){let a=rand()*6.28,r=rand()*315;g.globalAlpha=rand()*.44+.12;g.beginPath();g.ellipse(X+Math.cos(a)*r,Y+Math.sin(a)*r,20+rand()*50,12+rand()*14,a+.7,0,7);g.fill()}}
 /* 휴대폰을 세워 들면 종이를 화면 길이만큼 늘리고(PH) 글자를 키워요. 모양은 paper.css의 .tall. pen: 아래에 펜을 놓을 자리가 있는지 */
+/* 가로로 든 휴대폰(높이 520 미만)은 두 쪽을 화면 폭에 가득 채우고, 넘치는 아래쪽은 위아래로 밀어서 봐요. 모양은 paper.css와 desk.css의 .wide */
+const BAR=48,wideNow=()=>innerHeight<520&&innerWidth/innerHeight>=1.02
 let PH=654,penRoom=true,decoOn=false   // decoOn: 스티커를 붙이는 중 (stickers.js)
 let idx=-1,side=1,mobile=false,scale=1,busy=false,timer
 /* ---------- 보여 줄 자료 ---------- VM 은 대시보드(../diary.js)가 권한에 맞게 골라서 보내 준 것이에요. 적은 것은 save()로 대시보드에 보내서 저장하고, 바뀐 자료를 다시 받아요 */
@@ -111,12 +113,17 @@ scale=Math.min((innerWidth-24)/(single?567:shut?640:1340),shut?(innerHeight-87)/
 const tall=mobile&&innerWidth<600,was=PH;let up=-402;PH=654;penRoom=true
 if(tall){const s=(innerWidth-12)/562,room=(innerHeight-132)/s-36;penRoom=room-168>=740;PH=Math.round(Math.max(654,Math.min(penRoom?room-168:room,900)))
  if(single){scale=Math.min(s,(innerHeight-132)/(PH+36));up=(68-innerHeight/2)/scale+18+Math.max(0,(innerHeight-132)/scale-PH-36-(penRoom?168:0))/2}}
+const wide=wideNow();let left=-615
+if(wide&&!shut){scale=Math.min((innerWidth-12)/1086,.92);left=-523;up=(BAR-innerHeight/2)/scale+18}
+if(document.body.classList.contains('wide')!==wide){document.body.classList.toggle('wide',wide);paperCache.clear();leaf.hright=leaf.hleft=null;foldFor(wide)}
 document.body.classList.toggle('tall',tall);document.body.style.setProperty('--ph',PH+'px');document.body.style.setProperty('--k',PH/654);if(was!==PH)paperCache.clear()
-book.style.transform='scale('+scale+') translate('+ (shut?-500:single?-277-side*500:-615)+'px,'+(shut?-311:single?up:-327)+'px)'
+book.style.transform='scale('+scale+') translate('+ (shut?-500:single?-277-side*500:left)+'px,'+(shut?-311:single||wide?up:-327)+'px)'
 pages.style.clipPath=single?'inset(0 '+(side?0:500)+'px 0 '+(side?500:0)+'px)':'none'
 nav.style.left=(single&&!side?506:1006)+'px';nav.style.zIndex=2
 $('.leather').style.inset=single?'-18px '+(side?'-20px':'480px')+' -18px '+(side?'480px':'-20px'):'-18px -20px'
-$('.pen').style.display=mobile||innerWidth/scale<1340?'none':'';sync3();cordSync();warmSheets()}
+$('.pen').style.display=mobile||innerWidth/scale<1340?'none':'';setRoll();sync3();cordSync();warmSheets()}
+/* 가로로 든 휴대폰에서 펼친 수첩을 위아래로 밀 수 있게 해요. 여닫거나 꾸미는 동안에는 풀어 두어요 */
+function setRoll(){const on=wideNow()&&!busy&&!decoOn&&!book.classList.contains('closed'),roll=$('#roll');document.body.classList.toggle('rolling',on);roll.style.height=on?Math.max(innerHeight,Math.ceil(BAR+(PH+78)*scale))+'px':'';if(!on)stage.scrollTop=0}
 function jump(n,r=0){idx=n;side=r;paint()}
 function finish(from=0,to=1){if(!motion)return;if(to)sfx('page',{v:mobile?.8:1,rate:mobile?1.2:1});else if(from>.02)sfx('lay');let time=performance.now(),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?1:(mobile?780:1060)*Math.abs(to-from)+1
 function frame(now){let u=clamp((now-time)/dur);bend(from+(to-from)*u*u*(3-2*u));if(u<1)return requestAnimationFrame(frame)

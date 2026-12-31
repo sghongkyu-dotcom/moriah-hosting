@@ -86,7 +86,7 @@ function drawTray(){
 }
 /* 서랍에 가리지 않게 수첩을 조금 줄여서 올려요 */
 function fitStage(){
- const st=$('#stage');st.style.transform='';if(!decoOn)return
+ const st=$('#stage');st.style.transform='';setRoll();if(!decoOn)return
  if(closedNow()){book.style.transform=panelPos();return placeGrip()}
  const r=book.getBoundingClientRect(),s=r.width/1000,top=r.top-18*s,h=(PH+36)*s,room=innerHeight-tray.offsetHeight-16,f=Math.min(1,room/h),y=8+Math.max(0,(room-h*f)/2)
  st.style.transformOrigin='0 0';st.style.transform='translate('+innerWidth/2*(1-f)+'px,'+(y-top*f)+'px) scale('+f+')';placeGrip()

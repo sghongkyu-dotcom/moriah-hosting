@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><base href="/notebook/"><title>모리아 교사 수첩</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<link rel="icon" href="img/f20.webp">
+<link rel="icon" href="img/f20.webp"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="/icons/notebook-180.png"><meta name="apple-mobile-web-app-title" content="교사 수첩">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--sky:light-dark(#bfe4f8,#14243c);--sky2:light-dark(#e8f6fd,#1f3556);--hill:light-dark(#8fce7e,#27503f);--hill2:light-dark(#6fb968,#1d3f33);--ink:light-dark(#1e2f45,#eef4fb);--mute:light-dark(#53647a,#b0c0d4);--card:light-dark(#fff,#1b2b44);--soft:light-dark(#eef5fa,#263a58);--line:light-dark(#d8e5ee,#36496a);--face:light-dark(#c6e7f9,#7fa6d0);--sun:light-dark(#ffd65c,#f3c64a);--warm:light-dark(#fff0e6,#46302c);--warmT:light-dark(#a8401c,#ffb798);
@@ -244,4 +244,4 @@ see.observe(b,{attributes:true,attributeFilter:['data-v']});see.observe(d.getEle
 var t=setInterval(function(){var w=document.getElementById('wait');if(!w||document.body.dataset.v!=='gate')return clearInterval(t);if(++n<9)return;var y=window.tnWhy?tnWhy():{online:navigator.onLine,code:'화면 파일을 못 읽음'},b=document.getElementById('box');
 if(n===9)b.innerHTML='<h1>수첩이 아직 안 열려요</h1><p class="lead" id="wait"></p><div class="act" style="justify-content:center;margin-top:18px"><button class="go" id="wr">다시 열기</button></div><p class="note" id="wc"></p>',document.getElementById('wr').onclick=function(){location.reload()};
 document.getElementById('wait').textContent=y.online?'다시 열기를 눌러 주세요. 그래도 안 열리면 로그아웃했다가 다시 로그인해 주세요.':'인터넷 연결을 확인하고 다시 열기를 눌러 주세요. 타운이라면 F5로 새로고침한 뒤 열어 주세요.';document.getElementById('wc').textContent='계속 안 열리면 이 화면을 찍어 보내 주세요. 확인: '+y.code+(err?', '+err:'')},1000)})()</script>
-<script type="module" src="cloud.js"></script></body></html>
+<script src="/install.js?v=497" defer></script><script type="module" src="cloud.js"></script></body></html>
