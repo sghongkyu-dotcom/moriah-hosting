@@ -9,6 +9,8 @@ try{let stored=JSON.parse(localStorage.getItem('tn-diary-look:'+VM.key));if(VM.k
 let folded=false
 try{folded=localStorage.getItem('tn-diary-fold')==='1'}catch{}
 const smallScreen=()=>matchMedia('(max-width:760px),(max-aspect-ratio:1/1)').matches
+/* 가로로 든 작은 휴대폰에서는 창이 표지를 다 가려서 접어 둔 채로 시작해요. 이때 접은 것은 기억하지 않아요 */
+function foldFor(wide){let v=false;try{v=localStorage.getItem('tn-diary-fold')==='1'}catch{};v=v||wide&&smallScreen();if(v!==folded){folded=v;panel()}}
 function fold(v){
  if(busy||decoOn||v===folded||!closedNow())return
  const from=book.style.transform,tall=atelier.offsetHeight;folded=v;try{localStorage.setItem('tn-diary-fold',v?'1':'')}catch{}
