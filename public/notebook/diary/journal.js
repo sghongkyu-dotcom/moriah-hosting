@@ -67,16 +67,18 @@ function resetAlbum(){album={title:'우리 '+(VM.group||''),line1:'함께 걷는
 function albumPage(){
  const [tint,tape,star,heart]=palette[album.theme],style='style="--tint:'+tint+';--tape:'+tape+';--tone:'+['grayscale(1) sepia(.21)','none','sepia(.65)'][album.tone]+'"',K=VM.kids.slice(state.ap*7,state.ap*7+7)
  const photo=(img,n)=>'<button class="slot big" data-pic aria-label="'+E(n)+' 사진, 첫 장 꾸미기"><img draggable=false src="'+E(img)+'" alt=""><span></span></button>'
+ /* 친구 얼굴을 누르면 사진을 넣거나 바꿔요 */
+ const face=k=>VM.faces?'<button class="slot big" data-face="'+E(k.id)+'" aria-label="'+E(k.n)+' '+(k.pic?'사진 바꾸기':'사진 넣기')+'"><img draggable=false src="'+E(k.img)+'" alt="">'+(k.pic?'':'<i class=cam><svg viewBox="0 0 24 24" width=17 height=17><path d="M4 8h4l2-3h4l2 3h4v11H4z" fill="none" stroke="#4e5141" stroke-width="1.8" stroke-linejoin="round"/><circle cx=12 cy=13 r=3 fill="none" stroke="#4e5141" stroke-width="1.8" /></svg></i>')+'</button>':photo(k.img,k.n)
  let left='<div class="eyebrow" style="margin-bottom:4px">OUR CLASS　·　'+VM.year+'</div><h2 class=line>우리 반 친구들'+pager(state.ap,VM.kids.length,7,'ap')+'</h2>'
- ;[[45,111,-6],[258,95,5],[53,306,4],[262,290,-5],[152,470,-3]].forEach(([x,y,r],j)=>{const k=K[j+2]||(K.length<3&&K[j]);if(k)left+='<div class=snap style="left:'+x+'px;top:calc(var(--k,1)*'+y+'px);rotate:'+r+'deg">'+photo(k.img,k.n)+E(k.n)+'</div>'})
+ ;[[45,111,-6],[258,95,5],[53,306,4],[262,290,-5],[152,470,-3]].forEach(([x,y,r],j)=>{const k=K[j+2]||(K.length<3&&K[j]);if(k)left+='<div class=snap style="left:'+x+'px;top:calc(var(--k,1)*'+y+'px);rotate:'+r+'deg">'+face(k)+E(k.n)+'</div>'})
  if(!K.length)left+=none('<br><br>아직 친구가 없어요.<br>대시보드의 우리 반 명단에서 추가해 주세요.')
  left+='<span class=decal style="left:365px;top:calc(var(--k,1)*522px);font-size:30px">🐞</span><span class=decal style="left:51px;top:calc(var(--k,1)*505px);color:#b94346">'+heart+'</span>'
- let right='<div class=check></div><button class=albTitle data-pic>'+E(album.title)+'<em>'+VM.year+'</em></button><svg style="position:absolute;left:94px;top:calc(var(--k,1)*249px)" width=157 height=65 viewBox="0 0 157 65"><path d="M3 3 Q99 74 82 25 C67 4 47 49 143 47 l-13 -9 M143 47 l-13 8" fill="none" stroke="#564939" stroke-width="1.7"/></svg><div class=film>'+photo(VM.img,VM.name)+K.slice(0,2).map(k=>photo(k.img,k.n)).join('')+'</div><span class=decal style="left:238px;top:calc(var(--k,1)*337px);color:#edbc16">'+star+'</span><span class=stampname>✿ ♡ ✿<br>'+E(VM.cls)+'</span><button class=wish data-pic>'+E(album.line1)+'<br>'+E(album.line2)+'</button><span class=decal style="left:365px;bottom:57px;color:#ad3d4b">'+heart+'</span><button class=editAlbum data-pic>＋ 첫 장 꾸미기</button>'
+ let right='<div class=check></div><button class=albTitle data-pic>'+E(album.title)+'<em>'+VM.year+'</em></button><svg style="position:absolute;left:94px;top:calc(var(--k,1)*249px)" width=157 height=65 viewBox="0 0 157 65"><path d="M3 3 Q99 74 82 25 C67 4 47 49 143 47 l-13 -9 M143 47 l-13 8" fill="none" stroke="#564939" stroke-width="1.7"/></svg><div class=film>'+photo(VM.img,VM.name)+K.slice(0,2).map(face).join('')+'</div><span class=decal style="left:238px;top:calc(var(--k,1)*337px);color:#edbc16">'+star+'</span><span class=stampname>✿ ♡ ✿<br>'+E(VM.cls)+'</span><button class=wish data-pic>'+E(album.line1)+'<br>'+E(album.line2)+'</button><span class=decal style="left:365px;bottom:57px;color:#ad3d4b">'+heart+'</span><button class=editAlbum data-pic>＋ 첫 장 꾸미기</button>'
  return '<section class="page album" '+style+'>'+left+'</section><section class="page right album" '+style+'>'+right+'</section>'
 }
 const editor=document.createElement('dialog')
 editor.id='editor';document.body.append(editor)
-editor.innerHTML='<div class=line><h2>첫 장 꾸미기</h2><button id=done class=primary>완료</button></div><small>꾸민 글과 스티커는 이 기기에만 보관해요. 친구들 사진은 대시보드의 우리 반 명단에서 바꿀 수 있어요.</small><label>제목<input id=title maxlength=12></label><label>메모<input id=line1 maxlength=18><input id=line2 maxlength=18></label><div class=line><label>테이프와 스티커<select id=theme><option>올리브 · 별</option><option>로즈 · 꽃</option><option>블루 · 달</option></select></label><label>사진 색감<select id=tone><option>흑백 필름</option><option>원본 색상</option><option>세피아</option></select></label></div>'
+editor.innerHTML='<div class=line><h2>첫 장 꾸미기</h2><button id=done class=primary>완료</button></div><small>꾸민 글과 스티커는 이 기기에만 보관해요. 친구들 얼굴 사진은 첫 장에서 그 친구를 누르면 넣을 수 있어요.</small><label>제목<input id=title maxlength=12></label><label>메모<input id=line1 maxlength=18><input id=line2 maxlength=18></label><div class=line><label>테이프와 스티커<select id=theme><option>올리브 · 별</option><option>로즈 · 꽃</option><option>블루 · 달</option></select></label><label>사진 색감<select id=tone><option>흑백 필름</option><option>원본 색상</option><option>세피아</option></select></label></div>'
 function edit(){for(let k in album){let el=$('#'+k);if(el.tagName=='SELECT')el.selectedIndex=album[k];else el.value=album[k];el.oninput=()=>{album[k]=el.tagName=='SELECT'?el.selectedIndex:el.value;try{if(VM.key)localStorage.setItem('tn-diary-album:'+VM.key,JSON.stringify(album))}catch{};paint()}}editor.showModal();tell('edit',1)}
 $('#done').onclick=()=>editor.close();editor.onclose=()=>tell('edit',0)
 const ribbon=$('.ribbon');ribbon.title='터치해서 수첩 덮기';ribbon.onclick=()=>toggle()
@@ -177,6 +179,7 @@ window.addEventListener('blur',()=>{if(drag)releaseTurn({pointerId:drag.id},true
 book.onclick=e=>{let b=e.target.closest('button');if(!b||busy)return;let d=b.dataset,s=state
 if(d.op)return operate(d.op)
 if(d.pic!=null)return edit()
+if(d.face)return save('face',{k:d.face}).then(r=>{if(!r.ok)toast(r.t)})
 if(d.pg){const [k,n]=d.pg.split(':');s[k]=Math.max(0,s[k]+ +n);return paint()}
 if(role&&d.go!=null)return go(+d.go,0)
 if(d.month!=null){s.month=shiftMonth(s.month,+d.month);return paint()}

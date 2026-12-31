@@ -80,7 +80,7 @@ body:has(.closed) footer{display:none}
 .wish{position:absolute;bottom:52px;left:39px;width:349px;text-align:left;padding:28px 20px 17px;transform:rotate(-1deg);font:27px/37px p;background:repeating-linear-gradient(#fffcf0 0 36px,#c6cbb8 36px 37px) 0 22px;box-shadow:1px 3px 6px #341e122e;overflow-wrap:anywhere}
 .decal{position:absolute;z-index:3;font:45px Georgia;filter:drop-shadow(1px 2px 1px #37261247);text-shadow:2px 0 white,-2px 0 white,0 2px white,0 -2px white;rotate:-14deg;pointer-events:none}
 .snap{position:absolute;width:166px;background:#fffef7;box-shadow:1px 4px 8px #37220c42;padding:8px 8px 5px;text-align:center;font:21px p}
-.snap .slot{height:111px}
+.snap .slot{height:111px}.slot .cam{position:absolute;right:6px;bottom:6px;width:27px;height:27px;border-radius:50%;background:#fff9ebe0;display:grid;place-items:center;box-shadow:0 1px 3px #37220c4d}
 .editAlbum{position:absolute;right:68px;bottom:10px;color:#644938;font:20px p;border-bottom:1px dashed #94826d}
 #editor{width:min(430px,94vw);max-height:90dvh;overflow:auto;border:1px solid #c2af93;border-radius:15px;padding:24px;background:#fff9e9;color:#453329;box-shadow:0 20px 80px #27100455}
 #editor::backdrop{background:#33261770}#editor label{display:block;margin:12px 0 5px;font-weight:bold}

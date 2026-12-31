@@ -128,7 +128,7 @@ function draw(){
  {const q=K.length,n=q<9?q:Math.ceil(q/Math.ceil(q/8)),m=q<6?q:Math.ceil(q/Math.ceil(q/5));$('line').style.cssText=`--n:${Math.max(n,1)};--m:${Math.max(m,1)}`}
  $('line').innerHTML=K.map(k=>`<button data-mem="${k.id}" class="${k.w==='P'||k.w==='O'?'in':''}"><img src="img/b${fk(k)}.webp" alt=""><span>${esc(k.n)}<small>${{P:'오늘 왔어요',O:'온라인 출석',A:'오늘 못 왔어요'}[k.w]||'출결 적기 전'}</small></span></button>`).join('');
  }
- if(ME.r==='t'&&CTX.hy)CTX.hy({sun:md(SUN),S,U,K,T,DEPT,un,wl,W:week(me),IC,WD,fk,jo,save});
+ if(ME.r==='t'&&CTX.hy)CTX.hy({sun:md(SUN),S,U,K,T,DEPT,un,wl,W:week(me),IC,WD,fk,jo,save,photo:CTX.photo});
  // 부장, 간사
  if(ME.r==='h'||ME.r==='s'){
  if(!C.length)g('head','아직 승인된 선생님이 없어요','교육위원회가 선생님을 승인하면 반이 하나씩 나타나요.',[]);

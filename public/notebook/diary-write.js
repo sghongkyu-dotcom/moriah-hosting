@@ -32,6 +32,8 @@ export const writer = (act, X) => ({
   t: {
     ...mood(act), ...plan(X),
     att({ k, c }, { K }) { const x = one(K, k); if (!x || !['', 'P', 'O', 'A'].includes(c)) return gone; if (x.w !== c) tap('w', `${k}:${c || x.w}`); return true; },
+    /* 대시보드의 프로필 카드와 같은 사진 창이 다이어리 위에 열려요. 저장하는 자리도 같아요 */
+    face: async ({ k }, { K, photo }) => { const x = one(K, k); if (!x) return gone; if (!photo) return later; await photo(x.id, x.n); return true; },
     allp: () => { $('allp').click(); return true; },
     submit(v, { S, U }) { $('submit').click(); return !!S.subs[U.me] || '모두 적은 뒤에 제출할 수 있어요'; },
     visit({ k, t, d, m, n, s }, A) { if (!one(A.K, k)) return gone; if (!ways('vt').includes(t)) return '어떻게 만났는지 골라 주세요'; const c = A.S.visits.length, r = fill(A, 'vf', { k, vt: t }, { vd: d, vm: m, vn: n, vs: s }); return r !== true ? r : A.S.visits.length > c || said(); },

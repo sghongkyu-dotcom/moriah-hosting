@@ -2,7 +2,7 @@
    다이어리는 데이터베이스를 직접 읽지 않아요. 지금 로그인한 분의 화면에 이미 와 있는 자료에서
    그 역할이 볼 수 있는 것만 골라 보내 주고, 다이어리에서 적은 것은 diary-write.js 가 대시보드의 단추와 적는 칸으로 저장해요.
    today.js 의 paint() 가 자료를 줄 때마다 feed() 를 부르고, 화면을 떠날 때(로그아웃, 역할 바뀜) end() 가 closeDiary() 를 불러요. */
-import { DS, $, SUN, TODAY, im, pic, say } from './notebook.js';
+import { DS, $, SUN, TODAY, im, pic, PIC, say } from './notebook.js';
 import { spread, special } from './cal.js';
 import { roomsOf } from './setup.js';
 import { DUTY } from './serve.js';
@@ -35,11 +35,11 @@ const feeling = S => { const c = S.cd?.[TODAY]; return c ? { f: c.f, m: c.m || '
 
 /* ---------- 역할마다 보여 줄 것 ---------- */
 const VIEW = {
-  t({ S, U, K, T, DEPT, un, W, fk }) {
+  t({ S, U, K, T, DEPT, un, W, fk, photo }) {
     const me = T[U.me], id = new Set(K.map(k => k.id)), N = i => K.find(k => k.id === i), log = S.cd && vals(S.cd).sort((a, b) => a[0] < b[0] ? 1 : -1);
     return {
-      ...base('t', `${DEPT} ${me.c} · ${me.n}`, me.c, `${DEPT} ${me.c}`), cls: me.c, name: me.n, img: src(me.f), body: body(me.f), sent: !!S.subs[U.me],
-      kids: K.map(k => ({ id: k.id, n: k.n, img: src(fk(k)), body: body(k.a || [12, 10, 17, 14, 9, 11][(k.f || 0) % 6]), h: k.h || '', w: k.w || '' })),
+      ...base('t', `${DEPT} ${me.c} · ${me.n}`, me.c, `${DEPT} ${me.c}`), cls: me.c, name: me.n, img: src(me.f), body: body(me.f), sent: !!S.subs[U.me], faces: photo ? 1 : 0,   // faces: 친구들 얼굴 사진을 넣을 수 있는지
+      kids: K.map(k => ({ id: k.id, n: k.n, pic: PIC[k.id] ? 1 : 0, img: src(fk(k)), body: body(k.a || [12, 10, 17, 14, 9, 11][(k.f || 0) % 6]), h: k.h || '', w: k.w || '' })),
       un: un.map(x => ({ n: x.k.n, w: x.n })), week: W.map(x => ({ id: x.k.id, n: x.k.n, img: src(fk(x.k)), why: x.R.join(', '), on: !!x.on, done: !!S.done[x.k.id] })),
       visits: sort(S.visits.filter(v => id.has(v.k))).slice(0, 80).map(v => ({ i: v.id, n: N(v.k).n, d: v.d, t: v.t, m: v.m || '', x: v.n || '', s: v.s ? 1 : 0 })),
       feel: log ? log.slice(0, 60).map(([d, c]) => ({ d, f: c.f, m: c.m || '', s: c.s ? 1 : 0 })) : null, mood: feeling(S),
