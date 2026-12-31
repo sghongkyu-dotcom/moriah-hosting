@@ -1,8 +1,8 @@
 /* 부장(간사, 담당교역자)과 교육위원회 다이어리. 원본: Moria-Diary-V2
    적은 것은 save()로 대시보드에 보내서 저장해요. 선생님 승인과 반 이름처럼 관리하는 일만 대시보드를 열어요 */
 const sections=()=>role===3?['달력','섬김','기도','마음']:role===2?['달력','보고','돌봄','일정']:role===1?['달력','반 현황',VM.care?'심방':'돌봄',VM.team?'관리':'선생님']:['오늘','출결','심방','마음']
-const roleMenu=()=>'<div class=roles '+(VM.roles?'':'hidden')+' aria-label="둘러볼 역할">'+(VM.roles||[]).map(([k,n])=>'<button data-role='+k+' aria-pressed="'+(VM.k===k)+'">'+n+'</button>').join('')+'</div>'
-function setRole(k){if(!busy&&!drag&&k!==VM.k)tell('role',k)}
+const roleMenu=()=>'<div class="roles'+(VM.roles?.length>4?' six':'')+'" '+(VM.roles?'':'hidden')+' aria-label="둘러볼 역할">'+(VM.roles||[]).map(([k,n])=>'<button data-role='+k+' aria-pressed="'+((VM.at||VM.k)===k)+'">'+n+'</button>').join('')+'</div>'
+function setRole(k){if(!busy&&!drag&&k!==(VM.at||VM.k))tell('role',k)}
 let team
 function resetTeam(){team={filter:'',scope:VM.k==='h'||VM.k==='m'?'@':'',date:VM.today}}
 const ops=document.createElement('dialog');ops.id='ops';document.body.append(ops)
