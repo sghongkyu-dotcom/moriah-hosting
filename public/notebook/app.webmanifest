@@ -1,0 +1,17 @@
+{
+  "id": "/notebook/",
+  "name": "모리아 교사 수첩",
+  "short_name": "교사 수첩",
+  "description": "출결, 심방, 기도를 적고 보는 모리아 교사 수첩이에요.",
+  "lang": "ko-KR",
+  "start_url": "/notebook/",
+  "scope": "/notebook/",
+  "display": "standalone",
+  "background_color": "#e8f6fd",
+  "theme_color": "#3f6f9a",
+  "icons": [
+    { "src": "/icons/notebook-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/notebook-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/notebook-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
