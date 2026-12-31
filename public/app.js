@@ -23,7 +23,7 @@ import { createSpy450 } from './spy450.js?v=470';   // v453: 정탐꾼과 파수
 import { store464, small464 } from './goods464.js?v=469';   // v464: 편의점 실제 상품
 import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
-import { createTitleBgm } from './title476.js?v=495';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기 (v491: 미리 불러오기 · 작은 카드)
+import { createTitleBgm } from './title476.js?v=496';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기 (v491: 미리 불러오기 · 작은 카드)
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
 import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=495';   // v480: 구글 로그인
 import * as NEWS489 from './news489.js?v=489';   // v489: 접속 소식창 (새해맞이)
@@ -18104,12 +18104,12 @@ const EV = { on: false, mode: 'st', W: [], g: null, near: null, cur: null, dress
     await GAMES.warpOut(sx, sz, Math.PI); if (app.state !== 'play') return;
     this.on = true; this.mode = mode; this.g = new THREE.Group(); scene.add(this.g); this.W = []; this.spT = 0.5; this.near = null; this.cur = null; this.ses = { hp: 0, inv: 0, meet: 0, pts: 0, good: 0 };
     this.kit = mode === 'hd' ? { 팥: 20, 야채: 20, 피자: 20 } : { 핫팩: 24, 차: 10 }; this.heat = 100; this.busyT = 0; this.busyK = '';
-    if (mode === 'hd') { this.dress = true; INV.applyEq(); this.booth(); this.sing = true; this.bgmWas = BGM.on; if (BGM.on) bgmStop(0.8); CAROL.start(0); this.song(); }
+    if (mode === 'hd') { this.dress = true; INV.applyEq(); this.booth(); this.sing = true; CAROL.start(0); this.song(); }
     this.hpAll = null; if (net.joined && mode === 'hd') { this.hpU = net.D.onValue(net.D.ref(net.db, 'ev/hp'), s => { this.hpAll = s.val() || 0; this.ui(); }, () => {}); }
     $('evP').classList.add('show'); this.bind(); this.ui();
     ui.toast(mode === 'hd' ? '🎅 호데이 시작! 찬양팀이 노래하고 있어요 · 지나가는 이웃에게 따뜻한 호빵을 건네 보세요' : '🚶 노방전도 시작 · 지나가는 이웃의 신호를 먼저 읽어 보세요'); },
   exit(why) { if (!this.on) return; this.endMeet(true); this.on = false; for (const w of this.W) this.drop(w); this.W = []; if (this.g) { this.g.traverse(o => { if (o.isCSS2DObject) o.element.remove(); }); scene.remove(this.g); } this.g = null; this.team = [];
-    CAROL.stop(); if (this.dress) { this.dress = false; INV.applyEq(); } if (this.bgmWas) { this.bgmWas = false; bgmStart(); } if (this.hpU) { this.hpU(); this.hpU = null; }
+    CAROL.stop(); if (this.dress) { this.dress = false; INV.applyEq(); } if (this.hpU) { this.hpU(); this.hpU = null; }
     $('evP').classList.remove('show', 'jr'); const S = this.ses, d = this.D();
     if (S.meet) { const w = this.mode === 'hd' ? `호데이에서 호빵 <b>${S.hp}개</b>를 나누고 이웃 <b>${S.meet}분</b>을 만났어요${S.inv ? ` · 초대 ${S.inv}` : ''}` : `노방전도로 이웃 <b>${S.meet}분</b>을 만났어요${S.inv ? ` · 초대 ${S.inv}` : ''}`; FEED.post('ev', w); }
     if (S.nb) { const t = Object.entries(S.nb).filter(([, v]) => v > 0).map(([id, v]) => `${NB.P(id).n} +${v}°`).join(', '); if (t) setTimeout(() => ui.toast(`💗 오늘 함께 올린 마음 온도 · ${t}`), 2800); }
@@ -18929,9 +18929,9 @@ const WSH = { cfg: {}, cur: null, watch: false, big: false, dim: 1, tags: [], uT
   setSrc() { const f = $('wshF'); if (f && f.dataset.src !== this.src()) { f.dataset.src = this.src(); f.src = this.src(); } $('wshYT').href = this.link(); },
   open() { if (this.watch) return; const c = this.cur;
     if (c && !this.test && this.ms() < c.s) { this.pend = !this.pend; ui.toast(this.pend ? `⏰ ${this.hm(c.s)}에 시작하면 LED에 영상이 자동으로 켜져요` : '자동 켜기를 취소했어요'); this.bar(true); return; }   // v193: 시작 전엔 LED에 카운트다운
-    this.pend = false; this.err = false; this.watch = true; this.big = IS_TOUCH; $('wshV').classList.add('show'); $('wshV').classList.remove('err'); this.setSrc(); this.bgmWas = BGM.on; if (BGM.on) bgmStop(0.8); this.bar(true); this.aim();
+    this.pend = false; this.err = false; this.watch = true; this.big = IS_TOUCH; $('wshV').classList.add('show'); $('wshV').classList.remove('err'); this.setSrc(); this.bar(true); this.aim();
     if (this.big) ui.toast('▶ 재생이 안 되면 화면을 한 번 눌러 주세요 · 유튜브에서 열기도 있어요'); },
-  close() { if (!this.watch) return; this.watch = false; this.big = false; this.view = 0; this.vOn = false; this.err = false; $('wshV').classList.remove('show', 'big', 'led', 'top', 'err'); const f = $('wshF'); f.src = 'about:blank'; f.dataset.src = ''; this.setLed(false); if (this.glow) this.glow.intensity = 0; if (this.bgmWas) bgmStart(); this.drawLed(true); this.bar(true); },
+  close() { if (!this.watch) return; this.watch = false; this.big = false; this.view = 0; this.vOn = false; this.err = false; $('wshV').classList.remove('show', 'big', 'led', 'top', 'err'); const f = $('wshF'); f.src = 'about:blank'; f.dataset.src = ''; this.setLed(false); if (this.glow) this.glow.intensity = 0; this.drawLed(true); this.bar(true); },
   toggleBig() { this.big = !this.big; if (!this.big) this.aim(); this.bar(true); },
   /* v193: 영상을 무대 LED에 실제로 붙이기 — LED 자리를 3D 화면에서 투명하게 뚫고(앞 물체는 그대로 가림), 그 뒤에 유튜브를 원근에 맞춰 깔기 */
   homo(P, w, h) { const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = P, dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, den = dx1 * dy2 - dx2 * dy1;
@@ -21418,14 +21418,14 @@ const PRAY = { on: false, t: 0, dur: 180, min: false, br: 0,
     $('pyNote').oninput = () => this.save(); $('pyMinB').onclick = () => this.mini(true); $('pyMini').onclick = () => this.mini(false); $('pyEnd').onclick = () => this.stop(); } };
 
 /* v193: 🎵 기도·묵상 음악 — 기도하거나 말씀을 묵상하는 동안 이 음원만 흐르게 (배경음·효과음은 잠시 쉼) */
-const MED = { el: null, on: false, q: false, bgmWas: false, fx: false, src: 'pray_mr.m4a',
+const MED = { el: null, on: false, q: false, fx: false, src: 'pray_mr.m4a',
   pref() { try { return localStorage.getItem('moriahPrayMusic') !== '0'; } catch (_) { return true; } },
   quiet() { return (PRAY.on || READ.on) && !(typeof WSH !== 'undefined' && WSH.watch); },   // 기도·묵상 중: 다른 소리는 쉼
   want() { return this.quiet() && this.pref(); },   // 그중 음악을 켜 둔 경우에만 이 음원 재생
   sync() { const q = this.quiet(); if (q && !this.q) this.hush(); const w = q && this.pref(); if (w && !this.on) this.play(); else if (!w && this.on) this.halt(); if (!q && this.q) this.restore(); this.ui(); },
   fade(to, sec, done) { const a = this.el; clearInterval(this.fT); const from = a.volume, t0 = performance.now();
     this.fT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (sec * 1000)); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(this.fT); done && done(); } }, 50); },
-  hush() { this.q = true; this.bgmWas = BGM.on; if (BGM.on) bgmStop(0.8);
+  hush() { this.q = true;
     try { if (_bellAC && _bellAC.state === 'running') { _bellAC.suspend(); this.fx = true; } } catch (_) {} window._medFx = true; },
   play() { this.on = true;
     if (!this.el) { const a = this.el = new Audio(); a.src = this.src; a.loop = true; a.preload = 'auto'; a.volume = 0; a.setAttribute('playsinline', '');
@@ -21433,8 +21433,7 @@ const MED = { el: null, on: false, q: false, bgmWas: false, fx: false, src: 'pra
     const a = this.el; a.volume = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => { if (this.on) { this.blocked = true; this.ui(); } });
     this.fade(0.7, 2.5); },
   halt() { this.on = false; this.blocked = false; const a = this.el; if (a) this.fade(0, 1.2, () => { if (!this.on) a.pause(); }); },
-  restore() { this.q = false; try { if (this.fx && _bellAC) _bellAC.resume(); } catch (_) {} this.fx = false; window._medFx = false;
-    if (this.bgmWas) { this.bgmWas = false; if (typeof WSH !== 'undefined' && WSH.watch) return; let pref = '1'; try { pref = localStorage.getItem('moriahSound') ?? '1'; } catch (_) {} if (pref === '1') setTimeout(() => { if (!this.q) bgmStart(); }, 1300); } },
+  restore() { this.q = false; try { if (this.fx && _bellAC) _bellAC.resume(); } catch (_) {} this.fx = false; window._medFx = false; },
   toggle() { const v = !this.pref(); try { localStorage.setItem('moriahPrayMusic', v ? '1' : '0'); } catch (_) {} if (v && this.blocked && this.el) { this.blocked = false; this.el.play().catch(() => {}); } this.sync(); ui.toast(v ? '🎵 기도 음악을 켰어요' : '🔇 기도 음악을 껐어요 · 조용히 머물러요'); },
   ui() { const on = this.pref(), t = this.blocked ? '🎵 눌러서 음악 재생' : on ? '🎵 음악 켜짐' : '🔇 음악 꺼짐'; for (const id of ['pyMus', 'wdMus']) { const b = $(id); if (b) { b.textContent = id === 'wdMus' ? (on && !this.blocked ? '🎵' : '🔇') : t; b.classList.toggle('on', on && !this.blocked); b.title = on ? '기도 음악 끄기' : '기도 음악 켜기'; } } },
   tick() { if (this.quiet() !== this.q || this.want() !== this.on) this.sync(); },
@@ -22481,31 +22480,8 @@ function droneTick(dt) {
   app.atmo.set(elev, false); TT.envT += dt; if (TT.envT > 2.5) { TT.envT = 0; app.atmo.regen(); }
   app.atmo.follow(new THREE.Vector3(0, 20, 0));
 }
-// 잔잔한 피아노 (코드로 만든 소리 · 저작권 없음)
-const BGM = { ctx: null, on: false, gain: null, timer: null, step: 0 };
-function bgmStart() {
-  try {
-    if (!BGM.ctx) { const C = new (window.AudioContext || window.webkitAudioContext)(); BGM.ctx = C; BGM.gain = C.createGain(); BGM.gain.gain.value = 0;
-      const rv = C.createConvolver(), len = C.sampleRate * 2.6, ir = C.createBuffer(2, len, C.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
-      rv.buffer = ir; const wet = C.createGain(); wet.gain.value = 0.45; BGM.gain.connect(C.destination); BGM.gain.connect(rv); rv.connect(wet); wet.connect(C.destination); }
-    const C = BGM.ctx; if (C.state === 'suspended') C.resume(); BGM.on = true; BGM.gain.gain.cancelScheduledValues(C.currentTime); BGM.gain.gain.linearRampToValueAtTime(0.22, C.currentTime + 2);
-    if (!BGM.timer) { const chords = [[60, 64, 67, 71], [57, 60, 64, 67], [65, 69, 72, 76], [55, 59, 62, 67]], bass = [48, 45, 41, 43];   // Cmaj7 · Am7 · Fmaj7 · G
-      const note = (m, t, v, dur) => { const f = 440 * Math.pow(2, (m - 69) / 12), o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2;
-        const g2 = C.createGain(); g2.gain.value = 0.25; o.connect(g); o2.connect(g2); g2.connect(g); g.connect(BGM.gain); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.start(t); o2.start(t); o.stop(t + dur + 0.1); o2.stop(t + dur + 0.1); };
-      const beat = 0.62; let next = C.currentTime + 0.1;
-      BGM.timer = setInterval(() => { while (next < C.currentTime + 0.6) { const bar = Math.floor(BGM.step / 8) % 4, s = BGM.step % 8, ch = chords[bar];
-          if (s === 0) { note(bass[bar], next, 0.22, 3.4); note(ch[0], next, 0.1, 2.6); }
-          const pat = [0, 2, 1, 3, 2, 1, 3, 2]; note(ch[pat[s]] + 12, next, s % 2 ? 0.07 : 0.1, 1.8);
-          if (s === 6 && bar % 2) note(ch[3] + 24, next + beat / 2, 0.05, 1.4);
-          next += beat; BGM.step++; } }, 150); }
-  } catch (_) {}
-  $('tSound').textContent = '🔊';
-}
-function bgmStop(fade = 1.2) { if (!BGM.ctx) return; BGM.on = false; const C = BGM.ctx; BGM.gain.gain.cancelScheduledValues(C.currentTime); BGM.gain.gain.setValueAtTime(BGM.gain.gain.value, C.currentTime); BGM.gain.gain.linearRampToValueAtTime(0, C.currentTime + fade);
-  setTimeout(() => { if (!BGM.on && BGM.timer) { clearInterval(BGM.timer); BGM.timer = null; } }, fade * 1000 + 100); $('tSound').textContent = '🔈'; }
-// v476: 메인화면 음악 = 모리아 레코드 곡 (유튜브) · 틀 수 없을 때만 위의 피아노
-const TBGM = createTitleBgm({ $, net: { get ready() { return net.ready; }, get D() { return net.D; }, get db() { return net.db; } }, defaults: () => REC_ALBUMS, valid: v => /^[\w-]{11}$/.test(v || ''), sold: A => REC.sold(A), loadYT: () => recYT(),
-  piano: { on: () => BGM.on, start: () => bgmStart(), stop: f => bgmStop(f) }, inTour: () => TT.tour });
+// v476: 메인화면 음악 = 모리아 레코드 곡 (유튜브) · v496: 예전 배경 피아노는 노래와 겹쳐서 없앴어요
+const TBGM = createTitleBgm({ $, net: { get ready() { return net.ready; }, get D() { return net.D; }, get db() { return net.db; } }, defaults: () => REC_ALBUMS, valid: v => /^[\w-]{11}$/.test(v || ''), sold: A => REC.sold(A), loadYT: () => recYT(), inTour: () => TT.tour });
 const soundPref = () => { try { return (localStorage.getItem('moriahSound') ?? '1') === '1'; } catch (_) { return true; } };
 $('tSound').addEventListener('click', e => { e.stopPropagation(); if (MED.q) { MED.toggle(); return; } TBGM.on ? TBGM.mute() : TBGM.start(); try { localStorage.setItem('moriahSound', TBGM.on ? '1' : '0'); } catch (_) {} });
 // 저장된 프로필 (재방문 시 바로 입장)
@@ -24387,7 +24363,7 @@ addEventListener('keydown', e => REC.key(e), true);   // 다른 E 상호작용(�
 function recYT() { if (window.YT?.Player) return Promise.resolve(window.YT); return recYT.p ||= new Promise((res, rej) => { const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { try { prev?.(); } catch (_) {} res(window.YT); };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = () => { recYT.p = null; rej(Error('yt')); }; document.head.appendChild(s); setTimeout(() => { if (!window.YT?.Player) { recYT.p = null; rej(Error('yt timeout')); } }, 15000); }); }
 /* ── 🎧 휴대용 CD플레이어 (PC: 오른쪽 아래 · 터치: 왼쪽 위 안내판 아래에 접어 둠) — 자켓이 돌아가는 디스크 · 유튜브 화면 · ⏮ ⏯ ⏭ ⏏ · 📀 CD장 ── */
-const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false, folded: IS_TOUCH && (() => { try { return localStorage.getItem('moriahCdFold') !== '0'; } catch (_) { return true; } })(),
+const PLAY = { al: null, yt: null, i: 0, st: -1, folded: IS_TOUCH && (() => { try { return localStorage.getItem('moriahCdFold') !== '0'; } catch (_) { return true; } })(),
   playing() { return this.st === 1 || this.st === 3; },
   mount() { const P = document.createElement('div'); P.id = 'recPl'; document.body.appendChild(P); P.onclick = e => { const b = e.target.closest('button'); if (!b) { if (IS_TOUCH && e.target.closest('.rpR')) this.fold(!this.folded); return; } const k = b.dataset.k; if (k === 'fd') return this.fold(!this.folded);
       if (k === 'shelf') return REC.shopOpen('shelf'); if (k === 'pp') return this.playing() ? this.pause() : this.resume(); if (k === 'nx') return this.step(1); if (k === 'pv') return this.step(-1); if (k === 'ej') return this.eject(); if (k === 'ls') { this.ls = !this.ls; P.classList.toggle('lst', this.ls); return; } if (k === 'go') { try { this.yt?.playVideoAt(+b.dataset.i); } catch (_) {} } };
@@ -24397,14 +24373,14 @@ const PLAY = { al: null, yt: null, i: 0, st: -1, bgmWas: false, folded: IS_TOUCH
     try { const YT = await recYT(); if (this.al !== id) return; const host = document.createElement('div'); $('recPlV').innerHTML = ''; $('recPlV').appendChild(host);
       this.yt = new YT.Player(host, { width: 200, height: 200, playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 0 },
         events: { onReady: e => { if (this.al !== id) return; e.target.setVolume(80); e.target.loadPlaylist(A.tr.map(t => t[0]), 0); e.target.setLoop(true); },
-          onStateChange: e => { this.st = e.data; if (this.playing() && BGM.on) { this.bgmWas = true; bgmStop(0.8); } try { const k = this.yt.getPlaylistIndex(); if (k >= 0) this.i = k; } catch (_) {} this.ui(); },
+          onStateChange: e => { this.st = e.data; try { const k = this.yt.getPlaylistIndex(); if (k >= 0) this.i = k; } catch (_) {} this.ui(); },
           onError: () => { ui.toast('이 곡은 지금 재생할 수 없어서 다음 곡으로 넘어가요'); setTimeout(() => { try { this.yt?.nextVideo(); } catch (_) {} }, 800); } } });
     } catch (_) { ui.toast('유튜브 플레이어를 불러오지 못했어요 · 인터넷 연결을 확인해 주세요'); } },
   pause() { try { this.yt?.pauseVideo(); } catch (_) {} },
   resume() { try { this.yt?.playVideo(); } catch (_) {} },
   step(n) { try { n > 0 ? this.yt?.nextVideo() : this.yt?.previousVideo(); } catch (_) {} },
   stopYt() { try { this.yt?.destroy(); } catch (_) {} this.yt = null; this.st = -1; },
-  eject() { const A = REC.album(this.al); this.stopYt(); this.al = null; this.ui(); if (this.bgmWas) { this.bgmWas = false; try { bgmStart(); } catch (_) {} } if (A) ui.toast(`⏏ 「${A.t}」를 꺼내 CD장에 다시 꽂았어요`); },
+  eject() { const A = REC.album(this.al); this.stopYt(); this.al = null; this.ui(); if (A) ui.toast(`⏏ 「${A.t}」를 꺼내 CD장에 다시 꽂았어요`); },
   tick() { const P = $('recPl'); if (!P) return; P.classList.toggle('hid', app.state === 'lobby' || app.state === 'loading' || !$('hud')?.classList.contains('on')); if (IS_TOUCH) this.place(); },
   // v442: 터치 화면은 아래쪽에 활동 메뉴 · 점프 · 조이스틱 · 채팅이 모여 있어서, 왼쪽 위 안내판 바로 밑에 붙여요 (안내판이 숨는 운전 · 알바 중엔 화면 위쪽 1/3)
   place() { const P = $('recPl'), h = P.offsetHeight; if (!h) return; const L = $('leftCol')?.getBoundingClientRect(), on = L && L.height, side = on && innerHeight < 480;   // 가로로 든 휴대폰은 세로가 짧아 안내판 오른쪽에
