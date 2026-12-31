@@ -35,14 +35,40 @@ function layStickers(){for(const el of pages.children){const L=deco.s[el.dataset
  L.forEach((a,i)=>{let m=N[i];if(!m){m=document.createElement('img');m.className='stk new';m.draggable=false;m.alt='';el.append(m)}const src=stkPic(a[0]);if(m.getAttribute('src')!==src)m.setAttribute('src',src);m.style.cssText=stickStyle(a)});N.slice(L.length).forEach(m=>m.remove())}}
 /* 표지에 붙인 스티커는 표지와 함께 열려요 */
 const coverInk=surface(1040,1380),coverPics=new Map();let coverFilm=null
-function drawCover(){
+const coverLoad=id=>{if(coverPics.has(id))return;const im=new Image();coverPics.set(id,im);im.onload=im.onerror=drawCover;im.src=stkPic(id)}
+function drawCover(quick){
  const L=deco.s[VM.k+'c']||[],g=coverInk
- for(const [id] of L)if(!coverPics.has(id)){const im=new Image();coverPics.set(id,im);im.onload=im.onerror=drawCover;im.src=stkPic(id)}
+ for(const [id] of L)coverLoad(id)
  if(!L.length&&!coverFilm||L.some(a=>!coverPics.get(a[0]).complete))return
  if(!coverFilm){coverFilm=add(flap,new T.PlaneGeometry(520,690),new T.MeshBasicMaterial({map:tex(g),transparent:true,depthWrite:false,toneMapped:false}),260,345,40);coverFilm.castShadow=coverFilm.receiveShadow=false}
  g.clearRect(0,0,1040,1380);g.save();g.beginPath();g.roundRect(2,2,1036,1376,66);g.clip()
- for(const [id,x,y,w,r] of L){const im=coverPics.get(id);if(!im.naturalWidth)continue;const W=w*1.04,H=W*STK[id][1]/STK[id][0];g.save();g.translate(x*1.04,y*1.38);g.rotate(r*pi/180);g.drawImage(im,-W/2,-H/2,W,H);g.restore()}
- g.restore();coverFilm.material.map.needsUpdate=true;coverFilm.visible=!!L.length;renderSoon()
+ for(const a of L){const [id,x,y,w,r]=a,im=coverPics.get(id);if(!im.naturalWidth||held?.a===a)continue;const W=w*1.04,H=W*STK[id][1]/STK[id][0];g.save();g.translate(x*1.04,y*1.38);g.rotate(r*pi/180);g.drawImage(im,-W/2,-H/2,W,H);g.restore()}
+ g.restore();coverFilm.material.map.needsUpdate=true;coverFilm.visible=!!L.length
+ if(quick!==1)return renderSoon()
+ /* 스티커만 바뀌었으니 그림자는 다시 만들지 않아요 */
+ requestAnimationFrame(()=>{if(busy)return;const m=renderer.shadowMap;m.autoUpdate=false;render();m.autoUpdate=true})
+}
+
+/* ---------- 손에 든 스티커 ----------
+   움직일 때마다 표지(3D)나 쪽을 다시 그리면 휴대폰에서 손가락을 늦게 따라와요.
+   그래서 잡은 한 장만 떼어 맨 위의 그림으로 옮기고, 손을 떼면 그 자리에 다시 그려요 */
+let held=null
+function pickUp(){
+ const a=nowStick();if(!a||held?.a===a)return;if(held)putDown()
+ const P=places(),p=P.find(v=>v.key===picked.key);if(!p)return
+ const box=document.createElement('div'),img=document.createElement('img'),b=boxOf(p,a);box.className='hold';img.alt='';img.draggable=false;img.src=stkPic(a[0]);img.style.width=b.w+'px';img.style.height=b.h+'px';box.append(img);document.body.append(box)
+ held={a,P,box,img,w:b.w,h:b.h,key:null,cover:closedNow()};moveHeld();if(held.cover)drawCover(1)
+}
+function moveHeld(){
+ const h=held,p=h.P.find(v=>v.key===picked.key),b=boxOf(p,h.a)
+ if(h.key!==p.key){h.key=p.key;h.box.style.cssText='left:'+p.x+'px;top:'+p.y+'px;width:'+p.w+'px;height:'+p.h+'px;border-radius:'+(h.cover?p.w*66/1040+'px':0)
+  if(!h.cover){layStickers();const el=[...pages.children].find(e=>e.dataset.key===p.key),m=el?.querySelectorAll(':scope>.stk')[picked.i];if(m){m.classList.remove('new');m.style.visibility='hidden'}}}
+ h.img.style.transform='translate('+(b.x-p.x-h.w/2)+'px,'+(b.y-p.y-h.h/2)+'px) rotate('+b.r+'deg) scale('+b.w/h.w+')';placeGrip(p)
+}
+function putDown(){
+ const h=held;if(!h)return;held=null
+ if(!h.cover){layStickers();h.box.remove();return}
+ drawCover(1);requestAnimationFrame(()=>h.box.remove())   // 표지에 그려진 다음에 치워서 깜박이지 않아요
 }
 
 /* ---------- 꾸미기 서랍 ---------- */
@@ -64,7 +90,20 @@ function fitStage(){
  st.style.transformOrigin='0 0';st.style.transform='translate('+innerWidth/2*(1-f)+'px,'+(y-top*f)+'px) scale('+f+')';placeGrip()
 }
 function openDeco(){if(busy||drag||decoOn)return;decoOn=true;picked=null;past=[];document.body.classList.add('deco');tray.hidden=false;if(closedNow()&&deco.k!==undefined)atelier.hidden=true;drawTray();fitStage();tray.querySelector('[data-c="'+shelf+'"]')?.focus({preventScroll:true})}
-function closeDeco(){decoOn=false;picked=null;document.body.classList.remove('deco');tray.hidden=grip.hidden=true;sendDeco();fitStage();sync3();warmSheets();(closedNow()?$('#decoCover'):$('#decoOpen'))?.focus({preventScroll:true})}
+/* 붙여 둔 스티커를 톡 누르면 꾸미기가 열리면서 그 스티커가 골라져요.
+   스티커에 거의 가려지는 작은 단추(출결, 마음)가 밑에 있으면 단추가 먼저이고, 글줄이나 사진처럼 더 큰 칸 위에서는 스티커가 먼저예요 */
+let tapAt=null
+addEventListener('pointerdown',e=>{tapAt=e.isPrimary&&!e.button?{x:e.clientX,y:e.clientY}:null},true)
+function tapStick(e){
+ if(decoOn||busy||drag?.active||ops.open||editor.open||!tapAt||Math.hypot(e.clientX-tapAt.x,e.clientY-tapAt.y)>9)return false
+ const h=hitStick(e.clientX,e.clientY);if(!h)return false
+ const under=!closedNow()&&document.elementFromPoint(e.clientX,e.clientY)?.closest('button,a,select,textarea,input')
+ if(under){const r=under.getBoundingClientRect(),b=boxOf(places().find(p=>p.key===h.key),deco.s[h.key][h.i]);const over=(p,s,q,t)=>Math.max(0,Math.min(p+s,q+t/2)-Math.max(p,q-t/2));if(over(r.x,r.width,b.x,b.w)*over(r.y,r.height,b.y,b.h)>r.width*r.height*.55)return false}
+ return h
+}
+function reopen(h){openDeco();if(!decoOn)return;picked=h;drawTray();fitStage()}
+addEventListener('click',e=>{if(decoOn||e.defaultPrevented||!e.detail||!e.target.closest?.('#stage'))return;const h=tapStick(e);if(!h)return;e.stopPropagation();e.preventDefault();reopen(h)},true)
+function closeDeco(){putDown();act=null;touches.clear();decoOn=false;picked=null;document.body.classList.remove('deco');tray.hidden=grip.hidden=true;sendDeco();fitStage();sync3();warmSheets();(closedNow()?$('#decoCover'):$('#decoOpen'))?.focus({preventScroll:true})}
 
 /* 지금 붙일 수 있는 곳: 닫혀 있으면 표지, 펴 있으면 보이는 쪽 */
 function places(){
@@ -75,8 +114,8 @@ const inside=(p,x,y)=>x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h
 const boxOf=(p,a)=>({x:p.x+a[1]/1000*p.w,y:p.y+a[2]/1000*p.h,w:a[3]/1000*p.w,h:a[3]/1000*p.w*STK[a[0]][1]/STK[a[0]][0],r:a[4]})
 function hitStick(x,y){for(const p of places()){const L=deco.s[p.key]||[];if(!inside(p,x,y))continue;for(let i=L.length-1;i>=0;i--){const b=boxOf(p,L[i]),t=-b.r*pi/180,dx=x-b.x,dy=y-b.y,u=dx*Math.cos(t)-dy*Math.sin(t),v=dx*Math.sin(t)+dy*Math.cos(t);if(Math.abs(u)<Math.max(b.w/2,16)&&Math.abs(v)<Math.max(b.h/2,16))return {key:p.key,i}}}return null}
 const nowStick=()=>picked&&deco.s[picked.key]?.[picked.i]
-function placeGrip(){const a=nowStick(),p=a&&places().find(v=>v.key===picked.key);grip.hidden=!p||busy;if(grip.hidden)return;const b=boxOf(p,a);grip.style.cssText='left:'+b.x+'px;top:'+b.y+'px;width:'+(b.w+8)+'px;height:'+(b.h+8)+'px;rotate:'+b.r+'deg'}
-const showDeco=()=>{closedNow()?drawCover():layStickers();placeGrip()}
+function placeGrip(at){const a=nowStick(),p=a&&(at||places().find(v=>v.key===picked.key));grip.hidden=!p||busy;if(grip.hidden)return;const b=boxOf(p,a);grip.style.cssText='translate:calc('+b.x+'px - 50%) calc('+b.y+'px - 50%);width:'+(b.w+8)+'px;height:'+(b.h+8)+'px;rotate:'+b.r+'deg'}
+const showDeco=()=>{if(held){if(held.a===nowStick())return moveHeld();putDown()}closedNow()?drawCover():layStickers();placeGrip()}
 const keepPast=t=>{past.push(t);if(past.length>40)past.shift()}
 /* 바꾸기 전 모습을 남기고 바꿔요 */
 function change(f){const t=JSON.stringify(deco);f();for(const k in deco.s)if(!deco.s[k].length)delete deco.s[k];if(JSON.stringify(deco)===t)return;keepPast(t);keepDeco();showDeco();drawTray()}
@@ -111,34 +150,34 @@ addEventListener('pointerdown',e=>{
  e.stopPropagation();if(e.button||busy)return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
  if(e.target.dataset?.t==='del')return
  e.preventDefault();const before=JSON.stringify(deco)
- if(touches.size===2&&nowStick()){const a=nowStick();act={kind:'pinch',...two(),w:a[3],a:a[4],before:act?.before||before};return}
+ if(touches.size===2&&nowStick()){const a=nowStick();act={kind:'pinch',...two(),w:a[3],a:a[4],before:act?.before||before,fresh:act?.fresh};pickUp();return}
  if(act)return
- if(e.target.dataset?.t==='spin'){const a=nowStick(),p=places().find(v=>v.key===picked.key),b=boxOf(p,a);act={kind:'spin',p:e.pointerId,cx:b.x,cy:b.y,d:Math.hypot(e.clientX-b.x,e.clientY-b.y),r:Math.atan2(e.clientY-b.y,e.clientX-b.x)*180/pi,w:a[3],a:a[4],before};return}
+ if(e.target.dataset?.t==='spin'){const a=nowStick(),p=places().find(v=>v.key===picked.key),b=boxOf(p,a);act={kind:'spin',p:e.pointerId,cx:b.x,cy:b.y,d:Math.hypot(e.clientX-b.x,e.clientY-b.y),r:Math.atan2(e.clientY-b.y,e.clientX-b.x)*180/pi,w:a[3],a:a[4],before};pickUp();return}
  const h=hitStick(e.clientX,e.clientY);if(!h){if(picked){picked=null;placeGrip();drawTray()}return}
- const same=picked&&picked.key===h.key&&picked.i===h.i;picked=h;const p=places().find(v=>v.key===h.key),b=boxOf(p,nowStick());act={kind:'move',p:e.pointerId,dx:b.x-e.clientX,dy:b.y-e.clientY,before};placeGrip();if(!same)drawTray()
+ const same=picked&&picked.key===h.key&&picked.i===h.i;picked=h;const p=places().find(v=>v.key===h.key),b=boxOf(p,nowStick());act={kind:'move',p:e.pointerId,dx:b.x-e.clientX,dy:b.y-e.clientY,before,fresh:!same};pickUp()   // 서랍은 손을 뗀 다음에 바꿔서 바로 따라와요
 },true)
 addEventListener('pointermove',e=>{
  if(!decoOn)return;if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!act)return
  if(act.kind==='new'){
   if(act.p!==e.pointerId)return
-  if(!act.ghost){const up=act.y-e.clientY;if(up<14||up<Math.abs(e.clientX-act.x)*.7)return;act.ghost=document.createElement('img');act.ghost.id='ghost';act.ghost.src=stkPic(act.id);act.ghost.style.width=FIRST(act.id)/1000*places()[0].w+'px';document.body.append(act.ghost)}
-  act.ghost.style.left=e.clientX+'px';act.ghost.style.top=e.clientY+'px';return}
+  if(!act.ghost){const up=act.y-e.clientY;if(up<14||up<Math.abs(e.clientX-act.x)*.7)return;act.ghost=document.createElement('img');act.ghost.id='ghost';act.ghost.src=stkPic(act.id);act.ghost.style.width=FIRST(act.id)/1000*places()[0].w+'px';document.body.append(act.ghost);if(closedNow())coverLoad(act.id)}
+  act.ghost.style.translate='calc('+e.clientX+'px - 50%) calc('+e.clientY+'px - 50%)';return}
  const a=nowStick();if(!a)return;e.stopPropagation()
  if(act.kind==='pinch'){if(touches.size<2)return;const t=two();a[3]=Math.round(Math.min(900,Math.max(50,act.w*t.d/act.d)));a[4]=turnTo(act.a+t.r-act.r)}
  else if(act.p!==e.pointerId)return
  else if(act.kind==='spin'){const d=Math.hypot(e.clientX-act.cx,e.clientY-act.cy),r=Math.atan2(e.clientY-act.cy,e.clientX-act.cx)*180/pi;a[3]=Math.round(Math.min(900,Math.max(50,act.w*d/act.d)));let t=turnTo(act.a+r-act.r);a[4]=Math.abs(t)<4?0:t}
  else{
-  const P=places(),x=e.clientX+act.dx,y=e.clientY+act.dy;let p=P.find(v=>v.key===picked.key);const q=P.find(v=>v.key!==picked.key&&inside(v,x,y))
+  const P=held?.P||places(),x=e.clientX+act.dx,y=e.clientY+act.dy;let p=P.find(v=>v.key===picked.key);const q=P.find(v=>v.key!==picked.key&&inside(v,x,y))
   if(q&&!inside(p,x,y)&&(deco.s[q.key]||[]).length<LIMIT){deco.s[picked.key].splice(picked.i,1);(deco.s[q.key]||=[]).push(a);picked={key:q.key,i:deco.s[q.key].length-1};p=q}   // 옆 쪽으로 옮겨 붙이기
   a[1]=edge((x-p.x)/p.w*1000);a[2]=edge((y-p.y)/p.h*1000)}
  showDeco()
 },true)
 function letGo(e){
  if(!decoOn)return;touches.delete(e.pointerId);const o=act;if(!o)return
- if(o.kind==='new'){if(o.p!==e.pointerId)return;act=null;if(!o.ghost)return;o.ghost.remove();skipTap=true;setTimeout(()=>skipTap=false,60);const p=e.type==='pointerup'&&places().find(v=>inside(v,e.clientX,e.clientY));if(p)stick(o.id,p.key,(e.clientX-p.x)/p.w*1000,(e.clientY-p.y)/p.h*1000);return}
+ if(o.kind==='new'){if(o.p!==e.pointerId)return;act=null;if(!o.ghost)return;skipTap=true;setTimeout(()=>skipTap=false,60);const p=e.type==='pointerup'&&places().find(v=>inside(v,e.clientX,e.clientY));if(p)stick(o.id,p.key,(e.clientX-p.x)/p.w*1000,(e.clientY-p.y)/p.h*1000);requestAnimationFrame(()=>o.ghost.remove());return}
  if(o.kind==='pinch'?touches.size>1:o.p!==e.pointerId)return
- act=null;for(const k in deco.s)if(!deco.s[k].length)delete deco.s[k]
- if(JSON.stringify(deco)!==o.before){keepPast(o.before);keepDeco();drawTray()}
+ act=null;putDown();for(const k in deco.s)if(!deco.s[k].length)delete deco.s[k]
+ const moved=JSON.stringify(deco)!==o.before;if(moved){keepPast(o.before);keepDeco()}if(moved||o.fresh)drawTray()
 }
 let skipTap=false
 addEventListener('pointerup',letGo,true);addEventListener('pointercancel',letGo,true)
