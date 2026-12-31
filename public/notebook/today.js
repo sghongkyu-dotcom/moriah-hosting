@@ -63,10 +63,10 @@ const Y = { ...ACTS,
   send() { keep(); const c = today(), old = c.s; c.s = { f: c.f, m: c.m }; A.save(); say('부장님께 기도를 부탁했어요', () => { c.s = old; A.save(); }); },
   unsend() { const c = today(); delete c.s; A.save(); say('부탁을 거두었어요. 이제 나만 볼 수 있어요'); },
   first() { const d = first() !== 'd'; setFirst(d ? 'd' : ''); draw(); say(d ? '이제 수첩을 열면 3D 다이어리부터 보여요' : '이제 수첩을 열면 대시보드부터 보여요'); },
-  me() { myPhoto?.(); }, book3() { openDiary(); }, allp() { $('allp').click(); }, dz() { $('dzb').click(); }, out() { $('out').click(); }, test() { A.tab('test'); }, town() { location.href = '/'; },
+  me() { myPhoto?.(); }, book3() { openDiary(); }, allp() { $('allp').click(); }, dz() { $('dzb').click(); }, out() { $('out').click(); }, test() { A.tab('test'); }, town() { const f = window.frameElement; f?.leave ? f.leave() : location.href = '/'; },
 };
 /* 모리아 타운으로 가는 단추. 타운 안에서 열었을 때는 위에 ‘타운으로 돌아가기’가 있고, 체험판에는 넣지 않아요 */
-const town = () => window.top === window && !$('out').hidden;
+const town = () => (window.top === window || !!window.frameElement?.leave) && !$('out').hidden;
 function menu() {
   if (!A) return; const [L, at, em] = role === 'm' ? [MNAV, A.U.m || 'home', {}] : role === 't' ? [NAV, group(A.U.t), { care: ['안부가 필요한 친구', A.un.length] }] : role === 'h' ? headNav() : boardNav(), on = document.body.classList.contains('cal') ? 'cal' : L.some(x => x[0] === at) ? at : 'all';
   const h = `<b class="ylogo"><img src="img/f20.webp" alt="">교사 수첩</b>${L.map(([k, t]) => `<button data-y="${k}" ${k === on ? 'aria-current="page"' : ''}>${i(ICO[k] || k)}<span>${t}</span>${em[k]?.[1] ? `<em aria-label="${em[k][0]} ${em[k][1]}명">${em[k][1]}</em>` : ''}</button>`).join('')}${town() ? `<button class="ytown" data-y="town" aria-label="모리아 타운으로 가기">${i('town')}<span>타운</span></button>` : ''}`;

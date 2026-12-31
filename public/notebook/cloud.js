@@ -165,7 +165,7 @@ let applied, isAdmin, isTop, older, gotM, gotA, gotT, gotP, gotF, gotS, stu = nu
 /* 학생으로 가입한 계정: 신청서도 체험판도 보여 주지 않아요. stu 가 false 면 최고관리자가 풀어 준 선생님이에요 */
 const isKid = () => stu === true || (stu !== false && prof.kid);
 function kidGate() {
-  demoEnd(); gate(`<h1>선생님만 쓰는 수첩이에요</h1><p class="lead">학생 계정으로는 열 수 없어요. 모리아 타운에서 만나요!</p>${window.parent === window ? '<p style="margin-top:20px;text-align:center"><button class="go" data-g="town">모리아 타운으로 가기</button></p>' : ''}<p class="note">선생님인데 학생으로 가입했다면 교육위원회에 말씀해 주세요. 풀어 드리면 신청할 수 있어요.</p><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
+  demoEnd(); gate(`<h1>선생님만 쓰는 수첩이에요</h1><p class="lead">학생 계정으로는 열 수 없어요. 모리아 타운에서 만나요!</p>${window.parent === window || window.frameElement?.leave ? '<p style="margin-top:20px;text-align:center"><button class="go" data-g="town">모리아 타운으로 가기</button></p>' : ''}<p class="note">선생님인데 학생으로 가입했다면 교육위원회에 말씀해 주세요. 풀어 드리면 신청할 수 있어요.</p><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
 }
 function route() {
   if (!gotM || !gotA || !gotT || !gotP || !gotF || !gotS) return;
@@ -406,7 +406,7 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 /* ---------- 누르기 ---------- */
 const ACT = {
   google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); },
-  again: () => location.reload(), demo: () => demo(), dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke, unkid, town: () => { location.href = '/'; },
+  again: () => location.reload(), demo: () => demo(), dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke, unkid, town: () => { const f = window.frameElement; f?.leave ? f.leave() : location.href = '/'; },
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
 };
@@ -422,7 +422,7 @@ document.addEventListener('change', e => {
 });
 $('admin').addEventListener('toggle', e => { if (e.target.id === 'dl') openList = e.target.open; }, true);
 $('out').onclick = ACT.out;
-if (window.top !== window) document.head.insertAdjacentHTML('beforeend', '<style>#out,[data-g=out]{display:none!important}</style>');   // 타운 안에서 열었을 때: 로그아웃은 게임에서 해요
+if (window.top !== window && !window.frameElement?.leave) document.head.insertAdjacentHTML('beforeend', '<style>#out,[data-g=out]{display:none!important}</style>');   // 타운 안에서 열었을 때: 로그아웃은 게임에서 해요
 
 /* ---------- 시작 ---------- */
 (async () => {

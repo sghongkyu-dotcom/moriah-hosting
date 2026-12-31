@@ -23,11 +23,11 @@ import { createSpy450 } from './spy450.js?v=470';   // v453: 정탐꾼과 파수
 import { store464, small464 } from './goods464.js?v=469';   // v464: 편의점 실제 상품
 import { scooter450 } from './job450-art.js?v=466';   // v456: 스쿠터 모형
 import { createJob450 } from './job450.js?v=474';   // v452: 배달 · 편의점 알바
-import { createTitleBgm } from './title476.js?v=493';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기 (v491: 미리 불러오기 · 작은 카드)
+import { createTitleBgm } from './title476.js?v=495';   // v476: 메인화면에서 모리아 레코드 곡 돌아가며 틀기 (v491: 미리 불러오기 · 작은 카드)
 import { createVisit474 } from './visit474.js?v=474';   // v474: 문고리 심방 · 모리아 아파트
-import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=492';   // v480: 구글 로그인
+import { boot as boot480, loginMenu as loginMenu480, eye as eye486 } from './login480.js?v=495';   // v480: 구글 로그인
 import * as NEWS489 from './news489.js?v=489';   // v489: 접속 소식창 (새해맞이)
-import { initBook as initBook485 } from './book485.js?v=493';   // v485: 타운 안에서 교사 수첩
+import { initBook as initBook485 } from './book485.js?v=495';   // v485: 타운 안에서 교사 수첩
 import { createWhere477 } from './where477.js?v=477';   // v477: 접속자 목록의 「어디에서 무엇을 하는 중」
 import { HELMET442 } from './helmet442.js?v=468';   // v442: 탈것을 타면 자동으로 쓰는 예쁜 헬멧
 import { createFall466 } from './fall466.js?v=468';   // v466: 탈것에서 넘어지는 장면 · 아픈 표정
@@ -58,7 +58,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+let rest495 = null;   // v495: 메인화면 위에 교사 수첩을 열어 둔 동안 타운은 만들기도 그리기도 쉬어요
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r())).then(() => rest495?.p);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const $ = id => document.getElementById(id);
 
@@ -826,7 +827,7 @@ function mat(key, params, physical = false) {
   return MAT[key];
 }
 const LIVE_ALL = /[?&]live=1/.test(location.search);   // v263: 예전처럼 처음에 전부 짓기 (비교용)
-const idleFrame = () => new Promise(r => requestAnimationFrame(() => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 120 }) : setTimeout(r, 0))));
+const idleFrame = () => new Promise(r => requestAnimationFrame(() => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 120 }) : setTimeout(r, 0)))).then(() => rest495?.p);
 const nightMats = [];   // 밤이 되면 밝아지는 발광 재질 목록 {m, day, night}
 const nightFns = [];
 /* ── v168: 성탄 시즌 (12/1 ~ 1/6) — 시냇가푸른나무교회 앞 LED 트리 포토존 (주소에 ?xmas=1 을 붙이면 시즌 밖에도 보여요) ── */
@@ -22510,7 +22511,12 @@ $('tSound').addEventListener('click', e => { e.stopPropagation(); if (MED.q) { M
 // 저장된 프로필 (재방문 시 바로 입장)
 setTimeout(() => { try { NICK350.init(); } catch (e) { console.warn('[Moriah] nick350', e); } }, 0);   // v350
 for (const id of ['admPw', 'bAdmPw']) eye486($(id));   // v486: 운영자 비밀번호 보기
-setTimeout(() => { try { initBook485({ net, app, ME, ask, busy: () => PLAY.playing() || MED.q || WSH.watch }); } catch (e) { console.warn('[Moriah] book485', e); } }, 0);
+function restTown495(on) {
+  const v = $('clip457'); if (on) { if (!rest495) { let go; const p = new Promise(r => go = r); rest495 = { p, go }; } if (window.__moriahReady) renderer.setAnimationLoop(null); v?.pause(); return; }
+  rest495?.go(); rest495 = null; if (window.__moriahReady) { clock.getDelta(); renderer.setAnimationLoop(loop); } else v?.play?.().catch(() => {});
+}
+let BOOK485 = null;
+setTimeout(() => { try { BOOK485 = initBook485({ net, app, ME, ask, busy: () => PLAY.playing() || MED.q || WSH.watch, tune: TBGM, rest: restTown495 }); } catch (e) { console.warn('[Moriah] book485', e); } }, 0);
 const PROF = (() => { try { return JSON.parse(localStorage.getItem('moriahProfile') || 'null'); } catch (_) { return null; } })();
 function showTitle() {
   app.state = 'lobby'; app.preview = false; $('title').classList.remove('hide'); $('tSound').classList.remove('hide');
@@ -22855,7 +22861,7 @@ async function netInit() {
 }
 net.ready = netInit();
 const NEED_LOGIN480 = false;   // true 로 바꾸면 구글 로그인을 해야 입장할 수 있어요
-net.menu = loginMenu480({ net, must: NEED_LOGIN480 });
+net.menu = loginMenu480({ net, must: NEED_LOGIN480, book: () => BOOK485?.over() });
 function chatLine(name, text, sys, mine = false) {
   const box = $('chatLog'), d = document.createElement('div');
   if (sys) { d.className = 'sys'; d.textContent = text; }
