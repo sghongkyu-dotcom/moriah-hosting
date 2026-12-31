@@ -3,13 +3,13 @@ function prepareCover(opening){
  busy=true
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
  atelier.hidden=false
- const closed=panelPos()
+ const closed=panelPos(),low=stage.scrollTop   // low: 가로 화면에서 아래로 밀어 둔 만큼
  book.classList.add('turnCover');book.classList.remove('closed');layout(false)
- let opened=book.style.transform
+ let opened='translate(0px,'+-low+'px) '+book.style.transform
  
  
  const startView=closed+' translateX('+(mobile&&!side?500:0)+'px)'
- const camera=book.animate([{transform:startView},{transform:'translate(0px,0px) '+opened+' translateX(0px)'}],{duration:1000,fill:'both'})
+ const camera=book.animate([{transform:startView},{transform:opened+' translateX(0px)'}],{duration:1000,fill:'both'})
  camera.pause();renderer.domElement.style.zIndex=9
  /* 속지는 3D 수첩 안의 그림이 대신해요. 화면의 쪽은 다 펼쳐질 때쯤 그 밑에서 미리 준비해요 */
  dressLeaf()
@@ -28,7 +28,7 @@ function prepareCover(opening){
  camera.cancel();book.classList.remove('turnCover');book.classList.toggle('closed',shut)
  for(let e of [nav,ribbon])e.style.opacity=e.style.transition='';pages.style.visibility=''
  atelier.style.transform=atelier.style.pointerEvents=''
- busy=false;layout()
+ busy=false;layout();if(!shut&&low)stage.scrollTop=low
  }
  return {opening,reduced,draw,complete}
 }
