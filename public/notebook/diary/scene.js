@@ -412,9 +412,12 @@ function leafSize(m,x,h){const a=m.geometry.attributes.position,u=m.geometry.att
 const back0=backplate.geometry.attributes.position.array.slice()
 function growBack(h){if(backplate.H===h)return;backplate.H=h;const a=backplate.geometry.attributes.position,d=h===654?0:h-654;for(let i=0;i<a.count;i++)a.setY(i,back0[i*3+1]-(back0[i*3+1]<-345?d:0));a.needsUpdate=true}
 /* 지금 쪽의 그림을 3D 속지에 입혀요. 이미 입혔으면 그대로 두어요 */
+const blankLeaf=(()=>{const g=surface(4,4);g.fillStyle='#fff8e6';g.fillRect(0,0,4,4);return tex(g)})()
 function dressLeaf(){const job=++leaf.job,L=mobile?[['right',pages.children[side]]]:[['right',pages.children[1]],['left',pages.children[0]]]
+ /* 내용이 바뀌었으면 새 그림이 올 때까지 빈 종이로 두어요. 이전 역할의 쪽이 비치면 안 돼요 */
+ for(const [k,el] of L){const h=el?.outerHTML,m=leaf[k].material;if(leaf['h'+k]===h&&m.map)continue;leaf['h'+k]=h;leaf.seen[k]=null;if(m.map!==blankLeaf){m.map?.dispose();m.map=blankLeaf;m.needsUpdate=true}}
  return Promise.all(L.map(([k,el])=>el&&sheetImage(el).then(g=>{if(!g||job!==leaf.job||leaf.seen[k]===g)return
-  leaf.seen[k]=g;const m=leaf[k].material,t=tex(g);t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.anisotropy=1;m.map?.dispose();m.map=t;m.needsUpdate=true;renderer.initTexture(t)
+  leaf.seen[k]=g;const m=leaf[k].material,t=tex(g);t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.anisotropy=1;if(m.map!==blankLeaf)m.map?.dispose();m.map=t;m.needsUpdate=true;renderer.initTexture(t)
   if(closedNow())renderSoon()})))}
 /* 덮여 있을 때 미리 입혀 두면 여는 순간에 기다리지 않아요 */
 let dressAt=0
