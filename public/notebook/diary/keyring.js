@@ -48,7 +48,7 @@ const clamp2=(x,m)=>Math.min(m,Math.max(-m,x))
 /* 손으로 잡고 흔들기 */
 const kAt=(e)=>{const r=book.getBoundingClientRect(),s=r.width/1000;return [(e.clientX-r.left)/s,(e.clientY-r.top)/s]}
 function onKey(e){
- if(!kHang.visible||busy||decoOn)return null
+ if(!kHang.visible||busy||decoOn||zipOn()&&closedNow())return null
  const [x,y]=kAt(e),p=kHang.getWorldPosition(new T.Vector3()),b=kBody.getWorldPosition(new T.Vector3()),h=STK['k-'+kNow][1]*KU,cx=b.x+Math.sin(swing.b)*h/2,cy=-b.y+Math.cos(swing.b)*h/2,near=Math.max(38,24/(book.getBoundingClientRect().width/1000))
  return Math.hypot(x-cx,(y-cy)*.82)<near+12||Math.abs(x-(p.x+b.x)/2)<18&&y>-p.y-20&&y<-b.y?{x:p.x,y:-p.y,dx:x}:null
 }

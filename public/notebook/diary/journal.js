@@ -198,9 +198,9 @@ if(b.id=='cover'){const i=cpHit(e);if(i<0||busy)return toggle();cpAt=i;return ed
 /* 표지를 여닫는 소리: 끈이 풀리고 표지가 넘어가 눕거나, 덮이고 끈이 다시 묶여요 */
 function coverSound(opening,from,commit,reduced,delay,span,cordBack){
  if(reduced)return sfx(opening===commit?'cover':'shut')
- if(opening===commit){if(!from)sfx('untie');sfx('cover',{at:Math.max(0,(delay+span*.62)/1000-.66),v:from?.8:1})}
+ if(opening===commit){if(!from&&!zipOn())sfx('untie');sfx('cover',{at:Math.max(0,(delay+span*.62)/1000-.66),v:from?.8:1})}
  else sfx('shut',{at:Math.max(0,span*(from?.45:.86)/1000-.15),v:opening&&from<.2?.45:1})
- if(cordBack)sfx('tie',{at:(delay+span+160)/1000})
+ if(cordBack&&!zipOn())sfx('tie',{at:(delay+span+160)/1000})
 }
 /* untied: 끈이 풀린 정도. 끈을 조금만 풀다 놓으면 그만큼에서 다시 묶어요 */
 function settleCover(ctrl,from=0,commit=true,untied=1){
@@ -232,6 +232,7 @@ stage.addEventListener('pointermove',e=>{
  if(!h.cover){
   if(Math.hypot(dx,dy)<10)return
   if(busy||Math.max(dx,dy)<8){lift=null;return}
+  if(zipOn()&&zip.z<1){lift=null;return toggle()}
   h.up=dy>dx;stage.setPointerCapture(h.id);h.cover=prepareCover(true)
  }
  h.t=clamp((h.up?dy/(innerHeight*.5):dx/Math.min(innerWidth*.8,520)));h.cover.draw(clamp((h.t-.12)/.88),clamp(h.t/.12))
@@ -242,6 +243,7 @@ stage.addEventListener('pointerup',e=>dropLift(e));stage.addEventListener('point
 addEventListener('blur',()=>{if(lift)dropLift({pointerId:lift.id},true)})
 function toggle(){
  if(busy||drag)return
+ if(closedNow()&&zipOn()&&zip.z<1)return zipRun(1,()=>{if(closedNow()&&!decoOn&&!busy)toggle()})   // 지퍼를 먼저 열어요
  const ctrl=prepareCover(book.classList.contains('closed'))
  ctrl.draw(ctrl.opening?0:1,ctrl.opening?0:1,2)
  settleCover(ctrl)
@@ -258,7 +260,7 @@ function receive(){
  role=ROLES.indexOf(VM.k);idx=-1;side=role?0:1;state={month:VM.today.slice(0,7),day:VM.sun,p:0,ap:0,who:0}
  resetAlbum();resetTeam();resetCrew();resetMates();resetCoverPics();tabs.splice(0,4,...sections());paperCache.clear()
  document.title=VM.title;$('#identity').innerHTML='<span>'+E(VM.title)+' · </span>'+E(VM.owner);$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu()
- loadDeco();resetMark();panel();dye();coverPhoto();if(!closedNow()){book.classList.add('closed');sync3()}
+ zipReset();loadDeco();resetMark();panel();dye();coverPhoto();if(!closedNow()){book.classList.add('closed');sync3()}
  paint()
 }
 const clampPages=()=>{if(role)return;const n=Math.max(0,Math.ceil(VM.kids.length/7)-1);state.p=Math.min(state.p,n);state.ap=Math.min(state.ap,n);state.who=Math.min(state.who,Math.max(0,VM.kids.length-1))}

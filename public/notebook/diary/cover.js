@@ -28,7 +28,7 @@ function prepareCover(opening){
  camera.cancel();book.classList.remove('turnCover');book.classList.toggle('closed',shut)
  for(let e of [nav,ribbon])e.style.opacity=e.style.transition='';pages.style.visibility=''
  atelier.style.transform=atelier.style.pointerEvents=''
- busy=false;layout();if(!shut&&low)stage.scrollTop=low
+ busy=false;layout();if(!shut&&low)stage.scrollTop=low;if(shut&&zipOn()&&!decoOn)zipRun(0)
  }
  return {opening,reduced,draw,complete}
 }
