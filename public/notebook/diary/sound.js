@@ -40,6 +40,10 @@ const SFX=(()=>{
   tuck:(sr,R)=>{const o=mk(sr,.4);rustle(o,sr,R,t=>.4*bump(t,.09,.05),t=>2900-3000*t,.12);thud(o,sr,R,.17,180,.26,.022);return o},
   /* 지퍼: 이가 하나씩. zip 은 처음부터 끝까지, tooth 는 손으로 당길 때 한 칸 */
   tooth:(sr,R)=>{const o=mk(sr,.035);grain(o,sr,R,.001,3300+R()*900,.0016,1.5,5);grain(o,sr,R,.0035,5600+R()*900,.001,.7,4);hit(o,sr,.001,[[1250+R()*200,.1,.003]]);return o},
+  /* 끄는 동안 이어지는 드르륵. 1초에 이 40개가 고르게 지나가서, 빠르기를 바꾸면 끄는 속도와 맞아요 */
+  zipbed:(sr,R)=>{const o=mk(sr,1.05);for(let k=0;k<42;k++){const t=k/40+.002+R()*.0016;grain(o,sr,R,t,2700+R()*900,.0016,.8+R()*.4,5);grain(o,sr,R,t+.0028,5200+R()*900,.001,.5,4);thud(o,sr,R,t,420,.1,.004)}rustle(o,sr,R,()=>.1,()=>2400,0);return o},
+  /* 손잡이가 끝에 닿는 소리 */
+  zipend:(sr,R)=>{const o=mk(sr,.22);hit(o,sr,.002,METAL(1900,.03),.4);grain(o,sr,R,.002,2600,.003,1.2,3);thud(o,sr,R,.002,210,.4,.018);return o},
   zip:(sr,R)=>{const o=mk(sr,.56);let t=.012;while(t<.47){const u=t/.47,v=.35+.65*Math.sin(Math.PI*Math.min(1,u*1.1))**.7;grain(o,sr,R,t,2500+2300*u+R()*500,.0015,1.15*v,5);grain(o,sr,R,t+.002,5200+1500*u,.0009,.5*v,3);t+=.0135-.0068*Math.sin(Math.PI*u)+R()*.0012}hit(o,sr,.482,METAL(2300,.022),.26);thud(o,sr,R,.482,260,.2,.014);return o},
   /* 즉석 사진기: 찰칵, 위잉 하며 밀려 나오고, 문지르면 사각 */
   snap:(sr,R)=>{const o=mk(sr,.4);for(const [t,v] of [[.004,1],[.088,.72]]){grain(o,sr,R,t,2500,.0035,1.5*v,2);grain(o,sr,R,t+.006,4700,.002,.8*v,2);hit(o,sr,t,[[880,.3,.012],[1710,.18,.008],[3050,.12,.006]],v,.3);thud(o,sr,R,t,170,.3*v,.018)}return o},
@@ -52,7 +56,7 @@ const SFX=(()=>{
   pencil:(sr,R)=>{const o=mk(sr,.3);rustle(o,sr,R,t=>.42*bump(t,.05,.026)+.6*bump(t,.155,.045),t=>3100+2600*t,.5);thud(o,sr,R,.012,330,.12,.008);return o}}
  const KINDS={page:4,lift:2,lay:2,jingle:4,toy:2,tooth:4,cord:3,rub:3,peel:2,press:2,pencil:3}
  /* 쓸 만한 크기로 맞춰요. 끝은 부드럽게 0으로 */
- const LEVEL={page:.6,lift:.3,lay:.42,untie:.4,tie:.5,cover:.55,shut:.8,jingle:.42,toy:.45,gem:.4,cord:.32,tuck:.42,tooth:.3,zip:.5,snap:.7,print:.42,rub:.2,peel:.4,press:.5,pencil:.42}
+ const LEVEL={page:.6,lift:.3,lay:.42,untie:.4,tie:.5,cover:.55,shut:.8,jingle:.42,toy:.45,gem:.4,cord:.32,tuck:.42,tooth:.34,zipbed:.3,zipend:.42,zip:.5,snap:.7,print:.42,rub:.2,peel:.4,press:.5,pencil:.42}
  function make(name,kind,sr){let s=(name.length*7919+name.charCodeAt(0)*104729+kind*15485863)%2147483646+1;const R=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5;i++)R()
   const o=recipe[name](sr,R);let top=0;for(const v of o)top=Math.max(top,Math.abs(v));const k=LEVEL[name]/(top||1),tail=Math.floor(sr*.012);for(let i=0;i<o.length;i++)o[i]*=k*Math.min(1,(o.length-1-i)/tail);return o}
  return {make,names:Object.keys(recipe),kinds:n=>KINDS[n]||1}
@@ -80,6 +84,16 @@ function sfx(name,{v=1,at=0,rate=1}={}){
  if(ac.state==='running')go();else ac.resume().then(()=>{if(performance.now()-t<250)go()}).catch(()=>{})   // 늦게 깨어나면 때를 놓친 소리는 내지 않아요
  return {stop(){try{g.gain.setTargetAtTime(0,ac.currentTime,.03);s.stop(ac.currentTime+.2)}catch{}}}
 }
+/* 이어지는 소리. set(크기, 빠르기) 로 바꿔 가며 내고 stop() 으로 끝내요 */
+function sfxLoop(name){
+ if(!sfxOn||document.hidden||!wakeSound())return null
+ let b=sfxBuf.get(name+'~');if(!b){const d=SFX.make(name,0,ac.sampleRate);b=ac.createBuffer(1,d.length,ac.sampleRate);b.copyToChannel(d,0);sfxBuf.set(name+'~',b)}
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=1;g.gain.value=0;s.connect(g);g.connect(acOut);s.start()
+ return {set(v,rate){g.gain.setTargetAtTime(v,ac.currentTime,.025);s.playbackRate.setTargetAtTime(rate,ac.currentTime,.03)},stop(){try{g.gain.setTargetAtTime(0,ac.currentTime,.03);s.stop(ac.currentTime+.25)}catch{}}}
+}
+/* 진동. 안드로이드에서만 돼요 (아이폰 사파리는 웹 진동이 없어서 소리와 움직임만). 효과음을 끄면 함께 꺼져요 */
+let buzzLog=0
+function buzz(p){if(!sfxOn||!navigator.vibrate)return;buzzLog++;try{navigator.vibrate(p)}catch{}}
 function setSfx(on){sfxOn=on;try{localStorage.setItem('tn-diary-sfx',on?'1':'0')}catch{};if(on)sfx('jingle');else{sfxLog=[];ac?.suspend().catch(()=>{})}}
 if(typeof document==='object'){
  for(const k of ['pointerdown','pointerup','keydown'])addEventListener(k,()=>{if(sfxOn&&ac?.state!=='running')wakeSound()},true)

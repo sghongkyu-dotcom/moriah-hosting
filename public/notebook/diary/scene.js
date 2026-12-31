@@ -93,7 +93,9 @@ const silver=material(0xfafafa,.73,.22),gold=material(0xe8af5a,.83,.25),cream=ma
 const back=material(0x543329),front=material(0xffffff,0,.66),thread=material(0x5f592e),stone=material(0x803030,.34,.17)
 const backplate=add(scene,rounded(520,690,34,8),back,500,-18,0),block=add(scene,rounded(500,654,17,15),cream,500,0,10)
 /* 도톰한 표지: 끈이 지나가는 자리(STRAP)는 가장자리가 살짝 잘록하고 가죽이 눌려 있어요. 단위는 표지 크기 520×690 */
-const STRAP=x=>339+x*.021,pinch=(y,x)=>Math.exp(-(((y-STRAP(x))/15)**2))+.42*Math.exp(-(((y-STRAP(x))/42)**2))
+/* tied: 끈을 두른 표지인지. 장식이 '지퍼'면 끈이 없어서 눌린 자국도 없어요 (strapLook) */
+let tied=true
+const STRAP=x=>tied?339+x*.021:1e5,pinch=(y,x)=>Math.exp(-(((y-STRAP(x))/15)**2))+.42*Math.exp(-(((y-STRAP(x))/42)**2))
 /* 모서리가 둥근 네모를 점으로 잇고, 끈 자리에서 안으로 당겨요. deep: 잘록한 정도, wob: 가장자리의 자연스러운 굽음 */
 function outline(w,h,r,deep,wob=1){
  const L=[],line=(x0,y0,x1,y1,n)=>{for(let i=0;i<n;i++)L.push([blend(x0,x1,i/n),blend(y0,y1,i/n)])},turn=(cx,cy,a)=>{for(let i=0;i<10;i++){const t=(a+i*9)*Math.PI/180;L.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}}
@@ -107,7 +109,7 @@ function padded(w,h,r,d,deep){
 }
 const trace=(g,L,k=1,dx=0,dy=0)=>{g.beginPath();L.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x*k+dx,y*k+dy));g.closePath()}
 /* 가죽의 높낮이를 셈해서 왼쪽 위의 빛에 맞춘 그늘과 빛으로 바꿔요: 부푼 가장자리, 끈에 눌린 골과 옆의 볼록한 곳, 끈 끝에 모인 주름, 책등의 접힌 자국 */
-const relax=(()=>{
+const relaxOf=()=>{
  const W=520,H=690,g=surface(W,H),im=g.createImageData(W,H),Z=new Float32Array(W*H)
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const d=y-STRAP(x),e=Math.max(0,Math.min(x,y,W-1-x,H-1-y)),end=1+1.1*Math.exp(-x/46)+1.1*Math.exp(-(W-x)/46)
@@ -119,9 +121,10 @@ const relax=(()=>{
   const i=y*W+x,hx=Z[y*W+Math.min(W-1,x+1)]-Z[y*W+Math.max(0,x-1)],hy=Z[Math.min(H-1,y+1)*W+x]-Z[Math.max(0,y-1)*W+x],b=(hx*.5+hy*.78)*.5,deep=.4*Math.exp(-(((y-STRAP(x)-1)/6)**2)),v=b<0?Math.min(.72,-b*.5+deep):b*.3-deep,k=i*4
   im.data.set(v>0&&b>=0?[255,232,205,Math.min(.42,v)*255]:[20,6,3,Math.abs(b<0?v:Math.min(0,v))*255],k)}
  g.putImageData(im,0,0);return g.canvas
-})()
+}
+let relax=relaxOf()
 const flap=group(scene,500,-18,30)
-const plate=add(flap,padded(520,690,34,9,8.5),front),surfaceGeo=plate.geometry
+const plate=add(flap,padded(520,690,34,9,8.5),front)
 add(flap,rounded(519,689,33,1),back,0,0,-2);const dense=new T.PlaneGeometry(520,690,68,8)
 const leather=add(flap,dense,front,260,345,11.4)
 const shape=surface(1024,1360),grain=surface(1024,1360)
@@ -135,8 +138,12 @@ for(let size of [16,48,120,290,740,1024]){
 grain.globalAlpha=.29;grain.strokeStyle='#f4f1de'
 for(let j=0;j<4800;j++){let x=random()*1024,y=random()*1360;grain.beginPath();grain.moveTo(x,y);grain.lineTo(x+random()*15,y+random()*8-4);grain.stroke()}
 const bump=new T.CanvasTexture(grain.canvas);front.bumpMap=bump;front.bumpScale=.33;back.bumpMap=bump;back.bumpScale=.95
-const mask=surface(512,680);mask.fillStyle='white';mask.save();mask.scale(512/520,680/690);trace(mask,outline(520,690,34,8.5));mask.fill();mask.restore()
+const mask=surface(512,680),drawMask=()=>{mask.clearRect(0,0,512,680);mask.fillStyle='white';mask.save();mask.scale(512/520,680/690);trace(mask,outline(520,690,34,8.5));mask.fill();mask.restore()};drawMask()
 const topMat=front.clone();topMat.alphaMap=new T.CanvasTexture(mask.canvas);topMat.alphaTest=.5;leather.material=topMat
+/* 끈이 있는 표지와 없는 표지의 모양을 바꿔 끼워요. 한 번 만든 것은 다시 써요 */
+const looks=new Map([[true,{geo:plate.geometry,relax}]])
+function strapLook(){const on=!zipOn();binding.visible=on;if(tied===on)return;tied=on;if(!looks.has(on))looks.set(on,{geo:padded(520,690,34,9,8.5),relax:relaxOf()});const l=looks.get(on);plate.geometry=l.geo;relax=l.relax;drawMask();topMat.alphaMap.needsUpdate=true}
+const zipOn=()=>choice[1]===3
 // Rob Tuytel / Poly Haven, Brown Leather, CC0. PBR maps.
 const wear=surface(1024,1360),relief=surface(1024,1360),gloss=surface(1024,1360)
 let patina=false
@@ -234,7 +241,7 @@ function stamp(g,theme){
 const polished=['#3d1319','#5e3019','#33371d','#38495a']
 
 function dye(){
- const i=choice[0],g=shape
+ strapLook();const i=choice[0],g=shape
  g.globalCompositeOperation='source-over';g.fillStyle=colors[i];g.fillRect(0,0,1024,1360)
  g.globalCompositeOperation='overlay';g.globalAlpha=.39;g.drawImage(grain.canvas,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'
  age(g,i);g.drawImage(relax,0,0,1024,1360);let v=g.createLinearGradient(0,0,1024,80);['#1108029c','#fff4da25','#27130528','#fff2dc08','#0c020047'].forEach((c,k)=>v.addColorStop([0,.045,.095,.61,1][k],c));g.fillStyle=v;g.fillRect(0,0,1024,1360)
@@ -245,7 +252,8 @@ function dye(){
  book.style.setProperty("--coverColor",colors[i]);back.color.set(colors[i]);thread.color.set(cords[i]);stone.color.set(jewels[i])
  for(let [j,m] of sets.entries())m.visible=j===choice[1]
 }
-for(let y of [55,620]){for(let dy of [0,23]){ball(flap,18,y+dy,12,9,dark).scale.z=.3;ring(flap,18,y+dy,15,9,3,gold)}wire(flap,[[18,y,15],[5,y+9,24],[18,y+23,15]],3,thread)}
+const binding=group(flap)
+for(let y of [55,620]){for(let dy of [0,23]){ball(binding,18,y+dy,12,9,dark).scale.z=.3;ring(binding,18,y+dy,15,9,3,gold)}wire(binding,[[18,y,15],[5,y+9,24],[18,y+23,15]],3,thread)}
 const sets=[group(flap),group(flap),group(flap)]
 /* 풍경 그림에서 at(0~1) 자리를 칸에 꽉 차게 잘라 그려요 */
 function cut(g,at,x,y,w,h){const im=photoSource;if(!im.width)return;const W=Math.min(im.width,im.height*w/h),H=W*h/w;g.drawImage(im,Math.min(im.width-W,clamp(at-W/2/im.width)*im.width),(im.height-H)*(groupOnCover()?crew.y/100:1),W,H,x,y,w,h)}
@@ -351,6 +359,7 @@ function torn(g,x,y,w,h,step,amp,rand,fill){g.beginPath();const P=[];for(let i=0
 function drawPad(theme){
  const g=pad,rand=rnd(4410),cast=(b,x,y,a)=>{g.shadowColor='rgba(28,14,6,'+a+')';g.shadowBlur=b*2;g.shadowOffsetX=x*2;g.shadowOffsetY=y*2},plain=()=>{g.shadowColor='transparent'}
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1240,1580);g.setTransform(2,0,0,2,40,44)   // 표지의 왼쪽 위가 (0,0)
+ g.save();if(zipOn()){g.beginPath();g.rect(-20,-22,569,741);g.clip()}   // 지퍼를 닫으면 안에 다 숨어요
  /* 뒤표지: 가죽 테두리와 박음질 */
  const rear=outline(536,704,34,5);trace(g,rear);cast(5,3,4,.5);g.fillStyle=colors[theme];g.fill();plain();g.save();trace(g,rear);g.clip();g.globalAlpha=.55;g.globalCompositeOperation='overlay';if(patina)g.drawImage(wear.canvas,0,0,536,704);g.globalCompositeOperation='source-over';g.globalAlpha=1
  trace(g,rear);g.strokeStyle='#ffe3c06b';g.lineWidth=2.4;g.stroke();trace(g,rear,1,-2.4,-2.4);g.strokeStyle='#1006036e';g.lineWidth=2;g.stroke();g.restore()
@@ -365,7 +374,7 @@ function drawPad(theme){
  for(let k=13;k>=0;k--){const L=outline(511,679,15,5,.7).map(([x,y])=>[x+7+k*.82+(rand()-.5)*.5,y+6+k*.8+(rand()-.5)*.5]);trace(g,L);g.fillStyle=k%4===3?'#cdb48c':k%2?'#efe2c5':'#fbf3df';g.fill();g.strokeStyle='rgba(96,62,28,'+(.2+k*.022)+')';g.lineWidth=.55;g.stroke()}
  /* 앞표지가 종이 위에 드리우는 그늘 */
  g.save();trace(g,outline(511,679,15,5,.7).map(([x,y])=>[x+18,y+17]));g.clip();cast(4,2.4,3,.75);g.shadowOffsetX+=4000;g.translate(-2000,0);trace(g,outline(520,690,34,8.5));g.fillStyle='#000';g.fill();g.restore();plain()
- padFilm.material.map.needsUpdate=true
+ g.restore();padFilm.material.map.needsUpdate=true;zipDye(theme)
 }
 
 const fountain=group(scene)
@@ -380,6 +389,7 @@ for(const g of hung)ring(g,0,1.5,0,7.4,1.7,gold).rotation.y=pi/2-.42
 const loop=add(scene,new T.BufferGeometry(),thread),cvec=(x,y,z)=>new T.Vector3(x,-y,z)
 let prevCord=''
 function accessories(v){
+ if(zipOn())return zipHang(v);loop.visible=true
  const key=[v,mobile,choice[1],PH,penRoom].join(),down=mobile?PH-654+(penRoom?0:500):0
  if(prevCord===key){fountain.position.x-=500;charms.position.x-=500;return};prevCord=key
  let t=soft(v),hop=Math.sin(pi*t)
@@ -426,7 +436,7 @@ let dressAt=0
 function dressSoon(){clearTimeout(dressAt);dressAt=setTimeout(()=>{if(closedNow()&&!busy)dressLeaf()},150)}
 function pose(p,v){
  let q=1-(1-clamp(p/.7))**1.6
- flap.rotation.y=-pi*q
+ flap.rotation.y=-Math.max(pi*q,zipLift())
  const flex=Math.sin(pi*q)
  for(let i=0;i<v3pos.count;i++)v3pos.setZ(i,6*flex*Math.cos(v3pos.getX(i)*pi/520))
  v3pos.needsUpdate=true;dense.computeVertexNormals()
@@ -434,7 +444,7 @@ function pose(p,v){
  sets.forEach((g,j)=>g.visible=choice[1]===j&&q<.53)
  padFilm.material.opacity=1-soft(clamp((p-.06)/.2));padFilm.visible=thickShadow.visible=p<.26;flap.visible=p<.7||busy&&!mobile
  const offset=mobile&&!closedNow()?side*500:500
- scene.position.x=offset-500
+ scene.position.x=offset-500;zipPose(p)
  block.visible=p<.27;block.scale.x=block.scale.y=blend(1,.96,soft(clamp((p-.04)/.2)))
  /* 늘린 종이에 맞춘 뒤표지. 덮을 때는 처음 크기로 돌아가요 */
  const H=blend(654,PH,soft(clamp((p-.1)/.6))),shut=closedNow();growBack(H)
@@ -445,7 +455,7 @@ function pose(p,v){
  accessories(v)
  /* 덮인 수첩이 책상에 드리운 그림자. 펼치는 동안에는 이 그림이 종이보다 앞에 있어서, 남겨 두면 종이가 새까맣게 덮여 보여요 */
  const under=1-soft(clamp((p-.04)/.2));padShadow.visible=edgeShadow.visible=under>0;padShadow.material.opacity=.47*under;edgeShadow.material.opacity=.52*under
- stringShadow.visible=pressShadow.visible=v<.8;pressShadow.material.opacity=.42*(1-v);gemShadow.visible=v<.8&&deco.k==='gem';stringShadow.material.opacity= .42*(1-v);gemShadow.material.opacity=.5*(1-v)
+ stringShadow.visible=pressShadow.visible=v<.8&&!zipOn();pressShadow.material.opacity=.42*(1-v);gemShadow.visible=v<.8&&deco.k==='gem'&&!zipOn();stringShadow.material.opacity= .42*(1-v);gemShadow.material.opacity=.5*(1-v)
  gemShadow.position.x=[87,172,288,87][choice[1]]
  penShadow.visible=fountain.visible;penShadow.position.set(fountain.position.x+505,fountain.position.y-6,-3);penShadow.rotation.z=fountain.rotation.z
  tilt.value.y=Math.sin(v*pi)*.36
@@ -458,6 +468,8 @@ const closedNow=()=>book.classList.contains('closed')
 function panelPos(){
  const small=smallScreen()
  const x=small?0:atelier.offsetWidth,y=small?atelier.offsetHeight:0
+ /* 지퍼 표지는 손잡이와 키링이 아래로 늘어져서 자리를 더 비워요 */
+ if(zipOn()){const b=decoOn?tray.offsetHeight:y,side=decoOn?0:x,s=Math.min((innerWidth-side-26)/(small?620:735),(innerHeight-b-(decoOn||folded?10:20))/(decoOn?940:small&&folded?960:small?1080:1010));return 'translate('+side/2+'px,'+(-b/2)+'px) scale('+s+') translate(-775px,'+(small&&!folded&&!decoOn?-360:-396)+'px)'}
  if(decoOn){const t=tray.offsetHeight,s=Math.min((innerWidth-26)/620,(innerHeight-t-20)/(choice[1]===0?880:770));return 'translate(0px,'+(-t/2)+'px) scale('+s+') translate(-764px,'+(choice[1]===0?-280:-345)+'px)'}
  if(small&&folded){const s=Math.min((innerWidth-12)/606,(innerHeight-y-14)/(choice[1]===0?880:770));return 'translate(0px,'+(-y/2)+'px) scale('+s+') translate(-783px,'+(choice[1]===0?-280:-345)+'px)'}
  const s=Math.min((innerWidth-x-26)/735,(innerHeight-y-32)/893)

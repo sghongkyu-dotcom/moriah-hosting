@@ -91,7 +91,7 @@ function fitStage(){
  const r=book.getBoundingClientRect(),s=r.width/1000,top=r.top-18*s,h=(PH+36)*s,room=innerHeight-tray.offsetHeight-16,f=Math.min(1,room/h),y=8+Math.max(0,(room-h*f)/2)
  st.style.transformOrigin='0 0';st.style.transform='translate('+innerWidth/2*(1-f)+'px,'+(y-top*f)+'px) scale('+f+')';placeGrip()
 }
-function openDeco(){if(busy||drag||decoOn)return;decoOn=true;picked=null;past=[];document.body.classList.add('deco');tray.hidden=false;if(closedNow()&&deco.k!==undefined)atelier.hidden=true;drawTray();fitStage();zipTo(1);tray.querySelector('[data-c="'+shelf+'"]')?.focus({preventScroll:true})}
+function openDeco(){if(busy||drag||decoOn)return;decoOn=true;picked=null;past=[];document.body.classList.add('deco');tray.hidden=false;if(closedNow()&&deco.k!==undefined)atelier.hidden=true;drawTray();zipReset();fitStage();tray.querySelector('[data-c="'+shelf+'"]')?.focus({preventScroll:true})}
 /* 붙여 둔 스티커를 톡 누르면 꾸미기가 열리면서 그 스티커가 골라져요.
    스티커에 거의 가려지는 작은 단추(출결, 마음)가 밑에 있으면 단추가 먼저이고, 글줄이나 사진처럼 더 큰 칸 위에서는 스티커가 먼저예요 */
 let tapAt=null
@@ -107,7 +107,7 @@ function reopen(h){openDeco();if(!decoOn)return;picked=h;drawTray();fitStage()}
 addEventListener('click',e=>{if(decoOn||e.defaultPrevented||!e.detail||!e.target.closest?.('#stage'))return;const h=tapStick(e);if(!h)return;e.stopPropagation();e.preventDefault();openStick(h)},true)
 /* 사진을 누르면 크게 보고, 스티커를 누르면 꾸미기가 열려요 */
 function openStick(h){const id=deco.s[h.key][h.i][0];if(isPola(id))viewPola(id,h);else reopen(h)}
-function closeDeco(){if(printing)finishPrint();putDown();act=null;touches.clear();decoOn=false;picked=null;document.body.classList.remove('deco');tray.hidden=grip.hidden=true;sendDeco();fitStage();sync3();zipTo(0);warmSheets();(closedNow()?$('#decoCover'):$('#decoOpen'))?.focus({preventScroll:true})}
+function closeDeco(){if(printing)finishPrint();putDown();act=null;touches.clear();decoOn=false;picked=null;document.body.classList.remove('deco');tray.hidden=grip.hidden=true;sendDeco();fitStage();sync3();warmSheets();(closedNow()?$('#decoCover'):$('#decoOpen'))?.focus({preventScroll:true})}
 
 /* 지금 붙일 수 있는 곳: 닫혀 있으면 표지, 펴 있으면 보이는 쪽 */
 function places(){
