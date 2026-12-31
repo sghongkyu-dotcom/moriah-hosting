@@ -346,11 +346,6 @@ window.addEventListener('pointermove',e=>{
  tilt.value.set((e.clientX/innerWidth-.5)*.32,(e.clientY/innerHeight-.5)*.32)
  if(!lightFrame)lightFrame=requestAnimationFrame(()=>{lightFrame=0;if(!busy&&closedNow())render()})
 })
-
-wire(sets[1],[[186,122,30],[188,5,30],[160,-12,30],[135,2,30],[135,154,30],[169,183,30],[205,147,30],[205,-5,30]],5,gold)
-for(let j=0;j<11;j++)ring(sets[2],270+j*12,90+Math.sin(j*pi/10)*99,25,10,2,gold).scale.x=.7
-for(let j=0;j<10;j++){let a=pi*j/5;ball(sets[2],347+Math.sin(a)*40,285+Math.cos(a)*40,24,8,gold)}
-ball(sets[2],347,285,25,28,stone).scale.z=.52
 /* 도톰한 속: 뒤표지의 테, 여러 겹의 종이 옆면, 삐져나온 색인과 끼워 둔 종이. 표지보다 오른쪽 아래로 조금씩 밀려 보여서 두께가 느껴져요 */
 const pad=surface(1240,1580),padFilm=add(scene,new T.PlaneGeometry(620,790),new T.MeshBasicMaterial({map:tex(pad),transparent:true,depthWrite:false,toneMapped:false}),500-20+310,-40+395,24);padFilm.castShadow=padFilm.receiveShadow=false
 const thickShadow=shadePlane(scene,781,347,-3.5,520,690,34,.42,31)
