@@ -236,7 +236,7 @@ onkeydown=e=>{if(ops.open||editor.open||e.target.closest?.('textarea,select,inpu
 /* 새 자료가 오면 다시 그려요. 종이를 넘기거나 창을 열어 둔 동안에는 끝날 때까지 기다려요 */
 const idle=()=>!busy&&!decoOn&&!drag&&!ops.open&&!editor.open&&document.activeElement?.tagName!=='SELECT'
 function receive(){
- if(late){if(again&&ops.open&&!busy&&!drag&&!writing?.dirty){const f=again,y=ops.scrollTop,hot=document.activeElement?.dataset.op;again=null;VM=late;late=null;paint();f();ops.scrollTop=y;if(hot)ops.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScroll:true});return}if(!ops.open)again=null;if(!idle())return;const was=VM;VM=late;late=null;if(was.k===VM.k&&was.key===VM.key&&was.sun===VM.sun){clampPages();panel();dye();coverPhoto();return paint()}}
+ if(late){if(again&&ops.open&&!busy&&!drag&&!writing?.dirty){const f=again,y=ops.scrollTop,hot=document.activeElement?.dataset.op;again=null;VM=late;late=null;paint();f();ops.scrollTop=y;if(hot)ops.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScroll:true});return}if(!ops.open)again=null;if(!idle())return;const was=VM;VM=late;late=null;if(was.k===VM.k&&was.at===VM.at&&was.key===VM.key&&was.sun===VM.sun){clampPages();panel();dye();coverPhoto();return paint()}}
  role=ROLES.indexOf(VM.k);idx=-1;side=role?0:1;state={month:VM.today.slice(0,7),day:VM.sun,p:0,ap:0,who:0}
  resetAlbum();resetTeam();resetCrew();resetMates();resetCoverPics();tabs.splice(0,4,...sections());paperCache.clear()
  document.title=VM.title;$('#identity').innerHTML='<span>'+E(VM.title)+' · </span>'+E(VM.owner);$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu()

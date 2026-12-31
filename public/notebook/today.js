@@ -14,6 +14,7 @@ const I = {
   go: '<path d="M9 5l7 7-7 7"/>', back: '<path d="M15 5l-7 7 7 7"/>', ok: '<path d="M5 13l5 5 9-11"/>', bell: '<path d="M5 17q2-2 2-7a5 5 0 0 1 10 0q0 5 2 7zM10 20q2 2 4 0M12 3v2"/>',
   town: '<path d="M3 21V11l5-4 5 4v10M13 21V4h8v17M2 21h20M7 21v-5h2v5M16.500 8h1M16.500 12h1M16.500 16h1"/>',
   out: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',
+  eye: '<path d="M2 12q10-14 20 0-10 14-20 0z"/><circle cx="12" cy="12" r="3"/>',
   mem: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2 20q0-6 6-6t6 6M15 14q6-1 7 5"/>', book: '<path d="M6 3h12v18H6zM6 3v18M10 3v18"/>',
 };
 const i = (k, X) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k] || X || ''}</svg>`;
@@ -62,7 +63,7 @@ const Y = { ...ACTS,
   send() { keep(); const c = today(), old = c.s; c.s = { f: c.f, m: c.m }; A.save(); say('부장님께 기도를 부탁했어요', () => { c.s = old; A.save(); }); },
   unsend() { const c = today(); delete c.s; A.save(); say('부탁을 거두었어요. 이제 나만 볼 수 있어요'); },
   first() { const d = first() !== 'd'; setFirst(d ? 'd' : ''); draw(); say(d ? '이제 수첩을 열면 3D 다이어리부터 보여요' : '이제 수첩을 열면 대시보드부터 보여요'); },
-  me() { myPhoto?.(); }, book3() { openDiary(); }, allp() { $('allp').click(); }, dz() { $('dzb').click(); }, out() { $('out').click(); }, town() { location.href = '/'; },
+  me() { myPhoto?.(); }, book3() { openDiary(); }, allp() { $('allp').click(); }, dz() { $('dzb').click(); }, out() { $('out').click(); }, test() { A.tab('test'); }, town() { location.href = '/'; },
 };
 /* 모리아 타운으로 가는 단추. 타운 안에서 열었을 때는 위에 ‘타운으로 돌아가기’가 있고, 체험판에는 넣지 않아요 */
 const town = () => window.top === window && !$('out').hidden;
@@ -149,7 +150,7 @@ function board() {
   const { ME, R, G, P, IC } = A, H = tabs(), t = document.body.dataset.b || 'now', out = ['ask', 'set'].includes(t); menu();
   $('bhome').hidden = t !== 'now'; $('ball').hidden = t !== 'all'; $('yh').hidden = t === 'now'; $('yh').innerHTML = `${out ? `<button data-y="all">${i('back')}전체</button>` : ''}<h1>${BP[t] || ''}</h1><p class="s">교육위원회</p>`;
   band('교육위원회', ME.f, ME.n ? ME.n + ' 위원님' : '위원님', `${ME.top ? '최고관리자 · ' : ''}${R.length}개 부서와 함께해요`);
-  $('ball').innerHTML = [['교육위원회', [['now', '부서 현황', `${R.length}개 부서 중 ${G.length}개가 보고했어요`, 235, I.home], ...(H.includes('plan') ? [['plan', '위원회 일정', '위원끼리 보는 일정이에요', 85, I.cal]] : []), ...(H.includes('ld') ? [['ld', '부장·간사 심방', '돌본 이야기를 함께 봐요', 335, I.care]] : [])]], ...(H.includes('ask') ? [['관리', [['ask', '선생님 승인', P ? `${P}명이 기다리고 있어요` : '기다리는 분이 없어요', 140, I.ok], ['set', '초기 세팅', '부서, 반, 학생 명단을 넣어요', 45, I.mem]]]] : []), ['내 수첩', mine()]].map(tiles).join('');
+  $('ball').innerHTML = [['교육위원회', [['now', '부서 현황', `${R.length}개 부서 중 ${G.length}개가 보고했어요`, 235, I.home], ...(H.includes('plan') ? [['plan', '위원회 일정', '위원끼리 보는 일정이에요', 85, I.cal]] : []), ...(H.includes('ld') ? [['ld', '부장·간사 심방', '돌본 이야기를 함께 봐요', 335, I.care]] : [])]], ...(H.includes('ask') ? [['관리', [['ask', '선생님 승인', P ? `${P}명이 기다리고 있어요` : '기다리는 분이 없어요', 140, I.ok], ['set', '초기 세팅', '부서, 반, 학생 명단을 넣어요', 45, I.mem], ['test', '테스트 모드', '역할마다 다른 화면을 눌러 봐요', 285, I.eye]]]] : []), ['내 수첩', mine()]].map(tiles).join('');
 }
 
 /* 부장, 담당교역자 화면: 최근 7일 안에 기도를 부탁한 선생님. L = [{ i 선생님 순서, n, c, f 얼굴, o: { f, m, a } }], can 심방을 적을 수 있는지 */

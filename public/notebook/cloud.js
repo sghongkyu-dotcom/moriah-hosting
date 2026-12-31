@@ -49,13 +49,15 @@ const head = (n, r) => { $('who').textContent = r; $('who').hidden = !r; };
 
 /* ---------- 체험판 ---------- 등록 전에 예시 수첩을 덮어서 보여 줘요. demo.js 는 로그인과 기록을 전혀 쓰지 않아요 */
 const TRY = `<div class="try"><p><b>먼저 써 보고 싶으신가요?</b>예시 수첩에 마음껏 눌러 보고 적어 보세요.</p><button type="button" data-g="demo">체험판 열기</button></div>`;
+/* 최고관리자의 테스트 모드도 같은 화면이에요(test). 역할을 모두 바꿔 볼 수 있고, 실제 기록은 읽지도 쓰지도 않아요 */
 let dm = null;
-function demo() {
+function demo(test) {
   if (dm) return; const r = form?.r || applied?.r || 't';
-  dm = document.createElement('iframe'); dm.id = 'dmf'; dm.title = '교사 수첩 체험판'; dm.src = `demo.html?in=1&z=${design}&r=${isMin(applied) && !form ? 'm' : { t: 't', m: 'm', c: 'c' }[r] || 'h'}`;
-  document.body.append(dm); document.body.classList.add('dmo'); $('gate').inert = true; dm.focus(); history.pushState({ demo: 1 }, '');   // 휴대폰의 뒤로 가기로도 나올 수 있어요
+  dm = document.createElement('iframe'); dm.id = 'dmf'; dm.title = test ? '교사 수첩 테스트 모드' : '교사 수첩 체험판'; dm.src = test ? 'demo.html?in=1&test=1' : `demo.html?in=1&z=${design}&r=${isMin(applied) && !form ? 'm' : { t: 't', m: 'm', c: 'c' }[r] || 'h'}`;
+  [...document.body.children].forEach(e => { if (!e.inert && e.id !== 'tNow' && !/^(DIALOG|SCRIPT)$/.test(e.tagName)) { e.inert = true; e.dataset.dm = ''; } });
+  document.body.append(dm); document.body.classList.add('dmo'); dm.focus(); history.pushState({ demo: 1 }, '');   // 휴대폰의 뒤로 가기로도 나올 수 있어요
 }
-function demoEnd() { if (!dm) return false; dm.remove(); dm = null; document.body.classList.remove('dmo'); $('gate').inert = false; document.querySelector('[data-g=demo]')?.focus({ preventScroll: true }); return true; }
+function demoEnd() { if (!dm) return false; dm.remove(); dm = null; document.body.classList.remove('dmo'); document.querySelectorAll('[data-dm]').forEach(e => { e.inert = false; delete e.dataset.dm; }); setTimeout(() => document.querySelector(opened ? '[data-y=test]' : '[data-g=demo]')?.focus({ preventScroll: true })); return true; }
 window.addEventListener('popstate', demoEnd);
 window.addEventListener('message', e => { if (dm && e.source === dm.contentWindow && e.data === 'tn-demo-exit') history.back(); });
 
@@ -170,7 +172,7 @@ function route() {
   if (older) isTop = isAdmin;
   const lost = !isAdmin && mem?.r === 'c', key = isAdmin ? 'c' + (isTop ? '!' : '') : mem && !lost ? [mem.r, mem.d, mem.c, mem.k, mem.n, mem.f, DS[+(mem.d || 'd0')[1]]].join('|') : '';
   if (key && key === opened) return;
-  if (opened) { opened = ''; return enter(); }     // 권한이 바뀌면 처음부터 다시 연결
+  if (opened) { opened = ''; if (demoEnd()) history.back(); return enter(); }     // 권한이 바뀌면 처음부터 다시 연결
   if (key) { if (demoEnd()) { history.back(); setTimeout(() => say('승인됐어요. 이제 진짜 내 수첩이에요'), 300); } calOn(); pics({}); again = () => {}; photoOn(); opened = key; form = null; $('dlg').open && $('dlg').close(); return isAdmin ? committee() : mem.r === 't' ? (isMin(mem) ? minister() : teacher()) : leader(); }
   if (lost) return lostSeat();
   if (isKid()) { form = null; return kidGate(); }
@@ -214,7 +216,7 @@ function join(a, b) {
 /* 기기의 날짜가 서버와 12시간 넘게 다르면 주를 넘기지 않아요. 출결이 엉뚱한 주일로 밀리지 않게요 */
 let skew = 0, told = false; const turn = S => { if (Math.abs(skew) < 432e5) return roll(S); if (!told) say('이 기기의 날짜가 맞지 않아요. 날짜와 시간을 자동으로 맞춘 뒤 다시 열어 주세요'); told = true; return false; };
 /* 열어 둔 채 날짜가 바뀌면 새로 열어요. 글을 적는 중이면 기다려요 */
-const fresh = () => { if (today() !== TODAY && !writing() && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && ![...document.querySelectorAll('textarea, input:not([type=checkbox], [type=date])')].some(x => x.offsetParent && x.value !== x.defaultValue)) location.reload(); };
+const fresh = () => { if (today() !== TODAY && !writing() && !dm && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && ![...document.querySelectorAll('textarea, input:not([type=checkbox], [type=date])')].some(x => x.offsetParent && x.value !== x.defaultValue)) location.reload(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); setInterval(fresh, 60000);
 /* 컨디션은 나만 읽는 mood 에, 기도를 부탁한 것만 부장님과 담당교역자님이 읽는 ask 에 저장해요. 막혀도 다른 기록 저장에는 영향이 없어요.
    사역교사의 개인 글(my, serve.js)도 mood 에 함께 넣어요. 담임교사로 바뀌어도 지우지 않아요. got: 기록을 새로 읽었을 때 */
@@ -363,6 +365,7 @@ function claimBox(has) {
 const mark = () => { document.body.dataset.b = tab; document.body.classList.toggle('set', tab !== 'now'); };
 /* 학생 이름은 세팅 화면을 열 때만 읽어요 */
 function pickTab(k) {
+  if (k === 'test') return demo(1);
   tab = k; mark(); $('bt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === 'tab:' + k));
   if (k !== 'set') return; tool.draw(); if (kids) return;
   listen('kids', (v, e) => { locked = !!e; kids = e ? null : v || {}; if (tab === 'set') tool.draw(); });
@@ -403,7 +406,7 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 /* ---------- 누르기 ---------- */
 const ACT = {
   google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); },
-  again: () => location.reload(), demo, dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke, unkid, town: () => { location.href = '/'; },
+  again: () => location.reload(), demo: () => demo(), dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke, unkid, town: () => { location.href = '/'; },
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
 };

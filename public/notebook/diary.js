@@ -9,7 +9,7 @@ import { DUTY } from './serve.js';
 import { writer, words, ways } from './diary-write.js';
 
 /* cloud.js 와 demo.js 가 알려 주는 것. id 는 이 기기에 꾸미기를 보관할 때만 써요 */
-const SRC = { id: () => '', days: () => null, crew: () => null, notes: () => null, people: () => null, roles: null, role: null, cal: () => null, lead: () => null, first: () => '', setFirst: () => {}, deco: () => '', setDeco: () => {} };
+const SRC = { id: () => '', days: () => null, crew: () => null, notes: () => null, people: () => null, roles: null, role: null, at: null, cal: () => null, lead: () => null, first: () => '', setFirst: () => {}, deco: () => '', setDeco: () => {} };
 export const source = o => Object.assign(SRC, o);
 
 const DAY = 864e5, num = s => Math.round(Date.parse(s) / DAY), iso = n => new Date(n * DAY).toISOString().slice(0, 10), vals = o => Object.entries(o || {});
@@ -28,7 +28,7 @@ function plans(board) {
   return { ev, hol, from, to };
 }
 /* 표지의 큰 글씨는 누구나 '교사수첩'이고, 아래 작은 글씨(owner)에 소속과 이름을 넣어요 */
-const base = (k, owner, group, dept) => ({ k, title: '교사수첩', owner, group, dept, key: SRC.id() ? hash(SRC.id()) : '', year: String(new Date(Date.parse(TODAY) + 14 * DAY).getUTCFullYear()), today: TODAY, sun: SUN, roles: SRC.roles, first: SRC.first() === 'd' ? 1 : 0, deco: String(SRC.deco() || ''), pens: SRC.cal()?.scopes() || [], ...plans(k === 'c' && $('bt').querySelector('[data-g="tab:plan"],[data-b="plan"]')) });
+const base = (k, owner, group, dept) => ({ k, title: '교사수첩', owner, group, dept, key: SRC.id() ? hash(SRC.id()) : '', year: String(new Date(Date.parse(TODAY) + 14 * DAY).getUTCFullYear()), today: TODAY, sun: SUN, roles: SRC.roles, at: SRC.at?.() || k, first: SRC.first() === 'd' ? 1 : 0, deco: String(SRC.deco() || ''), pens: SRC.cal()?.scopes() || [], ...plans(k === 'c' && $('bt').querySelector('[data-g="tab:plan"],[data-b="plan"]')) });
 
 /* 오늘 마음. s: 기도를 부탁했는지, new: 부탁한 뒤에 바뀌었는지 */
 const feeling = S => { const c = S.cd?.[TODAY]; return c ? { f: c.f, m: c.m || '', s: c.s ? 1 : 0, new: c.s && (c.s.f !== c.f || c.s.m !== (c.m || '')) ? 1 : 0 } : null; };
