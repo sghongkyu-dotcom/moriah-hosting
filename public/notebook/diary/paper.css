@@ -33,7 +33,8 @@ h1,h2{font-family:h;margin:0;color:#303d33}h1{font-size:34px;letter-spacing:-1.5
 .progress{height:5px;background:#e8e1cd;border-radius:8px;margin:17px 0 9px;overflow:hidden}.progress div{height:100%;background:var(--g)}
 .primary,.soft{background:var(--g);color:#fffdf1;border-radius:9px;padding:13px 17px;font-weight:bold;box-shadow:0 2px 3px #62421c29}.primary:hover{background:#286650}.soft{background:#edebd9;color:var(--g)}
 nav{position:absolute;left:1006px;top:39px;flex-direction:column;gap:9px}nav button{writing-mode:vertical-rl;letter-spacing:4px;padding:18px 12px 14px 18px;border-radius:0 9px 9px 0;box-shadow:2px 3px 4px #39231755,inset 6px 0 8px #41270760;font:bold 17px h;color:white}nav .active{translate:9px}
-.ribbon{position:absolute;top:647px;left:91px;width:31px;height:73px;background:linear-gradient(90deg,#631a18,#ab4330 14%,#923026 87%,#611a18);clip-path:polygon(0 0,100% 0,100% 100%,50% 79%,0 100%);rotate:6deg}
+/* 가름끈 (ribbon.js) */
+.ribbon{position:absolute;left:0;top:0;width:1000px;height:var(--ph,654px);overflow:visible;pointer-events:none;outline:none}.ribbon path{fill:none;stroke-linejoin:round;pointer-events:none}.ribbon .shade{stroke:#2a0d0540;stroke-width:10;translate:3px 4px}.ribbon .silk{stroke:#8d2a24;stroke-width:9.5}.ribbon .sheen{stroke:#c65a48;stroke-width:3;translate:-1.6px 0;opacity:.75}.ribbon .tail{fill:#8d2a24}.ribbon .grab{stroke:#0000;stroke-width:34;stroke-linecap:round;pointer-events:stroke;cursor:grab;touch-action:none}.ribbon:active .grab{cursor:grabbing}.ribbon:focus-visible .silk{stroke:#d9843b}body.deco .ribbon .grab{pointer-events:none}
 .pen{position:absolute;left:1130px;top:100px;height:480px;width:29px;background:linear-gradient(90deg,#101913,#49574b 26%,#979886 33%,#27352d 45%,#111e19 80%,#060c09);border-radius:14px 14px 40% 40% / 25px 25px 17% 17%;rotate:10deg;box-shadow:8px 10px 9px #422b1d60}
 .pen:before,.pen:after{content:'';position:absolute;background:linear-gradient(90deg,#886026,#ffe5a1,#a77931,#ffe4a8);width:100%;top:158px;height:12px;box-shadow:0 4px #211504,0 6px #ce9e50}.pen:after{width:7px;height:120px;top:15px;left:12px;border-radius:5px;box-shadow:2px 2px 3px #0008}
 .sticky{margin:30px 10px;background:linear-gradient(135deg,#ffedaa,#f9df86);padding:28px 19px;font:26px p;transform:rotate(-3deg);box-shadow:2px 5px 8px #66401838}
@@ -89,8 +90,7 @@ body:has(.closed) footer{display:none}
 #editor .list{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 #editor .list button{padding:6px 2px;background:#ede6d6;border-radius:6px}#editor .list .current{background:#275844;color:white}
 #editor small{display:block;margin:12px 0;line-height:1.5}
-.ribbon{cursor:pointer;z-index:4;top:calc(var(--ph,654px) - 1px)}
-.turnCover .ribbon{pointer-events:none}
+.turnCover .ribbon .grab{pointer-events:none}
 .turnCover #cover{pointer-events:none}
 #book .liner{position:absolute;width:520px;height:690px;top:-18px;transform-origin:0 50%;background:var(--hide),#642e23;border-radius:0 22px 22px 0;box-shadow:inset 0 0 15px #321207aa,0 4px 7px #300b0144;pointer-events:none;z-index:8}
 #frontTab{background:#866c43}
@@ -207,3 +207,5 @@ h1.fit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.management h1{
 .wide .management .entries button,.wide .entry small,.wide .metrics small,.wide .entries .lock{font-size:16.5px}.wide small,.wide .sub,.wide .pager{font-size:16px}.wide .sun small{font-size:14px}.wide .eyebrow{font-size:14px}
 /* 붙인 스티커. 누르는 단추를 막지 않아요 */
 .page>.stk{position:absolute;z-index:4;translate:-50% -50%;pointer-events:none;margin:0;max-width:none;zoom:1!important}
+/* 쪽에 붙인 폴라로이드 */
+.page>.stk.pola{box-shadow:0 1px 2px #2a140a55,2px 5px 11px #2a140a4d}

@@ -26,7 +26,7 @@ body:before{display:none}
 #pages{z-index:2}
 #book #cover,#book .leather,#book .pen,#rig{display:none!important}
 #book.closed #cover{display:block!important;opacity:0;left:450px;width:640px;top:-45px;height:760px}
-#book .ribbon{z-index:3}
+#book .ribbon{z-index:5}
 header,footer{background:#fffae9ec;padding:7px 15px;border-radius:27px;box-shadow:1px 3px 10px #25150821}
 footer{width:fit-content;margin:auto;padding:4px 7px}
 header{top:1.5%;left:2%;right:2%}header button{font-size:13px;padding:8px 13px}
@@ -138,6 +138,15 @@ body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:g
 
 /* 다 펼친 다음 색인과 위아래 줄이 부드럽게 나타나요 */
 #book nav,#book .ribbon{transition:opacity .25s}header,footer{animation:comeIn .3s both}@keyframes comeIn{from{opacity:0}}@media(prefers-reduced-motion:reduce){header,footer{animation:none}#book nav,#book .ribbon{transition:none}}
+/* ---------- 폴라로이드 (polaroid.js) ---------- */
+#polaCam{position:fixed;top:0;z-index:36;pointer-events:none;filter:drop-shadow(0 7px 12px #2a140a66)}
+.polaFlash{position:fixed;inset:0;z-index:38;background:#fffdf2;pointer-events:none}
+.polaSlot{position:fixed;z-index:35;overflow:hidden;pointer-events:none}.polaSheet{position:relative;background:#fffdf6;box-shadow:0 1px 2px #2a140a55,3px 8px 18px #2a140a59}.polaSheet.out{position:fixed;z-index:34;touch-action:none;cursor:pointer}
+.polaSheet img{display:block;width:100%;height:100%;pointer-events:none}.polaSheet b{position:absolute;left:6%;top:5%;width:88%;height:73.4%;background:linear-gradient(150deg,#8d8a83,#6f6c68 60%,#7d776d);pointer-events:none}
+#tray .shoot{flex:none;height:88px;min-width:92px;border-radius:14px;display:grid;place-items:center;align-content:center;gap:4px;background:#e3ebdc;color:#275844;cursor:pointer;position:relative}#tray .shoot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}#tray .shoot:focus-within{outline:3px solid #c58b45;outline-offset:-2px}
+#tray .shelf[data-n="6"] img{box-shadow:0 1px 4px #2a140a66}
+.polaBig{display:grid;place-items:center;padding:6px 0 12px}.polaBig img{width:min(300px,72vw,46dvh);aspect-ratio:5/6;box-shadow:0 2px 4px #2a140a55,4px 12px 26px #2a140a59;rotate:-1.5deg}.polaActs{display:flex;gap:8px}.polaActs button{flex:1}#ops #polaDrop{color:#a03a2c}
+#atelier .opts{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}@media(max-width:760px),(max-aspect-ratio:1/1){#atelier .opts{grid-column:1/3;justify-content:center;gap:4px 14px}#atelier .opts .first{gap:6px;white-space:nowrap;letter-spacing:-.3px}}
 
 /* ---------- 가로로 든 휴대폰 ---------- 위아래 띠를 한 줄로 합치고, 펼친 수첩은 위아래로 밀어서 봐요 (journal.js 의 setRoll) */
 #roll{position:absolute;inset:0}.wide #book{top:50vh}

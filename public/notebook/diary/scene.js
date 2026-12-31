@@ -1,7 +1,7 @@
 /* 3D 표지와 책상. 원본: Moria-Diary-V2 */
 const T=THREE,atelier=document.createElement('aside'),desk=document.createElement('canvas')
 atelier.id='atelier';desk.id='desk';document.body.prepend(desk,atelier)
-const options=[['버건디','브라운','올리브','더스티 블루'],['집게','골드 클립','참 장식'],['오트 리넨','코듀로이','그린 타탄','레드 체크','와인 체크','커팅 매트']]
+const options=[['버건디','브라운','올리브','더스티 블루'],['집게','골드 클립','참 장식','지퍼'],['오트 리넨','코듀로이','그린 타탄','레드 체크','와인 체크','커팅 매트']]
 const colors=['#63242e','#975638','#555b36','#617b92'],cords=[0x686332,0x41442a,0x772c23,0x502432],jewels=[0xcc7528,0x1c7374,0xac3925,0x942f58]
 let choice=[3,0,5]
 try{let stored=JSON.parse(localStorage.getItem('tn-diary-look:'+VM.key));if(VM.key&&stored?.length===3&&options.every((o,i)=>o[stored[i]]))choice=stored}catch{}
@@ -21,7 +21,7 @@ function fold(v){
 }
 function panel(){
  atelier.classList.toggle('folded',folded)
- atelier.innerHTML='<button id=foldPanel aria-expanded="'+!folded+'" aria-label="꾸미기 창 '+(folded?'보기':'숨기기')+'"><i></i><span>'+(folded?'꾸미기':'숨기기')+'</span></button>'+roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<div class=enter><button id=coverPic>표지 사진</button><button id=decoCover>스티커 · 키링</button><button class=primary id=enter>수첩 펼치기　→</button></div><label class=first><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><div class=sub>대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>가죽 색상과 배경은 이 기기에 보관하고, 스티커와 키링은 다른 기기에서도 보여요.</div>'
+ atelier.innerHTML='<button id=foldPanel aria-expanded="'+!folded+'" aria-label="꾸미기 창 '+(folded?'보기':'숨기기')+'"><i></i><span>'+(folded?'꾸미기':'숨기기')+'</span></button>'+roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<div class=enter><button id=coverPic>표지 사진</button><button id=decoCover>스티커 · 키링</button><button class=primary id=enter>수첩 펼치기　→</button></div><div class=opts><label class=first><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><label class=first><input type=checkbox id=sfxOn '+(sfxOn?'checked':'')+'>효과음</label></div><div class=sub>대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>가죽 색상과 배경은 이 기기에 보관하고, 스티커와 키링은 다른 기기에서도 보여요.</div>'
 }
 function rnd(n){return ()=> (n=n*16807%2147483647)/2147483647}
 function surface(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
@@ -394,7 +394,7 @@ function accessories(v){
  loop.geometry.dispose();loop.geometry=new T.TubeGeometry(curve,112,4.5,9,true)
  /* 줄의 방향을 따라 돌려서, 고리는 줄을 감싸고 보석은 줄 바깥쪽으로 늘어져요 */
  charms.position.set(0,0,0)
- const at=blend([.075,.18,.31][choice[1]],mobile?.012:.985,t),far=44/curve.getLength()
+ const at=blend([.075,.18,.31,.075][choice[1]],mobile?.012:.985,t),far=44/curve.getLength()
  hung.forEach((g,i)=>{const u=(at+i*far)%1,d=curve.getTangentAt(u);g.position.copy(curve.getPointAt(u));g.rotation.z=Math.atan2(d.y,d.x)+(hop*.43+Math.sin(t*13)*.05)*(i?-.6:1)})
  /* 키링은 넓은 자리에 걸어요. 세워 든 휴대폰에서는 종이 아래 오른쪽 */
  kHang.scale.setScalar(blend(1,mobile?.52:1,t));hangAt(curve.getPointAt(blend(.075,mobile?.35:.985,t)%1))
@@ -446,7 +446,7 @@ function pose(p,v){
  /* 덮인 수첩이 책상에 드리운 그림자. 펼치는 동안에는 이 그림이 종이보다 앞에 있어서, 남겨 두면 종이가 새까맣게 덮여 보여요 */
  const under=1-soft(clamp((p-.04)/.2));padShadow.visible=edgeShadow.visible=under>0;padShadow.material.opacity=.47*under;edgeShadow.material.opacity=.52*under
  stringShadow.visible=pressShadow.visible=v<.8;pressShadow.material.opacity=.42*(1-v);gemShadow.visible=v<.8&&deco.k==='gem';stringShadow.material.opacity= .42*(1-v);gemShadow.material.opacity=.5*(1-v)
- gemShadow.position.x=[87,172,288][choice[1]]
+ gemShadow.position.x=[87,172,288,87][choice[1]]
  penShadow.visible=fountain.visible;penShadow.position.set(fountain.position.x+505,fountain.position.y-6,-3);penShadow.rotation.z=fountain.rotation.z
  tilt.value.y=Math.sin(v*pi)*.36
  for(let a of [fountain,loop,charms]){if(a===fountain)a.position.x+=500;else if(a===loop)a.position.x=500;else a.position.x+=500}

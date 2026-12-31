@@ -207,6 +207,7 @@ DOES.ask=async()=>{if(await quick('ask'))ops.close()};DOES.unask=async()=>{if(aw
 DOES.unplan=async(s,id)=>{const r=await save('unplan',{s,id});if(r.ok)ops.close();else note(r.t)}
 DOES.duty1=async i=>{if(await quick('duty',{t:VM.my.all[i]}))again=dutyForm}
 async function operate(key){
+ if(/^(att|allp|done|feel):?/.test(key))sfx('pencil')
  const [cmd,arg,x]=key.split(':'),i=Number(arg)
  if(cmd==='leave'){
   return modal('대시보드에서 해요','<p>'+LEAVE[arg]+' 대시보드에서 할 수 있어요. 바뀐 내용은 다이어리에도 바로 보여요.</p>',arg,'대시보드 열기')

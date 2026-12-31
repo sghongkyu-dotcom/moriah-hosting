@@ -37,7 +37,7 @@ let pull=null
 atelier.addEventListener('pointerdown',e=>{pull=e.target.closest('#foldPanel')?e.clientY:null})
 addEventListener('pointerup',e=>{const d=pull===null?0:e.clientY-pull;pull=null;if(Math.abs(d)>24&&!atelier.hidden&&(d>0)!==folded){const v=d>0;fold(v);pullSkip=true;setTimeout(()=>pullSkip=false,80)}})
 let pullSkip=false
-atelier.onchange=e=>{if(e.target.id==='firstView')tell('first',e.target.checked)}
+atelier.onchange=e=>{if(e.target.id==='firstView')tell('first',e.target.checked);if(e.target.id==='sfxOn')setSfx(e.target.checked)}
 atelier.onclick=e=>{if(busy||pullSkip)return;let b=e.target.closest('button');if(!b)return;if(b.dataset.role)return setRole(b.dataset.role)
  if(b.id==='enter')return toggle()
  if(b.id==='foldPanel')return fold(!folded)
@@ -46,7 +46,7 @@ atelier.onclick=e=>{if(busy||pullSkip)return;let b=e.target.closest('button');if
  if(b.dataset.group==null)return
  choice[+b.dataset.group]=+b.dataset.item
  try{if(VM.key)localStorage.setItem('tn-diary-look:'+VM.key,JSON.stringify(choice))}catch{}
- panel();table();dye();sync3()
+ panel();table();dye();sync3();zipHello(+b.dataset.group)
 }
 dye()
 window.addEventListener('resize',()=>{table();if(!busy)layout()})
