@@ -18,6 +18,6 @@
 - `teacher-notebook/sticker-source/`: 다이어리 스티커와 키링 그림(`public/notebook/diary/stk/`). `pip install bpy` 뒤 `python3 bake.py`(3D 그림, 15분쯤. `python3 bake.py q sheep`이면 작게 하나만), `node words.cjs`(글자와 테이프), `python3 web.py`(흰 테두리를 두르고 WebP로) 순서예요. 새 그림은 `diary/stickers.js`의 `SHELF`와 `SAID`에도 이름을 넣으세요.
 - `teacher-notebook/reward-source/`: 달란트 보상 장면(`public/notebook/img/reward/`)을 3D로 빚어 굽는 도구. `pip install bpy` 뒤 이 폴더에서 `python3 gift.py`(출결), `flower.py`(심방), `garden.py`(우리 반 모두), `coins.py`(달란트와 꽃 그림)를 돌리고 `python3 web.py`로 영상을 만들어요. 한 장면에 30분쯤 걸려요. 모습만 볼 때는 `python3 gift.py q 6 84 26`처럼 작게 몇 장만 구워요.
 - `teacher-notebook/tests/`: 수첩과 게임 로그인 시험. Playwright, Firebase 에뮬레이터(인증 9099, 데이터베이스 9000)와 `tests/node_modules/firebase`가 필요해요. `rules.test.cjs`는 `/tmp/fb/emu/rules.json`을 읽으니, 그 자리에 `database.rules.json`을 복사해 두세요.
-- `public/install.js`: 휴대폰으로 들어오면 저절로 뜨는 홈 화면 설치 안내. 타운과 교사 수첩이 함께 써요. 고치면 `public/index.html`과 `build.py`의 `install.js?v=` 번호를 함께 올려 주세요. 수첩 앱의 이름과 아이콘은 `public/notebook/app.webmanifest`예요. 시험은 `teacher-notebook/tests/install.cjs`(에뮬레이터 없이)예요.
+- `public/install.js`: 휴대폰으로 들어오면 저절로 뜨는 홈 화면 설치 안내. 타운과 교사 수첩이 함께 써요. 고치면 `public/index.html`과 `build.py`의 `install.js?v=` 번호를 함께 올려 주세요. 타운과 수첩은 앱 하나예요. 수첩에서 설치해도 `public/manifest.webmanifest`의 모리아타운이 설치되니, 수첩 앱을 따로 만들지 마세요. 시험은 `teacher-notebook/tests/install.cjs`(에뮬레이터 없이)예요.
 - `icons/`: 앱 아이콘 원본. 작업 폴더로 `/tmp/ic`를 써요.
 - `lighting331/`: 미리 구운 조명(`public/assets/gi331.bin`)을 만드는 Windows용 도구. 여기로 옮긴 뒤에는 실행해 보지 않았어요.

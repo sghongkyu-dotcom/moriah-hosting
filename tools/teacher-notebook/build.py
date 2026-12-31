@@ -157,7 +157,7 @@ cssv=hashlib.md5(open(O+'today.css','rb').read()).hexdigest()[:8]
 rwv=hashlib.md5(open(O+'reward.css','rb').read()).hexdigest()[:8]
 html=R(html,'</style></head>',f'</style><link rel="stylesheet" href="today.css?v={cssv}"><link rel="stylesheet" href="reward.css?v={rwv}"></head>')
 # 홈 화면에 설치하기(public/install.js)는 진짜 수첩에만 넣어요. 체험판과 미리보기에는 넣지 않아요
-inst=R(R(html,'<link rel="icon" href="img/f20.webp">','<link rel="icon" href="img/f20.webp"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="/icons/notebook-180.png"><meta name="apple-mobile-web-app-title" content="교사 수첩">'),'<script type="module" src="cloud.js">','<script src="/install.js?v=498" defer></script><script type="module" src="cloud.js">')
+inst=R(R(html,'<link rel="icon" href="img/f20.webp">','<link rel="icon" href="img/f20.webp"><link rel="manifest" href="/manifest.webmanifest?v=464"><link rel="apple-touch-icon" href="/icons/moriah-night-180.png"><meta name="apple-mobile-web-app-title" content="모리아타운">'),'<script type="module" src="cloud.js">','<script src="/install.js?v=499" defer></script><script type="module" src="cloud.js">')
 open(O+'index.html','w',encoding='utf8').write(inst)
 # 체험판: 같은 화면에 로그인 대신 demo.js 를 써요 (cloud.js 와 Firebase 를 부르지 않아요)
 demo=R(cut(re.sub(r'<script>/\* 9초.*?</script>\n','',html,flags=re.S),'<section id="gate">','<section id="teacher">',''),'<script type="module" src="cloud.js">','<script type="module" src="demo.js">')
