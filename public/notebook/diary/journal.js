@@ -81,7 +81,7 @@ editor.id='editor';document.body.append(editor)
 editor.innerHTML='<div class=line><h2>첫 장 꾸미기</h2><button id=done class=primary>완료</button></div><small>꾸민 글과 스티커는 이 기기에만 보관해요. 친구들 얼굴 사진은 첫 장에서 그 친구를 누르면 넣을 수 있어요.</small><label>제목<input id=title maxlength=12></label><label>메모<input id=line1 maxlength=18><input id=line2 maxlength=18></label><div class=line><label>테이프와 스티커<select id=theme><option>올리브 · 별</option><option>로즈 · 꽃</option><option>블루 · 달</option></select></label><label>사진 색감<select id=tone><option>흑백 필름</option><option>원본 색상</option><option>세피아</option></select></label></div>'
 function edit(){for(let k in album){let el=$('#'+k);if(el.tagName=='SELECT')el.selectedIndex=album[k];else el.value=album[k];el.oninput=()=>{album[k]=el.tagName=='SELECT'?el.selectedIndex:el.value;try{if(VM.key)localStorage.setItem('tn-diary-album:'+VM.key,JSON.stringify(album))}catch{};paint()}}editor.showModal();tell('edit',1)}
 $('#done').onclick=()=>editor.close();editor.onclose=()=>tell('edit',0)
-const ribbon=$('.ribbon');ribbon.title='터치해서 수첩 덮기';ribbon.onclick=()=>toggle()
+const ribbon=$('.ribbon')   // 가름끈 (ribbon.js)
 
 /* ---------- 교사: 오늘, 심방, 마음 ---------- */
 /* 내 마음: 담임교사와 사역교사가 함께 써요 */
@@ -116,9 +116,9 @@ book.style.transform='scale('+scale+') translate('+ (shut?-500:single?-277-side*
 pages.style.clipPath=single?'inset(0 '+(side?0:500)+'px 0 '+(side?500:0)+'px)':'none'
 nav.style.left=(single&&!side?506:1006)+'px';nav.style.zIndex=2
 $('.leather').style.inset=single?'-18px '+(side?'-20px':'480px')+' -18px '+(side?'480px':'-20px'):'-18px -20px'
-$('.ribbon').style.left=91+(single?side*500:0)+'px';$('.pen').style.display=mobile||innerWidth/scale<1340?'none':'';sync3();warmSheets()}
+$('.pen').style.display=mobile||innerWidth/scale<1340?'none':'';sync3();cordSync();warmSheets()}
 function jump(n,r=0){idx=n;side=r;paint()}
-function finish(from=0,to=1){if(!motion)return;let time=performance.now(),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?1:(mobile?780:1060)*Math.abs(to-from)+1
+function finish(from=0,to=1){if(!motion)return;if(to)sfx('page',{v:mobile?.8:1,rate:mobile?1.2:1});else if(from>.02)sfx('lay');let time=performance.now(),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?1:(mobile?780:1060)*Math.abs(to-from)+1
 function frame(now){let u=clamp((now-time)/dur);bend(from+(to-from)*u*u*(3-2*u));if(u<1)return requestAnimationFrame(frame)
 let {root,n,r}=motion;root.remove();motion=null;busy=false;pages.style.transform='';pages.style.opacity='';jump(to?n:idx,to?r:side)}
 requestAnimationFrame(frame)}
@@ -134,7 +134,7 @@ let drag
 /* 맨 앞쪽인지. 휴대폰은 한 쪽씩 보여서, 2쪽에서는 덮지 않고 1쪽으로 돌아가요 */
 const atFront=()=>idx===-1&&(!mobile||!side)
 book.addEventListener('pointerdown',e=>{
- if(busy||drag||e.button||!e.isPrimary||book.classList.contains('closed')||e.target.closest('nav,textarea,select,.ribbon,input'))return
+ if(busy||drag||e.button||!e.isPrimary&&!cord.held||book.classList.contains('closed')||e.target.closest('nav,textarea,select,.ribbon,input'))return
  const rect=pages.getBoundingClientRect(),x=(e.clientX-rect.left)/scale-(mobile?side*500:0),y=(e.clientY-rect.top)/scale
  if(x< -20||x>(mobile?520:1020)||y< -12||y>PH+12)return
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,lean:clamp(y/PH)*2-1,d:x<(mobile?250:500)?-1:1,t:0,unit:scale,button:e.target.closest('button'),edge:x<56}
@@ -149,7 +149,7 @@ book.addEventListener('pointermove',e=>{
   book.setPointerCapture(h.id)
   if((atFront()&&h.d<0)||(idx===3&&h.d>0&&(!mobile||side))){
    h.cover=prepareCover(false)
-  }else step(h.d,true)
+  }else{step(h.d,true);if(motion)sfx('lift')}
  }
  h.t=clamp(dx*h.d/(h.unit*(mobile?390:800)))
  if(h.cover)h.cover.draw(1-h.t,1,2)
@@ -188,12 +188,20 @@ if(d.week!=null){s.day=d.week;s.month=s.day.slice(0,7);if(idx==1&&(!mobile||side
 if(d.go==1&&d.task!=null){s.day=VM.sun;s.month=s.day.slice(0,7)}
 if(d.go==-1)return go(-1,1);if(d.go!=null)return go(+d.go,mobile&&(d.go==1||d.go==2)?1:0)
 if(b.id=='cover'){const i=cpHit(e);if(i<0||busy)return toggle();cpAt=i;return editCoverPics()}}
+/* 표지를 여닫는 소리: 끈이 풀리고 표지가 넘어가 눕거나, 덮이고 끈이 다시 묶여요 */
+function coverSound(opening,from,commit,reduced,delay,span,cordBack){
+ if(reduced)return sfx(opening===commit?'cover':'shut')
+ if(opening===commit){if(!from)sfx('untie');sfx('cover',{at:Math.max(0,(delay+span*.62)/1000-.66),v:from?.8:1})}
+ else sfx('shut',{at:Math.max(0,span*(from?.45:.86)/1000-.15),v:opening&&from<.2?.45:1})
+ if(cordBack)sfx('tie',{at:(delay+span+160)/1000})
+}
 /* untied: 끈이 풀린 정도. 끈을 조금만 풀다 놓으면 그만큼에서 다시 묶어요 */
 function settleCover(ctrl,from=0,commit=true,untied=1){
  const {opening,draw,complete,reduced}=ctrl
  const distance=commit?1-from:from
  const delay=opening&&!from?336:0,span=Math.max(1,Math.round((from?890:1360)*Math.pow(distance,.72))),returnCord=opening?!!from&&!commit:commit
  const end=span+delay+(returnCord?460:0)
+ coverSound(opening,from,commit,reduced,delay,span,returnCord)
  let start
  function frame(now){
   start??=now
@@ -243,7 +251,7 @@ function receive(){
  role=ROLES.indexOf(VM.k);idx=-1;side=role?0:1;state={month:VM.today.slice(0,7),day:VM.sun,p:0,ap:0,who:0}
  resetAlbum();resetTeam();resetCrew();resetMates();resetCoverPics();tabs.splice(0,4,...sections());paperCache.clear()
  document.title=VM.title;$('#identity').innerHTML='<span>'+E(VM.title)+' · </span>'+E(VM.owner);$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu()
- loadDeco();panel();dye();coverPhoto();if(!closedNow()){book.classList.add('closed');sync3()}
+ loadDeco();resetMark();panel();dye();coverPhoto();if(!closedNow()){book.classList.add('closed');sync3()}
  paint()
 }
 const clampPages=()=>{if(role)return;const n=Math.max(0,Math.ceil(VM.kids.length/7)-1);state.p=Math.min(state.p,n);state.ap=Math.min(state.ap,n);state.who=Math.min(state.who,Math.max(0,VM.kids.length-1))}

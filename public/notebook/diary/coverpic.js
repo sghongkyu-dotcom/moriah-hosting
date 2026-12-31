@@ -2,7 +2,9 @@
    사진은 이 기기에만 보관하고 서버로 보내지 않아요. 친구는 번호만 적어 두고, 사진은 명단에서 그때그때 가져와요.
    비워 둔 칸에는 단체사진(부장·간사), 내 사진(사역교사), 풍경 그림이 차례로 들어가요. 그리는 곳은 scene.js 의 card */
 let coverPix={spots:[null,null,null,null],film:true,look:true},cpAt=0,cpTurn=0
-const CP_NAME=['큰 사진','작은 사진 1','작은 사진 2','작은 사진 3'],cpShown=()=>[[0,1,2,3],[0,1],[1,2,3]][choice[1]],cpKids=()=>VM.k==='t'?VM.kids:[]
+/* 골드 클립과 지퍼는 사진이 두 장이에요 */
+const pairLook=()=>choice[1]===1||choice[1]===3
+const CP_NAME=['큰 사진','작은 사진 1','작은 사진 2','작은 사진 3'],cpShown=()=>[[0,1,2,3],[0,1],[1,2,3],[0,1]][choice[1]],cpKids=()=>VM.k==='t'?VM.kids:[]
 const cpSrc=s=>!s?'':s.pic||cpKids().find(k=>k.id===s.kid)?.img||'',cpImgs=new Map()
 function resetCoverPics(){coverPix={spots:[null,null,null,null],film:true,look:true};cpAt=cpTurn=0;cpImgs.clear();cpDone.clear()
  try{const o=VM.key&&JSON.parse(localStorage.getItem('tn-diary-cover:'+VM.key));if(!o||!Array.isArray(o.spots))return;coverPix.film=o.film!==false;coverPix.look=o.look!==false
@@ -30,14 +32,14 @@ function cpTone(g,W,H,film){
 /* 고른 사진(또는 단체사진)을 분위기 색감까지 입혀 칸에 그려요. 고른 사진이 없으면 false. 같은 그림은 다시 계산하지 않아요 */
 const cpDone=new Map()
 function cpDraws(g,i,x,y,w,h,at){
- const s=coverPix.spots[i],own=cpImage(i),film=i>0&&coverPix.film&&choice[1]!==1;if(!own&&!groupOnCover())return false
+ const s=coverPix.spots[i],own=cpImage(i),film=i>0&&coverPix.film&&!pairLook();if(!own&&!groupOnCover())return false
  const scale=g.getTransform().a,W=Math.round(w*scale),H=Math.round(h*scale),src=own?own.src:photoSource.src,key=[src.length,src.slice(-60),...(own?[s.x,s.y,s.zoom]:[at,crew.y]),film,coverPix.look].join(),spot=[i,W,H].join();let c=cpDone.get(spot)
  if(c?.key!==key){const f=surface(W,H);if(!own||!cpCut(f,i,0,0,W,H))cut(f,at,0,0,W,H);if(coverPix.look||film)try{cpTone(f,W,H,film)}catch{}c={key,cv:f.canvas};cpDone.set(spot,c)}
  g.drawImage(c.cv,x,y,w,h);return true}
 const cpFilmTone=(g,x,y,w,h)=>{tone(g,x,y,w,h,'#888','saturation',1);tone(g,x,y,w,h,'#f3e3c6','multiply',.55)}
 const cpMainTone=(g,x,y,w,h)=>{tone(g,x,y,w,h,'#a08a68','saturation',.3);tone(g,x,y,w,h,'#ffeccb','multiply',.5)}
-const cpSpotAt=i=>i===0||choice[1]===1?groupOnCover()?crew.x/100:.7:(groupOnCover()?[.2,.5,.8]:[.33,.56,.8])[i-1]
-function cpPreview(){for(const c of ops.querySelectorAll('canvas[data-cp]')){const i=+c.dataset.cp,g=c.getContext('2d'),[w,h]=[c.width,c.height],at=cpSpotAt(i);g.clearRect(0,0,w,h);if(cpDraws(g,i,0,0,w,h,at))continue;cut(g,at,0,0,w,h);if(!i||choice[1]===1)cpMainTone(g,0,0,w,h);else if(coverPix.film)cpFilmTone(g,0,0,w,h)}}
+const cpSpotAt=i=>i===0||pairLook()?groupOnCover()?crew.x/100:.7:(groupOnCover()?[.2,.5,.8]:[.33,.56,.8])[i-1]
+function cpPreview(){for(const c of ops.querySelectorAll('canvas[data-cp]')){const i=+c.dataset.cp,g=c.getContext('2d'),[w,h]=[c.width,c.height],at=cpSpotAt(i);g.clearRect(0,0,w,h);if(cpDraws(g,i,0,0,w,h,at))continue;cut(g,at,0,0,w,h);if(!i||pairLook())cpMainTone(g,0,0,w,h);else if(coverPix.film)cpFilmTone(g,0,0,w,h)}}
 /* 표지를 누른 자리가 사진의 몇째 칸인지. 사진이 아니면 -1 (키보드로 누르면 수첩을 펼쳐요) */
 function cpHit(e){if(!e.detail||!closedNow())return -1;const [x,y]=kAt(e);for(const f of [...cards].reverse()){const i=f.hit(x,y);if(i>=0)return i}return -1}
 /* 창을 여는 동안 바꾼 것은 저장하기를 눌러야 남아요. cpWas 는 열 때의 모습이고, 저장하지 않고 닫으면 그대로 돌아가요 */
@@ -56,13 +58,13 @@ function editCoverPics(){
  const again=ops.open&&!!$('#cpBody'),top=again?$('#cpBody').scrollTop:0;if(!again)cpWas=JSON.stringify(coverPix)
  const s=coverPix.spots[cpAt],K=cpKids(),kid=s?.kid&&K.find(k=>k.id===s.kid),slide=(k,t,a,b)=>'<label class=cpslide><span>'+t+'</span><input type=range data-cps='+k+' min='+a+' max='+b+' value='+s[k]+'></label>'
  const swap=(id,on,t,d)=>'<label class=cpswitch><span><b>'+t+'</b><small>'+d+'</small></span><input type=checkbox role=switch id='+id+(on?' checked':'')+'></label>'
- modal('표지 사진','<div id=cpBody tabindex=-1><p class=cphelp>바꿀 칸을 누르고 사진을 골라 주세요.</p><div class="cpics n'+choice[1]+'">'+shown.map(i=>'<button type=button data-cpi='+i+' aria-pressed="'+(i===cpAt)+'" aria-label="'+CP_NAME[i]+(coverPix.spots[i]?'':' 비어 있음')+'"><canvas data-cp='+i+' width='+(i?choice[1]===1?270:208:496)+' height='+(i?choice[1]===1?202:228:608)+'></canvas></button>').join('')+'</div>'
+ modal('표지 사진','<div id=cpBody tabindex=-1><p class=cphelp>바꿀 칸을 누르고 사진을 골라 주세요.</p><div class="cpics n'+(pairLook()?1:choice[1])+'">'+shown.map(i=>'<button type=button data-cpi='+i+' aria-pressed="'+(i===cpAt)+'" aria-label="'+CP_NAME[i]+(coverPix.spots[i]?'':' 비어 있음')+'"><canvas data-cp='+i+' width='+(i?pairLook()?270:208:496)+' height='+(i?pairLook()?202:228:608)+'></canvas></button>').join('')+'</div>'
  +(K.length?'<button type=button class=soft id=cpFill>'+(coverPix.spots.some(v=>v?.kid)?'다른 친구들로 바꾸기':'우리 반 사진으로 한 번에 채우기')+'</button>':'')
  +'<section class=cppane><h3>'+CP_NAME[cpAt]+'<small>'+(kid?E(kid.n):s?.pic?'내가 고른 사진':groupOnCover()?E(crewWord()):'기본 그림')+'</small></h3><div class=cpacts><label class="pick cppick">'+(s?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=cpFile></label>'+(s?'<button type=button class=soft id=cpOff>비우기</button>':'')+'</div>'
  +(K.length?'<p class=cphelp>우리 반 친구를 눌러도 들어가요.</p><div class=cpkids>'+K.map(k=>'<button type=button data-cpk="'+E(k.id)+'" aria-pressed="'+(s?.kid===k.id)+'">'+avatar(k.img)+'<small>'+E(k.n)+'</small></button>').join('')+'</div>':'')
  +(s&&cpSrc(s)?slide('zoom','크기',100,300)+slide('x','좌우',0,100)+slide('y','위아래',0,100):'')+'</section>'
  +swap('cpLook',coverPix.look,'색감 자동으로 맞추기','표지처럼 따뜻한 색으로 바꿔요')
- +(choice[1]===1?'':swap('cpFilm',coverPix.film,'작은 사진은 흑백으로','갈색빛 필름 사진처럼 보여요'))
+ +(pairLook()?'':swap('cpFilm',coverPix.film,'작은 사진은 흑백으로','갈색빛 필름 사진처럼 보여요'))
  +'<p class=cphelp>사진은 이 기기에만 보관하고 서버로 보내지 않아요.'+(K.length?' 친구 사진은 대시보드의 우리 반 명단에서 바꿀 수 있어요.':'')+'</p></div><div id=cpFoot></div>')
  cpFoot();$('#cpBody').scrollTop=top;if(!again)$('#cpBody').focus();cpPreview()
  const change=redo=>{if(redo)editCoverPics();else cpFoot();cpDraw()},say=t=>{cpFoot();$('#crewMsg').textContent=t}
