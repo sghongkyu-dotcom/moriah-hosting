@@ -131,3 +131,5 @@ body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:g
 #cpBody{word-break:keep-all}@media(max-height:700px) and (max-width:600px){#cpBody .cpics.n0{grid-template-columns:50% 21%}}
 /* 휴대폰: 음악 재생 창(../music.js)이 처음 자리인 왼쪽 위에 있을 때 위쪽 띠가 비켜 줘요 */
 @media(max-width:760px){body.mus header{left:60px}}
+/* 덮인 수첩은 어느 쪽으로 밀어도 화면이 아니라 표지가 움직여요 */
+#stage:has(#book.closed),#stage:has(#book.turnCover){touch-action:none}
