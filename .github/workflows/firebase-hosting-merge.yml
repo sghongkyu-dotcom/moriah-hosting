@@ -1,17 +1,27 @@
-# GitHub main에 올라가면 Firebase Hosting(sipuna-moriah)에 자동 배포
+# 한 번만 쓰는 정리용. main 에 합치지 않아요: 사이트에 보관할 옛 버전 수를 10개로 줄여요 (배포는 하지 않아요)
 name: Deploy to Firebase Hosting on merge
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 jobs:
-  build_and_deploy:
+  cleanup:
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
-      - uses: actions/checkout@v4
-      - uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SIPUNA_MORIAH }}
-          channelId: live
-          projectId: sipuna-moriah
+      - env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SIPUNA_MORIAH }}
+        run: |
+          cat > /tmp/c.cjs <<'JS'
+          const c = require('crypto'), sa = JSON.parse(process.env.SA), b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Math.floor(Date.now() / 1000);
+          (async () => {
+            const h = b({ alg: 'RS256', typ: 'JWT' }) + '.' + b({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.hosting', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 600 });
+            const jwt = h + '.' + c.createSign('RSA-SHA256').update(h).sign(sa.private_key, 'base64url');
+            const t = await (await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) })).json();
+            if (!t.access_token) { console.log('token', t.error); process.exit(1); }
+            const U = 'https://firebasehosting.googleapis.com/v1beta1/projects/sipuna-moriah/sites/sipuna-moriah/', H = { authorization: 'Bearer ' + t.access_token, 'content-type': 'application/json' };
+            const show = async m => { const r = await fetch(U + 'channels/live', { headers: H }), j = await r.json(); console.log(m, r.status, 'retained', j.retainedReleaseCount, 'live', j.release?.version?.name, j.error?.message || ''); };
+            await show('BEFORE');
+            const r = await fetch(U + 'channels/live?updateMask=retainedReleaseCount', { method: 'PATCH', headers: H, body: JSON.stringify({ retainedReleaseCount: 10 }) }), j = await r.json();
+            console.log('PATCH', r.status, j.retainedReleaseCount, j.error?.message || ''); await show('AFTER'); if (!r.ok) process.exit(1);
+          })();
+          JS
+          node /tmp/c.cjs
