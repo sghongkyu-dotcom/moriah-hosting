@@ -47,7 +47,8 @@ async function route() {
 let frame = null, live = false, data = null, raw, words = { all: {}, k: {} }, sent = '', typing = false, shared = '', busy = Promise.resolve();
 const stop2 = () => { frame?.remove(); frame = null; $('box').hidden = false; };
 function open() {
-  const u = user.uid, { d, k } = sm; data = null; raw = undefined; words = { all: {}, k: {} }; sent = ''; live = typing = false;
+  const u = user.uid, { d, k } = sm; try { localStorage.setItem('mrGift:' + u, '{"done":1}'); } catch (_) {}   // 타운의 선물 상자(gift503.js)를 다시 띄우지 않아요
+  data = null; raw = undefined; words = { all: {}, k: {} }; sent = ''; live = typing = false;
   frame = document.createElement('iframe'); frame.id = 'dy'; frame.title = '모리아수첩'; frame.src = 'diary/index.html'; document.body.append(frame); $('box').hidden = true;
   listen('sd/' + u, (v, e) => { if (e) return; if (data && v === raw) return; raw = v; data = load(v); shared = JSON.stringify(shares(data)); push(); });
   listen(`sw/${d}/all`, v => { words.all = v || {}; push(); }); if (k !== '-') listen(`sw/${d}/${k}`, v => { words.k = v || {}; push(); });

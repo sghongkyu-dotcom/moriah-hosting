@@ -1,5 +1,6 @@
 /* v485: 타운 안에서 교사 수첩 열기. 화면 오른쪽 단추(v490), ☰ 메뉴, 가방에 '교사 수첩'을 보여 주고, 게임 위에 겹쳐서 열어요.
    누가 무엇을 볼 수 있는지는 수첩과 데이터베이스 규칙이 정해요. 여기서는 버튼만 골라 보여 줘요. */
+import { initGift } from './gift503.js?v=503';   // v503: 학생에게 주는 새해 선물 상자
 const ROLES = ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'];
 /* 유년부~고등부 학생에게는 교사 수첩 대신 ‘모리아수첩’(notebook/kid.html)을 보여 줘요 */
 const KIDS = ['유년부', '초등부', '중등부', '고등부'];
@@ -21,15 +22,16 @@ export function initBook({ net, app, ME, ask, busy, tune, rest }) {
 
   const isGoogle = () => { const u = net.auth?.currentUser; return !!u && !u.isAnonymous; };
   let state = '';
+  const gift = initGift({ app, name: () => String(net.name || '').slice(0, 12), uid: () => net.auth?.currentUser?.uid, open });
   const draw = () => {
     const [t, d] = { kid: ['모리아수첩', '말씀과 큐티, 할 일을 적어요'], open: ['교사 수첩', '출결, 심방, 기도를 적고 볼 수 있어요'], wait: ['교사 수첩', '교육위원회의 승인을 기다리고 있어요'], new: ['교사 수첩 신청하기', '신청하고 승인받으면 내 수첩이 열려요'] }[state] || [];
     menu.hidden = bag.hidden = side.hidden = !t; if (!t) return;
     menu.textContent = '📒 ' + t + (state === 'wait' ? ' (승인 대기)' : ''); side.title = d; side.lastChild.textContent = state === 'kid' ? '모리아수첩' : '교사수첩'; box.setAttribute('aria-label', t); bag.innerHTML = `<span>📒</span><div><b>${t}</b><i>${d}</i></div>`;
   };
   async function refresh() {
-    const mine = ROLES.includes(ME.d.role) ? 'new' : ''; let m = null, a = null, k = null;
-    if (net.ok === true && isGoogle()) { const get = p => net.D.get(net.D.ref(net.db, `tn/${p}/${net.auth.currentUser.uid}`)).then(s => s.val(), () => null); [m, a, k] = await Promise.all([get('mem'), get('apply'), get('stu')]); }
-    state = m ? 'open' : k === true || ME.d.role === '학생' ? KIDS.includes(String(ME.d.dept || '').replace(/^교회학교 /, '')) ? 'kid' : '' : a ? 'wait' : mine; draw();
+    const mine = ROLES.includes(ME.d.role) ? 'new' : ''; let m = null, a = null, k = null, sm = null, sa = null;
+    if (net.ok === true && isGoogle()) { const get = p => net.D.get(net.D.ref(net.db, `tn/${p}/${net.auth.currentUser.uid}`)).then(s => s.val(), () => null); [m, a, k, sm, sa] = await Promise.all([get('mem'), get('apply'), get('stu'), get('sm'), get('sa')]); }
+    state = m ? 'open' : k === true || ME.d.role === '학생' ? KIDS.includes(String(ME.d.dept || '').replace(/^교회학교 /, '')) ? 'kid' : '' : a ? 'wait' : mine; draw(); gift.set(state !== 'kid' ? '' : sm ? 'ready' : sa ? '' : 'new');
   }
   async function open() {
     if (!state) return;   // 유년부~고등부가 아닌 학생에게는 열리지 않아요
