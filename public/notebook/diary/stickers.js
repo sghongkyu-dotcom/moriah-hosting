@@ -150,7 +150,7 @@ tray.onclick=e=>{const b=e.target.closest('button');if(!b)return;const {t,c,id}=
 /* ---------- 손가락과 마우스 ---------- */
 let act=null;const touches=new Map(),two=()=>{const [a,b]=[...touches.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y),r:Math.atan2(b.y-a.y,b.x-a.x)*180/pi}}
 addEventListener('pointerdown',e=>{
- if(!decoOn||ops.open)return;const item=e.target.closest?.('#tray [data-id]')
+ if(!decoOn||ops.open||cropBox.open)return;const item=e.target.closest?.('#tray [data-id]')
  if(item){if(shelf!==5&&!busy&&!e.button)act={kind:'new',id:item.dataset.id,x:e.clientX,y:e.clientY,p:e.pointerId};return}
  if(e.target.closest?.('#tray'))return
  e.stopPropagation();if(e.button||busy)return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
@@ -190,7 +190,7 @@ addEventListener('pointerup',letGo,true);addEventListener('pointercancel',letGo,
 /* 꾸미는 동안에는 쪽에 있는 출결 단추나 표지가 눌리지 않아요 */
 addEventListener('click',e=>{if(!decoOn)return;if(skipTap||e.target.closest?.('#stage')){e.stopPropagation();e.preventDefault();return}if(e.target.dataset?.t==='del'&&e.target.closest('#grip'))useTool('del')},true)
 addEventListener('keydown',e=>{
- if(!decoOn||ops.open)return;const a=nowStick(),m={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key]
+ if(!decoOn||ops.open||cropBox.open)return;const a=nowStick(),m={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key]
  if(e.key==='Escape'){if(picked){picked=null;placeGrip();drawTray()}else closeDeco()}
  else if(a&&m)change(()=>{a[1]=edge(a[1]+m[0]);a[2]=edge(a[2]+m[1])})
  else if(a&&(e.key==='Delete'||e.key==='Backspace'))useTool('del')
