@@ -168,3 +168,4 @@ body.overKey,body.overKey *{cursor:grab!important}body.grab,body.grab *{cursor:g
 /* 누르면 골라지는 사진 */
 .entries .scene .fitPhoto{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer}.fitPhoto:focus-visible{outline:3px solid #c58b45;outline-offset:-3px}
 #ops .fitRow{display:flex;margin:0 0 12px}#ops .fitRow button{flex:1;margin:0}
+#atelier .first[hidden]{display:none}

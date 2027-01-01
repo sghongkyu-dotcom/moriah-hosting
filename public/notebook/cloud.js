@@ -12,6 +12,7 @@ import { setup, merge, shown, roomsOf, key as same, MIN, isMin } from './setup.j
 import { calendar } from './cal.js';
 import { leaders } from './care.js';
 import { team as crew } from './team.js';
+import { kidStaff } from './kid-staff.js';
 import { scene, high, layer, pause, flip } from './scene.js';
 import { music } from './music.js';
 import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=488';
@@ -181,7 +182,7 @@ let applied, isAdmin, isTop, older, gotM, gotA, gotT, gotP, gotF, gotS, gotN, no
 /* 학생으로 가입한 계정: 신청서도 체험판도 보여 주지 않아요. stu 가 false 면 최고관리자가 풀어 준 선생님이에요 */
 const isKid = () => stu === true || (stu !== false && prof.kid);
 function kidGate() {
-  demoEnd(); gate(`<h1>선생님만 쓰는 수첩이에요</h1><p class="lead">학생 계정으로는 열 수 없어요. 모리아 타운에서 만나요!</p>${window.parent === window || window.frameElement?.leave ? '<p style="margin-top:20px;text-align:center"><button class="go" data-g="town">모리아 타운으로 가기</button></p>' : ''}<p class="note">선생님인데 학생으로 가입했다면 교육위원회에 말씀해 주세요. 풀어 드리면 신청할 수 있어요.</p><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
+  demoEnd(); gate(`<h1>선생님만 쓰는 수첩이에요</h1><p class="lead">학생 계정으로는 열 수 없어요.</p><p style="margin-top:16px"><button class="log" data-g="kidbook">모리아수첩 열기 (유년부~고등부)</button></p>${window.parent === window || window.frameElement?.leave ? '<p style="margin-top:20px;text-align:center"><button class="go" data-g="town">모리아 타운으로 가기</button></p>' : ''}<p class="note">선생님인데 학생으로 가입했다면 교육위원회에 말씀해 주세요. 풀어 드리면 신청할 수 있어요.</p><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
 }
 /* 최고관리자가 거절한 계정: 거절을 풀 때까지 신청서를 보여 주지 않아요 (규칙도 막아요) */
 function nopeGate() {
@@ -263,6 +264,8 @@ function minister() {
   const view = () => { S.cd = H.cd(); S.my = S.cd && tidyMy(H.my()); show({ S, fresh: !open, ME: { r: 't', n: mem.n }, DEPT: DS[+mem.d[1]], T: [{ n: mem.n + ' 선생님', c: MIN, f: face(uid, mem.f) }], CTX: { save: S => H.save(S), hy: paint } }); open = true; $('fnote').textContent = '적은 글은 나만 볼 수 있어요.'; };
   const H = heart(uid, mem.d, view); again = () => open && view();
 }
+/* 학생의 모리아수첩: 승인, 말씀 보내기, 받은 큐티 (kid-staff.js) */
+const kidBook = refresh => kidStaff({ uid: user.uid, mem, rooms: () => rooms, D, at, listen, refresh });
 function teacher() {
   const { uid } = user, dept = DS[+mem.d[1]], pc = `cls/${mem.d}/${uid}`, pp = 'priv/' + uid; let A, B, C = mem.k ? undefined : [], a, b, ready = false;   // C: 교육위원회가 넣은 우리 반 명단
   start(); setDesign(chosen || 'lake');
@@ -290,7 +293,7 @@ function teacher() {
   listen(pk, v => { pics(Object.fromEntries(vals(v).map(([i, s]) => [i, url(s)]))); if (cur) draw(); });
   // 우리 반 명단 고치기. 교육위원회와 동시에 고쳐도 서로 지우지 않게 지금 명단에서 바꿔요
   const roster = async f => { const t = await D.runTransaction(at(`kids/${mem.d}/${mem.k}`), s => JSON.stringify(f(parse(s) || []))); if (!t.committed) throw new Error('not saved'); };
-  head('', `${dept} ${mem.c}`);
+  head('', `${dept} ${mem.c}`); kidBook(() => cur && view(cur));
   if (mem.k) listen(`kids/${mem.d}/${mem.k}`, (v, e) => { C = e ? null : parse(v) || []; if (!ready || C) got(); });   // 못 읽었을 때(null)는 명단을 건드리지 않아요
   // 내가 방금 저장한 것은 다시 그리지 않아요
   listen(pc, (v, e) => { if (e) return; A = v; if (!ready || (v && v.j !== a)) got(); }); listen(pp, (v, e) => { if (e) return; B = v; if (!ready || (v || '') !== (b || '')) got(); });
@@ -335,6 +338,7 @@ function leader() {
   // 비공개 기록은 선생님마다 따로 있어서 한 분씩 연결해요
   const watch = () => vals(team).forEach(([u]) => { if (on.has(u)) return; on.add(u); listen('priv/' + u, (v, e) => { if (e) on.delete(u); priv[u] = v || ''; build(); }); });
   listen('dept/' + d, (v, e) => { if (e) return; team = v; if (all) watch(); build(); loadFaces(Object.keys(v || {}), build); }); listen('cls/' + d, (v, e) => { if (e) return; docs = v; build(); });
+  kidBook(() => { if (ids.length) build(); });
   listen('pic/' + d, v => { shots = v || {}; build(); });
   listen('rep/' + d, (v, e) => { if (e) return; rep = v; build(); }); if (h || all) listen('tv/' + d, (v, e) => { if (e && h) return; tv = parse(v) || []; build(); });
 }
@@ -458,7 +462,7 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 /* ---------- 누르기 ---------- */
 const ACT = {
   google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { if (applied.x) sure = nameKey(applied.n); applyForm(applied); }, form: () => applyForm(), notme: () => { sure = nameKey(form.n); applyForm(); $('af').requestSubmit(); }, reject, unno,
-  again: () => location.reload(), demo: () => demo(), dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke, unkid, town: () => { const f = window.frameElement; f?.leave ? f.leave() : location.href = '/'; },
+  again: () => location.reload(), kidbook: () => { location.href = 'kid.html'; }, demo: () => demo(), dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke, unkid, town: () => { const f = window.frameElement; f?.leave ? f.leave() : location.href = '/'; },
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
 };

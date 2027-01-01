@@ -16,7 +16,7 @@ let deco={at:0,k:'bear',s:{}},picked=null,past=[],shelf=0,decoTimer=0
 
 /* ---------- 읽고 보관하기 ---------- */
 function readDeco(t){try{const o=JSON.parse(t);if(!o||typeof o.s!=='object')return null;const r={at:+o.at||0,k:KEYS.some(k=>k[0]===o.k)?o.k:'bear',s:{}}
- for(const [k,L] of Object.entries(o.s||{}))if(/^[thcm](c|-?\d:\d(@\d{4}-\d\d)?)$/.test(k)&&Array.isArray(L)){const v=L.filter(a=>Array.isArray(a)&&okStick(a[0])&&a.slice(1,5).every(Number.isFinite)).slice(0,LIMIT);if(v.length)r.s[k]=v}
+ for(const [k,L] of Object.entries(o.s||{}))if(/^[thcms](c|-?\d:\d(@\d{4}-\d\d)?)$/.test(k)&&Array.isArray(L)){const v=L.filter(a=>Array.isArray(a)&&okStick(a[0])&&a.slice(1,5).every(Number.isFinite)).slice(0,LIMIT);if(v.length)r.s[k]=v}
  return r}catch{return null}}
 function loadDeco(){let here=null;try{here=VM.key&&readDeco(localStorage.getItem('tn-diary-deco:'+VM.key))}catch{}
  const far=readDeco(VM.deco);deco=here&&(!far||here.at>far.at)?here:far||{at:0,k:'bear',s:{}};if(here&&deco===here&&(!far||here.at>far.at))tell('deco',JSON.stringify(deco));picked=null;past=[];drawCover();hangKey(deco.k);loadPola()}

@@ -477,6 +477,7 @@
       "room": {
         ".read": "auth != null && (auth.token.firebase.sign_in_provider !== 'anonymous' || auth.token.email != null) && root.child('tn/stu').child(auth.uid).val() !== true && (root.child('profile').child(auth.uid).child('role').val() !== '학생' || root.child('tn/stu').child(auth.uid).val() === false || root.child('tn/mem').child(auth.uid).exists() || root.child('tn/admins').child(auth.uid).val() === true)",
         "$d": {
+          ".read": "$d.matches(/^d[3-6]$/) && auth != null && (auth.token.firebase.sign_in_provider !== 'anonymous' || auth.token.email != null)",
           "$c": {
             ".write": "auth != null && root.child('tn/top').child(auth.uid).val() === true || (auth != null && data.exists() && newData.exists() && newData.child('o').val() === data.child('o').val() && root.child('tn/mem').child(auth.uid).child('d').val() === $d && (root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 's'))",
             ".validate": "$d.matches(/^d[0-9]$/) && $c.matches(/^c[a-z0-9]{6,14}$/) && newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 10 && newData.child('o').isNumber()",
@@ -884,6 +885,143 @@
       },
       "$other": {
         ".validate": false
+      },
+      "sa": {
+        ".read": "auth != null && (root.child('tn/top').child(auth.uid).val() === true || ((root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 's') && query.orderByChild === 'd' && query.equalTo === root.child('tn/mem').child(auth.uid).child('d').val()) || ((root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && query.orderByChild === 'q' && query.equalTo === root.child('tn/mem').child(auth.uid).child('d').val() + '_' + root.child('tn/mem').child(auth.uid).child('k').val()))",
+        ".indexOn": [
+          "d",
+          "q"
+        ],
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "(auth != null && (auth.token.firebase.sign_in_provider !== 'anonymous' || auth.token.email != null) && auth.uid === $uid && newData.exists() && root.child('tn/stu').child(auth.uid).val() !== false && (root.child('tn/stu').child(auth.uid).val() === true || root.child('profile').child(auth.uid).child('role').val() === '학생') && !root.child('tn/mem').child(auth.uid).exists() && !root.child('tn/admins').child(auth.uid).exists() && !root.child('tn/sm').child(auth.uid).exists()) || (auth != null && !newData.exists() && (auth.uid === $uid || root.child('tn/top').child(auth.uid).val() === true || (((root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 's') && data.child('d').val() === root.child('tn/mem').child(auth.uid).child('d').val()) || ((root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && data.child('q').val() === root.child('tn/mem').child(auth.uid).child('d').val() + '_' + root.child('tn/mem').child(auth.uid).child('k').val()))))",
+          ".validate": "newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('d').isString() && newData.child('d').val().matches(/^d[3-6]$/) && newData.child('k').isString() && (newData.child('k').val() === '-' || root.child('tn/room').child(newData.child('d').val()).child(newData.child('k').val()).exists()) && newData.child('q').val() === newData.child('d').val() + '_' + newData.child('k').val() && newData.child('t').val() === now",
+          "n": {
+            ".validate": true
+          },
+          "d": {
+            ".validate": true
+          },
+          "k": {
+            ".validate": true
+          },
+          "q": {
+            ".validate": true
+          },
+          "t": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "sm": {
+        ".read": "auth != null && (root.child('tn/top').child(auth.uid).val() === true || ((root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 's') && query.orderByChild === 'd' && query.equalTo === root.child('tn/mem').child(auth.uid).child('d').val()) || ((root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && query.orderByChild === 'q' && query.equalTo === root.child('tn/mem').child(auth.uid).child('d').val() + '_' + root.child('tn/mem').child(auth.uid).child('k').val()))",
+        ".indexOn": [
+          "d",
+          "q"
+        ],
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && ((!newData.exists() && (root.child('tn/top').child(auth.uid).val() === true || (((root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 's') && data.child('d').val() === root.child('tn/mem').child(auth.uid).child('d').val()) || ((root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && data.child('q').val() === root.child('tn/mem').child(auth.uid).child('d').val() + '_' + root.child('tn/mem').child(auth.uid).child('k').val())))) || (newData.exists() && !data.exists() && root.child('tn/sa').child($uid).exists() && newData.child('n').val() === root.child('tn/sa').child($uid).child('n').val() && newData.child('d').val() === root.child('tn/sa').child($uid).child('d').val() && (((root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 's') && newData.child('d').val() === root.child('tn/mem').child(auth.uid).child('d').val()) || ((root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && newData.child('q').val() === root.child('tn/mem').child(auth.uid).child('d').val() + '_' + root.child('tn/mem').child(auth.uid).child('k').val())) && ((root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 's') || newData.child('k').val() === root.child('tn/sa').child($uid).child('k').val())))",
+          ".validate": "newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('d').isString() && newData.child('d').val().matches(/^d[3-6]$/) && newData.child('k').isString() && (newData.child('k').val() === '-' || root.child('tn/room').child(newData.child('d').val()).child(newData.child('k').val()).exists()) && newData.child('q').val() === newData.child('d').val() + '_' + newData.child('k').val() && newData.child('g').isString() && newData.child('g').val().matches(/^[ya]$/) && newData.child('t').val() === now && !root.child('tn/mem').child($uid).exists() && !root.child('tn/admins').child($uid).exists()",
+          "n": {
+            ".validate": true
+          },
+          "d": {
+            ".validate": true
+          },
+          "k": {
+            ".validate": true
+          },
+          "q": {
+            ".validate": true
+          },
+          "g": {
+            ".validate": true
+          },
+          "t": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "sw": {
+        "$d": {
+          "$k": {
+            ".read": "auth != null && ((root.child('tn/sm').child(auth.uid).child('d').val() === $d && ($k === 'all' || root.child('tn/sm').child(auth.uid).child('k').val() === $k)) || (root.child('tn/mem').child(auth.uid).child('d').val() === $d && (root.child('tn/mem').child(auth.uid).child('r').val().matches(/^[hsp]$/) || ((root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && ($k === 'all' || root.child('tn/mem').child(auth.uid).child('k').val() === $k)))))",
+            "$id": {
+              ".write": "auth != null && ((newData.exists() && !data.exists() && newData.child('w').val() === auth.uid && newData.child('o').val() === root.child('tn/mem').child(auth.uid).child('r').val() && root.child('tn/mem').child(auth.uid).child('d').val() === $d && (root.child('tn/mem').child(auth.uid).child('r').val().matches(/^[hsp]$/) || ((root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && root.child('tn/mem').child(auth.uid).child('k').val() === $k))) || (!newData.exists() && (data.child('w').val() === auth.uid || root.child('tn/top').child(auth.uid).val() === true || (root.child('tn/mem').child(auth.uid).child('r').val() === 'h' && root.child('tn/mem').child(auth.uid).child('d').val() === $d))))",
+              ".validate": "$d.matches(/^d[3-6]$/) && ($k === 'all' || root.child('tn/room').child($d).child($k).exists()) && $id.matches(/^w[a-z0-9]{6,20}$/) && newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('o').isString() && newData.child('c').isString() && newData.child('c').val().matches(/^[wq]$/) && (newData.child('v').exists() || newData.child('m').exists()) && (!newData.child('r').exists() || (newData.child('r').isString() && newData.child('r').val().length >= 1 && newData.child('r').val().length <= 30)) && (!newData.child('v').exists() || (newData.child('v').isString() && newData.child('v').val().length >= 1 && newData.child('v').val().length <= 200)) && (!newData.child('m').exists() || (newData.child('m').isString() && newData.child('m').val().length >= 1 && newData.child('m').val().length <= 120)) && newData.child('t').val() === now",
+              "n": {
+                ".validate": true
+              },
+              "o": {
+                ".validate": true
+              },
+              "w": {
+                ".validate": true
+              },
+              "c": {
+                ".validate": true
+              },
+              "r": {
+                ".validate": true
+              },
+              "v": {
+                ".validate": true
+              },
+              "m": {
+                ".validate": true
+              },
+              "t": {
+                ".validate": true
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      },
+      "sd": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid && root.child('tn/sm').child(auth.uid).exists()",
+          ".write": "(auth != null && auth.uid === $uid && root.child('tn/sm').child(auth.uid).exists() && newData.exists()) || (auth != null && !newData.exists() && (root.child('tn/top').child(auth.uid).val() === true || auth.uid === $uid || (((root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 's') && root.child('tn/sm').child($uid).child('d').val() === root.child('tn/mem').child(auth.uid).child('d').val()) || ((root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && root.child('tn/sm').child($uid).child('q').val() === root.child('tn/mem').child(auth.uid).child('d').val() + '_' + root.child('tn/mem').child(auth.uid).child('k').val()))))",
+          ".validate": "newData.isString() && newData.val().length <= 30000"
+        }
+      },
+      "sq": {
+        "$d": {
+          "$k": {
+            ".read": "auth != null && (root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && root.child('tn/mem').child(auth.uid).child('d').val() === $d && root.child('tn/mem').child(auth.uid).child('k').val() === $k",
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "(auth != null && auth.uid === $uid && root.child('tn/sm').child(auth.uid).exists() && newData.exists() && root.child('tn/sm').child(auth.uid).child('d').val() === $d && root.child('tn/sm').child(auth.uid).child('k').val() === $k && $k !== '-') || (auth != null && !newData.exists() && (root.child('tn/top').child(auth.uid).val() === true || auth.uid === $uid || (((root.child('tn/mem').child(auth.uid).child('r').val() === 'h' || root.child('tn/mem').child(auth.uid).child('r').val() === 's') && root.child('tn/sm').child($uid).child('d').val() === root.child('tn/mem').child(auth.uid).child('d').val()) || ((root.child('tn/mem').child(auth.uid).child('r').val() === 't' && root.child('tn/mem').child(auth.uid).child('k').isString()) && root.child('tn/sm').child($uid).child('q').val() === root.child('tn/mem').child(auth.uid).child('d').val() + '_' + root.child('tn/mem').child(auth.uid).child('k').val()))))",
+              "$id": {
+                ".validate": "$id.matches(/^n[a-z0-9]{1,20}$/) && newData.child('d').isString() && newData.child('d').val().matches(/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/) && newData.child('r').isString() && newData.child('r').val().length >= 1 && newData.child('r').val().length <= 30 && newData.child('f').isString() && newData.child('f').val().length >= 1 && newData.child('f').val().length <= 300 && (!newData.child('a').exists() || (newData.child('a').isString() && newData.child('a').val().length >= 1 && newData.child('a').val().length <= 60))",
+                "d": {
+                  ".validate": true
+                },
+                "r": {
+                  ".validate": true
+                },
+                "f": {
+                  ".validate": true
+                },
+                "a": {
+                  ".validate": true
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          }
+        }
       }
     },
     "nbLog": {

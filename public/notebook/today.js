@@ -5,6 +5,7 @@
 import { $, esc, im, say, draw } from './notebook.js';
 import { warm, reached } from './reward.js';
 import { serve, SHELL, MNAV, MPAGE, ACTS, leave } from './serve.js';
+import { kidTile, openKid } from './kid-staff.js';
 import { feed, feedHugs, openDiary, closeDiary, hook, first, setFirst } from './diary.js';
 
 const two = n => String(n).padStart(2, '0'), key = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }, WD = '일월화수목금토';
@@ -63,7 +64,7 @@ const Y = { ...ACTS,
   send() { keep(); const c = today(), old = c.s; c.s = { f: c.f, m: c.m }; A.save(); say('부장님께 기도를 부탁했어요', () => { c.s = old; A.save(); }); },
   unsend() { const c = today(); delete c.s; A.save(); say('부탁을 거두었어요. 이제 나만 볼 수 있어요'); },
   first() { const d = first() !== 'd'; setFirst(d ? 'd' : ''); draw(); say(d ? '이제 수첩을 열면 3D 다이어리부터 보여요' : '이제 수첩을 열면 대시보드부터 보여요'); },
-  me() { myPhoto?.(); }, book3() { openDiary(); }, allp() { $('allp').click(); }, dz() { $('dzb').click(); }, out() { $('out').click(); }, test() { A.tab('test'); }, town() { const f = window.frameElement; f?.leave ? f.leave() : location.href = '/'; },
+  me() { myPhoto?.(); }, kid() { openKid(); }, book3() { openDiary(); }, allp() { $('allp').click(); }, dz() { $('dzb').click(); }, out() { $('out').click(); }, test() { A.tab('test'); }, town() { const f = window.frameElement; f?.leave ? f.leave() : location.href = '/'; },
 };
 /* 모리아 타운으로 가는 단추. 타운 안에서 열었을 때는 위에 ‘타운으로 돌아가기’가 있고, 체험판에는 넣지 않아요 */
 const town = () => (window.top === window || !!window.frameElement?.leave) && !$('out').hidden;
@@ -83,7 +84,7 @@ export function paint(a) {
   $('ysos').hidden = false; $('yhome').hidden = t !== 'home'; $('yall').hidden = t !== 'all'; $('ymem').hidden = t !== 'mem'; $('yh').hidden = t === 'home';
   $('yh').innerHTML = `${p === 'all' && t !== 'all' ? `<button data-y="all">${i('back')}전체</button>` : ''}<h1>${PAGE[t] || '심방'}</h1><p class="s">${esc(DEPT)} ${esc(T[U.me].c)}</p>`;
   if (t === 'mem') $('ymem').innerHTML = `<div class="card"><div class="yt"><h2>우리 반 친구 ${K.length}명</h2></div><div class="ykl">${K.map(k => `<button data-mem="${k.id}">${im(fk(k))}<span><b>${esc(k.n)}</b><small>${esc([k.b && '생일 ' + k.b, k.pf?.s].filter(Boolean).join(' · ') || '프로필을 적어 주세요')}</small></span></button>`).join('')}</div></div>`;
-  if (t === 'all') $('yall').innerHTML = [['우리 반', [['mem', '우리 반 명단', '프로필과 사진을 넣어요', 235, I.mem], ['les', '공과 준비', '말씀과 준비물을 챙겨요', 85, IC.les], ['tal', '말씀과 달란트', '암송과 달란트를 적어요', 45, IC.tal], ['par', '부모님께 한마디', '보낼 글을 써 두었어요', 335, IC.par]]], ['심방', [['visit', '학생 심방', '만난 이야기를 적어요', 140, IC.visit], ['pray', '기도 수첩', '기도 제목을 모아요', 285, IC.pray], ['safe', '안전 메모', '알레르기와 보호자', 18, IC.safe], ['new', '새 친구 정착', '4주 동안 함께해요', 110, IC.new]]], ['내 수첩', mine()]].map(tiles).join('');
+  if (t === 'all') $('yall').innerHTML = [['우리 반', [['mem', '우리 반 명단', '프로필과 사진을 넣어요', 235, I.mem], ['les', '공과 준비', '말씀과 준비물을 챙겨요', 85, IC.les], ['tal', '말씀과 달란트', '암송과 달란트를 적어요', 45, IC.tal], ['par', '부모님께 한마디', '보낼 글을 써 두었어요', 335, IC.par], ...kidTile()]], ['심방', [['visit', '학생 심방', '만난 이야기를 적어요', 140, IC.visit], ['pray', '기도 수첩', '기도 제목을 모아요', 285, IC.pray], ['safe', '안전 메모', '알레르기와 보호자', 18, IC.safe], ['new', '새 친구 정착', '4주 동안 함께해요', 110, IC.new]]], ['내 수첩', mine()]].map(tiles).join('');
   if (t !== 'home') { $('ya').innerHTML = ''; return; }
 
   band(T[U.me].c, T[U.me].f, T[U.me].n, `${DEPT} 친구 ${K.length}명과 함께해요`);
@@ -127,7 +128,7 @@ function hugAt() { const e = $('yhug'); if (!e || !A?.HT) return; const at = A.U
 function leader({ sun, S, U, T, DEPT, ME, C, L, IC, fk, jo, gap, isNew, nwk, same, any, miss, sec, due, far, wait }) {
   const t = U.h, me = ME.t || '부장님', inn = t === 'team' && has('care'); menu(); hugAt(); if (was !== t) { if (was) scrollTo(0, 0); was = t; }
   $('yh').hidden = t === 'home'; $('yh').innerHTML = `${inn ? `<button data-y="all">${i('back')}전체</button>` : ''}<h1>${PG[t] || ''}</h1><p class="s">${esc(DEPT)}</p>`;
-  if (t === 'all') $('pall').innerHTML = [['우리 부서', [['dept:classes', '반별 출결', '반마다 모인 출결을 봐요', 235, I.mem], ['dept:care', '오래 못 온 친구', '2주 이상 결석했어요', 18, I.bell], ['dept:hnew', '새 친구 정착', '4주 동안 함께해요', 110, IC.new], ...(has('team') ? [['team', '선생님 관리', wait ? `${wait}명이 승인을 기다려요` : '승인하고 반을 맡겨요', 45, I.ok]] : [])]], ['심방과 기도', [...(has('care') ? [['care', '선생님 심방', '선생님과 나눈 이야기예요', 335, I.care]] : []), ['dept:hmemo', '학생 심방 이야기', '선생님들이 적은 기록이에요', 140, IC.visit], ['dept:hpray', '함께 기도해요', '나눈 기도 제목을 모아요', 285, IC.pray], ['dept:hsafe', '안전 메모', '알레르기와 보호자', 85, IC.safe]]], ['내 수첩', mine()]].map(tiles).join('');
+  if (t === 'all') $('pall').innerHTML = [['우리 부서', [['dept:classes', '반별 출결', '반마다 모인 출결을 봐요', 235, I.mem], ['dept:care', '오래 못 온 친구', '2주 이상 결석했어요', 18, I.bell], ['dept:hnew', '새 친구 정착', '4주 동안 함께해요', 110, IC.new], ...(has('team') ? [['team', '선생님 관리', wait ? `${wait}명이 승인을 기다려요` : '승인하고 반을 맡겨요', 45, I.ok]] : []), ...kidTile()]], ['심방과 기도', [...(has('care') ? [['care', '선생님 심방', '선생님과 나눈 이야기예요', 335, I.care]] : []), ['dept:hmemo', '학생 심방 이야기', '선생님들이 적은 기록이에요', 140, IC.visit], ['dept:hpray', '함께 기도해요', '나눈 기도 제목을 모아요', 285, IC.pray], ['dept:hsafe', '안전 메모', '알레르기와 보호자', 85, IC.safe]]], ['내 수첩', mine()]].map(tiles).join('');
   if (t !== 'home') return;
   band(DEPT, ME.f, `${ME.n} ${me}`, T.length ? `선생님 ${T.length}명, 친구 ${S.kids.length}명과 함께해요` : '승인된 선생님을 기다리고 있어요');
   const ok = C.filter((_, k) => S.subs[k]).length;
