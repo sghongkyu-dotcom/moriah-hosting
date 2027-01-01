@@ -270,6 +270,8 @@ function card(parent,x,y,w,h,a,z,kind,spot=0){
  g.textAlign='center';g.fillStyle='#304f58';const t=kind==='note'?'우리 함께, '+VM.group:VM.group;for(let z=kind==='note'?26:22;z>9;z--){g.font=(kind==='note'?z+'px p':'bold '+z+'px h');if(g.measureText(t).width<w-20)break}g.fillText(t,w/2,h-34);g.font='italic 13px Georgia';g.fillText('our year   /   '+VM.year,w/2,h-13)}
  obj.material.map.needsUpdate=true}
  draw.hit=(X,Y)=>{if(!parent.visible)return -1;const p=obj.worldToLocal(new T.Vector3(X,-Y,0));return Math.abs(p.x)>w/2||Math.abs(p.y)>h/2?-1:kind==='strip'?1+Math.min(2,Math.max(0,Math.floor((h/2-p.y)/h*3))):spot}
+ /* 사진 칸이 표지에서 차지하는 자리 (가운데, 크기, 기울기). 이 카드에 없는 칸이면 없음 */
+ draw.box=i=>{if(!parent.visible||(kind==='strip'?i<1:i!==spot))return null;const H=(h-22)/3-9,[W,G,cy]=kind==='strip'?[w-16,H,8+(i-1)*(h-22)/3+H/2]:[w-20,h-74,10+(h-74)/2],p=obj.localToWorld(new T.Vector3(0,h/2-cy,0));return {x:p.x,y:-p.y,w:W,h:G,r:-a*180/pi}}
  return draw
 }
 const cards=[card(sets[0],232,216,268,378,.037,18,'main'),card(sets[0],390,230,120,404,-.045,26,'strip'),card(sets[1],242,224,288,287,.14,22,'note'),card(sets[1],360,337,155,175,-.16,27,'main',1),card(sets[2],184,255,138,418,-.04,20,'strip')]
