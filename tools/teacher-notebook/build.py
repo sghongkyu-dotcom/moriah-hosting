@@ -248,7 +248,7 @@ js=R(js," // 교사\n   $('room')"," // 교사\n if(ME.r==='t'){\n $('room')")
 js=R(js," if(ME.r==='t'){\n $('tt').innerHTML="," $('tt').innerHTML=")
 js=R(js,"'부장님, 간사님과 함께 기도해요.'","'부장님, 간사님, 담당교역자님과 함께 기도해요.'")
 js=R(js,"sec?'간사님':'부장님'","ME.t||(sec?'간사님':'부장님')")
-# 담당교역자(ME.all): 비공개 기록과 교사 심방까지 보기만
+# 담당교역자(ME.all): 비공개 기록까지 보고, 부장처럼 교사 심방을 적어요. 위원회 보고는 부장만 해요
 js=R(js,"담임 선생님만 볼 수 있어요.","담임 선생님과 담당교역자님만 볼 수 있어요.")
 js=R(js,"""'<p class="s">나만 볼 수 있어요.</p>'""","""`<p class="s">${ME.all?'담임 선생님과':'나와'} 담당교역자님만 볼 수 있어요.</p>`""")
 js=R(js,"함께 기도해요.':'나만 볼 수 있어요.'}","함께 기도해요.':'나와 담당교역자님만 볼 수 있어요.'}")
@@ -258,10 +258,13 @@ js=R(js,":p.ok?'<span class=\"tag\">응답받았어요</span>':''}",":(p.s?'':'<
 js=R(js,"S.pr.filter(p=>p.s&&pcl(p)>=0)","S.pr.filter(p=>(p.s||ME.all)&&pcl(p)>=0)")
 js=R(js,"none('함께 나눈 기도 제목이 없어요.');","none('함께 나눈 기도 제목이 없어요.');$('hprs').textContent=ME.all?'선생님이 적은 기도 제목이 모두 보여요.':'선생님이 나누기로 한 기도 제목만 보여요.';")
 js=R(js,"else if(sec)g('head',","else if(ME.all)g('head','담당교역자님은 우리 부서의 모든 기록을 볼 수 있어요','조심스러운 심방과 기도는 다른 분께 전하지 말고 돌봄에만 써 주세요.',[[esc(T[0].c)+' 살펴보기','cls:0']]);\n else if(sec)g('head',")
-js=R(js,"textContent=sec?'우리 부서","textContent=ME.all?'우리 부서의 출결, 심방, 기도, 교사 심방을 모두 볼 수 있어요. 고치거나 보고할 수는 없어요.':sec?'우리 부서")
-js=R(js,"$('ht2').hidden=sec;","$('ht2').hidden=sec&&!ME.all;$('hf').parentNode.hidden=sec;")
+js=R(js,"textContent=sec?'우리 부서","textContent=ME.all?'우리 부서의 출결, 심방, 기도, 교사 심방을 모두 보고, 교사 심방을 적을 수 있어요. 교육위원회 보고는 부장님이 해요.':sec?'우리 부서")
+js=R(js,"$('ht2').hidden=sec;","$('ht2').hidden=sec&&!ME.all;$('hf').parentNode.hidden=sec&&!ME.all;")
 js=R(js,"(sec?'dept':U.h)","(sec&&!ME.all?'dept':U.h)")
-js=R(js,"T[v.k].f,'tv')","T[v.k].f,sec?'':'tv')")
+# 교사 심방은 부장님과 담당교역자님이 함께 적어요. o:'p' 는 담당교역자님이 적은 것이고, 지우는 것은 적은 분만 해요
+js=R(js,"v=>rec(v,T[v.k].n,T[v.k].f,'tv')","v=>rec(v,T[v.k].n+(tvOwn(v)?'':` (${v.o?'담당교역자님':'부장님'} 기록)`),T[v.k].f,tvOwn(v)?'tv':'')")
+js=R(js,"const last=()=>","const tvOwn=v=>ME.all?v.o==='p':ME.r==='h'&&!v.o;\nconst last=()=>")
+js=R(js,"m:$('hm').value.trim()});","m:$('hm').value.trim(),...(ME.all?{o:'p'}:{})});")
 js=R(js,"fk(kid(v.k)),'',1)","fk(kid(v.k)),'',!ME.all)")
 # 캐릭터 그림: 9~20은 수첩용 그림, 나머지는 게임의 캐릭터 그림
 js=R(js,"im=n=>`<img src=\"img/f${n}.webp\" alt=\"\">`;","pic=(k,n)=>n>8&&n<21?`img/${k}${n}.webp`:`../assets/portraits404/${k}${n}.png`,im=n=>`<img src=\"${pic('f',n)}\" alt=\"\">`;")
