@@ -4,6 +4,8 @@
 let coverPix={spots:[null,null,null,null],film:true,look:true},cpAt=0,cpTurn=0
 /* 골드 클립과 지퍼는 사진이 두 장이에요 */
 const pairLook=()=>choice[1]===1||choice[1]===3
+/* 칸의 가로÷세로. scene.js 의 card 가 그리는 칸과 같아야 해요 */
+const cpRatio=i=>pairLook()?i?135/101:268/213:choice[1]===2?122/123:i?104/(382/3-9):248/304
 const CP_NAME=['큰 사진','작은 사진 1','작은 사진 2','작은 사진 3'],cpShown=()=>[[0,1,2,3],[0,1],[1,2,3],[0,1]][choice[1]],cpKids=()=>VM.k==='t'?VM.kids:[]
 const cpSrc=s=>!s?'':s.pic||cpKids().find(k=>k.id===s.kid)?.img||'',cpImgs=new Map()
 function resetCoverPics(){coverPix={spots:[null,null,null,null],film:true,look:true};cpAt=cpTurn=0;cpImgs.clear();cpDone.clear()
@@ -56,13 +58,13 @@ ops.addEventListener('close',()=>{if(!ops.open)cpBack()})
 function editCoverPics(){
  const shown=cpShown();if(!shown.includes(cpAt))cpAt=shown[0]
  const again=ops.open&&!!$('#cpBody'),top=again?$('#cpBody').scrollTop:0;if(!again)cpWas=JSON.stringify(coverPix)
- const s=coverPix.spots[cpAt],K=cpKids(),kid=s?.kid&&K.find(k=>k.id===s.kid),slide=(k,t,a,b)=>'<label class=cpslide><span>'+t+'</span><input type=range data-cps='+k+' min='+a+' max='+b+' value='+s[k]+'></label>'
+ const s=coverPix.spots[cpAt],K=cpKids(),kid=s?.kid&&K.find(k=>k.id===s.kid)
  const swap=(id,on,t,d)=>'<label class=cpswitch><span><b>'+t+'</b><small>'+d+'</small></span><input type=checkbox role=switch id='+id+(on?' checked':'')+'></label>'
- modal('표지 사진','<div id=cpBody tabindex=-1><p class=cphelp>바꿀 칸을 누르고 사진을 골라 주세요.</p><div class="cpics n'+(pairLook()?1:choice[1])+'">'+shown.map(i=>'<button type=button data-cpi='+i+' aria-pressed="'+(i===cpAt)+'" aria-label="'+CP_NAME[i]+(coverPix.spots[i]?'':' 비어 있음')+'"><canvas data-cp='+i+' width='+(i?pairLook()?270:208:496)+' height='+(i?pairLook()?202:228:608)+'></canvas></button>').join('')+'</div>'
+ modal('표지 사진','<div id=cpBody tabindex=-1><p class=cphelp>바꿀 칸을 누르고 사진을 골라 주세요.</p><div class="cpics n'+(pairLook()?1:choice[1])+'">'+shown.map(i=>'<button type=button data-cpi='+i+' aria-pressed="'+(i===cpAt)+'" aria-label="'+CP_NAME[i]+(coverPix.spots[i]?'':' 비어 있음')+'"><canvas data-cp='+i+' width='+(i?pairLook()?270:208:496)+' height='+Math.round((i?pairLook()?270:208:496)/cpRatio(i))+'></canvas></button>').join('')+'</div>'
  +(K.length?'<button type=button class=soft id=cpFill>'+(coverPix.spots.some(v=>v?.kid)?'다른 친구들로 바꾸기':'우리 반 사진으로 한 번에 채우기')+'</button>':'')
  +'<section class=cppane><h3>'+CP_NAME[cpAt]+'<small>'+(kid?E(kid.n):s?.pic?'내가 고른 사진':groupOnCover()?E(crewWord()):'기본 그림')+'</small></h3><div class=cpacts><label class="pick cppick">'+(s?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=cpFile></label>'+(s?'<button type=button class=soft id=cpOff>비우기</button>':'')+'</div>'
  +(K.length?'<p class=cphelp>우리 반 친구를 눌러도 들어가요.</p><div class=cpkids>'+K.map(k=>'<button type=button data-cpk="'+E(k.id)+'" aria-pressed="'+(s?.kid===k.id)+'">'+avatar(k.img)+'<small>'+E(k.n)+'</small></button>').join('')+'</div>':'')
- +(s&&cpSrc(s)?slide('zoom','크기',100,300)+slide('x','좌우',0,100)+slide('y','위아래',0,100):'')+'</section>'
+ +(s&&cpSrc(s)?'<div class=fitRow style="margin:0"><button type=button class=primary id=cpFit>위치·크기 맞추기</button></div>':'')+'</section>'
  +swap('cpLook',coverPix.look,'색감 자동으로 맞추기','표지처럼 따뜻한 색으로 바꿔요')
  +(pairLook()?'':swap('cpFilm',coverPix.film,'작은 사진은 흑백으로','갈색빛 필름 사진처럼 보여요'))
  +'<p class=cphelp>사진은 이 기기에만 보관하고 서버로 보내지 않아요.'+(K.length?' 친구 사진은 대시보드의 우리 반 명단에서 바꿀 수 있어요.':'')+'</p></div><div id=cpFoot></div>')
@@ -70,12 +72,14 @@ function editCoverPics(){
  const change=redo=>{if(redo)editCoverPics();else cpFoot();cpDraw()},say=t=>{cpFoot();$('#crewMsg').textContent=t}
  for(const b of ops.querySelectorAll('[data-cpi]'))b.onclick=()=>{cpAt=+b.dataset.cpi;editCoverPics();ops.querySelector('[data-cpi="'+cpAt+'"]').focus({preventScroll:true})}
  for(const b of ops.querySelectorAll('[data-cpk]'))b.onclick=()=>{const L=ops.querySelector('.cpkids').scrollLeft;coverPix.spots[cpAt]={kid:b.dataset.cpk,x:50,y:50,zoom:100};change(true);ops.querySelector('.cpkids').scrollLeft=L;ops.querySelector('[data-cpk="'+CSS.escape(b.dataset.cpk)+'"]')?.focus({preventScroll:true})}
- for(const el of ops.querySelectorAll('[data-cps]')){el.oninput=()=>{coverPix.spots[cpAt][el.dataset.cps]=+el.value;cpPreview()};el.onchange=()=>change()}
+ /* 명단에서 온 친구 사진은 번호만 적어 두니 돌리거나 뒤집지 않아요 */
+ if($('#cpFit'))$('#cpFit').onclick=async()=>{const was=coverPix,i=cpAt;let v;try{v=await cropPhoto({src:cpSrc(s),x:s.x,y:s.y,zoom:s.zoom,ratio:cpRatio(i),fixed:!s.pic})}catch{return say('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.')}
+  if(!v||coverPix!==was||coverPix.spots[i]!==s||!ops.open||!$('#cpBody'))return;Object.assign(s,v);change(true);$('#cpFit')?.focus({preventScroll:true})}
  /* 진짜 사진이 있는 친구부터 채우고, 다시 누르면 다음 친구들로 넘어가요 */
  if($('#cpFill'))$('#cpFill').onclick=()=>{const real=k=>!/\/img\/f\d+\.webp$/.test(k.img),L=[...K.filter(real),...K.filter(k=>!real(k))];shown.slice(0,L.length).forEach((i,j)=>coverPix.spots[i]={kid:L[(cpTurn+j)%L.length].id,x:50,y:50,zoom:100});cpTurn=(cpTurn+shown.length)%L.length;change(true);$('#cpFill').focus({preventScroll:true})}
  if($('#cpOff'))$('#cpOff').onclick=()=>{coverPix.spots[cpAt]=null;change(true)}
  $('#cpLook').onchange=e=>{coverPix.look=e.target.checked;change()}
  if($('#cpFilm'))$('#cpFilm').onchange=e=>{coverPix.film=e.target.checked;change()}
- $('#cpFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const was=coverPix,i=cpAt;let pic;try{pic=await shrink(f,i?640:1000)}catch{return say('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.')}
-  if(coverPix!==was||!ops.open||!$('#cpBody'))return;coverPix.spots[i]={pic,x:50,y:50,zoom:100};cpAt=i;change(true)}
+ $('#cpFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const was=coverPix,i=cpAt;let pic,v;try{pic=await shrink(f,i?640:1000);v=await cropPhoto({src:pic,ratio:cpRatio(i)})}catch{return say('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.')}
+  if(!v||coverPix!==was||!ops.open||!$('#cpBody'))return;coverPix.spots[i]={pic,...v};cpAt=i;change(true)}
 }

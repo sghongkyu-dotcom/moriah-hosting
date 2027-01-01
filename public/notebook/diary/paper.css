@@ -168,7 +168,7 @@ h1.fit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.management h1{
 .scene.group img{display:block;width:100%;height:100%;margin:0;object-fit:cover;filter:none}
 .entries .photo .crewEdit{position:absolute;right:12px;top:12px;margin:0;padding:7px 10px;font-size:13px;background:#fffbeee6;color:#275342;border-radius:8px;box-shadow:0 1px 4px #30281955}.entries .photo .crewEdit.set{top:auto;bottom:4px;right:7px;padding:4px 9px;font-size:17px;box-shadow:none;background:none}.photo:has(.crewEdit.set) .caption{padding-inline:32px}
 #crewMsg:empty{display:none}#ops #crewMsg{color:#a03c2c;margin:8px 0}
-#ops .crewView{transform:none;margin:14px 0 12px}#ops .crewView:before{display:none}#ops .crewView .scene{height:186px}
+#ops .crewView{transform:none;margin:14px 0 12px}#ops .crewView:before{display:none}#ops .crewView .scene{height:186px}#ops .crewView .scene.group{height:auto;aspect-ratio:var(--fit)}
 #ops .pick{position:relative;display:inline-block;padding:11px 14px;font-size:15px;cursor:pointer;overflow:hidden}#ops .pick input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}#ops .pick:focus-within{outline:3px solid #c58b45}
 #ops input[type=range]{padding:0;border:0;height:30px;accent-color:#275844}#ops .tick{display:flex;align-items:center;gap:8px;margin:4px 0 12px}#ops .tick input{width:20px;height:20px;margin:0;accent-color:#275844}
 /* 사역교사 */
