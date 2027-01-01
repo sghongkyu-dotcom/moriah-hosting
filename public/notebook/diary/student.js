@@ -16,7 +16,7 @@ function student(n){
    pane(now,noteBlock('오늘 할 일'+(L.length?' <small class=cnt>'+(L.length-left)+' / '+L.length+'</small>':''),(L.slice(0,5).map(x=>sTodo(x)).join('')||none('적어 둔 할 일이 없어요.'))+opButton('stodo','＋ 할 일 적기'))+noteBlock('오늘 일정',eventList(E1))+noteBlock('오늘 내 마음',V.mood?'<div class=entry style="justify-content:flex-start">'+face(V.mood.f)+'<div><b>'+feel[V.mood.f]+'</b><small>'+E(V.mood.m)+'</small></div></div>':opButton('open:3','마음 고르기')))]
  }
  if(n===1)return [pane('받은 말씀',V.words.map(sWord).join('')||none('아직 받은 말씀이 없어요.')),
-  pane('나의 큐티',opButton('sqt:','＋ 큐티 적기','primary')+(V.qt.map(q=>'<div class=entry><div><small>'+md(q.d)+(q.s?' · 선생님께 보냈어요':' · 나만 봐요')+'</small><b>'+E(q.r)+'</b><div class=say>'+E(q.f)+'</div>'+(q.a?'<div class="say do">해 볼 일　'+E(q.a)+'</div>':'')+'<div class=acts>'+opButton('sqtedit:'+q.i,'고치기','tiny')+opButton('sshare:'+q.i,q.s?'보낸 것 거두기':'선생님께 보내기','tiny')+opButton('sdel:qt:'+q.i,'지우기','tiny')+'</div></div></div>').join('')||none('말씀을 읽고 마음에 남은 것을<br>한 줄만 적어도 좋아요.')))]
+  pane('나의 큐티',opButton('sqt:','＋ 큐티 적기','primary')+(V.qt.map(q=>'<div class=entry><div><small>'+md(q.d)+(q.s?' · 선생님께 보냈어요':' · 나만 봐요')+'</small><b>'+E(q.r)+'</b><div class=say>'+E(q.f)+'</div>'+(q.a?'<div class="say do">해 볼 일　'+E(q.a)+'</div>':'')+'<div class=acts>'+opButton('sqtedit:'+q.i,'고치기','tiny')+(V.share||q.s?opButton('sshare:'+q.i,q.s?'보낸 것 거두기':'선생님께 보내기','tiny'):'')+opButton('sdel:qt:'+q.i,'지우기','tiny')+'</div></div></div>').join('')||none('말씀을 읽고 마음에 남은 것을<br>한 줄만 적어도 좋아요.')))]
  if(n===2){
   const due=(a,b)=>(a.d||'9').localeCompare(b.d||'9'),open=V.todo.filter(x=>!x.on).sort(due),done=V.todo.filter(x=>x.on),a=iso(V.today,-dow(V.today))
   const day=i=>{const d=iso(a,i),ev=V.ev.filter(e=>e.a<=d&&e.b>=d&&(e.s==='me'||e.s==='all'||e.s===V.mine)),td=V.todo.filter(x=>x.d===d)
@@ -32,8 +32,8 @@ function student(n){
 /* ---------- 적기 ---------- */
 function sQtForm(w,q){
  const from=w&&VM.words.find(x=>x.i===w);q||=from&&VM.qt.find(x=>x.w===w)
- compose(q?'큐티 고치기':'큐티 적기',[['r','text','오늘 말씀',{v:q?.r||from?.r,n:30,h:'예: 시편 119:105'}],['f','area','마음에 남은 것',{v:q?.f,n:300,h:'한 줄만 적어도 좋아요'}],['a','text','오늘 해 볼 일',{v:q?.a,n:60,h:'예: 동생에게 먼저 인사하기'}],['s','check','선생님께도 보여 드릴래요',{v:q?.s}]],'sqt',v=>({...v,i:q?.i,w:q?.w||from?.i||''}),
-  {top:from?.v?'<p class=vs>'+E(from.v)+'</p>':'',foot:'<p><small>고르지 않으면 나만 볼 수 있어요.</small></p>'})
+ compose(q?'큐티 고치기':'큐티 적기',[['r','text','오늘 말씀',{v:q?.r||from?.r,n:30,h:'예: 시편 119:105'}],['f','area','마음에 남은 것',{v:q?.f,n:300,h:'한 줄만 적어도 좋아요'}],['a','text','오늘 해 볼 일',{v:q?.a,n:60,h:'예: 동생에게 먼저 인사하기'}],...(VM.share?[['s','check','담임 선생님께도 보여 드릴래요',{v:q?.s}]]:[])],'sqt',v=>({...v,s:VM.share?v.s:0,i:q?.i,w:q?.w||from?.i||''}),
+  {top:from?.v?'<p class=vs>'+E(from.v)+'</p>':'',foot:'<p><small>'+(VM.share?'고르지 않으면 ':'')+'나만 볼 수 있어요.</small></p>'})
 }
 Object.assign(DOES,{
  stodo:d=>compose('할 일 적기',[['t','text','할 일',{n:40,q:['숙제','성경 읽기','준비물 챙기기','악기 연습']}],['d','date','언제까지인가요? (안 정해도 돼요)',{v:d||VM.today}]],'stodo'),

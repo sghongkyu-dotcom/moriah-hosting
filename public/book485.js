@@ -1,6 +1,8 @@
 /* v485: 타운 안에서 교사 수첩 열기. 화면 오른쪽 단추(v490), ☰ 메뉴, 가방에 '교사 수첩'을 보여 주고, 게임 위에 겹쳐서 열어요.
    누가 무엇을 볼 수 있는지는 수첩과 데이터베이스 규칙이 정해요. 여기서는 버튼만 골라 보여 줘요. */
 const ROLES = ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'];
+/* 유년부~고등부 학생에게는 교사 수첩 대신 ‘모리아수첩’(notebook/kid.html)을 보여 줘요 */
+const KIDS = ['유년부', '초등부', '중등부', '고등부'];
 const $ = id => document.getElementById(id);
 
 export function initBook({ net, app, ME, ask, busy, tune, rest }) {
@@ -14,26 +16,27 @@ export function initBook({ net, app, ME, ask, busy, tune, rest }) {
   const menu = document.createElement('button'); menu.id = 'mBook'; menu.hidden = true; $('mMenu').prepend(menu);
   const bag = document.createElement('button'); bag.id = 'bagBook'; bag.type = 'button'; bag.hidden = true; $('pS_bag').prepend(bag);
   const side = document.createElement('button'); side.id = 'bookBtn'; side.className = 'panel'; side.type = 'button'; side.hidden = true;
-  side.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h11.5v18H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 3v18M12 8h3.5M12 11.5h3.5M3.5 8H6M3.5 12H6M3.5 16H6" stroke-linecap="round"/></svg>교사수첩'; $('hud').append(side);
+  side.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h11.5v18H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 3v18M12 8h3.5M12 11.5h3.5M3.5 8H6M3.5 12H6M3.5 16H6" stroke-linecap="round"/></svg><span>교사수첩</span>'; $('hud').append(side);
   const box = document.createElement('div'); box.id = 'bookP'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '교사 수첩'); box.innerHTML = '<div class="bkT"><button type="button">타운으로 돌아가기</button></div>'; document.body.append(box);
 
   const isGoogle = () => { const u = net.auth?.currentUser; return !!u && !u.isAnonymous; };
   let state = '';
   const draw = () => {
-    const [t, d] = { open: ['교사 수첩', '출결, 심방, 기도를 적고 볼 수 있어요'], wait: ['교사 수첩', '교육위원회의 승인을 기다리고 있어요'], new: ['교사 수첩 신청하기', '신청하고 승인받으면 내 수첩이 열려요'] }[state] || [];
+    const [t, d] = { kid: ['모리아수첩', '말씀과 큐티, 할 일을 적어요'], open: ['교사 수첩', '출결, 심방, 기도를 적고 볼 수 있어요'], wait: ['교사 수첩', '교육위원회의 승인을 기다리고 있어요'], new: ['교사 수첩 신청하기', '신청하고 승인받으면 내 수첩이 열려요'] }[state] || [];
     menu.hidden = bag.hidden = side.hidden = !t; if (!t) return;
-    menu.textContent = '📒 ' + t + (state === 'wait' ? ' (승인 대기)' : ''); side.title = d; bag.innerHTML = `<span>📒</span><div><b>${t}</b><i>${d}</i></div>`;
+    menu.textContent = '📒 ' + t + (state === 'wait' ? ' (승인 대기)' : ''); side.title = d; side.lastChild.textContent = state === 'kid' ? '모리아수첩' : '교사수첩'; box.setAttribute('aria-label', t); bag.innerHTML = `<span>📒</span><div><b>${t}</b><i>${d}</i></div>`;
   };
   async function refresh() {
     const mine = ROLES.includes(ME.d.role) ? 'new' : ''; let m = null, a = null, k = null;
     if (net.ok === true && isGoogle()) { const get = p => net.D.get(net.D.ref(net.db, `tn/${p}/${net.auth.currentUser.uid}`)).then(s => s.val(), () => null); [m, a, k] = await Promise.all([get('mem'), get('apply'), get('stu')]); }
-    state = m ? 'open' : k === true || ME.d.role === '학생' ? '' : a ? 'wait' : mine; draw();
+    state = m ? 'open' : k === true || ME.d.role === '학생' ? KIDS.includes(String(ME.d.dept || '').replace(/^교회학교 /, '')) ? 'kid' : '' : a ? 'wait' : mine; draw();
   }
   async function open() {
-    if (!state) return;   // 학생에게는 열리지 않아요
+    if (!state) return;   // 유년부~고등부가 아닌 학생에게는 열리지 않아요
+    const kid = state === 'kid', nm = kid ? '모리아수첩' : '교사 수첩';
     $('mMenu').classList.remove('open'); if (ME.open) ME.close();
-    if (!isGoogle()) { app.menuOpen = false; if (await ask('교사 수첩은 구글 로그인이 필요해요.\n시작 화면으로 가서 로그인할까요?', { ok: '시작 화면으로', no: '나중에' })) location.reload(); return; }
-    const f = document.createElement('iframe'); f.src = '/notebook/'; f.title = '교사 수첩'; if (busy?.()) f.dataset.cd = '1';   /* v493: 타운에서 CD나 예배 소리가 나는 중이면 수첩 노래는 쉬어요 */ box.append(f); box.classList.add('show'); app.menuOpen = true; box.querySelector('button').focus();
+    if (!isGoogle()) { app.menuOpen = false; if (await ask(nm + '은 구글 로그인이 필요해요.\n시작 화면으로 가서 로그인할까요?', { ok: '시작 화면으로', no: '나중에' })) location.reload(); return; }
+    const f = document.createElement('iframe'); f.src = kid ? '/notebook/kid.html' : '/notebook/'; f.title = nm; if (busy?.()) f.dataset.cd = '1';   /* v493: 타운에서 CD나 예배 소리가 나는 중이면 수첩 노래는 쉬어요 */ box.append(f); box.classList.add('show'); app.menuOpen = true; box.querySelector('button').focus();
   }
   function close() { box.querySelector('iframe')?.remove(); box.classList.remove('show'); app.menuOpen = false; refresh(); }
 
@@ -52,6 +55,7 @@ export function initBook({ net, app, ME, ask, busy, tune, rest }) {
     rest(false);
   });
 
+  addEventListener('message', e => { if (e.data === 'kid-close' && e.origin === location.origin && e.source === box.querySelector('iframe')?.contentWindow) close(); });
   menu.onclick = bag.onclick = side.onclick = open; box.querySelector('button').onclick = close;
   addEventListener('keydown', e => { if (e.code === 'Escape' && !full && box.classList.contains('show')) { e.stopImmediatePropagation(); close(); } }, true);
   $('mMenuBtn').addEventListener('click', refresh);
