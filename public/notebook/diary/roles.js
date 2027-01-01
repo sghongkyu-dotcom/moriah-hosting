@@ -54,7 +54,7 @@ function resetCrew(){crew={pic:'',line:'',x:50,y:50,zoom:100,cover:true}
  if(!/^data:image\/jpeg;base64,[\w+/=]+$/.test(crew.pic))crew.pic=''
  for(const [k,a,b] of [['x',0,100],['y',0,100],['zoom',100,300]])crew[k]=Math.min(b,Math.max(a,crew[k]))||a}
 function keepCrew(){if(!VM.key)return true;try{localStorage.setItem('tn-diary-crew:'+VM.key,JSON.stringify(crew));return true}catch{return false}}
-const crewFrame=fit=>crew.pic?'<div class="scene group"><img draggable=false alt="'+(role===3?'':E(VM.dept)+' ')+crewWord()+'" src="'+crew.pic+'" style="object-position:'+crew.x+'% '+crew.y+'%;transform-origin:'+crew.x+'% '+crew.y+'%;transform:scale('+crew.zoom/100+')">'+(fit?'<button type=button class=fitPhoto data-op=crewfit aria-label="'+crewWord()+' 위치와 크기 맞추기"></button>':'')+'</div>':scenery([VM.body,...(VM.rooms||[]).map(c=>c.body)])
+const crewFrame=fit=>crew.pic?'<div class="scene group"><img draggable=false alt="'+(role===3?'':E(VM.dept)+' ')+crewWord()+'" src="'+crew.pic+'" style="object-position:'+crew.x+'% '+crew.y+'%;transform-origin:'+crew.x+'% '+crew.y+'%;transform:scale('+crew.zoom/100+')">'+(fit?'<button type=button class=fitPhoto data-op=crewfit aria-label="'+crewWord()+' 고르기"></button>':'')+'</div>':scenery([VM.body,...(VM.rooms||[]).map(c=>c.body)])
 const crewPhoto=()=>'<div class=photo>'+crewFrame(true)+'<div class=caption>'+E(crew.line||crewLine())+'</div><button class="crewEdit'+(crew.pic?' set':'')+'" data-op=crew '+(crew.pic?'aria-label="'+crewWord()+' 바꾸기" title="'+crewWord()+' 바꾸기">✎':'>＋ '+crewWord()+' 넣기')+'</button></div>'
 /* 긴 쪽을 1400으로 줄여요. 사진에 든 찍은 곳 같은 정보도 함께 빠져요 */
 async function shrink(file,most=1400){
@@ -63,20 +63,16 @@ async function shrink(file,most=1400){
  g.fillStyle='#fff';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,g.canvas.width,g.canvas.height)
  return g.canvas.toDataURL('image/jpeg',.82)
 }
-/* 첫 장에 놓인 단체사진의 가로÷세로. 아직 사진이 없으면 빈 틀을 잠깐 넣어 재요 */
-function crewRatio(){
- let e=pages.querySelector('.scene.group'),box;if(!e?.clientHeight){const at=[...pages.querySelectorAll('.page')].find(p=>p.clientWidth)?.querySelector('.entries>div');if(at){box=document.createElement('div');box.innerHTML='<div class=photo><div class="scene group"></div></div>'+(mateRole()?'<i class=mates></i>':'');at.append(box);e=box.querySelector('.scene')}}
- const r=e?.clientHeight?e.clientWidth/e.clientHeight:2.6;box?.remove();return Math.round(r*1000)/1000}
-async function fitCrew(){
- const was=crew,inOps=ops.open;let v;try{v=await cropPhoto({src:crew.pic,x:crew.x,y:crew.y,zoom:crew.zoom,ratio:crewRatio()})}catch{return toast('사진을 열지 못했어요. 다시 골라 주세요')}
- if(!v||crew!==was)return;Object.assign(crew,v);const ok=keepCrew(),no='이 기기에 저장할 자리가 부족해서 지금만 보여요. 더 작은 사진을 골라 주세요.';paint();coverPhoto()
- if(inOps&&ops.open){editCrew();$('#crewMsg').textContent=ok?'':no;ops.querySelector('.fitRow button').focus({preventScroll:true})}else if(!ok)toast(no)}
+/* 첫 장의 사진을 그 자리에서 맞춰요 */
+function fitCrew(){
+ const was=crew,at=()=>[...pages.querySelectorAll('.scene.group')].find(e=>e.clientWidth)
+ openFit({src:crew.pic,x:crew.x,y:crew.y,zoom:crew.zoom,box:()=>fitSpot(at()),swap:editCrew,keep:async v=>{if(crew!==was)return;Object.assign(crew,v);const ok=keepCrew();paint();coverPhoto();await at()?.querySelector('img').decode().catch(()=>{});return ok}})}
 function editCrew(){
- modal(role===3?crewWord():E(VM.dept)+' '+crewWord(),'<div class="photo crewView" style="--fit:'+crewRatio()+'">'+crewFrame(true)+'</div>'+(crew.pic?'<div class=fitRow><button type=button class=soft data-op=crewfit>위치·크기 맞추기</button></div>':'')+'<div class=line><label class="primary pick">'+(crew.pic?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=crewFile></label>'+(crew.pic?'<button type=button class=soft id=crewOff>사진 빼기</button>':'')+'</div><p id=crewMsg role=status></p>'+(crew.pic?'<label class=tick><input type=checkbox id=crewCover '+(crew.cover?'checked':'')+'>표지에서 비워 둔 칸에도 넣기</label>':'')+'<label>사진 아래 글<input id=crewLine maxlength=24 value="'+E(crew.line)+'" placeholder="'+E(crewLine())+'"></label><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 다른 기기에서는 다시 골라 주세요.</small></p>')
+ modal(role===3?crewWord():E(VM.dept)+' '+crewWord(),'<div class="photo crewView">'+crewFrame()+'</div>'+(crew.pic?'<div class=fitRow><button type=button class=soft data-op=crewfit>위치·크기 맞추기</button></div>':'')+'<div class=line><label class="primary pick">'+(crew.pic?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=crewFile></label>'+(crew.pic?'<button type=button class=soft id=crewOff>사진 빼기</button>':'')+'</div><p id=crewMsg role=status></p>'+(crew.pic?'<label class=tick><input type=checkbox id=crewCover '+(crew.cover?'checked':'')+'>표지에서 비워 둔 칸에도 넣기</label>':'')+'<label>사진 아래 글<input id=crewLine maxlength=24 value="'+E(crew.line)+'" placeholder="'+E(crewLine())+'"></label><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 다른 기기에서는 다시 골라 주세요.</small></p>')
  const note=t=>{const e=$('#crewMsg');if(e)e.textContent=t}
  const change=(cover=true)=>{note(keepCrew()?'':'이 기기에 저장할 자리가 부족해서 지금만 보여요. 더 작은 사진을 골라 주세요.');paint();if(cover)coverPhoto()}
- $('#crewFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const who=VM.key,was=crew;let pic,v;try{pic=await shrink(f);v=await cropPhoto({src:pic,ratio:crewRatio()})}catch{return note('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.')}
-  if(!v||crew!==was||VM.key!==who||!ops.open)return;Object.assign(crew,{pic,...v});change();const t=$('#crewMsg').textContent;editCrew();$('#crewMsg').textContent=t}
+ $('#crewFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const who=VM.key,was=crew;let pic;try{pic=await shrink(f)}catch{return note('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.')}
+  if(crew!==was||VM.key!==who||!ops.open)return;Object.assign(crew,{pic,x:50,y:50,zoom:100});change();const t=$('#crewMsg').textContent;if(t){editCrew();return note(t)}ops.close();fitCrew()}   // 넣은 사진은 첫 장에서 바로 골라져요
  if($('#crewOff'))$('#crewOff').onclick=()=>{crew.pic='';change();editCrew()}
  if($('#crewCover'))$('#crewCover').onchange=e=>{crew.cover=e.target.checked;change()}
  $('#crewLine').onchange=e=>{crew.line=e.target.value.trim();change(false)}
@@ -154,7 +150,7 @@ const note=t=>{const e=$('#opMsg');if(e){e.textContent=t;e.scrollIntoView({block
 ops.addEventListener('cancel',e=>{e.preventDefault();shut()})
 ops.addEventListener('close',()=>{if(writing){writing=null;tell('edit',0)}})
 /* 휴대폰의 뒤로 가기: 열어 둔 창을 먼저 닫아요 */
-function hold(){if(cropBox.open)cropBox.close();else if(editor.open)editor.close();else if(ops.open)shut()}
+function hold(){if(fit)endFit();else if(editor.open)editor.close();else if(ops.open)shut()}
 /* F: [이름, 종류, 제목, {값 v, 고를 것 o, 최대 n, 보기 h, 바로 넣는 말 q}] */
 function field([k,type,title,x={}]){
  const v=x.v??'',at='name='+k+' id=f_'+k+(x.n?' maxlength='+x.n:'')+(x.h?' placeholder="'+E(x.h)+'"':''),lab=s=>'<label for=f_'+k+'>'+title+'</label>'+s
@@ -220,7 +216,7 @@ async function operate(key){
  }
  if(Object.hasOwn(DOES,cmd)){const [,...a]=key.split(':');return DOES[cmd](...a)}
  if(cmd==='crew')return editCrew()
- if(cmd==='crewfit')return crew.pic?fitCrew():editCrew()
+ if(cmd==='crewfit'){if(ops.open)ops.close();return fitCrew()}
  if(cmd==='mates')return editMates()
  if(cmd==='open')return go(i,0)
  if(cmd==='watch')return go(1,1)

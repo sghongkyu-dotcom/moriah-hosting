@@ -75,10 +75,10 @@ function putDown(){
 /* ---------- 꾸미기 서랍 ---------- */
 const tray=document.createElement('section'),grip=document.createElement('div');tray.id='tray';tray.hidden=grip.hidden=true;tray.setAttribute('aria-label','다이어리 꾸미기');grip.id='grip'
 grip.innerHTML='<button data-t=del aria-label="떼기">✕</button><i data-t=spin title="끌어서 크기와 기울기 바꾸기">⤡</i>';document.body.append(grip,tray)
-const POLA_TOOL=['see','크게 보기']
+const POLA_TOOL=[['fit','사진 맞추기'],['see','크게 보기']]
 const TOOLS=[['small','작게'],['big','크게'],['left','↺','왼쪽으로 돌리기'],['right','↻','오른쪽으로 돌리기'],['flip','맨 위'],['twin','하나 더'],['del','떼기']]
 function drawTray(){
- const shut=closedNow(),L=SHELF[shelf],keys=shelf===5,row=picked?'<div class=tools>'+(isPola(nowStick()?.[0]||'')?[POLA_TOOL,...TOOLS]:TOOLS).map(([k,t,say])=>'<button data-t='+k+(say?' aria-label="'+say+'"':'')+'>'+t+'</button>').join('')+'</div>':'<div class=cats>'+[6,0,1,2,3,4,5].map(i=>'<button data-c='+i+' aria-pressed="'+(i===shelf)+'">'+SHELF[i][0]+'</button>').join('')+'</div>'
+ const shut=closedNow(),L=SHELF[shelf],keys=shelf===5,row=picked?'<div class=tools>'+(isPola(nowStick()?.[0]||'')?[...POLA_TOOL,...TOOLS]:TOOLS).map(([k,t,say])=>'<button data-t='+k+(say?' aria-label="'+say+'"':'')+'>'+t+'</button>').join('')+'</div>':'<div class=cats>'+[6,0,1,2,3,4,5].map(i=>'<button data-c='+i+' aria-pressed="'+(i===shelf)+'">'+SHELF[i][0]+'</button>').join('')+'</div>'
  const was=tray.querySelector('.shelf'),keep=was&&+was.dataset.n===shelf?was.scrollLeft:0,hot=tray.contains(document.activeElement)&&['t','c','id'].map(k=>document.activeElement.dataset[k]!=null&&'[data-'+k+'="'+document.activeElement.dataset[k]+'"]').find(Boolean)
  tray.innerHTML='<div class=bar>'+(shut?'<b>표지 꾸미기</b>':'<button data-t=prev aria-label="앞 장">‹</button><b>'+E($('#label').textContent)+'</b><button data-t=next aria-label="다음 장">›</button>')+'<span>'+(keys?'달고 싶은 키링을 골라 보세요':shelf===6&&!picked?'사진은 이 기기에만 보관해요':picked?'끌어서 옮기고, ⤡ 를 끌면 크기와 기울기가 바뀌어요':'누르거나 끌어다 붙여 보세요')+'</span><button data-t=undo '+(past.length?'':'disabled')+'>되돌리기</button><button data-t=done class=primary>완료</button></div>'+row
  +'<div class=shelf data-n='+shelf+'>'+(shelf===6?polaShelf():'')+(shelf===6?Object.keys(pola.pics).filter(id=>STK[id]&&printing?.id!==id).reverse():L[1]).map(id=>{const k=id.slice(2),name=keys?KEYS.find(v=>v[0]===k)[1]:isPola(id)?E(pola.pics[id].t||'사진'):SAID[id];return '<button data-id="'+id+'" aria-label="'+name+(keys?' 키링':' 붙이기')+'" '+(keys?'aria-pressed="'+(deco.k===k)+'"':'')+'>'+(STK[id]?'<img draggable=false alt="" src="'+stkPic(id)+'">':'<em>'+(k==='gem'?'<i></i>':'∅')+'</em>')+(keys?'<small>'+name+'</small>':'')+'</button>'}).join('')+'</div>'
@@ -105,8 +105,8 @@ function tapStick(e){
 }
 function reopen(h){openDeco();if(!decoOn)return;picked=h;drawTray();fitStage()}
 addEventListener('click',e=>{if(decoOn||e.defaultPrevented||!e.detail||!e.target.closest?.('#stage'))return;const h=tapStick(e);if(!h)return;e.stopPropagation();e.preventDefault();openStick(h)},true)
-/* 사진을 누르면 크게 보고, 스티커를 누르면 꾸미기가 열려요 */
-function openStick(h){const id=deco.s[h.key][h.i][0];if(isPola(id))viewPola(id,h);else reopen(h)}
+/* 폴라로이드도 스티커처럼 바로 골라져서 옮기고 키울 수 있어요. 크게 보기와 사진 맞추기는 서랍에 있어요 */
+const openStick=reopen
 function closeDeco(){if(printing)finishPrint();putDown();act=null;touches.clear();decoOn=false;picked=null;document.body.classList.remove('deco');tray.hidden=grip.hidden=true;sendDeco();fitStage();sync3();warmSheets();(closedNow()?$('#decoCover'):$('#decoOpen'))?.focus({preventScroll:true})}
 
 /* 지금 붙일 수 있는 곳: 닫혀 있으면 표지, 펴 있으면 보이는 쪽 */
@@ -140,6 +140,7 @@ function useTool(t){
  if(t==='flip')change(()=>{L.splice(picked.i,1);L.push(a);picked={key:picked.key,i:L.length-1}})
  if(t==='twin'){if(L.length>=LIMIT)return toast('한 쪽에 '+LIMIT+'장까지 붙일 수 있어요');change(()=>{L.push([a[0],edge(a[1]+60),edge(a[2]+40),a[3],a[4]]);picked={key:picked.key,i:L.length-1}})}
  if(t==='see')return viewPola(a[0])
+ if(t==='fit')return fitPola()
  if(t==='del')sfx('peel');if(t==='del')change(()=>{L.splice(picked.i,1);picked=null})
 }
 const turnTo=r=>Math.round(((r+180)%360+360)%360-180),edge=v=>Math.round(Math.min(1000,Math.max(0,v)))
@@ -150,7 +151,7 @@ tray.onclick=e=>{const b=e.target.closest('button');if(!b)return;const {t,c,id}=
 /* ---------- 손가락과 마우스 ---------- */
 let act=null;const touches=new Map(),two=()=>{const [a,b]=[...touches.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y),r:Math.atan2(b.y-a.y,b.x-a.x)*180/pi}}
 addEventListener('pointerdown',e=>{
- if(!decoOn||ops.open||cropBox.open)return;const item=e.target.closest?.('#tray [data-id]')
+ if(!decoOn||ops.open)return;const item=e.target.closest?.('#tray [data-id]')
  if(item){if(shelf!==5&&!busy&&!e.button)act={kind:'new',id:item.dataset.id,x:e.clientX,y:e.clientY,p:e.pointerId};return}
  if(e.target.closest?.('#tray'))return
  e.stopPropagation();if(e.button||busy)return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY})
@@ -190,7 +191,7 @@ addEventListener('pointerup',letGo,true);addEventListener('pointercancel',letGo,
 /* 꾸미는 동안에는 쪽에 있는 출결 단추나 표지가 눌리지 않아요 */
 addEventListener('click',e=>{if(!decoOn)return;if(skipTap||e.target.closest?.('#stage')){e.stopPropagation();e.preventDefault();return}if(e.target.dataset?.t==='del'&&e.target.closest('#grip'))useTool('del')},true)
 addEventListener('keydown',e=>{
- if(!decoOn||ops.open||cropBox.open)return;const a=nowStick(),m={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key]
+ if(!decoOn||ops.open)return;const a=nowStick(),m={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key]
  if(e.key==='Escape'){if(picked){picked=null;placeGrip();drawTray()}else closeDeco()}
  else if(a&&m)change(()=>{a[1]=edge(a[1]+m[0]);a[2]=edge(a[2]+m[1])})
  else if(a&&(e.key==='Delete'||e.key==='Backspace'))useTool('del')
