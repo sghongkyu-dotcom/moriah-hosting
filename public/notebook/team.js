@@ -7,7 +7,8 @@ const vals = o => Object.entries(o || {}), tidy = s => String(s || '').trim().re
 
 /* X: {d(), rooms(), mem(), ask(), pre(), face(uid, f), save(바꿀 것), link(), rename() 반 이름을 고칠 수 있는지} */
 export function team(X) {
-  let ed = '', picks = {};
+  let ed = '', picks = {}, twice = '';   // twice: 이름이 겹쳐서 한 번 더 물어본 신청
+  const twin = (u, a) => a.x || [...vals(X.mem()), ...vals(X.ask())].some(([v, b]) => v !== u && key(b.n).toLowerCase() === key(a.n).toLowerCase());
   const R = () => roomsOf(X.rooms(), X.d()), T = () => vals(X.mem()).filter(([, a]) => a.r === 't').sort((a, b) => a[1].c.localeCompare(b[1].c, 'ko', { numeric: true }) || a[1].n.localeCompare(b[1].n, 'ko'));
   const boss = (k, not) => T().find(([u, a]) => a.k === k && u !== not), asks = () => vals(X.ask()).filter(([, a]) => a.r === 't').sort((a, b) => a[1].t - b[1].t), hit = a => vals(X.pre()).find(([, p]) => key(p.n) === key(a.n));
   /* 반 고르기: 만들어 둔 반이 있으면 목록에서, 없으면 이름을 적어요 */
@@ -41,7 +42,7 @@ export function team(X) {
   function lists() {
     names();
     const A = asks(), P = vals(X.pre()).sort((a, b) => a[1].n.localeCompare(b[1].n, 'ko')), other = vals(X.ask()).length - A.length, sf = document.activeElement?.closest?.('#tma') ? document.activeElement.dataset : null;
-    $('tma').innerHTML = (A.map(([u, a]) => { const p = hit(a), v = picks[u] || (p ? p[1] : a); return `<div class="tm">${im(X.face(u, a.f))}<div><b>${esc(a.n)}</b> ${p ? '<span class="tag">미리 적어 둔 분</span>' : ''}<p class="s">${isMin(a) ? '사역교사로' : esc(a.c) + ' 담임교사로'} 신청했어요</p><div class="tr">${room(u, v)}<button class="go" data-m="ok:${esc(u)}">승인하기</button></div></div></div>`; }).join('') || '<p class="s" style="padding:12px 0">우리 부서에 새로 신청한 선생님이 없어요.</p>') + (other ? `<p class="note">부장, 간사, 담당교역자로 신청한 ${other}명은 최고관리자가 승인해요.</p>` : '');
+    $('tma').innerHTML = (A.map(([u, a]) => { const p = hit(a), v = picks[u] || (p ? p[1] : a); return `<div class="tm">${im(X.face(u, a.f))}<div><b>${esc(a.n)}</b> ${p ? '<span class="tag">미리 적어 둔 분</span>' : ''}<p class="s">${isMin(a) ? '사역교사로' : esc(a.c) + ' 담임교사로'} 신청했어요</p>${twin(u, a) ? '<p class="note">이름이 같은 계정이 이미 있어요. 같은 분이 다른 계정으로 또 신청했는지 먼저 물어봐 주세요.</p>' : ''}<div class="tr">${room(u, v)}<button class="go" data-m="ok:${esc(u)}">${twice === u ? '다른 분이 맞아요' : '승인하기'}</button></div></div></div>`; }).join('') || '<p class="s" style="padding:12px 0">우리 부서에 새로 신청한 선생님이 없어요.</p>') + (other ? `<p class="note">부장, 간사, 담당교역자로 신청한 ${other}명은 최고관리자가 승인해요.</p>` : '');
     if (sf?.rc) { const x = $('tma').querySelector(`[data-rc="${sf.rc}"]`); if (x) { x.focus(); x.setSelectionRange(99, 99); } }
     $('tmp').innerHTML = P.map(([id, p]) => `<div class="tm"><div><b>${esc(p.n)}</b> <span class="tag no">가입 전</span><p class="s">${esc(p.c)}</p></div><button data-m="drop:${id}" aria-label="${esc(p.n)} 지우기">지우기</button></div>`).join('');
     if (!document.activeElement?.closest?.('#tmr')) { const k = $('tmr').querySelector('select')?.value, c = $('tmr').querySelector('input').value; $('tmr').innerHTML = room('new', k === 'm' ? { c: MIN } : k && k !== '-' ? { k } : { c: c || (k === '-' ? ' ' : '') }); }
@@ -52,10 +53,10 @@ export function team(X) {
   const M = {
     link() { X.link(); }, stop() { ed = ''; $('tmt').innerHTML = ''; lists(); }, edit(u) { ed = u; $('tmt').innerHTML = ''; lists(); $('tmen').focus(); },
     async drop(id) { const was = X.pre()[id], p = `pre/${X.d()}/${id}`; if (await run({ [p]: null }, '')) { lists(); say(was.n + ' 선생님을 지웠어요', () => run({ [p]: was }, '되돌렸어요').then(lists)); } },
-    async ok(u) { const a = X.ask()[u], r = got(u); if (!r) return; const p = hit(a), up = { ['mem/' + u]: { n: a.n, r: 't', f: a.f, d: X.d(), ...r }, ['apply/' + u]: null, [`dept/${X.d()}/${u}`]: { n: a.n, c: r.c, f: a.f } }; if (p) up[`pre/${X.d()}/${p[0]}`] = null; if (await run(up, a.n + ' 선생님을 승인했어요')) { delete picks[u]; lists(); } },
+    async ok(u) { const a = X.ask()[u], r = got(u); if (!r) return; if (twin(u, a) && twice !== u) { twice = u; lists(); return say('이름이 같은 계정이 있어요. 다른 분이 맞으면 한 번 더 눌러 주세요'); } twice = ''; const p = hit(a), up = { ['mem/' + u]: { n: a.n, r: 't', f: a.f, d: X.d(), ...r }, ['apply/' + u]: null, [`dept/${X.d()}/${u}`]: { n: a.n, c: r.c, f: a.f } }; if (p) up[`pre/${X.d()}/${p[0]}`] = null; if (await run(up, a.n + ' 선생님을 승인했어요')) { delete picks[u]; lists(); } },
   };
   $('tm').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const [a, v] = b.dataset.m.split(':'); M[a](v); });
   const keep = e => { const { rk, rc } = e.target.dataset; if (rk) { const i = $('tm').querySelector(`[data-rc="${rk}"]`); i.hidden = e.target.value !== '-'; if (!i.hidden) i.focus(); } const id = rk || rc; if (id && id !== 'ed' && id !== 'new') { const s = $('tm').querySelector(`[data-rk="${id}"]`), k = s?.value; picks[id] = k === 'm' ? { c: MIN } : k && k !== '-' ? { k, c: '' } : { c: $('tm').querySelector(`[data-rc="${id}"]`).value || ' ' }; } };
   $('tm').addEventListener('change', keep); $('tm').addEventListener('input', keep);
-  return { waiting: () => asks().length, reset() { ed = ''; picks = {}; shell(); lists(); }, refresh() { if ($('tma')) lists(); }, rooms() { if ($('tma')) lists(); } };
+  return { waiting: () => asks().length, reset() { ed = twice = ''; picks = {}; shell(); lists(); }, refresh() { if ($('tma')) lists(); }, rooms() { if ($('tma')) lists(); } };
 }
