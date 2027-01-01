@@ -2,7 +2,7 @@
 // 같은 재질끼리 한 덩어리로 합쳐서 그려요. 간판 · 포스터는 한 장(2048)에, 벽은 회색 무늬 5장에 색만 입혀 다시 써요.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildInheon500, cornerZ500 } from './inheon500.js?v=500';   // v500: 인헌길 동쪽 (한솔내과 · 인헌연세약국 · 붕어싸롱 · 똥머리 헤어 · 횟집)
+import { buildInheon500, cornerZ500 } from './inheon500.js?v=501';   // v500: 인헌길 동쪽 (한솔내과 · 인헌연세약국 · 붕어싸롱 · 똥머리 헤어 · 횟집)
 
 /* ---------- 자리: 서쪽 끝 O(인헌길 · 초원옥 앞) → 동쪽 끝(시장 앞 네거리). u = 골목을 따라, v = 가로(+남쪽) ---------- */
 const OX = 96, OZ = -52.7, EX = 164, EZ = -26.7, ANG = Math.atan2(EZ - OZ, EX - OX), CA = Math.cos(ANG), SA = Math.sin(ANG), LEN = Math.hypot(EX - OX, EZ - OZ), HALF = 3.2, TOP = .2;
@@ -283,7 +283,7 @@ export function buildAlley440({ g, ext, canvasTex, nightGlow, shop436, plats, fl
   const signM = nightGlow(new THREE.MeshStandardMaterial({ map: at, emissiveMap: at, emissive: '#ffffff', roughness: .55, emissiveIntensity: .02 }), .02, .62);
   const mats = { s: std({}), m: std({ metalness: .75, roughness: .35 }), p: std({ roughness: .25 }), wire: std({ roughness: .7 }), line: std({ roughness: .7 }), wbrick: std({ map: brick }), wtile: std({ map: tile, roughness: .45 }), wpanel: std({ map: panel, roughness: .6 }), wconc: std({ map: conc }), wplain: std({ map: conc }), wdk: std({ map: brick, color: '#5a5c60' }), wmetal: std({ map: metal, roughness: .5, metalness: .3 }), road: std({ map: road, roughness: .95 }), walk: std({ map: walk, roughness: .95 }),
     g: std({ roughness: .1, metalness: .55, envMapIntensity: 1.2 }), gw: nightGlow(std({ roughness: .1, metalness: .5, envMapIntensity: 1.2, emissive: '#ffcf8a', emissiveIntensity: 0 }), 0, .5), e: nightGlow(std({ emissive: '#ffe7bd', emissiveIntensity: .25 }), .25, 2.2), sign: signM, shut: std({ map: at, roughness: .6 }), dec: new THREE.MeshStandardMaterial({ map: dt, transparent: true, depthWrite: false, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2 }) };
-  mats.wplain = mats.wconc; buildInheon500({ K, G, OX, OZ, ANG, SA, CA, HALF, T, V, win, ac, pipe, pot, wall, toL, shop436, ext, plats, floor, nightGlow, std, mats, low }); K.bake(G, mats, ['s', 'm', 'p']);
+  mats.wplain = mats.wconc; buildInheon500({ K, G, OX, OZ, ANG, SA, CA, HALF, T, V, win, ac, pipe, pot, wall, toL, shop436, ext, plats, floor, nightGlow, std, mats, low, tx, spk, streak, rng }); K.bake(G, mats, ['s', 'm', 'p']);
 
   // ── 부딪힘: 기운 건물 줄을 0.4m 폭 세로 띠로 ──
   const zAt = (X, v) => OZ + (X - OX) * SA / CA + v / CA;

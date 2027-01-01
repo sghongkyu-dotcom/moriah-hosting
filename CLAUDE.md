@@ -19,6 +19,6 @@
 - `teacher-notebook/reward-source/`: 달란트 보상 장면(`public/notebook/img/reward/`)을 3D로 빚어 굽는 도구. `pip install bpy` 뒤 이 폴더에서 `python3 gift.py`(출결), `flower.py`(심방), `garden.py`(우리 반 모두), `coins.py`(달란트와 꽃 그림)를 돌리고 `python3 web.py`로 영상을 만들어요. 한 장면에 30분쯤 걸려요. 모습만 볼 때는 `python3 gift.py q 6 84 26`처럼 작게 몇 장만 구워요.
 - `teacher-notebook/tests/`: 수첩과 게임 로그인 시험. Playwright, Firebase 에뮬레이터(인증 9099, 데이터베이스 9000)와 `tests/node_modules/firebase`가 필요해요. `rules.test.cjs`는 `/tmp/fb/emu/rules.json`을 읽으니, 그 자리에 `database.rules.json`을 복사해 두세요.
 - `public/install.js`: 휴대폰으로 들어오면 저절로 뜨는 홈 화면 설치 안내. 타운과 교사 수첩이 함께 써요. 고치면 `public/index.html`과 `build.py`의 `install.js?v=` 번호를 함께 올려 주세요. 타운과 수첩은 앱 하나예요. 수첩에서 설치해도 `public/manifest.webmanifest`의 모리아타운이 설치되니, 수첩 앱을 따로 만들지 마세요. 시험은 `teacher-notebook/tests/install.cjs`(에뮬레이터 없이)예요.
-- `public/inheon500.js`: 초원옥 맞은편(인헌길 동쪽)의 한솔내과·인헌연세약국, 붕어싸롱, 똥머리 헤어, 약국 옆 횟집. 자리는 맨 위 `STREET500`에 모여 있어요. 붕어싸롱은 앞으로 매장으로 키울 곳이라 단층집 안쪽(x 97~102)을 비워 두었어요. 모양을 바꾸면 작은 지도(`assets/minimap440.webp`)도 다시 만들고, 배달 픽업 자리(`job450.js`)도 맞춰 주세요.
+- `public/inheon500.js`: 초원옥 맞은편(인헌길 동쪽)의 한솔내과·인헌연세약국, 붕어싸롱, 똥머리 헤어, 약국 옆 횟집. 자리는 맨 위 `STREET500`에 모여 있어요. 붕어싸롱은 앞으로 매장으로 키울 곳이라 단층집 안쪽(x 97~102)을 비워 두었어요. 유리문 너머로 보이는 매장 모습은 같은 파일의 `salonRoom`이에요(아직 들어갈 수는 없어요). 모양을 바꾸면 작은 지도(`assets/minimap440.webp`)도 다시 만들고, 배달 픽업 자리(`job450.js`)도 맞춰 주세요.
 - `icons/`: 앱 아이콘 원본. 작업 폴더로 `/tmp/ic`를 써요.
 - `lighting331/`: 미리 구운 조명(`public/assets/gi331.bin`)을 만드는 Windows용 도구. 여기로 옮긴 뒤에는 실행해 보지 않았어요.
