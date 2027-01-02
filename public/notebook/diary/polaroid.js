@@ -11,9 +11,9 @@ function keepPola(){if(!VM.key)return true;try{localStorage.setItem('tn-diary-po
 /* 인화지 한 장을 그려요: 살짝 바랜 색, 아래 넓은 여백에 손글씨 */
 async function bakePola(id){
  const p=pola.pics[id],im=new Image();im.src=p.src;await Promise.all([im.decode(),document.fonts.load('38px p',p.t||'사진').catch(()=>{})])
- const g=surface(PW,PH2),S=352,k=S/Math.min(im.naturalWidth,im.naturalHeight),W=S/k
+ const g=surface(PW,PH2),S=352,W=Math.min(im.naturalWidth,im.naturalHeight)*100/(p.zoom||100)
  const paper=g.createLinearGradient(0,0,PW,PH2);paper.addColorStop(0,'#fffef9');paper.addColorStop(1,'#f4efe3');g.fillStyle=paper;g.fillRect(0,0,PW,PH2)
- g.imageSmoothingQuality='high';g.drawImage(im,(im.naturalWidth-W)*p.x/100,(im.naturalHeight-W)*p.x/100,W,W,24,24,S,S)
+ g.imageSmoothingQuality='high';g.drawImage(im,(im.naturalWidth-W)*p.x/100,(im.naturalHeight-W)*p.y/100,W,W,24,24,S,S)
  tone(g,24,24,S,S,'#ffedcf','multiply',.42);tone(g,24,24,S,S,'#27324a','lighten',.38);const v=g.createRadialGradient(200,200,120,200,200,270);v.addColorStop(0,'#0000');v.addColorStop(1,'#1a120a4a');g.fillStyle=v;g.fillRect(24,24,S,S)
  g.strokeStyle='#00000022';g.lineWidth=2;g.strokeRect(24,24,S,S);g.strokeStyle='#d8cfba';g.lineWidth=1;g.strokeRect(.5,.5,PW-1,PH2-1)
  if(p.t){g.fillStyle='#3d3a36';g.textAlign='center';for(let z=42;z>18;z--){g.font=z+'px p';if(g.measureText(p.t).width<S-10)break}g.fillText(p.t,PW/2,438)}
@@ -25,7 +25,7 @@ function loadPola(){
  const job=++polaJob;for(const [id,u] of polaURL){URL.revokeObjectURL(u);delete STK[id];coverPics.delete(id)}polaURL.clear();pola={pics:{}};polaWait={};polaReady=true;if(printing)dropPrint()
  let o=null;try{o=VM.key&&JSON.parse(localStorage.getItem('tn-diary-pola:'+VM.key))}catch{}
  if(!o||typeof o.pics!=='object')return
- for(const [id,p] of Object.entries(o.pics||{}).slice(0,POLA_MAX))if(/^p-\w{1,20}$/.test(id)&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(p?.src))pola.pics[id]={src:p.src,x:Number.isFinite(p.x)?Math.min(100,Math.max(0,p.x)):50,t:String(p.t||'').slice(0,14)}
+ for(const [id,p] of Object.entries(o.pics||{}).slice(0,POLA_MAX))if(/^p-\w{1,20}$/.test(id)&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(p?.src)){const n=(v,a,b,d)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):d,x=n(p.x,0,100,50);pola.pics[id]={src:p.src,x,y:n(p.y,0,100,x),zoom:n(p.zoom,100,300,100),t:String(p.t||'').slice(0,14)}}   // 예전 사진은 y 없이 x 하나로 맞췄어요
  for(const [k,L] of Object.entries(o.s||{}))if(/^[thcm](c|-?\d:\d(@\d{4}-\d\d)?)$/.test(k)&&Array.isArray(L)){const v=L.filter(a=>Array.isArray(a)&&pola.pics[a[0]]&&a.slice(1,5).every(Number.isFinite)).slice(0,LIMIT);if(v.length)polaWait[k]=v}
  if(!polaCount())return;polaReady=false
  Promise.all(Object.keys(pola.pics).map(id=>bakePola(id).then(u=>[id,u],()=>[id,null]))).then(L=>{
@@ -42,9 +42,9 @@ const polaShelf=()=>'<label class=shoot><input type=file accept="image/*" id=pol
 /* ---------- 찍고 인화하기 ---------- */
 async function snapPola(file){
  if(printing)finishPrint();if(polaCount()>=POLA_MAX)return toast('사진은 '+POLA_MAX+'장까지 보관해요. 안 쓰는 사진을 크게 보고 버려 주세요')
- const who=VM.key,job=polaJob;let src;try{src=await shrink(file,560)}catch{return toast('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요')}
+ const who=VM.key,job=polaJob;let src;try{src=await shrink(file,720)}catch{return toast('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요')}
  if(!decoOn||VM.key!==who||job!==polaJob||busy)return
- const id='p-'+Date.now().toString(36);pola.pics[id]={src,x:50,t:''}
+ const id='p-'+Date.now().toString(36);pola.pics[id]={src,x:50,y:50,zoom:100,t:''}
  let url;try{url=await bakePola(id)}catch{delete pola.pics[id];return toast('이 사진은 열 수 없어요. 다른 사진을 골라 주세요')}
  if(!decoOn||job!==polaJob){delete pola.pics[id];return URL.revokeObjectURL(url)}
  setPola(id,url);if(!keepPola()){delete pola.pics[id];delete STK[id];polaURL.delete(id);URL.revokeObjectURL(url);keepPola();return toast('이 기기에 저장할 자리가 부족해요. 안 쓰는 사진을 버리고 다시 해 주세요')}
@@ -79,17 +79,21 @@ function finishPrint(){const o=printing;if(!o)return;printing=null
  if(STK[o.id]&&(deco.s[o.key]||[]).length<LIMIT)change(()=>{(deco.s[o.key]||=[]).push([o.id,o.x,o.y,FIRST(o.id),o.r]);const p=places().some(v=>v.key===o.key);picked=p&&decoOn?{key:o.key,i:deco.s[o.key].length-1}:null});clearPrint(o)}
 function dropPrint(){const o=printing;printing=null;if(o)clearPrint(o)}
 
-/* ---------- 크게 보기 ---------- 글을 적고, 보일 자리를 맞추고, 버릴 수 있어요. from: 쪽에서 눌렀으면 그 스티커 */
-function viewPola(id,from){
+/* 골라 둔 폴라로이드의 사진을 인화지 안에서 맞춰요. 인화지째 옮기고 키우는 것은 stickers.js 예요 */
+function fitPola(){
+ const a=nowStick(),id=a?.[0],p=a&&pola.pics[id];if(!p)return
+ openFit({src:p.src,x:p.x,y:p.y,zoom:p.zoom,box:()=>{const a=nowStick(),q=a&&places().find(v=>v.key===picked.key);if(!q||a[0]!==id)return null;const b=boxOf(q,a),t=b.r*pi/180,d=b.h*40/PH2;return {x:b.x+Math.sin(t)*d,y:b.y-Math.cos(t)*d,w:b.w*352/PW,h:b.w*352/PW,r:b.r}},
+  keep:async v=>{if(pola.pics[id]!==p)return;p.src=v.pic||p.src;p.x=v.x;p.y=v.y;p.zoom=v.zoom;const ok=keepPola(),job=polaJob,u=await bakePola(id).catch(()=>null);if(!u)return ok;if(job!==polaJob||pola.pics[id]!==p){URL.revokeObjectURL(u);return ok}
+   const im=new Image();im.src=u;await im.decode().catch(()=>{});setPola(id,u);refreshPola();return ok}})}
+/* ---------- 크게 보기 ---------- 글을 적고, 보일 자리를 맞추고, 버릴 수 있어요 */
+function viewPola(id){
  const p=pola.pics[id];if(!p||busy)return;if(printing)finishPrint();let sure=false,seq=0
- modal('폴라로이드','<div class=polaBig><img alt="'+E(p.t||'사진')+'" src="'+polaURL.get(id)+'"></div><label>사진 아래 글<input id=polaText maxlength=14 value="'+E(p.t)+'" placeholder="예) 여름성경학교"></label><label id=polaSlide hidden>보이는 자리<input id=polaX type=range min=0 max=100 value='+p.x+'></label><p id=polaMsg role=status></p><div class=polaActs>'+(from?'<button type=button class=soft id=polaMove>옮기기 · 꾸미기</button>':'')+'<button type=button class=soft id=polaDrop>사진 버리기</button></div><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요.</small></p>')
+ modal('폴라로이드','<div class=polaBig><img alt="'+E(p.t||'사진')+'" src="'+polaURL.get(id)+'"></div><div class=fitRow><button type=button class=soft id=polaFit>위치·크기 맞추기</button></div><label>사진 아래 글<input id=polaText maxlength=14 value="'+E(p.t)+'" placeholder="예) 여름성경학교"></label><p id=polaMsg role=status></p><div class=polaActs><button type=button class=soft id=polaDrop>사진 버리기</button></div><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요.</small></p>')
  ops.classList.add('polaOn');sfx('lift')
- const im=new Image();im.onload=()=>{const e=$('#polaSlide');if(e)e.hidden=Math.abs(im.naturalWidth-im.naturalHeight)<12};im.src=p.src
  const redo=async()=>{const n=++seq,job=polaJob,u=await bakePola(id).catch(()=>null);if(!u)return;if(n!==seq||job!==polaJob||!pola.pics[id])return URL.revokeObjectURL(u);setPola(id,u);const b=ops.querySelector('.polaBig img');if(b)b.src=u;refreshPola()}
  const save=()=>{$('#polaMsg').textContent=keepPola()?'':'이 기기에 저장할 자리가 부족해서 지금만 보여요.'}
  $('#polaText').oninput=e=>{p.t=e.target.value.slice(0,14);redo()};$('#polaText').onchange=()=>{p.t=p.t.trim();save();redo()}
- $('#polaX').oninput=e=>{p.x=+e.target.value;redo()};$('#polaX').onchange=save
- if($('#polaMove'))$('#polaMove').onclick=()=>{ops.close();reopen(from)}
+ $('#polaFit').onclick=()=>{ops.close();fitPola()}
  $('#polaDrop').onclick=()=>{if(!sure){sure=true;$('#polaMsg').textContent='한 번 더 누르면 사진을 지워요. 되돌릴 수 없어요.';return}
   putDown();for(const k in deco.s){deco.s[k]=deco.s[k].filter(a=>a[0]!==id);if(!deco.s[k].length)delete deco.s[k]}past=[];picked=null;delete pola.pics[id];keepPola();ops.close();sfx('peel');refreshPola();coverPics.delete(id);delete STK[id];if(decoOn)drawTray();toast('사진을 버렸어요')}
 }

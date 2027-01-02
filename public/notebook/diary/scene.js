@@ -21,7 +21,7 @@ function fold(v){
 }
 function panel(){
  atelier.classList.toggle('folded',folded)
- atelier.innerHTML='<button id=foldPanel aria-expanded="'+!folded+'" aria-label="꾸미기 창 '+(folded?'보기':'숨기기')+'"><i></i><span>'+(folded?'꾸미기':'숨기기')+'</span></button>'+roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<div class=enter><button id=coverPic>표지 사진</button><button id=decoCover>스티커 · 키링</button><button class=primary id=enter>수첩 펼치기　→</button></div><div class=opts><label class=first><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><label class=first><input type=checkbox id=sfxOn '+(sfxOn?'checked':'')+'>효과음</label></div><div class=sub>대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>가죽 색상과 배경은 이 기기에 보관하고, 스티커와 키링은 다른 기기에서도 보여요.</div>'
+ atelier.innerHTML='<button id=foldPanel aria-expanded="'+!folded+'" aria-label="꾸미기 창 '+(folded?'보기':'숨기기')+'"><i></i><span>'+(folded?'꾸미기':'숨기기')+'</span></button>'+roleMenu()+'<div class=intro><div class=mark>Moriah　/　'+VM.year+'</div><br><h1>'+escapeText(VM.title)+'</h1><small>'+escapeText(VM.owner)+'</small></div>'+options.map((list,i)=>'<section><b>'+['가죽 색상','표지 장식','책상 배경'][i]+'</b><small>'+list[choice[i]]+'</small><div>'+list.map((v,j)=>'<button data-group='+i+' data-item='+j+' title="'+v+'" aria-label="'+v+'" aria-pressed="'+(choice[i]===j)+'" style="'+(i===0?'background-color:'+colors[j]:i===2?'background:'+['#c6ae8d','#661c29 repeating-linear-gradient(90deg,#23050555 0 2px,transparent 2px 4px)','repeating-linear-gradient(45deg,#234937 0 7px,#c19a4c 7px 8px,#1b2d20 8px 17px)','#db4834 repeating-conic-gradient(#fffc 0 25%,#fff3 0 50%) 0 0/16px 16px','#7a2230 repeating-conic-gradient(#fffa 0 25%,#fff3 0 50%) 0 0/20px 20px','#317854 repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 8px)'][j]:'')+'">'+(i===1?v:'')+'</button>').join('')+'</div></section>').join('')+'<div class=enter><button id=coverPic>표지 사진</button><button id=decoCover>스티커 · 키링</button><button class=primary id=enter>수첩 펼치기　→</button></div><div class=opts><label class=first '+(role===4?'hidden':'')+'><input type=checkbox id=firstView '+(VM.first?'checked':'')+'>수첩을 열 때 이 다이어리부터 보기</label><label class=first><input type=checkbox id=sfxOn '+(sfxOn?'checked':'')+'>효과음</label></div><div class=sub>'+(role===4?'':'대시보드에서 적어도, 여기에서 적어도 똑같이 저장돼요.<br>')+'가죽 색상과 배경은 이 기기에 보관하고, 스티커와 키링은 다른 기기에서도 보여요.</div>'
 }
 function rnd(n){return ()=> (n=n*16807%2147483647)/2147483647}
 function surface(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
@@ -270,12 +270,14 @@ function card(parent,x,y,w,h,a,z,kind,spot=0){
  g.textAlign='center';g.fillStyle='#304f58';const t=kind==='note'?'우리 함께, '+VM.group:VM.group;for(let z=kind==='note'?26:22;z>9;z--){g.font=(kind==='note'?z+'px p':'bold '+z+'px h');if(g.measureText(t).width<w-20)break}g.fillText(t,w/2,h-34);g.font='italic 13px Georgia';g.fillText('our year   /   '+VM.year,w/2,h-13)}
  obj.material.map.needsUpdate=true}
  draw.hit=(X,Y)=>{if(!parent.visible)return -1;const p=obj.worldToLocal(new T.Vector3(X,-Y,0));return Math.abs(p.x)>w/2||Math.abs(p.y)>h/2?-1:kind==='strip'?1+Math.min(2,Math.max(0,Math.floor((h/2-p.y)/h*3))):spot}
+ /* 사진 칸이 표지에서 차지하는 자리 (가운데, 크기, 기울기). 이 카드에 없는 칸이면 없음 */
+ draw.box=i=>{if(!parent.visible||(kind==='strip'?i<1:i!==spot))return null;const H=(h-22)/3-9,[W,G,cy]=kind==='strip'?[w-16,H,8+(i-1)*(h-22)/3+H/2]:[w-20,h-74,10+(h-74)/2],p=obj.localToWorld(new T.Vector3(0,h/2-cy,0));return {x:p.x,y:-p.y,w:W,h:G,r:-a*180/pi}}
  return draw
 }
 const cards=[card(sets[0],232,216,268,378,.037,18,'main'),card(sets[0],390,230,120,404,-.045,26,'strip'),card(sets[1],242,224,288,287,.14,22,'note'),card(sets[1],360,337,155,175,-.16,27,'main',1),card(sets[2],184,255,138,418,-.04,20,'strip')]
 const photoSource=new Image();photoSource.onload=()=>{cards.forEach(f=>f());renderSoon()};photoSource.src='../img/th-lake.webp'
 /* 부장·간사가 고른 단체사진은 표지에 끼운 사진에도 넣어요 */
-const lake=photoSource.src,groupOnCover=()=>(role===1||role===3)&&crew.cover&&!!crew.pic
+const lake=photoSource.src,groupOnCover=()=>(role===1||role>2)&&crew.cover&&!!crew.pic
 function coverPhoto(){const src=groupOnCover()?crew.pic:lake;if(photoSource.src===src&&photoSource.complete){cards.forEach(f=>f());renderSoon()}else photoSource.src=src}
 const clip3=group(sets[0],289,16,44)
 clip3.rotation.z=-.028
@@ -346,11 +348,6 @@ window.addEventListener('pointermove',e=>{
  tilt.value.set((e.clientX/innerWidth-.5)*.32,(e.clientY/innerHeight-.5)*.32)
  if(!lightFrame)lightFrame=requestAnimationFrame(()=>{lightFrame=0;if(!busy&&closedNow())render()})
 })
-
-wire(sets[1],[[186,122,30],[188,5,30],[160,-12,30],[135,2,30],[135,154,30],[169,183,30],[205,147,30],[205,-5,30]],5,gold)
-for(let j=0;j<11;j++)ring(sets[2],270+j*12,90+Math.sin(j*pi/10)*99,25,10,2,gold).scale.x=.7
-for(let j=0;j<10;j++){let a=pi*j/5;ball(sets[2],347+Math.sin(a)*40,285+Math.cos(a)*40,24,8,gold)}
-ball(sets[2],347,285,25,28,stone).scale.z=.52
 /* 도톰한 속: 뒤표지의 테, 여러 겹의 종이 옆면, 삐져나온 색인과 끼워 둔 종이. 표지보다 오른쪽 아래로 조금씩 밀려 보여서 두께가 느껴져요 */
 const pad=surface(1240,1580),padFilm=add(scene,new T.PlaneGeometry(620,790),new T.MeshBasicMaterial({map:tex(pad),transparent:true,depthWrite:false,toneMapped:false}),500-20+310,-40+395,24);padFilm.castShadow=padFilm.receiveShadow=false
 const thickShadow=shadePlane(scene,781,347,-3.5,520,690,34,.42,31)

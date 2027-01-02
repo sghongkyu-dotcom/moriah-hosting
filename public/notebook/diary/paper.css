@@ -209,3 +209,10 @@ h1.fit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.management h1{
 .page>.stk{position:absolute;z-index:4;translate:-50% -50%;pointer-events:none;margin:0;max-width:none;zoom:1!important}
 /* 쪽에 붙인 폴라로이드 */
 .page>.stk.pola{box-shadow:0 1px 2px #2a140a55,2px 5px 11px #2a140a4d}
+/* 학생 다이어리 (student.js) */
+.gotword{background:#fffdf3;border:1px solid #d9caa4;border-radius:10px;padding:13px 15px;margin:10px 2px 14px;box-shadow:0 2px 5px #5d3d1c1f}.gotword small{font-size:14px;color:#755d47}.gotword>b{display:block;margin:7px 0 2px;font-size:17px;color:#275342}.gotword p.vs,#ops p.vs{font:25px/1.35 p;color:#302919;margin:4px 0 8px;overflow-wrap:anywhere}.gotword p.say{margin:0 0 4px}
+.tagw{flex:none;background:#edebd9;color:#275342;border-radius:12px;padding:3px 11px;font:bold 13px sans-serif}.entries .tiny.on{background:#275342;color:#fff}.verse small.ref{margin:8px 0 0;text-align:right}.cnt{display:inline!important;font-size:15px;color:#755d47}.do{color:#275342}.entry small.due{flex:none;display:inline}
+.week{display:grid;gap:5px;margin-top:4px}.management .entries .wday{display:flex;align-items:flex-start;gap:12px;width:100%;margin:0;padding:8px 10px;min-height:54px;text-align:left;white-space:normal;background:#fffdf3;border:1px solid #e2d6b8;border-radius:9px;color:#302919}.management .entries .wday.now{border-color:#275342;box-shadow:inset 0 0 0 1px #275342}
+.wday b{flex:none;width:28px;text-align:center}.wday b small{display:block;font-size:14px;font-weight:normal}.wday span{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px;align-self:center}.wday i{font:14px sans-serif;background:#f5e4bb;border-radius:6px;padding:4px 8px;overflow-wrap:anywhere}.wday i.ev{background:#d8e5ee}.wday i.ok{background:#e6e4d6;color:#837a66;text-decoration:line-through}.wday i.no{background:none;color:#806d54}
+.management .entries .moods button{flex:1;margin:0;padding:5px 0;font-size:13px;letter-spacing:-.4px;white-space:nowrap}.wide .management .entries .moods button{font-size:15px}
+.entry .face{flex:none;text-align:center;margin:0}

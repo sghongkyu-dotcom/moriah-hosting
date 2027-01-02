@@ -18,7 +18,7 @@ let PH=654,penRoom=true,decoOn=false   // decoOn: 스티커를 붙이는 중 (st
 let idx=-1,side=1,mobile=false,scale=1,busy=false,timer
 /* ---------- 보여 줄 자료 ---------- VM 은 대시보드(../diary.js)가 권한에 맞게 골라서 보내 준 것이에요. 적은 것은 save()로 대시보드에 보내서 저장하고, 바뀐 자료를 다시 받아요 */
 let state={month:'',day:'',p:0,ap:0,who:0},role=0
-const ROLES=['t','h','c','m'],escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),E=escapeText
+const ROLES=['t','h','c','m','s'],escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),E=escapeText
 const iso=(s,n=0)=>new Date(Date.parse(s)+n*864e5).toISOString().slice(0,10),md=d=>+d.slice(5,7)+'월 '+ +d.slice(8,10)+'일',dow=d=>new Date(d).getUTCDay(),WEEK='일월화수목금토'
 const shiftMonth=(m,n)=>{let d=new Date(m+'-01');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,7)}
 const dayCount=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),dayOf=(m,d)=>m+'-'+String(d).padStart(2,'0')
@@ -194,7 +194,7 @@ if(d.now!=null){s.month=VM.today.slice(0,7);return paint()}
 if(d.week!=null){s.day=d.week;s.month=s.day.slice(0,7);if(idx==1&&(!mobile||side==1))paint();else go(1,1);return}
 if(d.go==1&&d.task!=null){s.day=VM.sun;s.month=s.day.slice(0,7)}
 if(d.go==-1)return go(-1,1);if(d.go!=null)return go(+d.go,mobile&&(d.go==1||d.go==2)?1:0)
-if(b.id=='cover'){const i=cpHit(e);if(i<0||busy)return toggle();cpAt=i;return editCoverPics()}}
+if(b.id=='cover'){const i=cpHit(e);if(i<0||busy)return toggle();return fitCover(i)}}
 /* 표지를 여닫는 소리: 끈이 풀리고 표지가 넘어가 눕거나, 덮이고 끈이 다시 묶여요 */
 function coverSound(opening,from,commit,reduced,delay,span,cordBack){
  if(reduced)return sfx(opening===commit?'cover':'shut')
@@ -254,12 +254,12 @@ $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1)
 onkeydown=e=>{if(ops.open||editor.open||e.target.closest?.('textarea,select,input')||book.classList.contains('closed'))return;if(e.key=='Escape')toggle();if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1)}
 
 /* 새 자료가 오면 다시 그려요. 종이를 넘기거나 창을 열어 둔 동안에는 끝날 때까지 기다려요 */
-const idle=()=>!busy&&!decoOn&&!drag&&!ops.open&&!editor.open&&document.activeElement?.tagName!=='SELECT'
+const idle=()=>!busy&&!decoOn&&!drag&&!ops.open&&!fit&&!editor.open&&document.activeElement?.tagName!=='SELECT'
 function receive(){
  if(late){if(again&&ops.open&&!busy&&!drag&&!writing?.dirty){const f=again,y=ops.scrollTop,hot=document.activeElement?.dataset.op;again=null;VM=late;late=null;paint();f();ops.scrollTop=y;if(hot)ops.querySelector('[data-op="'+CSS.escape(hot)+'"]')?.focus({preventScroll:true});return}if(!ops.open)again=null;if(!idle())return;const was=VM;VM=late;late=null;if(was.k===VM.k&&was.at===VM.at&&was.key===VM.key&&was.sun===VM.sun){clampPages();panel();dye();coverPhoto();return paint()}}
  role=ROLES.indexOf(VM.k);idx=-1;side=role?0:1;state={month:VM.today.slice(0,7),day:VM.sun,p:0,ap:0,who:0}
  resetAlbum();resetTeam();resetCrew();resetMates();resetCoverPics();tabs.splice(0,4,...sections());paperCache.clear()
- document.title=VM.title;$('#identity').innerHTML='<span>'+E(VM.title)+' · </span>'+E(VM.owner);$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu()
+ document.title=VM.title;$('#identity').innerHTML='<span>'+E(VM.title)+' · </span>'+E(VM.owner);$('#cover').ariaLabel=VM.title+' 펼치기';$('header .roles').outerHTML=roleMenu();document.querySelectorAll('[data-home]').forEach(b=>b.textContent=(b.id==='home'?'‹ ':'')+(role===4?'타운으로':'대시보드로'))
  zipReset();loadDeco();resetMark();panel();dye();coverPhoto();if(!closedNow()){book.classList.add('closed');sync3()}
  paint()
 }

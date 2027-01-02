@@ -86,7 +86,7 @@ export function loginMenu({ net, must = false, book }) {
     async bye() { await net.Au.signOut(net.auth); location.reload(); }, outside: openOutside, book() { if (!book?.()) location.href = '/notebook/'; } };
   // 승인된 분께는 '열기', 내 정보에 교회학교나 교육위원회 직분을 적은 분께는 '신청하기'를 보여 줘요
   const look = async () => { const u = user(); if (!isGoogle(u)) return; const get = p => net.D.get(net.D.ref(net.db, p + '/' + u.uid)).then(s => s.val(), () => null), [m, p, k] = await Promise.all([get('tn/mem'), get('profile'), get('tn/stu')]);
-    teacher = m ? 'open' : k === true ? '' : ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원'].includes(p?.role) ? 'new' : ''; draw(); };
+    teacher = m ? 'open' : k === true ? '' : ['담당교역자', '부장', '간사', '교사', '교육위원장', '교육위원', '목사', '강도사', '전도사'].includes(p?.role) ? 'new' : ''; draw(); };
   box.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) act[b.dataset.l](); });
   if (must) enter.hidden = true;
   // v492: 로그인과 교사 수첩 확인이 모두 끝나면 done. 시작 메뉴는 그때 완성된 모습으로 한 번에 나와요 (app.js 의 showMenu)

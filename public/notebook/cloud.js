@@ -12,6 +12,7 @@ import { setup, merge, shown, roomsOf, key as same, MIN, isMin } from './setup.j
 import { calendar } from './cal.js';
 import { leaders } from './care.js';
 import { team as crew } from './team.js';
+import { kidStaff } from './kid-staff.js';
 import { scene, high, layer, pause, flip } from './scene.js';
 import { music } from './music.js';
 import { TALK, INAPP, openOutside, signIn, why, eye } from '../login480.js?v=488';
@@ -29,12 +30,13 @@ const at = p => D.ref(db, 'tn/' + p);
 const bad = new Set(); let online = false;   // bad: 읽지 못한 곳
 const listen = (p, f, q) => { offs.push(D.onValue(q || at(p), s => { bad.delete(p); f(s.val()); }, e => { console.warn(p, e.code); bad.add(p); f(null, e); })); };
 /* 수첩이 오래 안 열릴 때 index.html 의 안내에 붙는 확인 번호. 이름이나 계정은 넣지 않아요 */
-window.tnWhy = () => ({ online, code: [online ? '연결됨' : '연결 안 됨', user ? '로그인됨' : auth ? '로그인 확인 중' : '준비 중', user ? [['회원', gotM], ['위원', gotA], ['관리', gotT], ['신청', gotP], ['정보', gotF], ['학생', gotS]].filter(x => !x[1]).map(x => x[0] + ' 기다림').join(' ') : '', mem ? '역할 ' + mem.r : '', [...bad].map(p => p.split('/')[0] + ' 막힘').join(' ')].filter(Boolean).join(', ') });
+window.tnWhy = () => ({ online, code: [online ? '연결됨' : '연결 안 됨', user ? '로그인됨' : auth ? '로그인 확인 중' : '준비 중', user ? [['회원', gotM], ['위원', gotA], ['관리', gotT], ['신청', gotP], ['정보', gotF], ['학생', gotS], ['거절', gotN]].filter(x => !x[1]).map(x => x[0] + ' 기다림').join(' ') : '', mem ? '역할 ' + mem.r : '', [...bad].map(p => p.split('/')[0] + ' 막힘').join(' ')].filter(Boolean).join(', ') });
 const stop = () => { offs.forEach(f => f()); offs = []; };
 const DS0 = [...DS]; let rooms = {};   // DS0: 처음 부서 이름 (게임의 소속과 같아요), rooms: 교육위원회가 만든 반
 const taken = (d, k) => vals(people).some(([, a]) => a.r === 't' && a.d === d && a.k === k);
 const parse = t => { try { return JSON.parse(t); } catch (_) { return null; } };
 const vals = o => Object.entries(o || {});
+const nameKey = n => same(n).toLowerCase();   // 띄어쓰기와 대소문자가 달라도 같은 이름이에요 (규칙의 tn/nm 과 같아야 해요)
 const G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.200-3.100-.400-4.600H24v9h12.900c-.600 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
 const K = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191600" d="M12 3C6.500 3 2 6.500 2 10.800c0 2.800 1.900 5.200 4.700 6.600l-1 3.700c-.100.400.300.700.600.500l4.400-2.900 1.300.100c5.500 0 10-3.500 10-8S17.500 3 12 3z"/></svg>';
 
@@ -64,7 +66,7 @@ window.addEventListener('message', e => { if (dm && e.source === dm.contentWindo
 /* ---------- 로그인 ---------- */
 function login() {
   if (INAPP) return gate(`<h1>브라우저에서 열어 주세요</h1><p class="lead">${TALK ? '카카오톡' : '이 앱'} 안에서는 로그인이 막혀 있어요.</p>${TALK ? '<button class="log k" data-g="outside">크롬이나 사파리로 열기</button>' : ''}<p class="note">버튼이 안 되면 화면의 메뉴(점 세 개나 공유 버튼)에서 ‘다른 브라우저로 열기’를 눌러 주세요.</p>${TRY}`);
-  gate(`<h1>선생님, 반가워요</h1><p class="lead">로그인하면 내 반 수첩이 열려요.</p><div style="margin-top:22px">${cfg.kakao ? `<button class="log k" data-g="kakao">${K}카카오 로그인</button>` : ''}<button class="log" data-g="google">${G}Google 계정으로 로그인</button></div>${failed ? `<p class="err" role="alert">${failed}</p>` : ''}<p class="note">수첩에는 신청할 때 적은 이름과 부서만 저장해요. 비밀번호는 저희에게 보이지 않아요.</p>${TRY}`, `<div class="fan">${['olive', 'sky', 'cherry'].map(cover).join('')}</div>`);
+  gate(`<h1>선생님, 반가워요</h1><p class="lead">로그인하면 내 반 수첩이 열려요.</p><div style="margin-top:22px">${cfg.kakao ? `<button class="log k" data-g="kakao">${K}카카오 로그인</button>` : ''}<button class="log" data-g="google">${G}Google 계정으로 로그인</button></div>${failed ? `<p class="err" role="alert">${failed}</p>` : ''}<p class="note">수첩에는 신청할 때 적은 이름과 부서, 로그인한 계정의 이메일을 저장해요. 이메일은 최고관리자만 볼 수 있고, 비밀번호는 저희에게 보이지 않아요.</p>${TRY}`, `<div class="fan">${['olive', 'sky', 'cherry'].map(cover).join('')}</div>`);
 }
 async function sign(kind) {
   failed = '';
@@ -98,7 +100,7 @@ function seePhotos(ids, done) {
 const WHO = '보호자께 동의를 받은 사진만 넣어 주세요. 우리 반 선생님과 부서의 부장님, 간사님, 담당교역자님만 볼 수 있어요.';
 const put1 = async (p, v, ok) => { try { await D.set(at(p), v); say(v ? ok : '사진을 지웠어요'); return true; } catch (e) { fail(e); return false; } };
 async function myFace() { const v = await pick({ title: '내 프로필 사진', note: '우리 부서의 부장님, 간사님, 담당교역자님과 교육위원회가 볼 수 있어요.', has: !!photos[user.uid] }); if (v !== undefined) put1('face/' + user.uid, v, '프로필 사진을 바꿨어요'); }
-function photoOn() { listen('face/' + user.uid, (v, e) => { canPic = !e; photos[user.uid] = url(v); onPhoto(canPic ? myFace : null); if (canPic && later.size) { seePhotos([...later], () => {}); later.clear(); } again(); if (mem && 'hs'.includes(mem.r)) tm.refresh(); }); }
+function photoOn() { listen('face/' + user.uid, (v, e) => { canPic = !e; photos[user.uid] = url(v); onPhoto(canPic ? myFace : null); if (canPic && later.size) { seePhotos([...later], () => {}); later.clear(); } again(); if (mem && 'hsp'.includes(mem.r)) tm.refresh(); }); }
 
 /* ---------- 부서 신청 ---------- */
 const chips = (k, list, on) => `<div class="chips">${list.map(([v, n]) => `<button type="button" data-f="${k}:${v}" aria-pressed="${on === v}">${n}</button>`).join('')}</div>`;
@@ -108,7 +110,7 @@ const WORK = {
   m: ['찬양, 간식, 안내처럼 맡은 일로 섬겨요', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'],
   s: ['부서의 모든 반을 함께 살펴요', '<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>'],
   h: ['선생님을 돌보고 부서를 보고해요', '<path d="M12 20s-7-4.300-7-9.500A3.900 3.900 0 0 1 12 8a3.900 3.900 0 0 1 7 2.500C19 15.700 12 20 12 20z"/>'],
-  p: ['부서의 모든 기록을 볼 수 있어요', '<path d="M12 3v18M7 8h10"/>'],
+  p: ['부서의 모든 기록을 보고 선생님을 돌봐요', '<path d="M12 3v18M7 8h10"/>'],
   c: ['부서 통계와 위원회 일정을 함께 봐요', '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4.500"/>'],
 };
 /* 신청서에서만 교사를 담임교사(t)와 사역교사(m)로 나눠 보여 줘요. 저장할 때는 둘 다 t 예요 */
@@ -126,11 +128,26 @@ function applyForm(old) {
     if (form.r !== 'c' && !form.d) return say('부서를 골라 주세요');
     const rm = form.r === 't' && (rooms[form.d] || {})[form.k];
     if (form.r === 't' && !rm && !form.c) return say(RM.length ? '맡은 반을 골라 주세요' : '반 이름을 적어 주세요');
-    const a = { n: form.n, r: form.r === 'm' ? 't' : form.r, f: form.f, t: D.serverTimestamp() }; if (form.r !== 'c') a.d = form.d; if (form.r === 'm') a.c = MIN; if (form.r === 't') a.c = rm ? rm.n : form.c; if (rm) a.k = form.k;
-    try { await D.set(at('apply/' + user.uid), a); if (a.r === 'c' && await claim()) return; form = null; first = true; route(); } catch (_) { say('신청하지 못했어요. 잠시 뒤 다시 눌러 주세요'); }
+    const k = nameKey(form.n), two = await taker(k); if (!form) return; if (two && sure !== k) return twin();
+    const a = { n: form.n, r: form.r === 'm' ? 't' : form.r, f: form.f, t: D.serverTimestamp() }; if (form.r !== 'c') a.d = form.d; if (form.r === 'm') a.c = MIN; if (form.r === 't') a.c = rm ? rm.n : form.c; if (rm) a.k = form.k; if (two) a.x = true;
+    try { const old = applied && nameKey(applied.n); await D.set(at('apply/' + user.uid), a); if (old && old !== k) putName(old, null); putName(k, true); sure = ''; if (a.r === 'c' && await claim()) return; form = null; first = true; route(); } catch (_) { say('신청하지 못했어요. 잠시 뒤 다시 눌러 주세요'); }
   };
 }
-const keep = () => { if ($('an')) form.n = $('an').value.trim(); if ($('ac')) form.c = $('ac').value.trim(); };
+/* 중복 가입 막기: 같은 이름으로 가입했거나 신청한 다른 계정이 있으면 먼저 물어봐요. 이름이 같은 다른 분은 그대로 신청할 수 있어요(x).
+   tn/nm/<이름>/<uid> 에는 이름 말고 아무것도 없어요. 새 규칙을 게시하기 전에는 읽지 못해서 예전처럼 신청돼요 */
+let sure = '', mailed = '';   // sure: ‘다른 사람이에요’를 누른 이름, mailed: 이메일을 적어 둔 계정
+const plain = k => k && !/[.#$/[\]]/.test(k);   // 데이터베이스의 자리 이름으로 쓸 수 있는지
+const taker = async k => { if (!plain(k)) return false; try { return Object.keys((await D.get(at('nm/' + k))).val() || {}).some(u => u !== user.uid); } catch (_) { return false; } };
+const putName = (k, v) => { if (plain(k)) D.set(at(`nm/${k}/${user.uid}`), v).catch(() => {}); };
+function twin() {
+  gate(`<h1>이미 가입한 이름이에요</h1><p class="lead"><b>${esc(form.n)}</b> 이름으로 가입했거나 신청한 다른 계정이 있어요.</p><p class="note">전에 가입한 적이 있다면 그때 쓰던 계정으로 로그인해 주세요. 적어 둔 기록도 그 계정에 있어요.${window.top !== window && !window.frameElement?.leave ? ' 로그아웃은 모리아 타운 시작 화면에서 할 수 있어요.' : ''}</p><div style="margin-top:20px"><button class="log" data-g="out">전에 쓰던 계정으로 로그인</button><button class="log" data-g="notme">이름만 같은 다른 사람이에요</button></div><p style="text-align:center;margin-top:14px"><button data-g="form">신청서로 돌아가기</button></p>`, book(form.n, tag(form), faces[user.uid]));
+}
+/* 가입한 계정의 이메일. 본인이 로그인한 계정의 것만 적을 수 있고, 최고관리자만 읽어요 (tn/mail) */
+async function noteMail() {
+  const u = user; if (mailed === u.uid) return; mailed = u.uid;
+  try { const e = (await u.getIdTokenResult()).claims.email; if (e && user === u) await D.set(at('mail/' + u.uid), e); } catch (_) { mailed = ''; }
+}
+const keep = () => { if ($('an')) form.n = $('an').value.normalize('NFC').trim(); if ($('ac')) form.c = $('ac').value.trim(); };
 const roleText = a => a.r === 'c' ? '교육위원회' : `${DS[+a.d[1]] || '부서'} ${a.r === 't' ? (isMin(a) ? MIN : a.c + ' 담임교사') : ROLE[a.r]}`;
 function waiting(a) {
   gate(`<h1>신청을 보냈어요</h1><p class="lead"><b>${esc(a.n)}</b> · ${esc(roleText(a))}</p><ol class="stp"><li class="ok"><i>✓</i><b>신청을 보냈어요</b></li><li class="on" aria-current="step"><i></i><b>교육위원회가 확인하고 있어요</b></li><li><i></i><b>내 수첩이 열려요</b></li></ol><p class="note">승인되면 이 화면이 저절로 수첩으로 바뀌어요. 창을 닫지 않고 기다려 주세요.</p>${TRY.replace('먼저 써 보고 싶으신가요?', '기다리는 동안 써 볼까요?')}<div class="act" style="justify-content:center;margin-top:16px">${window.parent === window ? '<button data-g="town">모리아 타운으로 가기</button>' : ''}<button data-g="edit">신청 고치기</button><button data-g="out">로그아웃</button></div>${a.r === 'c' ? CLAIM(first) : ''}`, book(a.n, tag(a), faces[user.uid], 1));
@@ -161,21 +178,26 @@ async function claim() {
 
 /* ---------- 역할에 맞는 수첩 열기 ---------- */
 /* isAdmin: 교육위원, isTop: 그중 최고관리자(승인, 권한 거두기, 초기 세팅). 새 규칙을 게시하기 전(older)에는 예전처럼 모든 교육위원이 해요 */
-let applied, isAdmin, isTop, older, gotM, gotA, gotT, gotP, gotF, gotS, stu = null, opened = '';
+let applied, isAdmin, isTop, older, gotM, gotA, gotT, gotP, gotF, gotS, gotN, nope = null, stu = null, opened = '';
 /* 학생으로 가입한 계정: 신청서도 체험판도 보여 주지 않아요. stu 가 false 면 최고관리자가 풀어 준 선생님이에요 */
 const isKid = () => stu === true || (stu !== false && prof.kid);
 function kidGate() {
-  demoEnd(); gate(`<h1>선생님만 쓰는 수첩이에요</h1><p class="lead">학생 계정으로는 열 수 없어요. 모리아 타운에서 만나요!</p>${window.parent === window || window.frameElement?.leave ? '<p style="margin-top:20px;text-align:center"><button class="go" data-g="town">모리아 타운으로 가기</button></p>' : ''}<p class="note">선생님인데 학생으로 가입했다면 교육위원회에 말씀해 주세요. 풀어 드리면 신청할 수 있어요.</p><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
+  demoEnd(); gate(`<h1>선생님만 쓰는 수첩이에요</h1><p class="lead">학생 계정으로는 열 수 없어요.</p><p style="margin-top:16px"><button class="log" data-g="kidbook">모리아수첩 열기 (유년부~고등부)</button></p>${window.parent === window || window.frameElement?.leave ? '<p style="margin-top:20px;text-align:center"><button class="go" data-g="town">모리아 타운으로 가기</button></p>' : ''}<p class="note">선생님인데 학생으로 가입했다면 교육위원회에 말씀해 주세요. 풀어 드리면 신청할 수 있어요.</p><p style="text-align:center;margin-top:14px"><button data-g="out">다른 계정으로 로그인</button></p>`);
+}
+/* 최고관리자가 거절한 계정: 거절을 풀 때까지 신청서를 보여 주지 않아요 (규칙도 막아요) */
+function nopeGate() {
+  demoEnd(); gate(`<h1>신청이 거절됐어요</h1><p class="lead">이름이 같은 다른 계정이 있어서 이 계정으로는 수첩을 열 수 없어요.</p><p class="note">전에 가입한 적이 있다면 그때 쓰던 계정으로 로그인해 주세요. 적어 둔 기록도 그 계정에 있어요. 가입한 적이 없다면 교육위원회에 말씀해 주세요. 풀어 드리면 다시 신청할 수 있어요.</p><div style="margin-top:20px"><button class="log" data-g="out">전에 쓰던 계정으로 로그인</button></div>`);
 }
 function route() {
-  if (!gotM || !gotA || !gotT || !gotP || !gotF || !gotS) return;
-  if (older) isTop = isAdmin;
+  if (!gotM || !gotA || !gotT || !gotP || !gotF || !gotS || !gotN) return;
+  if (older) isTop = isAdmin; if (mem || applied) noteMail();
   const lost = !isAdmin && mem?.r === 'c', key = isAdmin ? 'c' + (isTop ? '!' : '') : mem && !lost ? [mem.r, mem.d, mem.c, mem.k, mem.n, mem.f, DS[+(mem.d || 'd0')[1]]].join('|') : '';
   if (key && key === opened) return;
   if (opened) { opened = ''; if (demoEnd()) history.back(); return enter(); }     // 권한이 바뀌면 처음부터 다시 연결
   if (key) { if (demoEnd()) { history.back(); setTimeout(() => say('승인됐어요. 이제 진짜 내 수첩이에요'), 300); } calOn(); pics({}); again = () => {}; photoOn(); opened = key; form = null; $('dlg').open && $('dlg').close(); return isAdmin ? committee() : mem.r === 't' ? (isMin(mem) ? minister() : teacher()) : leader(); }
   if (lost) return lostSeat();
   if (isKid()) { form = null; return kidGate(); }
+  if (nope) { form = null; return nopeGate(); }
   if (applied && !form) waiting(applied); else applyForm();
 }
 const take = u => { const v = u && !u.isAnonymous ? u : null; if (v && user && v.uid === user.uid) return; user = v; form = null; enter(); };   // 게임 손님(익명)은 로그인 전으로 봐요
@@ -189,16 +211,18 @@ function calOn() {
 }
 function enter() {
   document.body.classList.remove('set'); end();
-  stop(); cal.stop(); mem = applied = null; bad.clear(); isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = gotS = false; stu = null; prof = {}; opened = chosen = ''; photos = {}; asked.clear(); later.clear(); canPic = false; onPhoto(null); pics({});
+  stop(); cal.stop(); mem = applied = null; bad.clear(); isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = gotS = gotN = false; stu = nope = null; prof = {}; opened = chosen = sure = mailed = ''; photos = {}; asked.clear(); later.clear(); canPic = false; onPhoto(null); pics({});
   if (!user) { setDesign(); return login(); }
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
-  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(chosen = v.nb || ''); firstView = v.nv === 'd' ? 'd' : ''; deco = typeof v.ds === 'string' ? v.ds : ''; const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); prof.kid = v.role === '학생'; if (prof.kid) prof.r = undefined; gotF = true; route(); };
+  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(chosen = v.nb || ''); firstView = v.nv === 'd' ? 'd' : ''; deco = typeof v.ds === 'string' ? v.ds : ''; const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (!prof.r && ['목사', '강도사', '전도사'].includes(v.role)) prof = { ...prof, r: 'p' };   // 소속을 직접 적은 교역자는 부서만 고르면 돼요
+    if (prof.r && v.n) prof.n = String(v.n); prof.kid = v.role === '학생'; if (prof.kid) prof.r = undefined; gotF = true; route(); };
   D.get(D.ref(db, 'profile/' + u.uid)).then(seen, () => seen()); setTimeout(seen, 3000);
   listen('room', v => { rooms = v || {}; if (form && $('af')) { keep(); applyForm(); } else if (isTop && tool) { tool.refresh(); admin(); } else if (opened) tm.rooms(); });
   listen('admins/' + user.uid, v => { isAdmin = v === true; gotA = true; route(); });
   listen('top/' + user.uid, (v, e) => { older = !!e; isTop = v === true; gotT = true; route(); });
   listen('mem/' + user.uid, v => { mem = v; gotM = true; route(); });
   listen('stu/' + user.uid, v => { if (gotS && stu === true && v !== true) return enter(); stu = v; gotS = true; route(); });   // 풀리면 반 목록부터 다시 읽어요
+  listen('no/' + user.uid, v => { nope = v; gotN = true; route(); });   // 최고관리자가 거절한 계정
   listen('apply/' + user.uid, v => { applied = v; gotP = true; route(); });
 }
 const fail = e => { console.warn(e); say('저장하지 못했어요. 인터넷 연결을 확인해 주세요'); };
@@ -241,6 +265,8 @@ function minister() {
   const view = () => { S.cd = H.cd(); S.my = S.cd && tidyMy(H.my()); show({ S, fresh: !open, ME: { r: 't', n: mem.n }, DEPT: DS[+mem.d[1]], T: [{ n: mem.n + ' 선생님', c: MIN, f: face(uid, mem.f) }], CTX: { save: S => H.save(S), hy: paint } }); open = true; $('fnote').textContent = '적은 글은 나만 볼 수 있어요.'; };
   const H = heart(uid, mem.d, view); again = () => open && view();
 }
+/* 학생의 모리아수첩: 승인, 말씀 보내기, 받은 큐티 (kid-staff.js) */
+const kidBook = refresh => kidStaff({ uid: user.uid, mem, rooms: () => rooms, D, at, listen, refresh });
 function teacher() {
   const { uid } = user, dept = DS[+mem.d[1]], pc = `cls/${mem.d}/${uid}`, pp = 'priv/' + uid; let A, B, C = mem.k ? undefined : [], a, b, ready = false;   // C: 교육위원회가 넣은 우리 반 명단
   start(); setDesign(chosen || 'lake');
@@ -268,7 +294,7 @@ function teacher() {
   listen(pk, v => { pics(Object.fromEntries(vals(v).map(([i, s]) => [i, url(s)]))); if (cur) draw(); });
   // 우리 반 명단 고치기. 교육위원회와 동시에 고쳐도 서로 지우지 않게 지금 명단에서 바꿔요
   const roster = async f => { const t = await D.runTransaction(at(`kids/${mem.d}/${mem.k}`), s => JSON.stringify(f(parse(s) || []))); if (!t.committed) throw new Error('not saved'); };
-  head('', `${dept} ${mem.c}`);
+  head('', `${dept} ${mem.c}`); kidBook(() => cur && view(cur));
   if (mem.k) listen(`kids/${mem.d}/${mem.k}`, (v, e) => { C = e ? null : parse(v) || []; if (!ready || C) got(); });   // 못 읽었을 때(null)는 명단을 건드리지 않아요
   // 내가 방금 저장한 것은 다시 그리지 않아요
   listen(pc, (v, e) => { if (e) return; A = v; if (!ready || (v && v.j !== a)) got(); }); listen(pp, (v, e) => { if (e) return; B = v; if (!ready || (v || '') !== (b || '')) got(); });
@@ -295,16 +321,21 @@ function leader() {
     S.tv = tv.map(v => ({ ...v, k: ids.indexOf(v.u) })); S.rep = rep && wkd(rep) === SUN ? { ...rep, d: WK } : null;
     show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, f: face(user.uid, mem.f), t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([u, t]) => ({ n: t.n + ' 선생님', c: t.c, f: face(u, t.f), m: one(t) ? 1 : 0 })), CTX: { save, real: S.kids.some(k => k.r), team: canTeam ? tm : null, hy: paint } }); first = false; hug();
   };
-  let ho = {}; const hug = () => hugs(ids.map((u, i) => ({ i, n: team[u].n + ' 선생님', c: team[u].c, f: face(u, team[u].f), o: ho[u] })).filter(x => x.o), h);
+  /* 교사 심방은 부장님과 담당교역자님이 함께 적어요. 서로의 글을 덮어쓰지 않도록 내가 더하거나 지운 것만 바꿔요 */
+  const keepTv = (was, now) => {
+    const ids = L => new Set(L.map(v => v.id)), a = ids(was), b = ids(now), add = now.filter(v => !a.has(v.id));
+    D.runTransaction(at('tv/' + d), s => { const L = (parse(s) || []).filter(v => b.has(v.id) || !a.has(v.id)), k = ids(L); return JSON.stringify([...L, ...add.filter(v => !k.has(v.id))]); }).catch(fail);
+  };
+  let ho = {}; const hug = () => hugs(ids.map((u, i) => ({ i, n: team[u].n + ' 선생님', c: team[u].c, f: face(u, team[u].f), o: ho[u] })).filter(x => x.o), h || all);
   const save = S => {
-    if (!h) return; const t = S.tv.map(({ k, ...v }) => ({ ...v, u: v.u || ids[k] })), up = {};
-    if (JSON.stringify(t) !== JSON.stringify(tv)) { tv = t; up['tv/' + d] = JSON.stringify(t); }
-    if (S.rep && JSON.stringify(S.rep) !== JSON.stringify(rep)) { rep = S.rep; up['rep/' + d] = S.rep; }
+    if (!h && !all) return; const t = S.tv.map(({ k, ...v }) => ({ ...v, u: v.u || ids[k] })), up = {};
+    if (JSON.stringify(t) !== JSON.stringify(tv)) { const was = tv; tv = t; keepTv(was, t); }
+    if (h && S.rep && JSON.stringify(S.rep) !== JSON.stringify(rep)) { rep = S.rep; up['rep/' + d] = S.rep; }
     if (Object.keys(up).length) D.update(at(''), up).catch(fail);
   };
   head('', `${dept} ${ROLE[mem.r]}`); start('h'); setDesign(chosen || 'lake'); hugs([]); if (h || all) listen('ask/' + d, v => { ho = v || {}; if (ids.length) hug(); });
-  // 부장, 간사: 우리 부서 교사 승인, 미리 적어 두기, 고치기. 새 규칙을 게시하기 전에는 탭이 보이지 않아요
-  if (!all) {
+  // 부장, 간사, 담당교역자: 우리 부서 교사 승인, 미리 적어 두기, 고치기. 새 규칙을 게시하기 전에는 탭이 보이지 않아요
+  {
     const only = p => D.query(at(p), D.orderByChild('d'), D.equalTo(d)); mates = {}; asks = {}; pre = {}; tm.reset();
     listen('mem', (v, e) => { canTeam = !e; mates = v || {}; tm.refresh(); build(); loadFaces(Object.keys(mates), () => { tm.refresh(); diary(); }); }, only('mem'));
     listen('apply', v => { asks = v || {}; tm.refresh(); build(); loadFaces(Object.keys(asks), () => tm.refresh()); }, only('apply'));
@@ -313,6 +344,7 @@ function leader() {
   // 비공개 기록은 선생님마다 따로 있어서 한 분씩 연결해요
   const watch = () => vals(team).forEach(([u]) => { if (on.has(u)) return; on.add(u); listen('priv/' + u, (v, e) => { if (e) on.delete(u); priv[u] = v || ''; build(); }); });
   listen('dept/' + d, (v, e) => { if (e) return; team = v; if (all) watch(); build(); loadFaces(Object.keys(v || {}), build); }); listen('cls/' + d, (v, e) => { if (e) return; docs = v; build(); });
+  kidBook(() => { if (ids.length) build(); });
   listen('pic/' + d, v => { shots = v || {}; build(); });
   listen('rep/' + d, (v, e) => { if (e) return; rep = v; build(); }); if (h || all) listen('tv/' + d, (v, e) => { if (e && h) return; tv = parse(v) || []; build(); });
 }
@@ -321,15 +353,35 @@ function leader() {
 let locks = {}, kidN = {}, openKids = false;   // 학생으로 가입한 계정과 그 이름
 let tops = {}, tool = null, kids = null, locked = false, tab = 'now', ask = {}, people = {}, off = new Set(), names = '', openList = false, armed = '';
 const known = a => names.split('\n').some(l => { const x = l.replace(/\s/g, ''); return x.includes(a.n.replace(/\s/g, '')) && (a.r === 'c' || x.includes(same(DS[+a.d[1]]))); });
-const row = (u, a, extra) => `${im(face(u, a.f))}<div><b>${esc(a.n)}</b><span class="s">${esc(roleText(a))}</span></div>${extra}`;
+const row = (u, a, extra) => `${im(face(u, a.f))}<div><b>${esc(a.n)}</b><span class="s">${esc(roleText(a))}</span>${mailNo ? '' : `<span class="s ml">${mails[u] ? mailText(u) : '계정은 이분이 수첩을 다시 열면 보여요'}</span>`}</div>${extra}`;
+/* 이름이 같은 다른 계정. 승인을 기다리는 분 가운데 이름이 겹치면 체크를 풀어 두고, 누구와 겹치는지 보여 줘요 */
+const mailText = u => esc(mails[u]).replace('@', '<wbr>@');
+let mails = {}, mailNo = true, nms = null, nos = {}, heard = {}, held = new Set(), syncT = 0;
+const twins = (u, a, L) => vals(L).filter(([v, b]) => v !== u && nameKey(b.n) === nameKey(a.n));
+const sift = () => vals(ask).forEach(([u, a]) => { if (!held.has(u) && (a.x || twins(u, a, people).length || twins(u, a, ask).length)) { held.add(u); off.add(u); } });
+const dupBox = (u, a) => {
+  const L = [...twins(u, a, people).map(x => [...x, '승인된 계정']), ...twins(u, a, ask).map(x => [...x, '승인을 기다리는 계정'])]; if (!L.length) return '';
+  return `<div class="dup"><b>이름이 같은 계정이 있어요. 같은 분인지 확인해 주세요.</b><ul>${L.map(([v, b, w]) => `<li>${w}: ${esc(roleText(b))}${mails[v] ? ` <span class="ml">${mailText(v)}</span>` : ''}</li>`).join('')}</ul>${a.x ? '<p class="s">신청한 분은 ‘이름만 같은 다른 사람’이라고 답했어요.</p>' : ''}<p class="s">다른 분이 맞으면 위의 체크를 켜고 승인해 주세요. 같은 분이면 거절해 주세요.</p><button data-g="reject:${esc(u)}">${armed === 'x:' + u ? '정말 거절하기' : '거절하기'}</button></div>`;
+};
+/* 이름 자리(tn/nm)를 지금 회원, 신청과 맞추고, 그만둔 분의 이메일을 지워요. 최고관리자가 수첩을 열어 둔 동안 해요 */
+function sync() {
+  clearTimeout(syncT); const me = user?.uid; syncT = setTimeout(() => {
+    if (user?.uid !== me || !isTop || !heard.mem || !heard.ask || !heard.no || !nms) return;
+    const now = {}, up = {}; [...vals(people), ...vals(ask)].forEach(([u, a]) => { const k = nameKey(a.n); if (plain(k)) (now[k] = now[k] || {})[u] = true; });
+    vals(now).forEach(([k, o]) => Object.keys(o).forEach(u => { if (!nms[k]?.[u]) up[`nm/${k}/${u}`] = true; }));
+    vals(nms).forEach(([k, o]) => Object.keys(o).forEach(u => { if (!now[k]?.[u]) up[`nm/${k}/${u}`] = null; }));
+    Object.keys(mails).forEach(u => { if (!people[u] && !ask[u] && !nos[u]) up['mail/' + u] = null; });
+    if (Object.keys(up).length) D.update(at(''), up).catch(e => { console.warn('이름 맞추기', e.code || e); nms = null; });
+  }, 600);
+}
 function admin() {
   if (!isTop) return;
   const L = vals(ask).sort((x, y) => x[1].t - y[1].t), groups = [...DS.map((n, i) => [n || '쓰지 않는 부서', L.filter(([, a]) => a.d === 'd' + i)]), ['교육위원회', L.filter(([, a]) => a.r === 'c')]].filter(g => g[1].length), n = L.filter(([u]) => !off.has(u)).length, M = vals(people);
-  const keepNames = $('names') && document.activeElement === $('names') ? $('names').value : null;
-  $('admin').innerHTML = `<div class="card"><div class="head"><div><h2>승인을 기다리는 선생님</h2><p class="s">${L.length ? '빼고 싶은 분은 체크를 풀어 주세요.' : '새로 신청하면 이곳에 바로 나타나요.'}</p></div>${L.length ? `<button class="go" data-g="approve" ${n ? '' : 'disabled'}>${n}명 한꺼번에 승인하기</button>` : ''}</div>${groups.map(([g, l]) => `<div class="gp"><h3>${g} ${l.length}명</h3>${l.map(([u, a]) => `<label class="ap"><input type="checkbox" data-u="${esc(u)}" ${off.has(u) ? '' : 'checked'}>${row(u, a, `${names ? `<span class="tag ${known(a) ? '' : 'no'}">${known(a) ? '명단과 맞아요' : '명단에 없어요'}</span>` : ''}${a.r === 't' ? '' : `<span class="tag no">${ROLE[a.r]} 권한</span>`}${a.r === 't' && a.k && taken(a.d, a.k) ? '<span class="tag no">담임이 이미 있어요</span>' : ''}`)}</label>`).join('')}</div>`).join('')}
+  const keepNames = $('names') && document.activeElement === $('names') ? $('names').value : null, openDone = $('dm')?.open, openNo = $('dn')?.open;   // 다시 그려도 펼쳐 둔 명단은 그대로
+  $('admin').innerHTML = `<div class="card"><div class="head"><div><h2>승인을 기다리는 선생님</h2><p class="s">${L.length ? '빼고 싶은 분은 체크를 풀어 주세요.' : '새로 신청하면 이곳에 바로 나타나요.'}</p></div>${L.length ? `<button class="go" data-g="approve" ${n ? '' : 'disabled'}>${n}명 한꺼번에 승인하기</button>` : ''}</div>${groups.map(([g, l]) => `<div class="gp"><h3>${g} ${l.length}명</h3>${l.map(([u, a]) => `<label class="ap"><input type="checkbox" data-u="${esc(u)}" ${off.has(u) ? '' : 'checked'}>${row(u, a, `${names ? `<span class="tag ${known(a) ? '' : 'no'}">${known(a) ? '명단과 맞아요' : '명단에 없어요'}</span>` : ''}${a.r === 't' ? '' : `<span class="tag no">${ROLE[a.r]} 권한</span>`}${a.r === 't' && a.k && taken(a.d, a.k) ? '<span class="tag no">담임이 이미 있어요</span>' : ''}`)}</label>${dupBox(u, a)}`).join('')}</div>`).join('')}
 <details id="dl" ${openList ? 'open' : ''}><summary>선생님 명단과 초대 링크</summary><label class="fld"><b>선생님 명단</b><textarea id="names" rows="5" maxlength="6000" placeholder="한 줄에 한 분씩 적어 주세요. 예: 초등부 홍길동">${esc(keepNames ?? names)}</textarea></label><div class="act" style="margin-top:10px"><button data-g="names">명단 저장하기</button></div><p class="s" style="margin:16px 0 8px">부서를 누르면 부서가 미리 골라진 초대 링크를 복사해요.</p><div class="chips">${DS.map((x, i) => x && `<button data-g="link:${i + 1}">${esc(x)}</button>`).join('')}</div><label class="ck"><input type="checkbox" id="kk" ${cfg.kakao ? 'checked' : ''}><span><b>카카오 로그인 버튼 보이기</b><span class="s">카카오 연결을 마친 뒤에 켜 주세요.</span></span></label></details>
-<details id="dm"><summary>승인한 선생님 ${M.length}명</summary>${M.map(([u, a]) => `<div class="ap" style="cursor:auto">${row(u, a, tops[u] || u === user.uid ? (older ? '' : '<span class="tag">최고관리자</span>') : `<button data-g="revoke:${esc(u)}">${armed === u ? '정말 거두기' : '권한 거두기'}</button>`)}</div>`).join('') || '<p class="s">아직 없어요.</p>'}</details>${kidList()}</div>`;
-  if (keepNames != null) $('names').focus(); if (armed) $(armed[0] === 'k' && locks[armed.slice(1)] ? 'dk' : 'dm').open = true; $('dk').ontoggle = () => { openKids = $('dk').open; if (openKids) kidNames(); };
+<details id="dm" ${openDone ? 'open' : ''}><summary>승인한 선생님 ${M.length}명</summary>${mailNo ? '<p class="s">새 권한 규칙을 게시하면 선생님마다 가입한 계정이 보여요.</p>' : ''}${M.map(([u, a]) => `<div class="ap" style="cursor:auto">${row(u, a, (twins(u, a, people).length ? '<span class="tag no">같은 이름이 또 있어요</span>' : '') + (tops[u] || u === user.uid ? (older ? '' : '<span class="tag">최고관리자</span>') : `<button data-g="revoke:${esc(u)}">${armed === u ? '정말 거두기' : '권한 거두기'}</button>`))}</div>`).join('') || '<p class="s">아직 없어요.</p>'}</details>${noList(openNo)}${kidList()}</div>`;
+  if (keepNames != null) $('names').focus(); if (armed && !armed.startsWith('x:')) $(armed[0] === 'k' && locks[armed.slice(1)] ? 'dk' : 'dm').open = true; $('dk').ontoggle = () => { openKids = $('dk').open; if (openKids) kidNames(); };
 }
 /* 부장님, 간사님을 돌본 기록: 교육위원이 함께 보고, 고치기와 지우기는 적은 사람만 해요 */
 let notes = {};
@@ -339,18 +391,19 @@ source({ cal: () => cal.pen, lead: () => lead.pen, first: () => firstView, setFi
 function committee() {
   const reps = []; let first = true, claimed = null;
   const view = () => { const n = vals(ask).length; $('bt').innerHTML = [['now', '부서 현황'], ...(older ? [] : [['plan', '위원회 일정'], ['ld', '부장·간사 심방']]), ...(isTop ? [['ask', '선생님 승인' + (n ? ` ${n}` : '')], ['set', '초기 세팅']] : [])].map(([k, n]) => `<button data-g="tab:${k}" aria-pressed="${tab === k}">${n}</button>`).join(''); mark(); show({ S: blank(), fresh: first, ME: { r: 'c', n: mem?.n || '', f: face(user.uid, mem?.f), top: isTop && !older }, T: [], REPS: reps, CTX: { pending: n, hy: paint, tab: pickTab } }); first = false; admin(); };
-  start('c'); setDesign(chosen || 'lake'); head('', isTop && !older ? '최고관리자' : '교육위원회'); off.clear(); tab = 'now'; kids = null; locked = false; ask = {}; people = {}; tops = {}; names = ''; $('admin').innerHTML = $('topc').innerHTML = '';
+  start('c'); setDesign(chosen || 'lake'); head('', isTop && !older ? '최고관리자' : '교육위원회'); off.clear(); tab = 'now'; kids = null; locked = false; ask = {}; people = {}; tops = {}; names = ''; mails = {}; mailNo = true; nms = null; nos = {}; heard = {}; held.clear(); $('admin').innerHTML = $('topc').innerHTML = '';
   again = () => view();
   listen('rep', v => { DS.forEach((_, i) => { reps[i] = (v || {})['d' + i]; }); view(); });
   if (!older) listen('top', v => { tops = v || {}; admin(); if (!isTop && claimed !== !!v) { claimed = !!v; claimBox(claimed); } });
   if (!older) { notes = {}; lead.reset(); listen('care', v => { notes = v || {}; lead.refresh(); diary(); }); }
-  listen('mem', v => { people = v || {}; admin(); if (!older) lead.refresh(); diary(); if (isTop && tab === 'set') tool.refresh(); loadFaces(Object.keys(people), () => { admin(); if (!older) lead.refresh(); diary(); }); });
+  listen('mem', (v, e) => { people = v || {}; heard.mem = !e; if (isTop) { sift(); sync(); } admin(); if (!older) lead.refresh(); diary(); if (isTop && tab === 'set') tool.refresh(); loadFaces(Object.keys(people), () => { admin(); if (!older) lead.refresh(); diary(); }); });
   if (!isTop) return;
   locks = {}; listen('stu', v => { locks = v || {}; if (openKids) kidNames(); admin(); });
   tool = tool || setup({ rooms: () => rooms, kids: () => kids || {}, ready: () => !!kids || locked, people: () => people, ask: () => ask, denied: () => locked, save: up => D.update(at(''), up) });
-  if (applied) { const { t, ...m } = applied; D.update(at(''), { ['mem/' + user.uid]: m, ['apply/' + user.uid]: null }).catch(fail); }   // 콘솔에서 등록한 첫 위원의 신청 정리
-  listen('apply', v => { const was = ask; ask = v || {}; if (names) vals(ask).forEach(([u, a]) => { if (!was[u] && !known(a)) off.add(u); }); view(); loadFaces(Object.keys(ask), admin); });
-  listen('roster', v => { names = v || ''; if (names) vals(ask).forEach(([u, a]) => known(a) ? off.delete(u) : off.add(u)); admin(); });
+  if (applied) { const { t, x, ...m } = applied; D.update(at(''), { ['mem/' + user.uid]: m, ['apply/' + user.uid]: null }).catch(fail); }   // 콘솔에서 등록한 첫 위원의 신청 정리
+  listen('mail', (v, e) => { mailNo = !!e; mails = v || {}; sync(); admin(); }); listen('nm', (v, e) => { nms = e ? null : v || {}; sync(); }); listen('no', (v, e) => { nos = v || {}; heard.no = !e; sync(); admin(); });
+  listen('apply', (v, e) => { const was = ask; ask = v || {}; heard.ask = !e; if (names) vals(ask).forEach(([u, a]) => { if (!was[u] && !known(a)) off.add(u); }); sift(); sync(); view(); loadFaces(Object.keys(ask), admin); });
+  listen('roster', v => { names = v || ''; if (names) vals(ask).forEach(([u, a]) => known(a) ? off.delete(u) : off.add(u)); held.clear(); sift(); admin(); });
 }
 /* 최고관리자 등록: 교육위원 가운데 모리아 타운 운영자 비밀번호를 아는 분만 될 수 있어요 (규칙이 지켜요). 누가 최고관리자인지는 코드에 적지 않아요 */
 function claimBox(has) {
@@ -375,7 +428,7 @@ async function approve() {
   const up = {}, L = vals(ask).filter(([u]) => !off.has(u)).sort((x, y) => x[1].t - y[1].t);
   const full = [], used = new Set();
   L.forEach(([u, a]) => {
-    const { t, ...m } = a;
+    const { t, x, ...m } = a;
     if (a.r === 't' && !isMin(a)) {
       const R = rooms[a.d] || {}; if (m.k && !R[m.k]) delete m.k;
       if (!m.k) { const c = vals(R).find(([c, o]) => same(o.n) === same(m.c) && !taken(a.d, c) && !used.has(c)); if (c) m.k = c[0]; }
@@ -396,6 +449,15 @@ async function unkid(u) {
   if (armed !== 'k' + u) { armed = 'k' + u; admin(); say('한 번 더 누르면 이 계정이 교사 수첩을 신청할 수 있어요'); setTimeout(() => { if (armed === 'k' + u) { armed = ''; admin(); } }, 6000); return; }
   armed = ''; try { await D.set(at('stu/' + u), false); say('풀었어요. 이제 교사 수첩을 신청할 수 있어요'); } catch (e) { fail(e); }
 }
+/* 거절한 신청. 잘못 거절했으면 풀어 줘요 */
+const noList = open => { const L = vals(nos).sort((x, y) => y[1].t - x[1].t); return L.length ? `<details id="dn" ${open ? 'open' : ''}><summary>거절한 신청 ${L.length}명</summary><p class="s" style="margin-bottom:8px">이 계정으로는 다시 신청할 수 없어요. 잘못 거절했다면 풀어 주세요.</p>${L.map(([u, a]) => `<div class="ap" style="cursor:auto">${im(faces[u] >= 0 ? faces[u] : 13)}<div><b>${esc(a.n)}</b>${mails[u] ? `<span class="s ml">${mailText(u)}</span>` : ''}</div><button data-g="unno:${esc(u)}">거절 풀기</button></div>`).join('')}</details>` : ''; };
+async function unno(u) { const n = nos[u]?.n; try { await D.set(at('no/' + u), null); say(n + ' 님의 거절을 풀었어요. 다시 신청할 수 있어요'); } catch (e) { fail(e); } }
+/* 같은 분이 두 번 신청했을 때 신청을 거절해요. 이미 승인된 계정과 기록은 그대로예요 */
+async function reject(u) {
+  const k = 'x:' + u, a = ask[u]; if (!a) return; if (armed !== k) { armed = k; admin(); say('한 번 더 누르면 이 신청을 거절해요. 승인된 계정은 그대로예요'); setTimeout(() => { if (armed === k) { armed = ''; admin(); } }, 6000); return; }
+  armed = ''; if (!heard.no) { admin(); return say('새 권한 규칙을 게시한 뒤에 거절할 수 있어요'); }
+  try { await D.update(at(''), { ['no/' + u]: { n: a.n, t: D.serverTimestamp() }, ['apply/' + u]: null }); say(a.n + ' 님의 신청을 거절했어요'); } catch (e) { fail(e); }
+}
 async function revoke(u) {
   if (armed !== u) { armed = u; admin(); say('한 번 더 누르면 권한과 그 선생님이 적은 기록이 지워져요'); setTimeout(() => { if (armed === u) { armed = ''; admin(); } }, 6000); return; }
   armed = ''; const a = people[u], up = { ['mem/' + u]: null, ['priv/' + u]: null }; if (a.r === 'c') up['admins/' + u] = null; if (a.r === 't') { up[`dept/${a.d}/${u}`] = null; up[`cls/${a.d}/${u}`] = null; }
@@ -405,8 +467,8 @@ const copy = (t, ok) => navigator.clipboard.writeText(t).then(() => say(ok), () 
 
 /* ---------- 누르기 ---------- */
 const ACT = {
-  google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { applyForm(applied); },
-  again: () => location.reload(), demo: () => demo(), dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke, unkid, town: () => { const f = window.frameElement; f?.leave ? f.leave() : location.href = '/'; },
+  google: () => sign('google'), kakao: () => sign('kakao'), out: () => { form = null; failed = ''; stop(); Au.signOut(auth); }, edit: () => { if (applied.x) sure = nameKey(applied.n); applyForm(applied); }, form: () => applyForm(), notme: () => { sure = nameKey(form.n); applyForm(); $('af').requestSubmit(); }, reject, unno,
+  again: () => location.reload(), kidbook: () => { location.href = 'kid.html'; }, demo: () => demo(), dzx: () => dz.close(), still: () => flip($('gsc')), tab: pickTab, outside: openOutside, approve, revoke, unkid, town: () => { const f = window.frameElement; f?.leave ? f.leave() : location.href = '/'; },
   names: async () => { const v = $('names').value.trim(); try { openList = true; $('names').blur(); await D.set(at('roster'), v || null); say('명단을 저장했어요'); } catch (e) { fail(e); } },
   link: i => copy(`${location.origin}/notebook/?d=${i}`, DS[i - 1] + ' 초대 링크를 복사했어요'),
 };

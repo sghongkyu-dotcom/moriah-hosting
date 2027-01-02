@@ -5,7 +5,7 @@
    - 로그인하고 내 수첩이 열린 뒤에 나와요. 끈 것은 타운 첫 화면의 소리 단추와 함께 기억해요 (moriahSound)
    - 타운 첫 화면에서 열었을 때(iframe 의 tune)는 새로 틀지 않고, 첫 화면에서 나오던 창을 그대로 빌려 써요. 그래서 노래가 끊기지 않아요
    - 타운 안에서 CD나 예배 소리가 나는 중에 열면(data-cd) 저절로 틀지 않아요 */
-import { createTitleBgm } from '../title476.js?v=496';
+import { createTitleBgm } from '../title476.js?v=505';
 
 const CSS = `#tNow{position:fixed;z-index:61;right:14px;bottom:14px;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;display:flex;flex-direction:column;gap:5px;width:208px;padding:6px;border-radius:14px;background:rgba(18,22,32,.94);color:#eef1f6;box-shadow:0 6px 18px #0005;font:12px/1.5 "IBM Plex Sans KR","Malgun Gothic",sans-serif}
 #tNow[hidden]{display:none}

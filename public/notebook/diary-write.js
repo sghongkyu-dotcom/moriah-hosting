@@ -52,8 +52,8 @@ export const writer = (act, X) => ({
   h: {
     ...plan(X),
     report(v, { sec }) { if (sec) return later; if ($('report').disabled) return '보고할 내용이 없거나 이미 보고했어요'; $('report').click(); return true; },
-    tv({ k, n, t, d, m }, A) { if (A.sec) return later; if (A.T[k]?.n !== n) return '선생님 명단이 바뀌었어요. 닫고 다시 골라 주세요'; if (!ways('ht').includes(t)) return '어떻게 만났는지 골라 주세요'; const c = A.S.tv.length, r = fill(A, 'hf', { hk: k, ht: t }, { hd: d, hm: m }); return r !== true ? r : A.S.tv.length > c || said(); },
-    untv: ({ i }, { S, sec }) => !sec && one(S.tv, i) ? (tap('del', 'tv:' + i), true) : gone,
+    tv({ k, n, t, d, m }, A) { if (A.sec && !A.ME.all) return later; if (A.T[k]?.n !== n) return '선생님 명단이 바뀌었어요. 닫고 다시 골라 주세요'; if (!ways('ht').includes(t)) return '어떻게 만났는지 골라 주세요'; const c = A.S.tv.length, r = fill(A, 'hf', { hk: k, ht: t }, { hd: d, hm: m }); return r !== true ? r : A.S.tv.length > c || said(); },
+    untv: ({ i }, { S, sec, ME }) => (ME.all ? one(S.tv, i)?.o === 'p' : !sec && one(S.tv, i) && !one(S.tv, i).o) ? (tap('del', 'tv:' + i), true) : gone,
   },
   c: { ...plan(X), ld: v => X.lead().put(v), unld: ({ i }) => X.lead().del(i) },
 });

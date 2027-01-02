@@ -319,4 +319,4 @@ const gsSmall = () => {   // GS25 모리아홀점
 };
 
 const KINDS = { pharmOpen, gsOpen, gsSmall, korean, snack, steam, lounge, bakery, cafe, burger, sushi, pharmacy, mart, variety, grain, beauty, gold, clinic, study, tailor, laundry, realty, news, lotto, ice, hair, books, mobile, appliance };
-export function roomKinds436(builder, o) { b = builder; L = o.LAYER; K = o.cell; ({ w: W, H, D, R } = b); return { power: 1, ...(o.room || KINDS[o.kind])({ title: '', ...o, items: o.items || [o.title || '메뉴'] }, { b, K, W, H, D, R, shell, txt, steel, dark, black, table, chair, poster, clock, plant, fridge, tv, bottle, dish, bowl, extinguisher, pick, cctv }) }; }   // v470: o.room — 다른 파일에서 짓는 방
+export function roomKinds436(builder, o) { b = builder; L = o.LAYER; K = o.cell; ({ w: W, H, D, R } = b); return { power: 1, ...(o.room || KINDS[o.kind])({ title: '', ...o, items: o.items || [o.title || '메뉴'] }, { b, K, W, H, D, R, shell, txt, steel, dark, black, table, chair, poster, clock, plant, fridge, tv, bottle, dish, bowl, extinguisher, pick, cctv, person }) }; }   // v470: o.room — 다른 파일에서 짓는 방

@@ -1,10 +1,10 @@
 /* 부장(간사, 담당교역자)과 교육위원회 다이어리. 원본: Moria-Diary-V2
    적은 것은 save()로 대시보드에 보내서 저장해요. 선생님 승인과 반 이름처럼 관리하는 일만 대시보드를 열어요 */
-const sections=()=>role===3?['달력','섬김','기도','마음']:role===2?['달력','보고','돌봄','일정']:role===1?['달력','반 현황',VM.care?'심방':'돌봄',VM.team?'관리':'선생님']:['오늘','출결','심방','마음']
+const sections=()=>role===4?['달력','말씀','할 일','마음']:role===3?['달력','섬김','기도','마음']:role===2?['달력','보고','돌봄','일정']:role===1?['달력','반 현황',VM.care?'심방':'돌봄',VM.team?'관리':'선생님']:['오늘','출결','심방','마음']
 const roleMenu=()=>'<div class="roles'+(VM.roles?.length>4?' six':'')+'" '+(VM.roles?'':'hidden')+' aria-label="둘러볼 역할">'+(VM.roles||[]).map(([k,n])=>'<button data-role='+k+' aria-pressed="'+((VM.at||VM.k)===k)+'">'+n+'</button>').join('')+'</div>'
 function setRole(k){if(!busy&&!drag&&k!==(VM.at||VM.k))tell('role',k)}
 let team
-function resetTeam(){team={filter:'',scope:VM.k==='h'||VM.k==='m'?'@':'',date:VM.today}}
+function resetTeam(){team={filter:'',scope:VM.k==='h'||VM.k==='m'||VM.k==='s'?'@':'',date:VM.today}}
 const ops=document.createElement('dialog');ops.id='ops';document.body.append(ops)
 const opButton=(a,t,style='soft')=>'<button class="'+style+'" data-op="'+a+'">'+t+'</button>'
 const item=(name,desc,action='',img='')=>'<div class=entry>'+(img?avatar(img):'')+'<div><b>'+name+'</b><small>'+desc+'</small></div>'+action+'</div>'
@@ -23,7 +23,7 @@ function carePages(){
  const names=[...new Set(VM.notes.map(v=>v.n))];if(!names.includes(team.filter))team.filter=''
  const history=VM.notes.filter(v=>!team.filter||team.filter===v.n)
  return [pane(role===1?'선생님 심방':'부장·간사 돌봄','<p>마지막으로 만난 날　·　'+md(VM.today)+' 기준</p>'+(seen||none(role===1?'승인된 선생님이 없어요.':'승인된 부장님, 간사님이 아직 없어요.'))+(VM.write&&(seen||role===2)?opButton('meet','＋ 새 기록','primary'):'')),
- pane('만난 이야기',(names.length>1?'<select aria-label="누구의 기록을 볼까요?" data-change="filter"><option value="">모든 기록</option>'+optionsOf(names.map(n=>[n,n]),team.filter)+'</select>':'')+history.map(v=>item(E(v.n)+(v.w?' <small style="display:inline">'+E(v.w)+'</small>':''),md(v.d)+' · '+E(v.t)+(v.by?' · '+E(v.by)+' 위원':'')+'<div class=say>'+(E(v.m)||'적은 이야기가 없어요.')+'</div>'+(v.x?'다음에 할 일　'+E(v.x):'')+(v.i?'<div class=acts>'+(role===2?opButton('remeet:'+v.i,'고치기','tiny'):'')+opButton('unmeet:'+v.i,'지우기','tiny')+'</div>':''))).join('')+(history.length?'':none('아직 기록이 없어요.')))]
+ pane('만난 이야기',(names.length>1?'<select aria-label="누구의 기록을 볼까요?" data-change="filter"><option value="">모든 기록</option>'+optionsOf(names.map(n=>[n,n]),team.filter)+'</select>':'')+history.map(v=>item(E(v.n)+(v.w?' <small style="display:inline">'+E(v.w)+'</small>':''),md(v.d)+' · '+E(v.t)+(v.by?' · '+E(v.by)+' 위원':v.from?' · '+E(v.from):'')+'<div class=say>'+(E(v.m)||'적은 이야기가 없어요.')+'</div>'+(v.x?'다음에 할 일　'+E(v.x):'')+(v.i?'<div class=acts>'+(role===2?opButton('remeet:'+v.i,'고치기','tiny'):'')+opButton('unmeet:'+v.i,'지우기','tiny')+'</div>':''))).join('')+(history.length?'':none('아직 기록이 없어요.')))]
 }
 const studentCare=()=>VM.visits.map(v=>item(E(v.n)+' <small style="display:inline">'+E(v.c)+'</small>',md(v.d)+' · '+E(v.t)+(v.lock?'<div class=lock>조심스러운 이야기라 담임 선생님과 담당교역자님만 볼 수 있어요.</div>':'<div class=say>'+(E(v.m)||'적은 이야기가 없어요.')+'</div>'+(v.x?'다음에 할 일　'+E(v.x):'')))).join('')||none('아직 적은 심방이 없어요.')
 const newFriends=()=>noteBlock('새 친구 정착',VM.fresh.map(k=>item(E(k.n),E(k.c)+' · '+k.w+'주째 함께해요','',k.img)).join('')||none('지금은 새 친구가 없어요.'))
@@ -32,7 +32,7 @@ const prayers=()=>(VM.hugs.map(x=>'<div class=entry>'+face(x.f)+'<div><b>'+E(x.n
 
 /* ---------- 일정 ---------- */
 const eventsOn=d=>VM.ev.filter(e=>e.a<=d&&e.b>=d)
-const seenEvents=()=>VM.ev.filter(e=>!team.scope||(team.scope==='@'?e.s==='all'||e.s===VM.mine:e.s===team.scope))
+const seenEvents=()=>VM.ev.filter(e=>!team.scope||(team.scope==='@'?e.s==='all'||e.s==='me'||e.s===VM.mine:e.s===team.scope))
 /* 반복 일정은 다음 한 번만 */
 const upcoming=(L,d,n=12)=>{const was=new Set();return L.filter(e=>e.b>=d&&!was.has(e.s+e.id)&&was.add(e.s+e.id)).slice(0,n)}
 const eventList=L=>L.map(e=>item(E(e.t),(e.a<=VM.today&&e.b>=VM.today?'오늘':md(e.a)+' '+WEEK[dow(e.a)]+'요일')+(e.b>e.a?'부터 '+md(e.b)+'까지':'')+(e.h?'　'+E(e.h):'')+' · '+E(e.sn)+(e.p?' · '+E(e.p):'')+(e.m?'<br>'+E(e.m):''),e.own?opButton('replan:'+e.s+':'+e.id,'고치기','tiny'):'')).join('')||none('적어 둔 일정이 없어요.')
@@ -42,20 +42,20 @@ function planner(){
  for(let j=1;j<=dayCount(m);j++){const d=dayOf(m,j),h=VM.hol[d];days+='<button class="'+(d===team.date?'chosen':d===VM.today?'now':'')+'" '+(d!==team.date&&(h||!dow(d))?'style="color:#ae4034"':'')+' data-op="date:'+d+'" aria-label="'+md(d)+(h?' '+E(h[0]):'')+'">'+j+(all.some(e=>e.a<=d&&e.b>=d)?'<i></i>':'')+'</button>'}
  const S=[...new Map(VM.ev.map(e=>[e.s,e.sn]))]
  return [pane(+m.slice(0,4)+'년 '+ +m.slice(5)+'월','<div class=line><button class=soft data-op="month:-1" '+(m<=VM.from?'disabled':'')+'>‹ 이전</button>'+opButton('date:'+VM.today,'오늘')+'<button class=soft data-op="month:1" '+(m>=VM.to?'disabled':'')+'>다음 ›</button></div><div class=dates>'+[...WEEK].map(x=>'<b>'+x+'</b>').join('')+days+'</div><small>● 일정 있는 날　·　날짜를 누르면 자세히 보여요</small>'),
- pane(md(team.date)+' 일정','<select data-change="scope" aria-label="일정 범위">'+(VM.mine?'<option value="@" '+(team.scope==='@'?'selected':'')+'>우리 부서와 교회학교</option>':'')+'<option value="" '+(team.scope?'':'selected')+'>전체 일정</option>'+optionsOf(S,team.scope)+'</select>'+(special.length?'<p style="color:#ae4034">'+special.map(E).join(', ')+'</p>':'')+eventList(all.filter(e=>e.a<=team.date&&e.b>=team.date))+(VM.pens.length?opButton('plan','＋ 일정 적기','primary'):'')+noteBlock('다가오는 일정',eventList(upcoming(all.filter(e=>e.a>team.date),team.date))))]
+ pane(md(team.date)+' 일정',(role===4&&!VM.mine?'':'<select data-change="scope" aria-label="일정 범위">'+(VM.mine?'<option value="@" '+(team.scope==='@'?'selected':'')+'>'+(role===4?'내 일정과 교회 일정':'우리 부서와 교회학교')+'</option>':'')+'<option value="" '+(team.scope?'':'selected')+'>전체 일정</option>'+optionsOf(S,team.scope)+'</select>')+(special.length?'<p style="color:#ae4034">'+special.map(E).join(', ')+'</p>':'')+eventList(all.filter(e=>e.a<=team.date&&e.b>=team.date))+(VM.pens.length?opButton('plan','＋ 일정 적기','primary'):'')+noteBlock('다가오는 일정',eventList(upcoming(all.filter(e=>e.a>team.date),team.date))))]
 }
 
 /* ---------- 첫 장 단체사진 ---------- */
 /* 사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 열쇠는 사람마다 달라서 다른 사람 화면에는 나오지 않아요 */
 let crew
-const crewLine=()=>jo(VM.name,'과','와')+' 함께하는 '+VM.dept,crewWord=()=>role===3?'내 사진':'단체사진'
+const crewLine=()=>jo(VM.name,'과','와')+' 함께하는 '+VM.dept,crewWord=()=>role>2?'내 사진':'단체사진'
 function resetCrew(){crew={pic:'',line:'',x:50,y:50,zoom:100,cover:true}
  try{const o=role&&VM.key&&JSON.parse(localStorage.getItem('tn-diary-crew:'+VM.key));if(o)for(const k in crew)if(typeof o[k]===typeof crew[k])crew[k]=o[k]}catch{}
  if(!/^data:image\/jpeg;base64,[\w+/=]+$/.test(crew.pic))crew.pic=''
- for(const [k,a,b] of [['x',0,100],['y',0,100],['zoom',100,250]])crew[k]=Math.min(b,Math.max(a,crew[k]))||a}
+ for(const [k,a,b] of [['x',0,100],['y',0,100],['zoom',100,300]])crew[k]=Math.min(b,Math.max(a,crew[k]))||a}
 function keepCrew(){if(!VM.key)return true;try{localStorage.setItem('tn-diary-crew:'+VM.key,JSON.stringify(crew));return true}catch{return false}}
-const crewFrame=()=>crew.pic?'<div class="scene group"><img draggable=false alt="'+(role===3?'':E(VM.dept)+' ')+crewWord()+'" src="'+crew.pic+'" style="object-position:'+crew.x+'% '+crew.y+'%;transform-origin:'+crew.x+'% '+crew.y+'%;transform:scale('+crew.zoom/100+')"></div>':scenery([VM.body,...(VM.rooms||[]).map(c=>c.body)])
-const crewPhoto=()=>'<div class=photo>'+crewFrame()+'<div class=caption>'+E(crew.line||crewLine())+'</div><button class="crewEdit'+(crew.pic?' set':'')+'" data-op=crew '+(crew.pic?'aria-label="'+crewWord()+' 바꾸기" title="'+crewWord()+' 바꾸기">✎':'>＋ '+crewWord()+' 넣기')+'</button></div>'
+const crewFrame=fit=>crew.pic?'<div class="scene group"><img draggable=false alt="'+(role>2?'':E(VM.dept)+' ')+crewWord()+'" src="'+crew.pic+'" style="object-position:'+crew.x+'% '+crew.y+'%;transform-origin:'+crew.x+'% '+crew.y+'%;transform:scale('+crew.zoom/100+')">'+(fit?'<button type=button class=fitPhoto data-op=crewfit aria-label="'+crewWord()+' 고르기"></button>':'')+'</div>':scenery([VM.body,...(VM.rooms||[]).map(c=>c.body)])
+const crewPhoto=()=>'<div class=photo>'+crewFrame(true)+'<div class=caption>'+E(crew.line||crewLine())+'</div><button class="crewEdit'+(crew.pic?' set':'')+'" data-op=crew '+(crew.pic?'aria-label="'+crewWord()+' 바꾸기" title="'+crewWord()+' 바꾸기">✎':'>＋ '+crewWord()+' 넣기')+'</button></div>'
 /* 긴 쪽을 1400으로 줄여요. 사진에 든 찍은 곳 같은 정보도 함께 빠져요 */
 async function shrink(file,most=1400){
  const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)}),im=new Image();im.src=url;await im.decode()
@@ -63,15 +63,17 @@ async function shrink(file,most=1400){
  g.fillStyle='#fff';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,g.canvas.width,g.canvas.height)
  return g.canvas.toDataURL('image/jpeg',.82)
 }
+/* 첫 장의 사진을 그 자리에서 맞춰요 */
+function fitCrew(){
+ const was=crew,at=()=>[...pages.querySelectorAll('.scene.group')].find(e=>e.clientWidth)
+ openFit({src:crew.pic,x:crew.x,y:crew.y,zoom:crew.zoom,box:()=>fitSpot(at()),swap:editCrew,keep:async v=>{if(crew!==was)return;Object.assign(crew,v);const ok=keepCrew();paint();coverPhoto();await at()?.querySelector('img').decode().catch(()=>{});return ok}})}
 function editCrew(){
- const slide=(k,t,a,b)=>'<label>'+t+'<input type=range data-crew='+k+' min='+a+' max='+b+' value='+crew[k]+'></label>'
- modal(role===3?crewWord():E(VM.dept)+' '+crewWord(),'<div class="photo crewView">'+crewFrame()+'</div><div class=line><label class="primary pick">'+(crew.pic?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=crewFile></label>'+(crew.pic?'<button type=button class=soft id=crewOff>사진 빼기</button>':'')+'</div><p id=crewMsg role=status></p>'+(crew.pic?slide('zoom','크기',100,250)+slide('x','좌우 위치',0,100)+slide('y','위아래 위치',0,100)+'<label class=tick><input type=checkbox id=crewCover '+(crew.cover?'checked':'')+'>표지에서 비워 둔 칸에도 넣기</label>':'')+'<label>사진 아래 글<input id=crewLine maxlength=24 value="'+E(crew.line)+'" placeholder="'+E(crewLine())+'"></label><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 다른 기기에서는 다시 골라 주세요.</small></p>')
+ modal(role>2?crewWord():E(VM.dept)+' '+crewWord(),'<div class="photo crewView">'+crewFrame()+'</div>'+(crew.pic?'<div class=fitRow><button type=button class=soft data-op=crewfit>위치·크기 맞추기</button></div>':'')+'<div class=line><label class="primary pick">'+(crew.pic?'다른 사진 고르기':'사진 고르기')+'<input type=file accept="image/*" id=crewFile></label>'+(crew.pic?'<button type=button class=soft id=crewOff>사진 빼기</button>':'')+'</div><p id=crewMsg role=status></p>'+(crew.pic?'<label class=tick><input type=checkbox id=crewCover '+(crew.cover?'checked':'')+'>표지에서 비워 둔 칸에도 넣기</label>':'')+'<label>사진 아래 글<input id=crewLine maxlength=24 value="'+E(crew.line)+'" placeholder="'+E(crewLine())+'"></label><p><small>사진과 글은 이 기기에만 보관하고 서버로 보내지 않아요. 다른 기기에서는 다시 골라 주세요.</small></p>')
  const note=t=>{const e=$('#crewMsg');if(e)e.textContent=t}
  const change=(cover=true)=>{note(keepCrew()?'':'이 기기에 저장할 자리가 부족해서 지금만 보여요. 더 작은 사진을 골라 주세요.');paint();if(cover)coverPhoto()}
- $('#crewFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const who=VM.key,was=crew;let pic;try{pic=await shrink(f)}catch{return note('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.')}
-  if(crew!==was||VM.key!==who||!ops.open)return;Object.assign(crew,{pic,x:50,y:50,zoom:100});change();const t=$('#crewMsg').textContent;editCrew();$('#crewMsg').textContent=t}
+ $('#crewFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const who=VM.key,was=crew;let pic;try{pic=await shrink(f)}catch{return note('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.')}
+  if(crew!==was||VM.key!==who||!ops.open)return;Object.assign(crew,{pic,x:50,y:50,zoom:100});change();const t=$('#crewMsg').textContent;if(t){editCrew();return note(t)}ops.close();fitCrew()}   // 넣은 사진은 첫 장에서 바로 골라져요
  if($('#crewOff'))$('#crewOff').onclick=()=>{crew.pic='';change();editCrew()}
- for(const el of ops.querySelectorAll('[data-crew]')){el.oninput=()=>{crew[el.dataset.crew]=+el.value;ops.querySelector('.crewView').innerHTML=crewFrame()};el.onchange=()=>change()}
  if($('#crewCover'))$('#crewCover').onchange=e=>{crew.cover=e.target.checked;change()}
  $('#crewLine').onchange=e=>{crew.line=e.target.value.trim();change(false)}
 }
@@ -80,10 +82,10 @@ function editCrew(){
 const classRows=()=>VM.rooms.map((c,i)=>item(E(c.c)+'　<small style="display:inline">'+E(c.n)+'</small>',c.sub?'제출 완료 · 출석 '+c.here+'/'+c.enr+'명'+(c.on?' (온라인 '+c.on+'명)':''):'기록 중 · '+c.rec+'/'+c.enr+'명',opButton('class:'+i,'상세'),c.img)).join('')||none('승인된 선생님이 아직 없어요.')
 function dept(n){
  const ok=VM.rooms.filter(c=>c.sub),far=VM.far.filter(x=>!x.ok).length,sum=k=>ok.reduce((s,c)=>s+c[k],0)
- const send=!VM.write?'':VM.same?'<p>✓ 교육위원회에 보고했어요</p>':ok.length?opButton('report',VM.sent?'바뀐 내용 다시 보고하기':'교육위원회에 보고하기','primary'):'<p>한 반이라도 제출하면 교육위원회에 보고할 수 있어요.</p>'
+ const send=!VM.report?'':VM.same?'<p>✓ 교육위원회에 보고했어요</p>':ok.length?opButton('report',VM.sent?'바뀐 내용 다시 보고하기':'교육위원회에 보고하기','primary'):'<p>한 반이라도 제출하면 교육위원회에 보고할 수 있어요.</p>'
  if(n===-1)return [pane(E(VM.dept)+'의 한 주',crewPhoto()+matesRow()+metrics(stat(VM.crew+'명','선생님'),stat(VM.count+'명','우리 부서'),stat(ok.length+'/'+VM.rooms.length,'제출한 반'))+noteBlock('이번 주 할 일','<div class=quick>'+opButton('open:1','반별 출결')+opButton('open:2',VM.care?'선생님 심방':'학생 돌봄')+(VM.team?opButton('open:3','승인 대기 '+VM.pend.length+'명'):'')+'</div>')),
   pane(md(VM.sun)+' 주일',classRows()+send+noteBlock('챙길 친구 '+far+'명',opButton('watch','안부와 안전 메모 확인'))+noteBlock('다가오는 일정',eventList(upcoming(seenEvents(),VM.today,2))))]
- if(n===1)return [pane('반 현황'+(VM.write?'과 보고':''),classRows()+metrics(stat(sum('enr')+'명','제출된 반 재적'),stat(sum('here')+'명','온라인 포함 출석'))+send+'<p>'+(VM.write?VM.same?'보고를 잘 마쳤어요. 바뀐 내용이 있으면 다시 보고할 수 있어요.':'제출한 반만 더해요. 나중에 다시 보고해도 돼요.':'교육위원회 보고는 부장님이 해요.')+'</p>'),
+ if(n===1)return [pane('반 현황'+(VM.report?'과 보고':''),classRows()+metrics(stat(sum('enr')+'명','제출된 반 재적'),stat(sum('here')+'명','온라인 포함 출석'))+send+'<p>'+(VM.report?VM.same?'보고를 잘 마쳤어요. 바뀐 내용이 있으면 다시 보고할 수 있어요.':'제출한 반만 더해요. 나중에 다시 보고해도 돼요.':'교육위원회 보고는 부장님이 해요.')+'</p>'),
   pane('오래 못 온 친구',(VM.far.map(x=>item(E(x.n)+'　<small style="display:inline">'+E(x.c)+'</small>',x.w+'주째 · '+(x.ok?'안부를 전했어요':'안부 전하기 전'),x.ok?'':'<span class=tagx>확인 필요</span>',x.img)).join('')||none('모두 잘 나오고 있어요.'))+noteBlock('반별 돌봄 수첩',(VM.care?opButton('careDetail','학생 심방 · 새 친구 · 안전 메모'):'')+opButton('prayer','기도 부탁 보기')))]
  const staff=VM.staff.map(v=>item(E(v.n),E(v.w),'',v.img)).join('')||none('승인된 선생님이 없어요.')
  return [pane(VM.team?'교사 관리':'함께하는 선생님',VM.team?noteBlock('승인 대기',VM.pend.map(v=>item(E(v.n)+' 선생님',E(v.w),opButton('leave:team','승인하기'))).join('')||'<p>기다리는 분이 없어요.</p>')+noteBlock('함께하는 선생님',staff)+opButton('leave:team','＋ 교사 관리','primary'):staff),
@@ -126,7 +128,7 @@ function committee(n){
 }
 function rolePages(n){
  /* 달력은 교사 다이어리처럼 첫 장 바로 다음이에요 */
- const pair=n===0?planner():role===3?minister(n):n===2?carePages():role===1?dept(n):committee(n)
+ const pair=n===0?planner():role===4?student(n):role===3?minister(n):n===2?carePages():role===1?dept(n):committee(n)
  return pair.map((s,i)=>'<section class="page management '+(i?'right':'')+'" data-num="– '+(2*n+i+3)+' –">'+s+'</section>').join('')
 }
 
@@ -148,7 +150,7 @@ const note=t=>{const e=$('#opMsg');if(e){e.textContent=t;e.scrollIntoView({block
 ops.addEventListener('cancel',e=>{e.preventDefault();shut()})
 ops.addEventListener('close',()=>{if(writing){writing=null;tell('edit',0)}})
 /* 휴대폰의 뒤로 가기: 열어 둔 창을 먼저 닫아요 */
-function hold(){if(editor.open)editor.close();else if(ops.open)shut()}
+function hold(){if(fit)endFit();else if(editor.open)editor.close();else if(ops.open)shut()}
 /* F: [이름, 종류, 제목, {값 v, 고를 것 o, 최대 n, 보기 h, 바로 넣는 말 q}] */
 function field([k,type,title,x={}]){
  const v=x.v??'',at='name='+k+' id=f_'+k+(x.n?' maxlength='+x.n:'')+(x.h?' placeholder="'+E(x.h)+'"':''),lab=s=>'<label for=f_'+k+'>'+title+'</label>'+s
@@ -181,8 +183,8 @@ const prayForm=()=>compose('기도 제목 적기',[['k','list','누구를 위한
 function heartForm(){const c=VM.mood
  compose('오늘 내 마음',[['f','pick','마음에 가까운 표정',{v:c?String(c.f):'',o:feel.map((t,i)=>[String(i),t])}],['m','text','오늘 마음 한 줄',{v:c?.m,n:60,h:'안 적어도 돼요'}]],'feel',v=>({f:v.f===''?-1:+v.f,m:v.m}),{go:'적어 두기',foot:'<p><small>나만 볼 수 있어요. 기도를 부탁하면 부장님과 담당교역자님도 볼 수 있어요.</small></p>'+(c?(!c.s||c.new?opButton('ask',c.s?'바뀐 내용 다시 보내기':'부장님께 기도 부탁하기'):'')+(c.s?opButton('unask','부탁 거두기'):''):'')})}
 function planForm(e,s){
- const o=e?.own||{};compose(e?'일정 고치기':'일정 적기',[['s','list','어느 캘린더인가요?',{v:e?.s||s||(VM.pens.some(x=>x[0]===VM.mine)?VM.mine:VM.pens[0][0]),o:VM.pens}],['t','text','제목',{v:e?.t,n:30,q:['교사 회의','생일 축하','야외 예배','성경학교','찬양 연습']}],['a','date','날짜',{v:o.a||(role?team.date:VM.today)}],['b','date','끝나는 날 (하루 일정이면 비워 두세요)',{v:o.b}],['h','time','시각',{v:e?.h}],['p','text','장소',{v:e?.p,n:20}],['r','list','반복',{v:o.r||'',o:[['','반복 안 함'],['w','매주 같은 요일'],['m','매달 같은 날짜'],['n','매달 같은 주 같은 요일']]}],['e','date','반복이 끝나는 날',{v:o.e}],['m','area','메모',{v:e?.m,n:200}]],'plan',({s,...v})=>({s,id:e?.id,from:e?.s,v}),
-  {more:e?opButton('unplan:'+e.s+':'+e.id,'지우기').replace('<button','<button type=button'):'',foot:'<p id=planNote></p>',change:f=>{const n=$('#planNote');if(n)n.textContent=(f.elements.s.value==='c'?'교육위원만 볼 수 있어요.':'다른 부서 선생님도 볼 수 있으니 아이 이름이나 사정은 적지 말아 주세요.')+(o.r?' 반복 일정은 모두 함께 바뀌어요.':'')}})}
+ const o=e?.own||{};compose(e?'일정 고치기':'일정 적기',[['s','list','어느 캘린더인가요?',{v:e?.s||s||(VM.pens.some(x=>x[0]===VM.mine)?VM.mine:VM.pens[0][0]),o:VM.pens}],['t','text','제목',{v:e?.t,n:30,q:role===4?['시험','수행평가','학원','생일','찬양 연습']:['교사 회의','생일 축하','야외 예배','성경학교','찬양 연습']}],['a','date','날짜',{v:o.a||(role?team.date:VM.today)}],['b','date','끝나는 날 (하루 일정이면 비워 두세요)',{v:o.b}],['h','time','시각',{v:e?.h}],['p','text','장소',{v:e?.p,n:20}],['r','list','반복',{v:o.r||'',o:[['','반복 안 함'],['w','매주 같은 요일'],['m','매달 같은 날짜'],['n','매달 같은 주 같은 요일']]}],['e','date','반복이 끝나는 날',{v:o.e}],['m','area','메모',{v:e?.m,n:200}]],'plan',({s,...v})=>({s,id:e?.id,from:e?.s,v}),
+  {more:e?opButton('unplan:'+e.s+':'+e.id,'지우기').replace('<button','<button type=button'):'',foot:'<p id=planNote></p>',change:f=>{const n=$('#planNote');if(n)n.textContent=(role===4?'내 일정은 나만 볼 수 있어요.':f.elements.s.value==='c'?'교육위원만 볼 수 있어요.':'다른 부서 선생님도 볼 수 있으니 아이 이름이나 사정은 적지 말아 주세요.')+(o.r?' 반복 일정은 모두 함께 바뀌어요.':'')}})}
 function meetForm(i,was){
  const day={v:was?.d||VM.today,max:VM.today}
  if(role===1){if(!VM.people.length)return;return compose('선생님 심방 적기',[['k','list','어느 선생님인가요?',{v:String(i||0),o:VM.people.map((p,j)=>[String(j),p.n+' ('+p.w+')'])}],['t','pick','어떻게 만났나요?',{v:VM.how[0],o:HOWS()}],['d','date','언제였나요?',day],['m','area','어떤 이야기를 나눴나요?',{n:160,q:VM.say.m}]],'tv',v=>({...v,k:+v.k,n:VM.people[+v.k]?.n}))}
@@ -214,6 +216,7 @@ async function operate(key){
  }
  if(Object.hasOwn(DOES,cmd)){const [,...a]=key.split(':');return DOES[cmd](...a)}
  if(cmd==='crew')return editCrew()
+ if(cmd==='crewfit'){if(ops.open)ops.close();return fitCrew()}
  if(cmd==='mates')return editMates()
  if(cmd==='open')return go(i,0)
  if(cmd==='watch')return go(1,1)
