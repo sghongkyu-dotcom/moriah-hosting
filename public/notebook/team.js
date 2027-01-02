@@ -1,4 +1,4 @@
-/* 부장, 간사의 ‘선생님 관리’: 우리 부서에 신청한 교사를 승인하고, 아직 가입하지 않은 교사를 미리 적어 두고, 이름과 맡은 반을 고쳐요.
+/* 부장, 간사, 담당교역자의 ‘선생님 관리’: 우리 부서에 신청한 교사를 승인하고, 아직 가입하지 않은 교사를 미리 적어 두고, 이름과 맡은 반을 고쳐요.
    교사 말고 다른 직분을 주거나 다른 부서를 고치는 것, 권한 거두기는 할 수 없어요 (database.rules.json 의 tn/mem, tn/apply, tn/pre) */
 import { $, esc, im, say } from './notebook.js';
 import { key, roomsOf, MIN, isMin } from './setup.js';

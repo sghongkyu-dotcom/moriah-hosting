@@ -1,5 +1,5 @@
 /* 선생님 쪽의 모리아수첩: 학생 승인, 말씀 보내기, 학생이 보낸 큐티 보기. ‘전체’의 모리아수첩에서 열려요.
-   담임교사는 우리 반, 부장과 간사는 부서 전체를 승인하고, 담당교역자는 말씀만 보내요. 큐티는 담임교사만 봐요.
+   담임교사는 우리 반, 부장과 간사, 담당교역자는 부서 전체를 승인해요. 큐티는 담임교사만 봐요.
    누가 무엇을 할 수 있는지는 규칙(tn/sa, sm, sw, sq)이 지켜요. 유년부~고등부(d3~d6)에서만 나와요 */
 import { esc, say } from './notebook.js';
 import { roomsOf, isMin } from './setup.js';
@@ -16,7 +16,7 @@ export function kidStaff(o) {
   const mine = m.r === 't' ? D.query : null, q = p => m.r === 't' ? D.query(at(p), D.orderByChild('q'), D.equalTo(m.d + '_' + m.k)) : D.query(at(p), D.orderByChild('d'), D.equalTo(m.d)), up = () => { o.refresh(); if (box?.open) draw(); };
   const hear = k => listen(`sw/${m.d}/${k}`, (v, e) => { if (X !== o) return; if (!e) on = true; words[k] = v || {}; up(); });
   hear('all'); if (mine) hear(m.k); else roomsOf(o.rooms(), m.d).forEach(([k]) => hear(k));
-  if (m.r !== 'p') { listen('sa', (v, e) => { if (X !== o) return; can = !e; ask = v || {}; up(); }, q('sa')); listen('sm', v => { if (X !== o) return; kids = v || {}; up(); }, q('sm')); }
+  listen('sa', (v, e) => { if (X !== o) return; can = !e; ask = v || {}; up(); }, q('sa')); listen('sm', v => { if (X !== o) return; kids = v || {}; up(); }, q('sm'));
   if (mine) listen(`sq/${m.d}/${m.k}`, v => { if (X !== o) return; qts = v || {}; up(); });
 }
 const room = k => k === 'all' ? '부서 모두' : k === '-' ? '반 미정' : (X.rooms()[X.mem.d] || {})[k]?.n || '없어진 반', R = () => roomsOf(X.rooms(), X.mem.d);

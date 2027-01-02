@@ -100,7 +100,7 @@ function seePhotos(ids, done) {
 const WHO = '보호자께 동의를 받은 사진만 넣어 주세요. 우리 반 선생님과 부서의 부장님, 간사님, 담당교역자님만 볼 수 있어요.';
 const put1 = async (p, v, ok) => { try { await D.set(at(p), v); say(v ? ok : '사진을 지웠어요'); return true; } catch (e) { fail(e); return false; } };
 async function myFace() { const v = await pick({ title: '내 프로필 사진', note: '우리 부서의 부장님, 간사님, 담당교역자님과 교육위원회가 볼 수 있어요.', has: !!photos[user.uid] }); if (v !== undefined) put1('face/' + user.uid, v, '프로필 사진을 바꿨어요'); }
-function photoOn() { listen('face/' + user.uid, (v, e) => { canPic = !e; photos[user.uid] = url(v); onPhoto(canPic ? myFace : null); if (canPic && later.size) { seePhotos([...later], () => {}); later.clear(); } again(); if (mem && 'hs'.includes(mem.r)) tm.refresh(); }); }
+function photoOn() { listen('face/' + user.uid, (v, e) => { canPic = !e; photos[user.uid] = url(v); onPhoto(canPic ? myFace : null); if (canPic && later.size) { seePhotos([...later], () => {}); later.clear(); } again(); if (mem && 'hsp'.includes(mem.r)) tm.refresh(); }); }
 
 /* ---------- 부서 신청 ---------- */
 const chips = (k, list, on) => `<div class="chips">${list.map(([v, n]) => `<button type="button" data-f="${k}:${v}" aria-pressed="${on === v}">${n}</button>`).join('')}</div>`;
@@ -110,7 +110,7 @@ const WORK = {
   m: ['찬양, 간식, 안내처럼 맡은 일로 섬겨요', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'],
   s: ['부서의 모든 반을 함께 살펴요', '<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>'],
   h: ['선생님을 돌보고 부서를 보고해요', '<path d="M12 20s-7-4.300-7-9.500A3.900 3.900 0 0 1 12 8a3.900 3.900 0 0 1 7 2.500C19 15.700 12 20 12 20z"/>'],
-  p: ['부서의 모든 기록을 볼 수 있어요', '<path d="M12 3v18M7 8h10"/>'],
+  p: ['부서의 모든 기록을 보고 선생님을 돌봐요', '<path d="M12 3v18M7 8h10"/>'],
   c: ['부서 통계와 위원회 일정을 함께 봐요', '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4.500"/>'],
 };
 /* 신청서에서만 교사를 담임교사(t)와 사역교사(m)로 나눠 보여 줘요. 저장할 때는 둘 다 t 예요 */
@@ -214,7 +214,8 @@ function enter() {
   stop(); cal.stop(); mem = applied = null; bad.clear(); isAdmin = isTop = older = gotM = gotA = gotT = gotP = gotF = gotS = gotN = false; stu = nope = null; prof = {}; opened = chosen = sure = mailed = ''; photos = {}; asked.clear(); later.clear(); canPic = false; onPhoto(null); pics({});
   if (!user) { setDesign(); return login(); }
   // 게임 ‘내 정보’에 적은 교회학교 소속과 직분을 신청서에 미리 골라 둬요 (권한은 승인받아야 생겨요)
-  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(chosen = v.nb || ''); firstView = v.nv === 'd' ? 'd' : ''; deco = typeof v.ds === 'string' ? v.ds : ''; const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (prof.r && v.n) prof.n = String(v.n); prof.kid = v.role === '학생'; if (prof.kid) prof.r = undefined; gotF = true; route(); };
+  const u = user, seen = s => { if (gotF || user !== u) return; const v = s?.val() || {}; faces[u.uid] = CHARS.indexOf(v.c); setDesign(chosen = v.nb || ''); firstView = v.nv === 'd' ? 'd' : ''; deco = typeof v.ds === 'string' ? v.ds : ''; const dept = String(v.dept || '').replace(/^교회학교 /, ''), i = DS0.indexOf(dept); if (i >= 0 && DS[i]) prof = { d: 'd' + i, r: vals(ROLE).find(([k, n]) => k !== 'c' && n === v.role)?.[0] }; if (dept === '교육위원회') prof = { r: 'c' }; if (!prof.r && ['목사', '강도사', '전도사'].includes(v.role)) prof = { ...prof, r: 'p' };   // 소속을 직접 적은 교역자는 부서만 고르면 돼요
+    if (prof.r && v.n) prof.n = String(v.n); prof.kid = v.role === '학생'; if (prof.kid) prof.r = undefined; gotF = true; route(); };
   D.get(D.ref(db, 'profile/' + u.uid)).then(seen, () => seen()); setTimeout(seen, 3000);
   listen('room', v => { rooms = v || {}; if (form && $('af')) { keep(); applyForm(); } else if (isTop && tool) { tool.refresh(); admin(); } else if (opened) tm.rooms(); });
   listen('admins/' + user.uid, v => { isAdmin = v === true; gotA = true; route(); });
@@ -320,16 +321,21 @@ function leader() {
     S.tv = tv.map(v => ({ ...v, k: ids.indexOf(v.u) })); S.rep = rep && wkd(rep) === SUN ? { ...rep, d: WK } : null;
     show({ S, fresh: first, ME: { r: h ? 'h' : 's', n: mem.n, f: face(user.uid, mem.f), t: ROLE[mem.r] + '님', all }, DEPT: dept, T: list.map(([u, t]) => ({ n: t.n + ' 선생님', c: t.c, f: face(u, t.f), m: one(t) ? 1 : 0 })), CTX: { save, real: S.kids.some(k => k.r), team: canTeam ? tm : null, hy: paint } }); first = false; hug();
   };
-  let ho = {}; const hug = () => hugs(ids.map((u, i) => ({ i, n: team[u].n + ' 선생님', c: team[u].c, f: face(u, team[u].f), o: ho[u] })).filter(x => x.o), h);
+  /* 교사 심방은 부장님과 담당교역자님이 함께 적어요. 서로의 글을 덮어쓰지 않도록 내가 더하거나 지운 것만 바꿔요 */
+  const keepTv = (was, now) => {
+    const ids = L => new Set(L.map(v => v.id)), a = ids(was), b = ids(now), add = now.filter(v => !a.has(v.id));
+    D.runTransaction(at('tv/' + d), s => { const L = (parse(s) || []).filter(v => b.has(v.id) || !a.has(v.id)), k = ids(L); return JSON.stringify([...L, ...add.filter(v => !k.has(v.id))]); }).catch(fail);
+  };
+  let ho = {}; const hug = () => hugs(ids.map((u, i) => ({ i, n: team[u].n + ' 선생님', c: team[u].c, f: face(u, team[u].f), o: ho[u] })).filter(x => x.o), h || all);
   const save = S => {
-    if (!h) return; const t = S.tv.map(({ k, ...v }) => ({ ...v, u: v.u || ids[k] })), up = {};
-    if (JSON.stringify(t) !== JSON.stringify(tv)) { tv = t; up['tv/' + d] = JSON.stringify(t); }
-    if (S.rep && JSON.stringify(S.rep) !== JSON.stringify(rep)) { rep = S.rep; up['rep/' + d] = S.rep; }
+    if (!h && !all) return; const t = S.tv.map(({ k, ...v }) => ({ ...v, u: v.u || ids[k] })), up = {};
+    if (JSON.stringify(t) !== JSON.stringify(tv)) { const was = tv; tv = t; keepTv(was, t); }
+    if (h && S.rep && JSON.stringify(S.rep) !== JSON.stringify(rep)) { rep = S.rep; up['rep/' + d] = S.rep; }
     if (Object.keys(up).length) D.update(at(''), up).catch(fail);
   };
   head('', `${dept} ${ROLE[mem.r]}`); start('h'); setDesign(chosen || 'lake'); hugs([]); if (h || all) listen('ask/' + d, v => { ho = v || {}; if (ids.length) hug(); });
-  // 부장, 간사: 우리 부서 교사 승인, 미리 적어 두기, 고치기. 새 규칙을 게시하기 전에는 탭이 보이지 않아요
-  if (!all) {
+  // 부장, 간사, 담당교역자: 우리 부서 교사 승인, 미리 적어 두기, 고치기. 새 규칙을 게시하기 전에는 탭이 보이지 않아요
+  {
     const only = p => D.query(at(p), D.orderByChild('d'), D.equalTo(d)); mates = {}; asks = {}; pre = {}; tm.reset();
     listen('mem', (v, e) => { canTeam = !e; mates = v || {}; tm.refresh(); build(); loadFaces(Object.keys(mates), () => { tm.refresh(); diary(); }); }, only('mem'));
     listen('apply', v => { asks = v || {}; tm.refresh(); build(); loadFaces(Object.keys(asks), () => tm.refresh()); }, only('apply'));

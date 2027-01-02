@@ -55,14 +55,14 @@ const VIEW = {
     };
   },
   h({ S, T, DEPT, ME, C, L, HT, fk, isNew, nwk, same, sec, due, far }) {
-    const has = k => HT.some(x => x[0] === k), care = has('care'), write = !sec, me = ME.t || '부장님', X = has('team') ? SRC.crew() : null, K = i => S.kids.find(k => k.id === i), P = X && roomsOf(X.rooms, X.d), at = c => T[c] ? T[c].c : '';
+    const has = k => HT.some(x => x[0] === k), care = has('care'), write = !sec || !!ME.all, own = v => ME.all ? v.o === 'p' : !sec && !v.o, me = ME.t || '부장님', X = has('team') ? SRC.crew() : null, K = i => S.kids.find(k => k.id === i), P = X && roomsOf(X.rooms, X.d), at = c => T[c] ? T[c].c : '';
     const boss = c => X && vals(X.mem).filter(([, a]) => a.r === 't' && (a.k ? a.k === c[0] : a.c === c[1].n)).map(([, a]) => a.n + ' 선생님').join(', '), NAME = { t: '교사', s: '간사', h: '부장', p: '담당교역자' };
     return {
-      ...base('h', `${DEPT} · ${ME.n} ${me}`, DEPT, DEPT), name: `${ME.n} ${me}`, body: body(ME.f), care, team: !!X, write, how: ways('ht'), say: { m: words('ph') }, same: !!same, sent: !!S.rep, count: S.kids.filter(k => k.c >= 0).length, crew: T.length, mine: 'd' + DS.indexOf(DEPT),
+      ...base('h', `${DEPT} · ${ME.n} ${me}`, DEPT, DEPT), name: `${ME.n} ${me}`, body: body(ME.f), care, team: !!X, write, report: !sec, how: ways('ht'), say: { m: words('ph') }, same: !!same, sent: !!S.rep, count: S.kids.filter(k => k.c >= 0).length, crew: T.length, mine: 'd' + DS.indexOf(DEPT),
       rooms: C.map((c, i) => ({ c: c.c, n: T[i].n, img: src(T[i].f), body: body(T[i].f), sub: !!S.subs[i], enr: c.enr, here: S.subs[i] ? c.h[5] : 0, on: S.subs[i] ? c.on : 0, rec: c.enr - due[i], kids: S.kids.filter(k => k.c === i).map(k => ({ n: k.n, w: k.w || '', img: src(fk(k)) })) })),
       far: [...far].sort((a, b) => !!a.v - !!b.v || b.n - a.n).map(x => ({ n: x.k.n, c: at(x.i), w: x.n, ok: !!x.v, img: src(fk(x.k)) })),
       people: care ? T.map((t, i) => ({ n: t.n, w: t.c, img: src(t.f), last: L[i], gap: gap(L[i]) })) : [],
-      notes: care ? sort(S.tv.filter(v => T[v.k])).slice(0, 120).map(v => ({ i: write ? v.id : '', n: T[v.k].n, w: at(v.k), d: v.d, t: v.t, m: v.m || '', x: v.n || '' })) : [],
+      notes: care ? sort(S.tv.filter(v => T[v.k])).slice(0, 120).map(v => ({ i: own(v) ? v.id : '', from: own(v) ? '' : v.o ? '담당교역자님 기록' : '부장님 기록', n: T[v.k].n, w: at(v.k), d: v.d, t: v.t, m: v.m || '', x: v.n || '' })) : [],
       // 선생님이 가려 둔 이야기는 담당교역자님에게만 보내요
       visits: sort(S.visits.filter(v => K(v.k)?.c >= 0)).slice(0, 120).map(v => { const k = K(v.k), lock = v.s && !ME.all; return { n: k.n, c: at(k.c), d: v.d, t: v.t, m: lock ? '' : v.m || '', x: lock ? '' : v.n || '', lock: lock ? 1 : 0 }; }),
       fresh: S.kids.filter(k => k.c >= 0 && isNew(k)).map(k => ({ n: k.n, c: at(k.c), w: nwk(k), img: src(fk(k)) })),

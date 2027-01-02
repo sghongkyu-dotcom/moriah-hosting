@@ -1,0 +1,25 @@
+/* 담당교역자 시험: 부장과 함께 교사 심방을 적어도 서로 지워지지 않는지, 선생님 승인, 3D 다이어리, 소속을 직접 적은 목사님의 신청서. 에뮬레이터가 필요해요 */
+const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const P=path.join(__dirname,'../../../public');
+const mt={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'};const sv=http.createServer((q,r)=>{let f=P+q.url.split('?')[0];if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':mt[path.extname(f)]||'application/octet-stream'});r.end(b)})});
+const NS='sipuna-moriah-default-rtdb',adm=(m,p,v)=>fetch(`http://127.0.0.1:9000/${p}.json?ns=${NS}`,{method:m,headers:{Authorization:'Bearer owner'},body:v===undefined?undefined:JSON.stringify(v)}).then(r=>r.json());let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'통과':'실패',n,v?'':x)};
+sv.listen(0,async()=>{try{for(const p of['tn','admins','profile'])await adm('PUT',p,null);const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),U=`http://localhost:${sv.address().port}/notebook/`;
+const mk=async(id,name)=>{const c=await b.newContext({viewport:{width:1100,height:850},reducedMotion:'reduce'});await c.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'text/javascript',path:__dirname+'/node_modules/firebase/'+path.basename(r.request().url())}));const p=await c.newPage();p.setDefaultTimeout(30000);p.on('pageerror',e=>ok('오류 없음 '+id,false,e.message));await p.goto(U);await p.waitForSelector('[data-g=google]');await p.evaluate(([a,b])=>testLogin(a,b),[id,name]);await p.waitForSelector('#af');p.uid=await p.evaluate(()=>uidNow());return p};
+const [A,H,Q,N,G]=await Promise.all([mk('q1','한결'),mk('q2','가온'),mk('q3','다온'),mk('q4','새봄'),mk('q5','한빛')]);
+// 소속을 직접 적은 목사님: 담당교역자가 골라져 있고 부서만 고르면 돼요
+await adm('PUT','profile/'+G.uid,{dept:'모리아교회',role:'목사',n:'한빛'});await G.reload();await G.waitForSelector('#af');ok('목사님: 담당교역자가 골라져 있음',await G.getAttribute('[data-f="r:p"]','aria-pressed')==='true');
+await G.click('[data-f="d:d4"]');await G.click('#af .go');await G.waitForSelector('.stp');ok('목사님: 신청 저장',(await adm('GET','tn/apply/'+G.uid)).r==='p');
+await N.click('[data-f="r:t"]');await N.click('[data-f="d:d4"]');await N.fill('#ac','은혜반');await N.click('#af .go');await N.waitForSelector('.stp');
+await adm('PUT','tn/dept/d4/'+A.uid,{n:'한결',c:'소망반',f:13});await adm('PUT','tn/tv/d4',JSON.stringify([{id:'z',u:A.uid,t:'만남',d:'2026-12-20',m:'예전심방'}]));
+for(const[p,m]of[[A,{n:'한결',r:'t',d:'d4',c:'소망반',f:13}],[H,{n:'가온',r:'h',d:'d4',f:15}],[Q,{n:'다온',r:'p',d:'d4',f:17}]])await adm('PUT','tn/mem/'+p.uid,m);
+const care=async p=>{await p.click('#ynav [data-y=care]');await p.waitForSelector('#hf')},put=async(p,m)=>{await p.fill('#hm',m);await p.click('#hf .go')},tv=async()=>JSON.parse(await adm('GET','tn/tv/d4')).map(v=>v.m+(v.o||'')).sort().join(),till=async(f,w)=>{let v;for(let i=0;i<40;i++){if((v=await f())===w)break;await A.waitForTimeout(150)}return v};
+await Promise.all([H,Q].map(care));await Promise.all([put(H,'부장글'),put(Q,'교역자글')]);let v=await till(tv,'교역자글p,부장글,예전심방');ok('함께 적어도 둘 다 남음',v==='교역자글p,부장글,예전심방',v);
+await Q.waitForFunction(()=>/부장글/.test(document.querySelector('#hvisits').innerText));ok('교역자: 내 기록만 지우기가 있음',await Q.locator('#hvisits [data-del]').count()===1&&/부장님 기록/.test(await Q.innerText('#hvisits')));await H.waitForFunction(()=>/교역자글/.test(document.querySelector('#hvisits').innerText));ok('부장: 내 기록만 지우기가 있음',await H.locator('#hvisits [data-del]').count()===2&&/담당교역자님 기록/.test(await H.innerText('#hvisits')));
+await Q.click('#hvisits [data-del]');v=await till(tv,'부장글,예전심방');ok('교역자: 지우면 내 것만 지워짐',v==='부장글,예전심방',v);await Q.click('#msg button');v=await till(tv,'교역자글p,부장글,예전심방');ok('교역자: 되돌리기',v==='교역자글p,부장글,예전심방',v);
+await Q.screenshot({path:'cl_care.png'});
+// 선생님 승인
+await Q.click('#ynav [data-y=home]');ok('교역자: 보고 단추 없음',!await Q.locator('#pc [data-do=report]').count());await Q.screenshot({path:'cl_home.png'});await Q.click('#pw [data-y=team]');await Q.waitForSelector('#tma .go');ok('교역자 신청은 최고관리자가 승인',/최고관리자가 승인/.test(await Q.innerText('#tma')));await Q.click('#tma .go');await N.waitForSelector('#ya .yk, #yhome');ok('교역자가 승인하면 교사 수첩이 열림',(await adm('GET','tn/mem/'+N.uid)).c==='은혜반');
+// 다이어리
+await Q.click('#ynav [data-y=home]');await Q.click('#ydy');const h=await Q.waitForSelector('#dyf[data-ok]'),f=await h.contentFrame();await f.waitForFunction(()=>!busy&&!late);ok('다이어리: 심방과 관리',await f.evaluate(()=>VM.write&&VM.team&&!VM.report&&sections().join())==='달력,반 현황,심방,관리');
+ok('다이어리: 심방 저장',await f.evaluate(async()=>(await save('tv',{k:0,n:VM.people[0].n,t:'전화',d:VM.today,m:'다이어리글'})).ok));v=await till(tv,'교역자글p,다이어리글p,부장글,예전심방');ok('다이어리 글도 같은 자리에 저장',v==='교역자글p,다이어리글p,부장글,예전심방',v);ok('다이어리: 보고 불가',await f.evaluate(async()=>!(await save('report')).ok)&&!await adm('GET','tn/rep/d4'));
+await Q.screenshot({path:'cl_diary.png'});
+await b.close()}catch(e){ok('끝까지 하기',false,e.message.slice(0,500))}console.log(bad?`실패 ${bad}개`:'모두 통과');process.exit(bad?1:0)});

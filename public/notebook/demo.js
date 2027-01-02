@@ -87,9 +87,9 @@ function open(r) {
   const reps = REPS.map((x, i) => i === 4 ? S.rep : x);
   end(); start(LEAD[r] ? 'h' : r); paint(); tab('now');
   seats(); if (r === 'm') { const a = crew.mem.u9; show({ S: Sm, fresh: true, DEPT: '초등부', T: [{ n: a.n + ' 선생님', c: MIN, f: mine.m || a.f }], REPS: reps, ME: { r: 't', n: a.n }, CTX: { demo: 1, save: v => { Sm = v; }, hy: today, tab } }); cal.stop(); cal.start(); hint(); return scrollTo(0, 0); }
-  if (LEAD[r]) { tm.reset(); hugs(S.cd && r !== 's' ? Object.entries(S.cd).filter(([, c]) => c.s).slice(-1).map(([a, c]) => ({ i: 0, n: T[0].n, c: T[0].c, f: T[0].f, o: { ...c.s, a } })) : [], r === 'h'); }
+  if (LEAD[r]) { tm.reset(); hugs(S.cd && r !== 's' ? Object.entries(S.cd).filter(([, c]) => c.s).slice(-1).map(([a, c]) => ({ i: 0, n: T[0].n, c: T[0].c, f: T[0].f, o: { ...c.s, a } })) : [], r !== 's'); }
   // save 는 화면의 안내 글만 바꿔요. 저장하는 곳은 없어요
-  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r: r === 'p' ? 's' : r, f: mine[r] || LEAD[r]?.f || 20, n: r === 't' ? crew.mem.u0.n : LEAD[r]?.n || '나루', ...(LEAD[r] ? { t: LEAD[r].w + '님', all: r === 'p' } : {}) }, CTX: { demo: 1, photo: TEST && r !== 't' ? null : photo, save: v => { S = v; hint(); }, team: r === 'h' || r === 's' ? tm : null, hy: today, tab } });
+  show({ S, fresh: true, DEPT: '초등부', T, REPS: reps, ME: { r: r === 'p' ? 's' : r, f: mine[r] || LEAD[r]?.f || 20, n: r === 't' ? crew.mem.u0.n : LEAD[r]?.n || '나루', ...(LEAD[r] ? { t: LEAD[r].w + '님', all: r === 'p' } : {}) }, CTX: { demo: 1, photo: TEST && r !== 't' ? null : photo, save: v => { S = v; hint(); }, team: LEAD[r] ? tm : null, hy: today, tab } });
   if (r === 'c') lead.reset(); cal.stop(); cal.start(); hint(); scrollTo(0, 0);
 }
 function tab(k) {
